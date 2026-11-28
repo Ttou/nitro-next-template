@@ -113,6 +113,10 @@ export interface UpdateCurrentUserProfileReqDto {
    */
   nickName?: string | null;
   /**
+   * 性别
+   */
+  sex?: string | null;
+  /**
    * 手机号码
    */
   phone?: string | null;
@@ -928,10 +932,6 @@ export interface UpdateSystemUserReqDto {
    * 昵称
    */
   nickName: string;
-  /**
-   * 密码
-   */
-  password: string;
   /**
    * 性别
    */

@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemDeptReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { toPayload } from '~web/utils'
+import { updateSystemDeptReqSchema } from '~shared/dtos'
+import { toPayload, zodFormRules } from '~web/utils'
 
 interface UseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -27,29 +28,7 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
     labelWidth: '120px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: {
-      deptName: [
-        {
-          required: true,
-          message: '请输入部门名称',
-          trigger: 'blur',
-        },
-      ],
-      deptKey: [
-        {
-          required: true,
-          message: '请输入部门标识',
-          trigger: 'blur',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(updateSystemDeptReqSchema()),
   }))
 
   async function showUpdate(params: Partial<UpdateSystemDeptReqDto>) {

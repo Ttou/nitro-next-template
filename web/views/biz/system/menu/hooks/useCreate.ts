@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { emptyPayload, toPayload } from '~web/utils'
+import { createSystemMenuReqSchema } from '~shared/dtos'
+import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -30,64 +31,7 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
       span: 12,
     },
     columns: unref(columns),
-    rules: {
-      menuName: [
-        {
-          required: true,
-          message: '请输入菜单名称',
-          trigger: 'blur',
-        },
-      ],
-      menuKey: [
-        {
-          required: true,
-          message: '请输入菜单标识',
-          trigger: 'blur',
-        },
-      ],
-      menuType: [
-        {
-          required: true,
-          message: '请选择菜单类型',
-          trigger: 'change',
-        },
-      ],
-      orderNum: [
-        {
-          required: true,
-          message: '请输入菜单排序',
-          trigger: 'blur',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-      isFrame: [
-        {
-          required: true,
-          message: '请选择是否外链',
-          trigger: 'change',
-        },
-      ],
-      isCache: [
-        {
-          required: true,
-          message: '请选择是否缓存',
-          trigger: 'change',
-        },
-      ],
-      isVisible: [
-        {
-          required: true,
-          message: '请选择是否显示',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(createSystemMenuReqSchema()),
   }))
 
   async function showCreate() {

@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemDictTypeReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { toPayload } from '~web/utils'
+import { createSystemDictTypeReqSchema } from '~shared/dtos'
+import { toPayload, zodFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -26,29 +27,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
     labelWidth: '120px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: {
-      dictName: [
-        {
-          required: true,
-          message: '请输入字典名称',
-          trigger: 'blur',
-        },
-      ],
-      dictType: [
-        {
-          required: true,
-          message: '请输入字典类型',
-          trigger: 'blur',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(createSystemDictTypeReqSchema()),
   }))
 
   function showCreate() {

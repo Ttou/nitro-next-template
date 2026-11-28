@@ -33,7 +33,15 @@ export const createSystemUserReqSchema = lazySchema(() => defineSchema(z.object(
 
 export type CreateSystemUserReqDto = z.infer<ReturnType<typeof createSystemUserReqSchema>>
 
-export const updateSystemUserReqSchema = lazySchema(() => defineSchema(createSystemUserReqSchema().extend({
+/**
+ * 编辑用户请求体
+ *
+ * 编辑不修改密码：创建时才做 bcrypt 加密，编辑表单也隐藏了密码字段，
+ * 若沿用 create schema，未加密的值会被 service 直接 assign 到实体
+ */
+export const updateSystemUserReqSchema = lazySchema(() => defineSchema(createSystemUserReqSchema().omit({
+  password: true,
+}).extend({
   id: uuid('ID格式不正确').describe('ID'),
 }), { id: 'UpdateSystemUserReqDto' }))
 

@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { emptyPayload, toPayload } from '~web/utils'
+import { createSystemUserReqSchema } from '~shared/dtos'
+import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -29,50 +30,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       span: 12,
     },
     columns: unref(columns),
-    rules: {
-      userName: [
-        {
-          required: true,
-          message: '请输入账号',
-          trigger: 'blur',
-        },
-      ],
-      password: [
-        {
-          required: true,
-          message: '请输入密码',
-          trigger: 'blur',
-        },
-      ],
-      nickName: [
-        {
-          required: true,
-          message: '请输入昵称',
-          trigger: 'blur',
-        },
-      ],
-      email: [
-        {
-          required: true,
-          message: '请输入邮箱',
-          trigger: 'blur',
-        },
-      ],
-      sex: [
-        {
-          required: true,
-          message: '请选择性别',
-          trigger: 'change',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(createSystemUserReqSchema()),
   }))
 
   async function showCreate() {

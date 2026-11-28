@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemConfigReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { emptyPayload, toPayload } from '~web/utils'
+import { updateSystemConfigReqSchema } from '~shared/dtos'
+import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
 interface UseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -26,43 +27,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     labelWidth: '120px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: {
-      configName: [
-        {
-          required: true,
-          message: '请输入参数名称',
-          trigger: 'blur',
-        },
-      ],
-      configKey: [
-        {
-          required: true,
-          message: '请输入参数标识',
-          trigger: 'blur',
-        },
-      ],
-      configValue: [
-        {
-          required: true,
-          message: '请输入参数键值',
-          trigger: 'blur',
-        },
-      ],
-      isBuiltin: [
-        {
-          required: true,
-          message: '请选择系统内置',
-          trigger: 'change',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(updateSystemConfigReqSchema()),
   }))
 
   function showUpdate(params: Partial<UpdateSystemConfigReqDto>) {

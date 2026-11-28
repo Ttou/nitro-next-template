@@ -3,8 +3,9 @@ import type { FieldValues, PlusDrawerFormProps } from 'plus-pro-components'
 import type { UpdateCurrentUserPasswordReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
+import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { useUserStore } from '~web/store'
-import { toPayload } from '~web/utils'
+import { toPayload, zodFormRules } from '~web/utils'
 
 defineOptions({
   name: 'UpdatePassword',
@@ -14,6 +15,11 @@ const visible = ref(false)
 const formModel = ref<FieldValues>({})
 const confirmLoading = ref(false)
 const userStore = useUserStore()
+
+/** 直接复用服务端 DTO，包含 refine 的「两次密码不一致」校验 */
+const formRules = zodFormRules(updateCurrentUserPasswordReqSchema(), {
+  model: () => formModel.value,
+})
 
 const drawerProps = computed<PlusDrawerFormProps>(() => {
   return {
@@ -49,29 +55,7 @@ const drawerProps = computed<PlusDrawerFormProps>(() => {
           },
         },
       ],
-      rules: {
-        oldPassword: [
-          {
-            required: true,
-            message: '请输入旧密码',
-            trigger: 'blur',
-          },
-        ],
-        newPassword: [
-          {
-            required: true,
-            message: '请输入新密码',
-            trigger: 'blur',
-          },
-        ],
-        confirmPassword: [
-          {
-            required: true,
-            message: '请输入确认密码',
-            trigger: 'blur',
-          },
-        ],
-      },
+      rules: formRules,
     },
   }
 })

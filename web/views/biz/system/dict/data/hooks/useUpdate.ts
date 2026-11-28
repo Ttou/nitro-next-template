@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemDictDataReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { toPayload } from '~web/utils'
+import { updateSystemDictDataReqSchema } from '~shared/dtos'
+import { toPayload, zodFormRules } from '~web/utils'
 
 interface UseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -27,29 +28,7 @@ export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) 
     labelWidth: '120px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: {
-      dictLabel: [
-        {
-          required: true,
-          message: '请输入字典标签',
-          trigger: 'blur',
-        },
-      ],
-      dictValue: [
-        {
-          required: true,
-          message: '请输入字典值',
-          trigger: 'blur',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(updateSystemDictDataReqSchema()),
   }))
 
   function showUpdate(params: Partial<UpdateSystemDictDataReqDto>) {

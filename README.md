@@ -148,18 +148,21 @@ flowchart LR
 - **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/health|/bull-ui|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
 - **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`@bull-board/ui` 一并复制进产物目录，产物可脱离源码独立运行。
 
-### 2. Zod 单一数据源：校验 → 文档 → 前端类型
+### 2. Zod 单一数据源：校验 → 文档 → 前端类型 → 表单规则
 
-一份 schema 同时产出三样东西：
+一份 schema 同时产出四样东西：
 
 ```
 shared/dtos/*.ts (zod)
    ├─> 运行时校验：@Body({ schema: xxxSchema() }) + StandardSchemaValidationPipe
    ├─> OpenAPI 文档：zod-openapi 转换（input/output 双向，响应剥离 additionalProperties）
-   └─> 前端接口类型：alova wormhole 读取 /openapi-json 生成 web/apis/
+   ├─> 前端接口类型：alova wormhole 读取 /openapi-json 生成 web/apis/
+   └─> 前端表单规则：zodFormRules(xxxReqSchema()) 生成 element-plus rules
 ```
 
 `lazySchema()` 延迟构造避免循环依赖，`defineSchema` 负责注册组件名。实体对应的 schema 放在 `shared/dtos/for-db`，用 `satisfies EntityDtoSchema<Entity>` 保证字段与实体一致；接口出入参放在 `shared/dtos/for-api`。
+
+前端表单不再手写 `rules`，统一用 `web/utils/zod.ts` 的 `zodFormRules()` 消费同一份请求 DTO：逐字段生成 blur/change 规则，空值按 `undefined` 校验（可选字段清空不误报、必填字段仍提示「不能为空」）；传入 `model` 可执行 DTO 上的跨字段 `refine`（如两次密码一致），`extra` 用于追加 DTO 之外的表单字段规则。
 
 ### 3. 登录与鉴权
 

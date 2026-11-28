@@ -3,7 +3,8 @@ import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { emptyPayload, toPayload } from '~web/utils'
+import { updateSystemUserReqSchema } from '~shared/dtos'
+import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
 interface UseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -29,29 +30,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       span: 12,
     },
     columns: unref(columns),
-    rules: {
-      nickName: [
-        {
-          required: true,
-          message: '请输入昵称',
-          trigger: 'blur',
-        },
-      ],
-      email: [
-        {
-          required: true,
-          message: '请输入邮箱',
-          trigger: 'blur',
-        },
-      ],
-      isAvailable: [
-        {
-          required: true,
-          message: '请选择是否可用',
-          trigger: 'change',
-        },
-      ],
-    },
+    rules: zodFormRules(updateSystemUserReqSchema()),
   }))
 
   function showUpdate(params: Partial<UpdateSystemUserReqDto>) {

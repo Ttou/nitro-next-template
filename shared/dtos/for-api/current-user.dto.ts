@@ -22,6 +22,7 @@ export type UpdateCurrentUserPasswordReqDto = z.infer<ReturnType<typeof updateCu
  */
 export const updateCurrentUserProfileReqSchema = lazySchema(() => defineSchema(z.object({
   nickName: optionalText().describe('昵称'),
+  sex: optionalText().describe('性别'),
   phone: phoneText().nullish().transform(value => value ?? undefined).describe('手机号码'),
   email: emailText().nullish().transform(value => value ?? undefined).describe('邮箱'),
   avatar: optionalText().describe('头像'),

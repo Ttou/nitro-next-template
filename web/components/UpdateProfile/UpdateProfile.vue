@@ -5,9 +5,10 @@ import { Icon } from '@iconify/vue'
 import { ElAvatar, ElMessage, ElNotification, ElUpload } from 'element-plus'
 import { pick } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
+import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
 import { StorageVisibilityEnum } from '~shared/enums'
 import { useDict } from '~web/hooks'
-import { dictToOptions } from '~web/utils'
+import { dictToOptions, zodFormRules } from '~web/utils'
 
 defineOptions({
   name: 'UpdateProfile',
@@ -21,6 +22,9 @@ const confirmLoading = ref(false)
 const uploading = ref(false)
 
 const dict = useDict(['sys.user.sex'])
+
+/** 直接复用服务端 DTO，头像、昵称、性别等字段的规则与接口契约同源 */
+const formRules = zodFormRules(updateCurrentUserProfileReqSchema())
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
 
@@ -106,13 +110,7 @@ const drawerProps = computed<PlusDrawerFormProps>(() => {
           options: sexDictOptions,
         },
       ],
-      rules: {
-        sex: {
-          required: true,
-          message: '请选择性别',
-          trigger: 'blur',
-        },
-      },
+      rules: formRules,
     },
     closeOnClickModal: true,
   }

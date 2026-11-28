@@ -5,7 +5,8 @@
 
     "paths": {
       "~web/*": ["./web/*"],
-      "~shared/*": ["./shared/*"]
+      "~shared/*": ["./shared/*"],
+      "~db/*": ["./db/*"]
     },
     "types": [
       "element-plus/global",
@@ -28,8 +29,10 @@
     "shared/**/*.ts",
     "types/**/*.d.ts"
   ],
-  // shared/dtos 经 `~db`、`~nestjs-modules` 引用实体与 excel 模块，这两个别名只在 tsconfig.node.json 中声明，
-  // 该目录的类型检查也由它（include 已含 shared/**/*.ts）负责。
+  // shared/dtos/for-api 在运行时复用 for-db 的 schema，而 for-db 用 `import type` 引用 `~db` 实体。
+  // 前端 .ts 直接 import `~shared/dtos` 时会把整个目录拉进 program（exclude 挡不住显式 import），
+  // 因此这里补上 `~db/*` 只用于解析这些 type-only import；前端代码禁止引用 `~db`，见 eslint.config.mjs。
+  // shared/dtos 的完整类型检查仍由 tsconfig.node.json 负责。
   // 注意：exclude 只过滤 include 的匹配结果，不能阻止显式 import 把文件拉进 program。
   "exclude": [
     "node_modules",
