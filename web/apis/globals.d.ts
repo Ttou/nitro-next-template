@@ -2340,6 +2340,8 @@ declare global {
        * type RequestBody = {
        *   // 昵称
        *   nickName?: string | null
+       *   // 性别
+       *   sex?: string | null
        *   // 手机号码
        *   phone?: string | null
        *   // 邮箱
@@ -5298,8 +5300,6 @@ declare global {
        *   userName: string
        *   // 昵称
        *   nickName: string
-       *   // 密码
-       *   password: string
        *   // 性别
        *   sex?: string | null
        *   // 手机号码
