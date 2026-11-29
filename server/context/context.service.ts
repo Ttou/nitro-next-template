@@ -1,3 +1,4 @@
+import type { FilterQuery } from '@mikro-orm/mysql'
 import type { HttpContext } from '@xlt-token/core'
 import type { ICtxClsStore, IRequest, IResponse } from '../interfaces'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -5,10 +6,10 @@ import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { pick, uniqBy } from 'es-toolkit'
 import { CLS_REQ, CLS_RES, ClsService } from 'nestjs-cls'
 import { match } from 'ts-pattern'
-import { BaseEntity, SysConfigEntity, SysUserEntity } from '~db/entities'
+import { BaseEntity, SysConfigEntity, SysDeptEntity, SysUserEntity } from '~db/entities'
 
 import { ClsKeyEnum, ErrorEnum } from '~server/enums'
-import { YesOrNoEnum } from '~shared/enums'
+import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
 export class ContextService {
@@ -33,7 +34,7 @@ export class ContextService {
     const user = await this.em.findOne(SysUserEntity, {
       id: { $eq: loginId },
     }, {
-      populate: ['roles.menus'],
+      populate: ['roles.menus', 'roles.depts', 'depts'],
       exclude: ['password'],
     })
 
@@ -49,6 +50,11 @@ export class ContextService {
       ...pick(rest, ['id', 'userName']),
       permissions,
       roles: _roles,
+      deptIds: [...depts].map(dept => dept.id),
+      dataScopes: roleList.map(role => ({
+        scope: role.dataScope,
+        deptIds: [...role.depts].map(dept => dept.id),
+      })),
     }
 
     this.clsService.set(ClsKeyEnum.CURRENT_USER, currentUser)
@@ -62,14 +68,92 @@ export class ContextService {
   }
 
   /**
+   * 当前用户的数据范围过滤条件
+   *
+   * 任一角色为「全部数据」时返回 null（不受限）；
+   * 否则取并集：本人、自定义部门、本部门、本部门及以下
+   */
+  async getUserDataScopeFilter(): Promise<FilterQuery<SysUserEntity> | null> {
+    const user = this.getCurrentUser()
+
+    if (user.dataScopes.some(item => item.scope === DataScopeEnum.ALL)) {
+      return null
+    }
+
+    const deptIds = new Set<string>()
+    let needChildrenDepts = false
+
+    for (const item of user.dataScopes) {
+      if (item.scope === DataScopeEnum.CUSTOM) {
+        item.deptIds.forEach(id => deptIds.add(id))
+      }
+      else if (item.scope === DataScopeEnum.DEPT) {
+        user.deptIds.forEach(id => deptIds.add(id))
+      }
+      else if (item.scope === DataScopeEnum.DEPT_AND_CHILD) {
+        needChildrenDepts = true
+      }
+    }
+
+    if (needChildrenDepts && user.deptIds.length > 0) {
+      const allDepts = await this.em.find(SysDeptEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }, { fields: ['id', 'parentId'] })
+      const childrenMap = new Map<string, string[]>()
+      for (const dept of allDepts) {
+        if (dept.parentId) {
+          childrenMap.set(dept.parentId, [...childrenMap.get(dept.parentId) ?? [], dept.id])
+        }
+      }
+
+      const queue = [...user.deptIds]
+      while (queue.length > 0) {
+        const parentId = queue.pop()!
+        deptIds.add(parentId)
+        for (const childId of childrenMap.get(parentId) ?? []) {
+          if (!deptIds.has(childId)) {
+            queue.push(childId)
+          }
+        }
+      }
+    }
+
+    return {
+      $or: [
+        { id: { $eq: user.id } },
+        ...(deptIds.size > 0
+          ? [{ depts: { id: { $in: [...deptIds] } } }]
+          : []),
+      ],
+    }
+  }
+
+  /**
    * 验证码大小写敏感
    */
   async isCaptchaCaseSensitive() {
     const captchaCaseSensitiveConfig = await this.em.findOne(SysConfigEntity, {
       configKey: { $eq: 'sys.captcha.caseSensitive' },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
     return captchaCaseSensitiveConfig!.configValue === YesOrNoEnum.YES
+  }
+
+  /**
+   * 是否启用登录验证码
+   *
+   * 配置缺失时保持启用，避免误关闭安全校验
+   */
+  async isCaptchaEnabled() {
+    const captchaEnabledConfig = await this.em.findOne(SysConfigEntity, {
+      configKey: { $eq: 'sys.captcha.enabled' },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    return captchaEnabledConfig
+      ? captchaEnabledConfig.configValue === YesOrNoEnum.YES
+      : true
   }
 
   /**
@@ -78,6 +162,7 @@ export class ContextService {
   async getInitPassword() {
     const initPasswordConfig = await this.em.findOne(SysConfigEntity, {
       configKey: { $eq: 'sys.user.initPassword' },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
     return initPasswordConfig!.configValue

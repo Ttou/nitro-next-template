@@ -1,6 +1,6 @@
 import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemUserReqDto } from '~web/apis/globals'
+import type { FindSystemUserPageResDto, UpdateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemUserReqSchema } from '~shared/dtos'
@@ -33,8 +33,15 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     rules: zodFormRules(updateSystemUserReqSchema()),
   }))
 
-  function showUpdate(params: Partial<UpdateSystemUserReqDto>) {
-    Object.assign(updateValues.value, params)
+  function showUpdate(row: FindSystemUserPageResDto['data'][number]) {
+    const { roles, depts, posts, ...rest } = row
+
+    Object.assign(updateValues.value, {
+      ...rest,
+      roleIds: roles.map(item => item.id),
+      deptIds: depts.map(item => item.id),
+      postIds: posts.map(item => item.id),
+    })
     updateVisible.value = true
   }
 

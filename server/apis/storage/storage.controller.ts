@@ -1,13 +1,15 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { StorageFileUrlReqDto, StorageFileUrlResDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
-import { BadRequestException, Controller, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
+import type { FindStorageFilePageReqDto, RemoveReqDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
 import { uploadToDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
+import { XltCheckPermission } from '@xlt-token/nestjs'
 import { s3Disk } from '~server/configs'
 import { buildStorageKey } from '~server/constants'
-import { storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
-import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
+import { OperLog } from '~server/interceptors'
+import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { StorageService } from './storage.service'
 
@@ -98,6 +100,7 @@ export class StorageController {
       },
     }),
   }))
+  @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
   @Post('upload')
   async upload(
     @Query({
@@ -110,6 +113,32 @@ export class StorageController {
     }
 
     return await this.storageService.upload(file, dto)
+  }
+
+  @ApiOperation({ summary: '查询存储文件分页列表' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: findStorageFilePageResSchema(),
+  })
+  @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
+  @Post('files/findPage')
+  async findPage(@Body({
+    schema: findStorageFilePageReqSchema(),
+  }) dto: FindStorageFilePageReqDto,
+  ) {
+    return await this.storageService.findPage(dto)
+  }
+
+  @ApiOperation({ summary: '删除存储文件' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.DELETE })
+  @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE)
+  @Delete('files/remove')
+  async remove(@Body({
+    schema: removeReqSchema(),
+  }) dto: RemoveReqDto,
+  ) {
+    return await this.storageService.remove(dto)
   }
 
   @ApiOperation({ summary: '获取文件访问地址' })

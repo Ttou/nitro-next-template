@@ -2,7 +2,7 @@ import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, Up
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysDeptEntity } from '~db/entities'
+import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
@@ -48,6 +48,7 @@ export class SystemDeptService {
         isAvailable: isAvailable
           ? { $eq: isAvailable }
           : {},
+        isDelete: { $eq: YesOrNoEnum.NO },
       },
     })
 
@@ -59,9 +60,45 @@ export class SystemDeptService {
 
     const oldRecords = await this.em.find(SysDeptEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const deptIds = oldRecords.map(item => item.id)
+
+    const childCount = await this.em.count(SysDeptEntity, {
+      parentId: { $in: deptIds },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (childCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_HAS_CHILDREN_ERROR))
+    }
+
+    const [userCount, roleCount] = await Promise.all([
+      this.em.count(SysUserEntity, {
+        depts: { id: { $in: deptIds } },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.count(SysRoleEntity, {
+        depts: { id: { $in: deptIds } },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+    ])
+
+    if (userCount > 0 || roleCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_IN_USE_ERROR))
+    }
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
   }
 
   async update(dto: UpdateSystemDeptReqDto) {
@@ -74,6 +111,9 @@ export class SystemDeptService {
         },
         {
           deptKey: { $eq: deptKey },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
         },
       ],
     })

@@ -1,9 +1,10 @@
-import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
+import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import type { ImportSystemUserSerDto } from './user.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysDictDataEntity, SysUserEntity } from '~db/entities'
+import { StpLogic } from '@xlt-token/core'
+import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
@@ -15,10 +16,11 @@ export class SystemUserService {
     private em: EntityManager,
     private hashService: HashService,
     private contextService: ContextService,
+    private stp: StpLogic,
   ) {}
 
   async create(dto: CreateSystemUserReqDto) {
-    const { userName, email } = dto
+    const { userName, email, roleIds, deptIds, postIds, ...rest } = dto
 
     const oldRecord = await this.em.findOne(
       SysUserEntity,
@@ -27,9 +29,9 @@ export class SystemUserService {
           {
             userName: { $eq: userName },
           },
-          {
-            email: { $eq: email },
-          },
+          ...(email
+            ? [{ email: { $eq: email } }]
+            : []),
         ],
       },
     )
@@ -42,18 +44,27 @@ export class SystemUserService {
     const newRecord = this.em.create(
       SysUserEntity,
       {
-        ...dto,
+        ...rest,
+        userName,
+        email,
         isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
         isDelete: YesOrNoEnum.NO,
         password,
       },
     )
+
+    const { roles, depts, posts } = await this.resolveRelations({ roleIds, deptIds, postIds })
+
+    newRecord.roles.set(roles)
+    newRecord.depts.set(depts)
+    newRecord.posts.set(posts)
     this.contextService.bindCurrentUserToEntity(newRecord, 'create')
     await this.em.persist(newRecord).flush()
   }
 
   async findPage(dto: FindSystemUserPageReqDto) {
-    const { page, pageSize, ...rest } = dto
+    const { page, pageSize, deptId, ...rest } = dto
+    const dataScopeFilter = await this.contextService.getUserDataScopeFilter()
 
     const [data, total] = await this.em.findAndCount(
       SysUserEntity,
@@ -90,12 +101,19 @@ export class SystemUserService {
               : {},
           },
           { isDelete: YesOrNoEnum.NO },
+          ...(dataScopeFilter
+            ? [dataScopeFilter]
+            : []),
+          ...(deptId
+            ? [{ depts: { id: { $eq: deptId } } }]
+            : []),
         ],
       },
       {
         limit: pageSize,
-        offset: page - 1,
+        offset: (page - 1) * pageSize,
         exclude: ['password'],
+        populate: ['roles', 'depts', 'posts'],
       },
     )
 
@@ -121,7 +139,7 @@ export class SystemUserService {
   }
 
   async update(dto: UpdateSystemUserReqDto) {
-    const { id, userName, ...rest } = dto
+    const { id, userName, roleIds, deptIds, postIds, ...rest } = dto
 
     const oldRecord = await this.em.findOne(
       SysUserEntity,
@@ -135,16 +153,113 @@ export class SystemUserService {
           },
         ],
       },
+      {
+        populate: ['roles', 'depts', 'posts'],
+      },
     )
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
+    if (rest.email) {
+      const emailConflict = await this.em.findOne(SysUserEntity, {
+        id: { $ne: id },
+        email: { $eq: rest.email },
+      })
+
+      if (emailConflict) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR))
+      }
+    }
+
+    const { roles, depts, posts } = await this.resolveRelations({ roleIds, deptIds, postIds })
+
     wrap(oldRecord).assign(rest)
+    oldRecord.roles.set(roles)
+    oldRecord.depts.set(depts)
+    oldRecord.posts.set(posts)
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  private async resolveRelations(dto: { roleIds: string[], deptIds: string[], postIds: string[] }) {
+    const [roles, depts, posts] = await Promise.all([
+      this.em.find(SysRoleEntity, { id: { $in: dto.roleIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
+      this.em.find(SysDeptEntity, { id: { $in: dto.deptIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
+      this.em.find(SysPostEntity, { id: { $in: dto.postIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
+    ])
+
+    return { roles, depts, posts }
+  }
+
+  /**
+   * 管理员重置用户密码
+   *
+   * 不需要旧密码，服务端重新 bcrypt 后写入；非本人操作时踢掉旧会话
+   */
+  async resetPassword(dto: ResetSystemUserPasswordReqDto) {
+    const { id, password } = dto
+
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        { isDelete: YesOrNoEnum.NO },
+      ],
+    })
+
+    if (!oldRecord) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+    }
+
+    const hashedPassword = await this.hashService.bcryptCrypto(password)
+
+    wrap(oldRecord).assign({ password: hashedPassword })
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+
+    await this.em.persist(oldRecord).flush()
+
+    if (this.contextService.getCurrentUser().id !== id) {
+      await this.stp.logoutByLoginId(id)
+    }
+  }
+
+  /**
+   * 启用/禁用用户
+   *
+   * 禁用后强制下线，避免已签发的 token 在有效期内继续访问
+   */
+  async updateAvailable(dto: UpdateSystemUserAvailableReqDto) {
+    const { id, isAvailable } = dto
+
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        { isDelete: YesOrNoEnum.NO },
+      ],
+    })
+
+    if (!oldRecord) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+    }
+
+    if (this.contextService.getCurrentUser().id === id && isAvailable === YesOrNoEnum.NO) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR))
+    }
+
+    wrap(oldRecord).assign({ isAvailable })
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+
+    await this.em.persist(oldRecord).flush()
+
+    if (isAvailable === YesOrNoEnum.NO) {
+      await this.stp.logoutByLoginId(id)
+    }
   }
 
   async importTemplate(data: ImportSystemUserSerDto[]) {
@@ -171,6 +286,7 @@ export class SystemUserService {
           {
             dictType: { $eq: 'sys.user.sex' },
             dictLabel: { $eq: item.sex },
+            isDelete: { $eq: YesOrNoEnum.NO },
           },
           { cache: true },
         )

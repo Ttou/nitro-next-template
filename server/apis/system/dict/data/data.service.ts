@@ -3,8 +3,9 @@ import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysDictDataEntity } from '~db/entities'
+import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -12,6 +13,7 @@ export class SystemDictDataService {
   constructor(
     private em: EntityManager,
     private contextService: ContextService,
+    private cacheService: CacheService,
   ) {}
 
   async create(dto: CreateSystemDictDataReqDto) {
@@ -39,6 +41,7 @@ export class SystemDictDataService {
     this.contextService.bindCurrentUserToEntity(config, 'create')
 
     await this.em.persist(config).flush()
+    await this.cacheService.delete(systemDictCacheKey(dictType))
   }
 
   async findList(dto: FindSystemDictDataListReqDto) {
@@ -53,6 +56,7 @@ export class SystemDictDataService {
         isAvailable: isAvailable
           ? { $eq: isAvailable }
           : {},
+        isDelete: { $eq: YesOrNoEnum.NO },
       },
     })
 
@@ -64,9 +68,22 @@ export class SystemDictDataService {
 
     const oldRecords = await this.em.find(SysDictDataEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const dictTypes = new Set(oldRecords.map(item => item.dictType))
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
+    await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
   }
 
   async update(dto: UpdateSystemDictDataReqDto) {
@@ -80,6 +97,9 @@ export class SystemDictDataService {
         {
           dictValue: { $eq: dictValue },
         },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
     })
 
@@ -87,9 +107,13 @@ export class SystemDictDataService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DICT_VALUE_NOT_FOUND_ERROR))
     }
 
+    // 更新可能把字典数据改挂到其他字典类型，旧、新类型的缓存都要失效
+    const dictTypes = new Set([oldRecord.dictType, rest.dictType])
+
     wrap(oldRecord).assign(rest)
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+    await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
   }
 }

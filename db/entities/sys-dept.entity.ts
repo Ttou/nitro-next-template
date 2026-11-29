@@ -1,5 +1,5 @@
 import { defineEntity, p } from '@mikro-orm/core'
-import { YesOrNoEnumValues } from '../../shared/enums/index.ts'
+import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 import { SysRoleEntity } from './sys-role.entity.ts'
 import { SysUserEntity } from './sys-user.entity.ts'
@@ -13,6 +13,7 @@ const SysDeptEntitySchema = defineEntity({
     deptKey: p.string().unique(),
     deptName: p.string(),
     isAvailable: p.enum(YesOrNoEnumValues),
+    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
     remark: p.string().nullable(),
     roles: () => p.manyToMany(SysRoleEntity).mappedBy('depts'),
     users: () => p.manyToMany(SysUserEntity).mappedBy('depts'),

@@ -54,6 +54,53 @@ async function parseErrorBody(response: Response) {
   return { message: body || response.statusText }
 }
 
+/**
+ * 单飞续期：并发请求共用同一次刷新，成功后同步写回 store
+ *
+ * 令牌为服务端不透明串，前端无法预判过期，只在收到 401 时续期并重放请求
+ */
+let refreshingToken: Promise<string | null> | null = null
+
+function refreshToken() {
+  refreshingToken ??= (async () => {
+    const userStore = useUserStore()
+
+    try {
+      const response = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${userStore.token}` },
+      })
+
+      if (!response.ok) {
+        return null
+      }
+
+      const text = (await response.text()).trim()
+      const token = text.startsWith('"') ? JSON.parse(text) : text
+
+      if (!token) {
+        return null
+      }
+
+      userStore.setToken(token)
+
+      return token
+    }
+    catch {
+      return null
+    }
+    finally {
+      refreshingToken = null
+    }
+  })()
+
+  return refreshingToken
+}
+
+function isAuthUrl(method: { url?: string }) {
+  return !!method.url?.includes('/api/auth/')
+}
+
 export const alovaInstance = createAlova({
   baseURL: '',
   requestAdapter: adapterFetch(),
@@ -77,6 +124,19 @@ export const alovaInstance = createAlova({
   responded: {
     onSuccess: async (response, method) => {
       if (!response.ok) {
+        const retried = (method.config as any).__xltRetried
+
+        if (response.status === 401 && !retried && !isAuthUrl(method) && useUserStore().token) {
+          const token = await refreshToken()
+
+          if (token) {
+            (method.config as any).__xltRetried = true
+            method.config.headers.Authorization = `Bearer ${token}`
+
+            return method.send()
+          }
+        }
+
         const data = await parseErrorBody(response)
         const message = data.message || response.statusText
 

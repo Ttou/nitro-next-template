@@ -13,6 +13,7 @@ export const sysDeptEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   deptKey: z.string().describe('部门键值'),
   deptName: z.string().describe('部门名称'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
 }), { id: 'SysDeptEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysDeptEntity>))
 

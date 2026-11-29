@@ -51,7 +51,7 @@ export class SystemPostAuthService {
       ],
     }, {
       limit: pageSize,
-      offset: page - 1,
+      offset: (page - 1) * pageSize,
       populate: ['posts'],
       exclude: ['password'],
     })
@@ -88,7 +88,7 @@ export class SystemPostAuthService {
       ],
     }, {
       limit: pageSize,
-      offset: page - 1,
+      offset: (page - 1) * pageSize,
       populate: ['posts'],
       exclude: ['password'],
     })

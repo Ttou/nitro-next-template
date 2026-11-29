@@ -1,7 +1,7 @@
 import { Icon } from '@iconify/vue'
 import { pascalCase } from 'es-toolkit'
 import { h } from 'vue'
-import { YesOrNoEnum } from '~shared/enums'
+import { MenuTypeEnum, YesOrNoEnum } from '~shared/enums'
 import { DefaultLayout } from '~web/layouts'
 
 const routeComponents = import.meta.glob(`../views/**/index.{jsx,tsx,vue}`)
@@ -28,6 +28,32 @@ export async function createMenus(menus: any[]) {
 
     if (menu.parentId === null) {
       temp.component = DefaultLayout
+
+      // 顶层页面菜单（如仪表盘）：布局路由内嵌一个空路径子路由渲染页面
+      if (menu.menuType === MenuTypeEnum.MENU && menu.component) {
+        const component = loadComponent(menu.component)
+
+        if (component) {
+          const module: any = await component()
+
+          module.default.name = temp.name
+
+          temp.meta.onlyShowChildren = true
+          temp.children = [{
+            path: '',
+            name: temp.name,
+            component,
+            meta: {
+              ...temp.meta,
+              noCache: temp.isCache === YesOrNoEnum.YES,
+            },
+          }]
+          delete temp.name
+        }
+        else {
+          console.warn('配置的页面不存在：', menu.component)
+        }
+      }
     }
     else if (menu.component === null) {
       // 新的 vue-router 已经不需要设置二级菜单的组件了
@@ -49,8 +75,8 @@ export async function createMenus(menus: any[]) {
       }
     }
 
-    if (temp.children) {
-      temp.children = await createMenus(temp.children)
+    if (menu.children) {
+      temp.children = await createMenus(menu.children)
     }
 
     res.push(temp)

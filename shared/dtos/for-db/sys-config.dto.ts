@@ -14,6 +14,7 @@ export const sysConfigEntitySchema = lazySchema(() => ((defineSchema(baseEntityS
   configValue: z.string().describe('配置值'),
   isBuiltin: enumField(YesOrNoEnumValues).describe('是否内置'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
 }), { id: 'SysConfigEntityDto' })) satisfies EntityDtoSchema<SysConfigEntity>))
 

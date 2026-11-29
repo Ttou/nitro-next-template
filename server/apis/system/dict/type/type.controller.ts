@@ -4,8 +4,10 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { CacheInterceptor, CacheKey, CacheTTL } from '~nestjs-modules/cache'
 import { ExcelService } from '~nestjs-modules/excel'
+import { systemDictCacheKey } from '~server/enums'
+import { OperLog } from '~server/interceptors'
 import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportSystemDictTypeExcel } from './type.excel'
 import { SystemDictTypeService } from './type.service'
 
@@ -20,6 +22,7 @@ export class SystemDictTypeController {
 
   @ApiOperation({ summary: '创建字典类型' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE)
   @Post('create')
   async create(@Body({
@@ -35,7 +38,7 @@ export class SystemDictTypeController {
     standardSchema: sysDictDataEntitySchema(),
     isArray: true,
   })
-  @CacheKey(ctx => `sys_dict:${ctx.switchToHttp().getRequest().query.dictType}`)
+  @CacheKey(ctx => systemDictCacheKey(ctx.switchToHttp().getRequest().query.dictType))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
@@ -62,6 +65,7 @@ export class SystemDictTypeController {
 
   @ApiOperation({ summary: '删除字典类型' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -73,6 +77,7 @@ export class SystemDictTypeController {
 
   @ApiOperation({ summary: '更新字典类型' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_UPDATE)
   @Post('update')
   async update(@Body({
@@ -91,6 +96,7 @@ export class SystemDictTypeController {
       },
     },
   })
+  @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT)
   @Post('export')
   async export(@Body({

@@ -30,8 +30,13 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     rules: zodFormRules(updateSystemRoleReqSchema()),
   }))
 
-  function showUpdate(params: Partial<UpdateSystemRoleReqDto>) {
-    Object.assign(updateValues.value, params)
+  function showUpdate(row: Partial<UpdateSystemRoleReqDto> & { depts?: { id: string }[] }) {
+    const { depts = [], ...rest } = row
+
+    Object.assign(updateValues.value, {
+      ...rest,
+      deptIds: depts.map(item => item.id),
+    })
     updateVisible.value = true
   }
 

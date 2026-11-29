@@ -2,8 +2,9 @@ import type { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, RemoveMon
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
 import { findMonitorCacheByKeyReqSchema, findMonitorCachePageReqSchema, findMonitorCachePageResSchema, removeMonitorCacheReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorCacheService } from './cache.service'
 
 @ApiTags('缓存监控接口')
@@ -41,6 +42,7 @@ export class MonitorCacheController {
 
   @ApiOperation({ summary: '删除缓存' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.MONITOR_CACHE_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -52,6 +54,7 @@ export class MonitorCacheController {
 
   @ApiOperation({ summary: '清空缓存' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.CLEAN })
   @XltCheckPermission(PermissionEnum.MONITOR_CACHE_CLEAR)
   @Delete('clear')
   async clear() {

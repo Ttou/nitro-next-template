@@ -3,8 +3,9 @@ import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
+import { OperLog } from '~server/interceptors'
 import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportSystemDictDataExcel } from './data.excel'
 import { SystemDictDataService } from './data.service'
 
@@ -19,6 +20,7 @@ export class SystemDictDataController {
 
   @ApiOperation({ summary: '创建字典数据' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_CREATE)
   @Post('create')
   async create(@Body({
@@ -45,6 +47,7 @@ export class SystemDictDataController {
 
   @ApiOperation({ summary: '删除字典数据' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -56,6 +59,7 @@ export class SystemDictDataController {
 
   @ApiOperation({ summary: '更新字典数据' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_UPDATE)
   @Post('update')
   async update(@Body({
@@ -74,6 +78,7 @@ export class SystemDictDataController {
       },
     },
   })
+  @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_EXPORT)
   @Post('export')
   async export(@Body({

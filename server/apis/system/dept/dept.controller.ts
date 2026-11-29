@@ -2,8 +2,9 @@ import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, Up
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
 import { createSystemDeptReqSchema, findSystemDeptListReqSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemDeptService } from './dept.service'
 
 @ApiTags('系统部门接口')
@@ -16,6 +17,7 @@ export class SystemDeptController {
 
   @ApiOperation({ summary: '创建部门' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_CREATE)
   @Post('create')
   async create(@Body({
@@ -42,6 +44,7 @@ export class SystemDeptController {
 
   @ApiOperation({ summary: '删除部门' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -53,6 +56,7 @@ export class SystemDeptController {
 
   @ApiOperation({ summary: '更新部门' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_UPDATE)
   @Post('update')
   async update(@Body({

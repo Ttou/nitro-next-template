@@ -1,5 +1,5 @@
 import { defineEntity, p } from '@mikro-orm/core'
-import { YesOrNoEnumValues } from '../../shared/enums/index.ts'
+import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 
 const SysDictDataEntitySchema = defineEntity({
@@ -16,6 +16,7 @@ const SysDictDataEntitySchema = defineEntity({
     dictValue: p.string(),
     dictType: p.string(),
     isAvailable: p.enum(YesOrNoEnumValues),
+    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
     remark: p.string().nullable(),
   },
 })

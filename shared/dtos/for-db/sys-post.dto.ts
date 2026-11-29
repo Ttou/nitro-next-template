@@ -12,6 +12,7 @@ export const sysPostEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   postKey: z.string().describe('岗位键值'),
   postName: z.string().describe('岗位名称'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
 }), { id: 'SysPostEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysPostEntity>))
 

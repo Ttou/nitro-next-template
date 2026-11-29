@@ -2,7 +2,7 @@ import type { CreateSystemRoleReqDto, FindSystemRolePageReqDto, RemoveReqDto, Up
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysRoleEntity } from '~db/entities'
+import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
@@ -15,7 +15,7 @@ export class SystemRoleService {
   ) {}
 
   async create(dto: CreateSystemRoleReqDto) {
-    const { roleKey } = dto
+    const { roleKey, deptIds, ...rest } = dto
 
     const oldRecord = await this.em.findOne(SysRoleEntity, {
       roleKey: { $eq: roleKey },
@@ -25,8 +25,11 @@ export class SystemRoleService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_EXIST_ERROR))
     }
 
+    const depts = await this.resolveDepts(deptIds)
     const config = this.em.create(SysRoleEntity, {
-      ...dto,
+      ...rest,
+      roleKey,
+      depts,
       isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
     })
     this.contextService.bindCurrentUserToEntity(config, 'create')
@@ -59,8 +62,9 @@ export class SystemRoleService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
+        { isDelete: { $eq: YesOrNoEnum.NO } },
       ],
-    }, { limit: pageSize, offset: page - 1 })
+    }, { limit: pageSize, offset: (page - 1) * pageSize, populate: ['depts'] })
 
     return { page, pageSize, data, total }
   }
@@ -70,13 +74,32 @@ export class SystemRoleService {
 
     const oldRecords = await this.em.find(SysRoleEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const userCount = await this.em.count(SysUserEntity, {
+      roles: { id: { $in: oldRecords.map(item => item.id) } },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (userCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_IN_USE_ERROR))
+    }
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
   }
 
   async update(dto: UpdateSystemRoleReqDto) {
-    const { id, roleKey, ...rest } = dto
+    const { id, roleKey, deptIds, ...rest } = dto
 
     const oldRecord = await this.em.findOne(SysRoleEntity, {
       $and: [
@@ -86,16 +109,31 @@ export class SystemRoleService {
         {
           roleKey: { $eq: roleKey },
         },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
+    }, {
+      populate: ['depts'],
     })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_NOT_FOUND_ERROR))
     }
 
+    const depts = await this.resolveDepts(deptIds)
+
     wrap(oldRecord).assign(rest)
+    oldRecord.depts.set(depts)
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  private async resolveDepts(deptIds: string[]) {
+    return await this.em.find(SysDeptEntity, {
+      id: { $in: deptIds },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
   }
 }

@@ -2,7 +2,7 @@ import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, Up
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysPostEntity } from '~db/entities'
+import { SysPostEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
@@ -59,8 +59,9 @@ export class SystemPostService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
+        { isDelete: { $eq: YesOrNoEnum.NO } },
       ],
-    }, { limit: pageSize, offset: page - 1 })
+    }, { limit: pageSize, offset: (page - 1) * pageSize })
 
     return { page, pageSize, data, total }
   }
@@ -70,9 +71,28 @@ export class SystemPostService {
 
     const oldRecords = await this.em.find(SysPostEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const userCount = await this.em.count(SysUserEntity, {
+      posts: { id: { $in: oldRecords.map(item => item.id) } },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (userCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.POST_IN_USE_ERROR))
+    }
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
   }
 
   async update(dto: UpdateSystemPostReqDto) {
@@ -85,6 +105,9 @@ export class SystemPostService {
         },
         {
           postKey: { $eq: postKey },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
         },
       ],
     })

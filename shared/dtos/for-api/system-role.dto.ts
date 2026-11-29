@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { sysRoleEntityExcludeRelationSchema } from '~shared/dtos/for-db'
+import { sysDeptEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
 import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { YesOrNoEnumValues } from '~shared/enums'
+import { DataScopeEnum, DataScopeEnumValues, YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
 export const findSystemRolePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
@@ -15,13 +15,24 @@ export const findSystemRolePageReqSchema = lazySchema(() => defineSchema(pageReq
 
 export type FindSystemRolePageReqDto = z.infer<ReturnType<typeof findSystemRolePageReqSchema>>
 
-export const findSystemRolePageResSchema = lazySchema(() => pageResSchema('FindSystemRolePageResDto', sysRoleEntityExcludeRelationSchema()))
+/**
+ * 系统角色（含自定义数据范围部门）
+ */
+export const sysRoleEntityWithDeptsRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
+  depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('自定义数据范围部门列表'),
+}), { id: 'SysRoleEntityWithDeptsRelationDto' }))
+
+export type SysRoleEntityWithDeptsRelationDto = z.infer<ReturnType<typeof sysRoleEntityWithDeptsRelationSchema>>
+
+export const findSystemRolePageResSchema = lazySchema(() => pageResSchema('FindSystemRolePageResDto', sysRoleEntityWithDeptsRelationSchema()))
 
 export type FindSystemRolePageResDto = z.infer<ReturnType<typeof findSystemRolePageResSchema>>
 
 export const createSystemRoleReqSchema = lazySchema(() => defineSchema(z.object({
   roleName: requiredText('角色名称不能为空').describe('角色名称'),
   roleKey: requiredText('角色标识不能为空').describe('角色标识'),
+  dataScope: optionalEnumOf(DataScopeEnumValues, '数据范围枚举值不正确').default(DataScopeEnum.ALL).describe('数据范围'),
+  deptIds: z.array(uuid('部门ID格式不正确')).default([]).describe('自定义数据范围部门ID列表'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   remark: optionalText().describe('备注'),
 }), { id: 'CreateSystemRoleReqDto' }))

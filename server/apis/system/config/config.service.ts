@@ -3,8 +3,9 @@ import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysConfigEntity } from '~db/entities'
+import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -12,6 +13,7 @@ export class SystemConfigService {
   constructor(
     private em: EntityManager,
     private contextService: ContextService,
+    private cacheService: CacheService,
   ) {}
 
   async create(dto: CreateSystemConfigReqDto) {
@@ -40,6 +42,7 @@ export class SystemConfigService {
 
     const oldRecord = await this.em.findOne(SysConfigEntity, {
       configKey: { $eq: configKey },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
     if (!oldRecord) {
@@ -74,8 +77,9 @@ export class SystemConfigService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
+        { isDelete: { $eq: YesOrNoEnum.NO } },
       ],
-    }, { limit: pageSize, offset: page - 1 })
+    }, { limit: pageSize, offset: (page - 1) * pageSize })
 
     return { page, pageSize, data, total }
   }
@@ -86,9 +90,22 @@ export class SystemConfigService {
     const oldRecords = await this.em.find(SysConfigEntity, {
       id: { $in: ids },
       isBuiltin: { $eq: YesOrNoEnum.NO },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const configKeys = oldRecords.map(item => item.configKey)
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
+    await this.cacheService.deleteMany(configKeys.map(systemConfigCacheKey))
   }
 
   async update(dto: UpdateSystemConfigReqDto) {
@@ -102,6 +119,9 @@ export class SystemConfigService {
         {
           configKey: { $eq: configKey },
         },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
     })
 
@@ -113,5 +133,6 @@ export class SystemConfigService {
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+    await this.cacheService.delete(systemConfigCacheKey(configKey))
   }
 }

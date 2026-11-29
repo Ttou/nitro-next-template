@@ -3,8 +3,9 @@ import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
+import { OperLog } from '~server/interceptors'
 import { createSystemRoleReqSchema, findSystemRolePageReqSchema, findSystemRolePageResSchema, removeReqSchema, updateSystemRoleReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportSystemRoleExcel } from './role.excel'
 import { SystemRoleService } from './role.service'
 
@@ -19,6 +20,7 @@ export class SystemRoleController {
 
   @ApiOperation({ summary: '创建系统角色' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_CREATE)
   @Post('create')
   async create(@Body({
@@ -44,6 +46,7 @@ export class SystemRoleController {
 
   @ApiOperation({ summary: '删除系统角色' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -55,6 +58,7 @@ export class SystemRoleController {
 
   @ApiOperation({ summary: '更新系统角色' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_UPDATE)
   @Post('update')
   async update(@Body({
@@ -73,6 +77,7 @@ export class SystemRoleController {
       },
     },
   })
+  @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_EXPORT)
   @Post('export')
   async export(@Body({

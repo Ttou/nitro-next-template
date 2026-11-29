@@ -51,7 +51,7 @@ export class SystemRoleAuthService {
       ],
     }, {
       limit: pageSize,
-      offset: page - 1,
+      offset: (page - 1) * pageSize,
       populate: ['roles'],
       exclude: ['password'],
     })
@@ -88,7 +88,7 @@ export class SystemRoleAuthService {
       ],
     }, {
       limit: pageSize,
-      offset: page - 1,
+      offset: (page - 1) * pageSize,
       populate: ['roles'],
       exclude: ['password'],
     })

@@ -2,8 +2,9 @@ import type { FindMonitorOnlinePageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
 import { findMonitorOnlinePageReqSchema, findMonitorOnlinePageResSchema, removeReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorOnlineService } from './online.service'
 
 @ApiTags('在线用户接口')
@@ -28,6 +29,7 @@ export class MonitorOnlineController {
 
   @ApiOperation({ summary: '删除在线用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '在线用户', businessType: OperLogBusinessTypeEnum.FORCE })
   @XltCheckPermission(PermissionEnum.MONITOR_ONLINE_REMOVE)
   @Delete('remove')
   async remove(@Body({

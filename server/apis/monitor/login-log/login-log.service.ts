@@ -1,4 +1,4 @@
-import type { FindMonitorLoginLogPageReqDto } from '~shared/dtos'
+import type { FindMonitorLoginLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { serialize } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
@@ -14,20 +14,9 @@ export class MonitorLoginLogService {
   async findPage(dto: FindMonitorLoginLogPageReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const [data, total] = await this.em.findAndCount(SysLoginLogEntity, {
-      $and: [
-        {
-          userName: rest.userName
-            ? { $like: `%${rest.userName}%` }
-            : {},
-          operateTime: rest.beginTime
-            ? { $gte: rest.beginTime, $lte: rest.endTime }
-            : {},
-        },
-      ],
-    }, {
+    const [data, total] = await this.em.findAndCount(SysLoginLogEntity, this.buildFilter(rest), {
       limit: pageSize,
-      offset: page - 1,
+      offset: (page - 1) * pageSize,
       orderBy: { operateTime: 'desc' },
     })
 
@@ -42,6 +31,37 @@ export class MonitorLoginLogService {
       pageSize,
       data: serializedData,
       total,
+    }
+  }
+
+  async findList(dto: FindMonitorLoginLogPageReqDto) {
+    const { page: _page, pageSize: _pageSize, ...rest } = dto
+
+    return this.em.find(SysLoginLogEntity, this.buildFilter(rest), {
+      orderBy: { operateTime: 'desc' },
+    })
+  }
+
+  async remove(dto: RemoveReqDto) {
+    await this.em.nativeDelete(SysLoginLogEntity, { id: { $in: dto.ids } })
+  }
+
+  async clear() {
+    await this.em.nativeDelete(SysLoginLogEntity, {})
+  }
+
+  private buildFilter(rest: Omit<FindMonitorLoginLogPageReqDto, 'page' | 'pageSize'>) {
+    return {
+      $and: [
+        {
+          userName: rest.userName
+            ? { $like: `%${rest.userName}%` }
+            : {},
+          operateTime: rest.beginTime
+            ? { $gte: rest.beginTime, $lte: rest.endTime }
+            : {},
+        },
+      ],
     }
   }
 }

@@ -5,6 +5,19 @@ import { SysMenuEntity } from '../entities/index.ts'
 
 class FirstLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
+    context.dashboardMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.DASHBOARD),
+      menuKey: PermissionEnum.DASHBOARD,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 0,
+      path: '/dashboard',
+      component: 'dashboard',
+      icon: 'ep:odometer',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+    })
     context.systemMenu = em.create(SysMenuEntity, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM),
       menuKey: PermissionEnum.SYSTEM,
@@ -29,6 +42,7 @@ class FirstLevelSeeder extends Seeder {
     })
 
     context.menus.push(
+      context.dashboardMenu,
       context.systemMenu,
       context.monitorMenu,
     )
@@ -143,6 +157,19 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: systemMenu.id,
     })
+    context.systemStorageMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE),
+      menuKey: PermissionEnum.SYSTEM_STORAGE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 8,
+      path: 'storage',
+      component: 'system/storage',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: systemMenu.id,
+    })
     context.systemRoleAuthMenu = em.create(SysMenuEntity, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_AUTH),
       menuKey: PermissionEnum.SYSTEM_ROLE_AUTH,
@@ -206,6 +233,19 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
+    context.monitorOperLogMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG),
+      menuKey: PermissionEnum.MONITOR_OPER_LOG,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 4,
+      path: 'oper-log',
+      component: 'monitor/oper-log',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: monitorMenu.id,
+    })
     context.monitorCacheMenu = em.create(SysMenuEntity, {
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE),
       menuKey: PermissionEnum.MONITOR_CACHE,
@@ -213,6 +253,19 @@ class SecondLevelSeeder extends Seeder {
       orderNum: 3,
       path: 'cache',
       component: 'monitor/cache',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: monitorMenu.id,
+    })
+    context.monitorServerMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_SERVER),
+      menuKey: PermissionEnum.MONITOR_SERVER,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 5,
+      path: 'server',
+      component: 'monitor/server',
       isAvailable: YesOrNoEnum.YES,
       isCache: YesOrNoEnum.NO,
       isFrame: YesOrNoEnum.NO,
@@ -229,12 +282,15 @@ class SecondLevelSeeder extends Seeder {
       context.systemDictDataMenu,
       context.systemMenuMenu,
       context.systemConfigMenu,
+      context.systemStorageMenu,
       context.systemRoleAuthMenu,
       context.systemPostAuthMenu,
       context.systemRoleMenuMenu,
       context.monitorOnlineMenu,
       context.monitorLoginLogMenu,
+      context.monitorOperLogMenu,
       context.monitorCacheMenu,
+      context.monitorServerMenu,
     )
   }
 }
@@ -250,11 +306,13 @@ class ThirdLevelSeeder extends Seeder {
       systemDictDataMenu,
       systemMenuMenu,
       systemConfigMenu,
+      systemStorageMenu,
       systemRoleAuthMenu,
       systemPostAuthMenu,
       systemRoleMenuMenu,
       monitorOnlineMenu,
       monitorLoginLogMenu,
+      monitorOperLogMenu,
       monitorCacheMenu,
     } = context
 
@@ -296,6 +354,22 @@ class ThirdLevelSeeder extends Seeder {
         menuKey: PermissionEnum.SYSTEM_USER_EXPORT,
         menuType: MenuTypeEnum.BUTTON,
         orderNum: 5,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: systemUserMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
+        menuKey: PermissionEnum.SYSTEM_USER_RESET_PASSWORD,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 6,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: systemUserMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE),
+        menuKey: PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 7,
         isAvailable: YesOrNoEnum.YES,
         parentId: systemUserMenu.id,
       }),
@@ -644,6 +718,22 @@ class ThirdLevelSeeder extends Seeder {
         parentId: systemRoleMenuMenu.id,
       }),
       em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
+        menuKey: PermissionEnum.SYSTEM_STORAGE_FIND_PAGE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 1,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: systemStorageMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_STORAGE_REMOVE),
+        menuKey: PermissionEnum.SYSTEM_STORAGE_REMOVE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 2,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: systemStorageMenu.id,
+      }),
+      em.create(SysMenuEntity, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
         menuKey: PermissionEnum.MONITOR_ONLINE_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
@@ -666,6 +756,62 @@ class ThirdLevelSeeder extends Seeder {
         orderNum: 1,
         isAvailable: YesOrNoEnum.YES,
         parentId: monitorLoginLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
+        menuKey: PermissionEnum.MONITOR_LOGIN_LOG_REMOVE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 2,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorLoginLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_CLEAR),
+        menuKey: PermissionEnum.MONITOR_LOGIN_LOG_CLEAR,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 3,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorLoginLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
+        menuKey: PermissionEnum.MONITOR_LOGIN_LOG_EXPORT,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 4,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorLoginLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
+        menuKey: PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 1,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorOperLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_REMOVE),
+        menuKey: PermissionEnum.MONITOR_OPER_LOG_REMOVE,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 2,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorOperLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_CLEAR),
+        menuKey: PermissionEnum.MONITOR_OPER_LOG_CLEAR,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 3,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorOperLogMenu.id,
+      }),
+      em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_OPER_LOG_EXPORT),
+        menuKey: PermissionEnum.MONITOR_OPER_LOG_EXPORT,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 4,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: monitorOperLogMenu.id,
       }),
       em.create(SysMenuEntity, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_CACHE_FIND_PAGE),

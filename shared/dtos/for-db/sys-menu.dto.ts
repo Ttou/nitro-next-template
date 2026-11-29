@@ -19,6 +19,7 @@ export const sysMenuEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   redirect: z.string().nullish().describe('重定向'),
   icon: z.string().nullish().describe('图标'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   isCache: enumField(YesOrNoEnumValues).nullish().describe('是否缓存'),
   isFrame: enumField(YesOrNoEnumValues).nullish().describe('是否内嵌'),
   isVisible: enumField(YesOrNoEnumValues).nullish().describe('是否显示'),

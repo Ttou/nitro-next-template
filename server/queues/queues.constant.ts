@@ -5,6 +5,7 @@ import { Enum } from 'enum-plus'
 
 export const QueueNameEnum = Enum({
   LOGIN_LOG: 'login_log',
+  OPER_LOG: 'oper_log',
   STORAGE_ORPHAN: 'storage_orphan',
 } as const)
 

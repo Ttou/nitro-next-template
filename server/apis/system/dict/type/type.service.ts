@@ -3,8 +3,9 @@ import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysDictDataEntity, SysDictTypeEntity } from '~db/entities'
+import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -12,6 +13,7 @@ export class SystemDictTypeService {
   constructor(
     private em: EntityManager,
     private contextService: ContextService,
+    private cacheService: CacheService,
   ) {}
 
   async create(dto: CreateSystemDictTypeReqDto) {
@@ -39,6 +41,7 @@ export class SystemDictTypeService {
       where: {
         dictType: { $eq: dto.dictType },
         isAvailable: { $eq: YesOrNoEnum.YES },
+        isDelete: { $eq: YesOrNoEnum.NO },
       },
     })
 
@@ -70,8 +73,9 @@ export class SystemDictTypeService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
+        { isDelete: { $eq: YesOrNoEnum.NO } },
       ],
-    }, { limit: pageSize, offset: page - 1 })
+    }, { limit: pageSize, offset: (page - 1) * pageSize })
 
     return { page, pageSize, data, total }
   }
@@ -81,16 +85,31 @@ export class SystemDictTypeService {
 
     const oldDictTypeRecords = await this.em.find(SysDictTypeEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
+    if (oldDictTypeRecords.length === 0) {
+      return
+    }
+
+    const dictTypes = oldDictTypeRecords.map(item => item.dictType)
     const oldDictDataRecords = await this.em.find(SysDictDataEntity, {
-      dictType: {
-        $in: oldDictTypeRecords.map(item => item.dictType),
-      },
+      dictType: { $in: dictTypes },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    // 字典类型与其字典数据需在同一事务内删除，故链式 remove 后统一 flush
-    await this.em.remove(oldDictTypeRecords).remove(oldDictDataRecords).flush()
+    oldDictTypeRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+    oldDictDataRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    // 字典类型与其字典数据需在同一事务内删除，故统一 persist 后单次 flush
+    await this.em.persist([...oldDictTypeRecords, ...oldDictDataRecords]).flush()
+    await this.cacheService.deleteMany(dictTypes.map(systemDictCacheKey))
   }
 
   async update(dto: UpdateSystemDictTypeReqDto) {
@@ -103,6 +122,9 @@ export class SystemDictTypeService {
         },
         {
           dictType: { $eq: dictType },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
         },
       ],
     })

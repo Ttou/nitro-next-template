@@ -1,0 +1,82 @@
+import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { Ref } from 'vue'
+import type { ResetSystemUserPasswordReqDto } from '~web/apis/globals'
+import { ElNotification } from 'element-plus'
+import { computed, ref, unref } from 'vue'
+import { resetSystemUserPasswordReqSchema } from '~shared/dtos'
+import { zodFormRules } from '~web/utils'
+
+interface UseResetPasswordParams {
+  pageInstance: Ref<PlusPageInstance>
+}
+
+export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
+  const resetVisible = ref(false)
+  const resetValues = ref<Partial<ResetSystemUserPasswordReqDto>>({})
+  const resetConfirmLoading = ref(false)
+
+  const resetDialogProps = computed<PlusDialogProps>(() => ({
+    title: '重置密码',
+    width: '480px',
+    confirmLoading: unref(resetConfirmLoading),
+    destroyOnClose: true,
+  }))
+
+  const resetFormProps = computed<PlusFormProps>(() => ({
+    labelWidth: '100px',
+    labelPosition: 'right',
+    columns: [
+      {
+        label: '新密码',
+        prop: 'password',
+        fieldProps: {
+          type: 'password',
+          showPassword: true,
+          autocomplete: 'new-password',
+        },
+      },
+    ],
+    rules: zodFormRules(resetSystemUserPasswordReqSchema()),
+  }))
+
+  function showReset(row: { id: string }) {
+    resetValues.value = { id: row.id, password: '' }
+    resetVisible.value = true
+  }
+
+  async function confirmReset(values: FieldValues) {
+    try {
+      resetConfirmLoading.value = true
+
+      await Apis.SystemUser.resetPassword({
+        data: {
+          id: resetValues.value.id!,
+          password: values.password as string,
+        },
+      })
+
+      resetValues.value = Object.create({})
+      resetVisible.value = false
+      resetConfirmLoading.value = false
+
+      ElNotification.success({
+        title: '通知',
+        message: '重置密码成功',
+      })
+
+      pageInstance.value.getList()
+    }
+    catch {
+      resetConfirmLoading.value = false
+    }
+  }
+
+  return {
+    resetVisible,
+    resetValues,
+    resetDialogProps,
+    resetFormProps,
+    showReset,
+    confirmReset,
+  }
+}

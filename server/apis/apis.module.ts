@@ -3,8 +3,9 @@ import { RouterModule } from '@nestjs/core'
 import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
+import { DashboardModule } from './dashboard'
 import { HealthModule } from './health'
-import { MonitorCacheModule, MonitorLoginLogModule, MonitorOnlineModule } from './monitor'
+import { MonitorCacheModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
   SystemConfigModule,
@@ -25,10 +26,13 @@ import {
     AuthModule,
     CaptchaModule,
     CurrentUserModule,
+    DashboardModule,
     HealthModule,
     MonitorCacheModule,
     MonitorOnlineModule,
     MonitorLoginLogModule,
+    MonitorOperLogModule,
+    MonitorServerModule,
     StorageModule,
     SystemConfigModule,
     SystemDeptModule,
@@ -58,6 +62,10 @@ import {
             module: CurrentUserModule,
           },
           {
+            path: 'dashboard',
+            module: DashboardModule,
+          },
+          {
             path: 'monitor',
             children: [
               {
@@ -69,8 +77,16 @@ import {
                 module: MonitorLoginLogModule,
               },
               {
+                path: 'oper-log',
+                module: MonitorOperLogModule,
+              },
+              {
                 path: 'cache',
                 module: MonitorCacheModule,
+              },
+              {
+                path: 'server',
+                module: MonitorServerModule,
               },
             ],
           },

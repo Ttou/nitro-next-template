@@ -101,11 +101,11 @@ export interface LoginReqDto {
   /**
    * 验证码编号
    */
-  captchaId: string;
+  captchaId?: string | null;
   /**
    * 验证码值
    */
-  captchaValue: string;
+  captchaValue?: string | null;
 }
 export interface UpdateCurrentUserProfileReqDto {
   /**
@@ -204,6 +204,66 @@ export interface FindMonitorLoginLogPageReqDto {
    * 昵称
    */
   nickName?: string | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface FindMonitorOperLogPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 操作模块
+   */
+  title?: string | null;
+  /**
+   * 操作人
+   */
+  operName?: string | null;
+  /**
+   * 业务类型
+   */
+  businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface FindStorageFilePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 文件名
+   */
+  originalName?: string | null;
+  /**
+   * 业务类型
+   */
+  biz?: 'avatars' | null;
+  /**
+   * 可见性
+   */
+  visibility?: ('public' | 'private') | null;
   /**
    * 开始时间
    */
@@ -745,6 +805,14 @@ export interface CreateSystemRoleReqDto {
    */
   roleKey: string;
   /**
+   * 数据范围
+   */
+  dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null;
+  /**
+   * 自定义数据范围部门ID列表
+   */
+  deptIds?: string[];
+  /**
    * 是否可用
    */
   isAvailable?: ('0' | '1') | null;
@@ -792,6 +860,14 @@ export interface UpdateSystemRoleReqDto {
    * 角色标识
    */
   roleKey: string;
+  /**
+   * 数据范围
+   */
+  dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null;
+  /**
+   * 自定义数据范围部门ID列表
+   */
+  deptIds?: string[];
   /**
    * 是否可用
    */
@@ -888,6 +964,18 @@ export interface CreateSystemUserReqDto {
    * 是否可用
    */
   isAvailable?: ('0' | '1') | null;
+  /**
+   * 角色ID列表
+   */
+  roleIds?: string[];
+  /**
+   * 部门ID列表
+   */
+  deptIds?: string[];
+  /**
+   * 岗位ID列表
+   */
+  postIds?: string[];
 }
 export interface FindSystemUserPageReqDto {
   /**
@@ -922,6 +1010,10 @@ export interface FindSystemUserPageReqDto {
    * 是否可用
    */
   isAvailable?: ('0' | '1') | null;
+  /**
+   * 部门ID
+   */
+  deptId?: string;
 }
 export interface UpdateSystemUserReqDto {
   /**
@@ -953,9 +1045,47 @@ export interface UpdateSystemUserReqDto {
    */
   isAvailable?: ('0' | '1') | null;
   /**
+   * 角色ID列表
+   */
+  roleIds?: string[];
+  /**
+   * 部门ID列表
+   */
+  deptIds?: string[];
+  /**
+   * 岗位ID列表
+   */
+  postIds?: string[];
+  /**
    * ID
    */
   id: string;
+}
+export interface ResetSystemUserPasswordReqDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 新密码
+   */
+  password: string;
+}
+export interface UpdateSystemUserAvailableReqDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 是否可用
+   */
+  isAvailable: '0' | '1';
+}
+export interface AuthLoginOptionsResDto {
+  /**
+   * 是否启用登录验证码
+   */
+  captchaEnabled: boolean;
 }
 export interface AuthPublicKeyResDto {
   /**
@@ -1039,6 +1169,10 @@ export interface SysMenuEntityExcludeRelationDto {
    */
   isAvailable: '0' | '1';
   /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
    * 是否缓存
    */
   isCache?: ('0' | '1') | null;
@@ -1085,9 +1219,17 @@ export interface SysRoleEntityWithMenusRelation {
    */
   roleName: string;
   /**
+   * 数据范围
+   */
+  dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
+  /**
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
   /**
    * 备注
    */
@@ -1216,6 +1358,253 @@ export interface CurrentUserGetProfileResDto {
    * 备注
    */
   remark?: string | null;
+}
+export interface FindDashboardSummaryResDto {
+  /**
+   * 统计概览
+   */
+  totals: {
+    /**
+     * 用户数
+     */
+    users: number;
+    /**
+     * 角色数
+     */
+    roles: number;
+    /**
+     * 部门数
+     */
+    depts: number;
+    /**
+     * 岗位数
+     */
+    posts: number;
+    /**
+     * 文件数
+     */
+    storageFiles: number;
+    /**
+     * 在线用户数
+     */
+    onlineUsers: number;
+    /**
+     * 今日登录次数
+     */
+    todayLogins: number;
+    /**
+     * 今日操作次数
+     */
+    todayOpers: number;
+  };
+  /**
+   * 最近登录记录
+   */
+  recentLogins: Array<{
+    /**
+     * 主键
+     */
+    id: string;
+    /**
+     * 用户账号
+     */
+    userName: string;
+    /**
+     * IP地址
+     */
+    ip: string;
+    /**
+     * 登录地点
+     */
+    location: string;
+    /**
+     * 登录状态
+     */
+    status: number;
+    /**
+     * 登录时间
+     */
+    operateTime: string;
+  }>;
+}
+export interface FindMonitorServerInfoResDto {
+  /**
+   * 服务器信息
+   */
+  os: {
+    /**
+     * 主机名
+     */
+    hostname: string;
+    /**
+     * 操作系统
+     */
+    platform: string;
+    /**
+     * 系统版本
+     */
+    release: string;
+    /**
+     * CPU 架构
+     */
+    arch: string;
+    /**
+     * CPU 核心数
+     */
+    cpuCount: number;
+    /**
+     * 1 / 5 / 15 分钟平均负载
+     */
+    loadAvg: number[];
+    /**
+     * 系统已运行秒数
+     */
+    uptime: number;
+    /**
+     * 物理内存总量（字节）
+     */
+    totalMemory: number;
+    /**
+     * 空闲内存（字节）
+     */
+    freeMemory: number;
+  };
+  /**
+   * 进程信息
+   */
+  process: {
+    /**
+     * 进程号
+     */
+    pid: number;
+    /**
+     * Node 版本
+     */
+    nodeVersion: string;
+    /**
+     * 进程已运行秒数
+     */
+    uptime: number;
+    /**
+     * 进程内存占用
+     */
+    memoryUsage: {
+      /**
+       * 常驻内存（字节）
+       */
+      rss: number;
+      /**
+       * 堆内存总量（字节）
+       */
+      heapTotal: number;
+      /**
+       * 堆内存已用（字节）
+       */
+      heapUsed: number;
+      /**
+       * 外部内存（字节）
+       */
+      external: number;
+      /**
+       * ArrayBuffer 内存（字节）
+       */
+      arrayBuffers: number;
+    };
+  };
+  /**
+   * Redis 信息
+   */
+  redis: {
+    /**
+     * Redis 版本
+     */
+    version: string;
+    /**
+     * 运行模式
+     */
+    mode: string;
+    /**
+     * 节点角色
+     */
+    role: string;
+    /**
+     * 已运行秒数
+     */
+    uptime: number;
+    /**
+     * 已连接客户端数
+     */
+    connectedClients: number;
+    /**
+     * 已用内存（字节）
+     */
+    usedMemory: number;
+    /**
+     * 峰值内存（字节）
+     */
+    usedMemoryPeak: number;
+    /**
+     * 最大内存限制（字节），0 表示未限制
+     */
+    maxMemory: number;
+    /**
+     * 当前库键数量
+     */
+    keys: number;
+    /**
+     * 每秒操作数
+     */
+    opsPerSec: number;
+    /**
+     * 累计执行命令数
+     */
+    totalCommands: number;
+    /**
+     * 键命中率（0-1）
+     */
+    hitRate: number;
+  };
+  /**
+   * MySQL 信息
+   */
+  mysql: {
+    /**
+     * MySQL 版本
+     */
+    version: string;
+    /**
+     * 已运行秒数
+     */
+    uptime: number;
+    /**
+     * 当前连接数
+     */
+    threadsConnected: number;
+    /**
+     * 活动线程数
+     */
+    threadsRunning: number;
+    /**
+     * 最大连接数
+     */
+    maxConnections: number;
+    /**
+     * 累计查询数
+     */
+    queries: number;
+    /**
+     * 慢查询数
+     */
+    slowQueries: number;
+    /**
+     * InnoDB 缓冲池大小（字节）
+     */
+    bufferPoolSize: number;
+    /**
+     * 当前库数据大小（字节）
+     */
+    databaseSize: number;
+  };
 }
 export interface FindMonitorCachePageItemResDto {
   /**
@@ -1435,6 +1824,153 @@ export interface FindMonitorLoginLogPageResDto {
    */
   data: SysLoginLogEntityDto[];
 }
+export interface SysOperLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 操作模块
+   */
+  title: string;
+  /**
+   * 业务类型
+   */
+  businessType: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  /**
+   * 操作方法
+   */
+  method: string;
+  /**
+   * 请求方式
+   */
+  requestMethod: string;
+  /**
+   * 操作人
+   */
+  operName: string;
+  /**
+   * 请求地址
+   */
+  operUrl: string;
+  /**
+   * 请求IP
+   */
+  operIp: string;
+  /**
+   * 请求地点
+   */
+  location: string;
+  /**
+   * 请求参数
+   */
+  operParam?: string | null;
+  /**
+   * 请求状态
+   */
+  status: number;
+  /**
+   * 错误信息
+   */
+  errorMsg?: string | null;
+  /**
+   * 操作时间
+   */
+  operateTime: string;
+  /**
+   * 耗时
+   */
+  costTime: number;
+}
+export interface FindMonitorOperLogPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysOperLogEntityDto[];
+}
+export interface FindStorageFilePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: Array<{
+    /**
+     * 主键
+     */
+    id: string;
+    /**
+     * 创建人
+     */
+    createBy?: string | null;
+    /**
+     * 创建时间
+     */
+    createdAt: string;
+    /**
+     * 更新人
+     */
+    updateBy?: string | null;
+    /**
+     * 更新时间
+     */
+    updatedAt: string;
+    /**
+     * 存储路径
+     */
+    key: string;
+    /**
+     * 可见性
+     */
+    visibility: 'public' | 'private';
+    /**
+     * 业务类型
+     */
+    biz: 'avatars';
+    /**
+     * 原始文件名
+     */
+    originalName: string;
+    /**
+     * 文件类型
+     */
+    contentType: string;
+    /**
+     * 文件大小（字节）
+     */
+    size: number;
+    /**
+     * 上传者 ID
+     */
+    ownerId: string;
+    /**
+     * 上传者
+     */
+    ownerName?: string | null;
+  }>;
+}
 export interface StorageFileUrlResDto {
   /**
    * 文件访问地址
@@ -1486,6 +2022,10 @@ export interface SysConfigEntityDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
   /**
    * 备注
    */
@@ -1547,6 +2087,10 @@ export interface SysDeptEntityExcludeRelationDto {
    */
   isAvailable: '0' | '1';
   /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
    * 备注
    */
   remark?: string | null;
@@ -1589,6 +2133,10 @@ export interface SysDictDataEntityDto {
    */
   isAvailable: '0' | '1';
   /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
    * 备注
    */
   remark?: string | null;
@@ -1626,6 +2174,10 @@ export interface SysDictTypeEntityDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
   /**
    * 备注
    */
@@ -1682,6 +2234,10 @@ export interface SysPostEntityExcludeRelationDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
   /**
    * 备注
    */
@@ -1803,6 +2359,74 @@ export interface FindUnallocatedUserPageForPostResDto {
    */
   data: SysUserEntityWithPostsDto[];
 }
+export interface SysRoleEntityWithDeptsRelationDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 角色键值
+   */
+  roleKey: string;
+  /**
+   * 角色名称
+   */
+  roleName: string;
+  /**
+   * 数据范围
+   */
+  dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
+  /**
+   * 是否可用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+  /**
+   * 自定义数据范围部门列表
+   */
+  depts: SysDeptEntityExcludeRelationDto[];
+}
+export interface FindSystemRolePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysRoleEntityWithDeptsRelationDto[];
+}
 export interface SysRoleEntityExcludeRelationDto {
   /**
    * 主键
@@ -1833,31 +2457,21 @@ export interface SysRoleEntityExcludeRelationDto {
    */
   roleName: string;
   /**
+   * 数据范围
+   */
+  dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
+  /**
    * 是否可用
    */
   isAvailable: '0' | '1';
   /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
    * 备注
    */
   remark?: string | null;
-}
-export interface FindSystemRolePageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: SysRoleEntityExcludeRelationDto[];
 }
 export interface SysUserEntityWithRolesDto {
   /**
@@ -1957,7 +2571,7 @@ export interface FindUnallocatedUserPageForRoleResDto {
    */
   data: SysUserEntityWithRolesDto[];
 }
-export interface SysUserEntityNoRelationsNoPasswordDto {
+export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 主键
    */
@@ -2014,6 +2628,18 @@ export interface SysUserEntityNoRelationsNoPasswordDto {
    * 备注
    */
   remark?: string | null;
+  /**
+   * 角色列表
+   */
+  roles: SysRoleEntityExcludeRelationDto[];
+  /**
+   * 部门列表
+   */
+  depts: SysDeptEntityExcludeRelationDto[];
+  /**
+   * 岗位列表
+   */
+  posts: SysPostEntityExcludeRelationDto[];
 }
 export interface FindSystemUserPageResDto {
   /**
@@ -2031,7 +2657,7 @@ export interface FindSystemUserPageResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityNoRelationsNoPasswordDto[];
+  data: SysUserEntityWithRelationsNoPasswordDto[];
 }
 export interface ImportSystemUserResDto {
   /**
@@ -2085,9 +2711,9 @@ declare global {
        *   // 密码（RSA-OAEP 加密后的 Base64 密文）
        *   password: string
        *   // 验证码编号
-       *   captchaId: string
+       *   captchaId?: string | null
        *   // 验证码值
-       *   captchaValue: string
+       *   captchaValue?: string | null
        * }
        * ```
        *
@@ -2105,6 +2731,41 @@ declare global {
       >(
         config: Config
       ): Alova2Method<string, 'Auth.login', Config>;
+      /**
+       * ---
+       *
+       * [GET] 获取登录选项
+       *
+       * **path:** /api/auth/login-options
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否启用登录验证码
+       *   captchaEnabled: boolean
+       * }
+       * ```
+       */
+      getLoginOptions<Config extends Alova2MethodConfig<AuthLoginOptionsResDto>>(
+        config?: Config
+      ): Alova2Method<AuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
+      /**
+       * ---
+       *
+       * [POST] 刷新登录令牌
+       *
+       * **path:** /api/auth/refresh
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = string
+       * ```
+       */
+      refresh<Config extends Alova2MethodConfig<string>>(config?: Config): Alova2Method<string, 'Auth.refresh', Config>;
       /**
        * ---
        *
@@ -2226,8 +2887,12 @@ declare global {
        *     roleKey: string
        *     // 角色名称
        *     roleName: string
+       *     // 数据范围
+       *     dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
        *     // 菜单列表
@@ -2264,6 +2929,8 @@ declare global {
        *       icon?: string | null
        *       // 是否可用
        *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
        *       // 是否缓存
        *       isCache?: ('0' | '1') | null
        *       // 是否内嵌
@@ -2400,6 +3067,62 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'CurrentUser.updatePassword', Config>;
+    };
+    Dashboard: {
+      /**
+       * ---
+       *
+       * [GET] 查询仪表盘统计概览
+       *
+       * **path:** /api/dashboard/summary
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 统计概览
+       *   totals: {
+       *     // 用户数
+       *     users: number
+       *     // 角色数
+       *     roles: number
+       *     // 部门数
+       *     depts: number
+       *     // 岗位数
+       *     posts: number
+       *     // 文件数
+       *     storageFiles: number
+       *     // 在线用户数
+       *     onlineUsers: number
+       *     // 今日登录次数
+       *     todayLogins: number
+       *     // 今日操作次数
+       *     todayOpers: number
+       *   }
+       *   // 最近登录记录
+       *   // [items] start
+       *   // [items] end
+       *   recentLogins: Array<{
+       *     // 主键
+       *     id: string
+       *     // 用户账号
+       *     userName: string
+       *     // IP地址
+       *     ip: string
+       *     // 登录地点
+       *     location: string
+       *     // 登录状态
+       *     status: number
+       *     // 登录时间
+       *     operateTime: string
+       *   }>
+       * }
+       * ```
+       */
+      summary<Config extends Alova2MethodConfig<FindDashboardSummaryResDto>>(
+        config?: Config
+      ): Alova2Method<FindDashboardSummaryResDto, 'Dashboard.summary', Config>;
     };
     MonitorCache: {
       /**
@@ -2751,6 +3474,388 @@ declare global {
       >(
         config: Config
       ): Alova2Method<FindMonitorLoginLogPageResDto, 'MonitorLoginLog.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除登录日志
+       *
+       * **path:** /api/monitor/login-log/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorLoginLog.remove', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 清空登录日志
+       *
+       * **path:** /api/monitor/login-log/clear
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      clear<Config extends Alova2MethodConfig<null>>(
+        config?: Config
+      ): Alova2Method<null, 'MonitorLoginLog.clear', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出登录日志
+       *
+       * **path:** /api/monitor/login-log/export
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 用户名
+       *   userName?: string | null
+       *   // 昵称
+       *   nickName?: string | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      export<
+        Config extends Alova2MethodConfig<Blob> & {
+          data: FindMonitorLoginLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<Blob, 'MonitorLoginLog.export', Config>;
+    };
+    MonitorOperLog: {
+      /**
+       * ---
+       *
+       * [POST] 分页查询操作日志
+       *
+       * **path:** /api/monitor/oper-log/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 操作模块
+       *   title?: string | null
+       *   // 操作人
+       *   operName?: string | null
+       *   // 业务类型
+       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 操作模块
+       *     title: string
+       *     // 业务类型
+       *     businessType: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+       *     // 操作方法
+       *     method: string
+       *     // 请求方式
+       *     requestMethod: string
+       *     // 操作人
+       *     operName: string
+       *     // 请求地址
+       *     operUrl: string
+       *     // 请求IP
+       *     operIp: string
+       *     // 请求地点
+       *     location: string
+       *     // 请求参数
+       *     operParam?: string | null
+       *     // 请求状态
+       *     status: number
+       *     // 错误信息
+       *     errorMsg?: string | null
+       *     // 操作时间
+       *     operateTime: string
+       *     // 耗时
+       *     costTime: number
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorOperLogPageResDto> & {
+          data: FindMonitorOperLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorOperLogPageResDto, 'MonitorOperLog.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除操作日志
+       *
+       * **path:** /api/monitor/oper-log/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorOperLog.remove', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 清空操作日志
+       *
+       * **path:** /api/monitor/oper-log/clear
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      clear<Config extends Alova2MethodConfig<null>>(
+        config?: Config
+      ): Alova2Method<null, 'MonitorOperLog.clear', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出操作日志
+       *
+       * **path:** /api/monitor/oper-log/export
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 操作模块
+       *   title?: string | null
+       *   // 操作人
+       *   operName?: string | null
+       *   // 业务类型
+       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      export<
+        Config extends Alova2MethodConfig<Blob> & {
+          data: FindMonitorOperLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<Blob, 'MonitorOperLog.export', Config>;
+    };
+    MonitorServer: {
+      /**
+       * ---
+       *
+       * [GET] 查询服务器运行状态
+       *
+       * **path:** /api/monitor/server/info
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 服务器信息
+       *   os: {
+       *     // 主机名
+       *     hostname: string
+       *     // 操作系统
+       *     platform: string
+       *     // 系统版本
+       *     release: string
+       *     // CPU 架构
+       *     arch: string
+       *     // CPU 核心数
+       *     cpuCount: number
+       *     // 1 / 5 / 15 分钟平均负载
+       *     // [items] start
+       *     // [items] end
+       *     loadAvg: number[]
+       *     // 系统已运行秒数
+       *     uptime: number
+       *     // 物理内存总量（字节）
+       *     totalMemory: number
+       *     // 空闲内存（字节）
+       *     freeMemory: number
+       *   }
+       *   // 进程信息
+       *   process: {
+       *     // 进程号
+       *     pid: number
+       *     // Node 版本
+       *     nodeVersion: string
+       *     // 进程已运行秒数
+       *     uptime: number
+       *     // 进程内存占用
+       *     memoryUsage: {
+       *       // 常驻内存（字节）
+       *       rss: number
+       *       // 堆内存总量（字节）
+       *       heapTotal: number
+       *       // 堆内存已用（字节）
+       *       heapUsed: number
+       *       // 外部内存（字节）
+       *       external: number
+       *       // ArrayBuffer 内存（字节）
+       *       arrayBuffers: number
+       *     }
+       *   }
+       *   // Redis 信息
+       *   redis: {
+       *     // Redis 版本
+       *     version: string
+       *     // 运行模式
+       *     mode: string
+       *     // 节点角色
+       *     role: string
+       *     // 已运行秒数
+       *     uptime: number
+       *     // 已连接客户端数
+       *     connectedClients: number
+       *     // 已用内存（字节）
+       *     usedMemory: number
+       *     // 峰值内存（字节）
+       *     usedMemoryPeak: number
+       *     // 最大内存限制（字节），0 表示未限制
+       *     maxMemory: number
+       *     // 当前库键数量
+       *     keys: number
+       *     // 每秒操作数
+       *     opsPerSec: number
+       *     // 累计执行命令数
+       *     totalCommands: number
+       *     // 键命中率（0-1）
+       *     hitRate: number
+       *   }
+       *   // MySQL 信息
+       *   mysql: {
+       *     // MySQL 版本
+       *     version: string
+       *     // 已运行秒数
+       *     uptime: number
+       *     // 当前连接数
+       *     threadsConnected: number
+       *     // 活动线程数
+       *     threadsRunning: number
+       *     // 最大连接数
+       *     maxConnections: number
+       *     // 累计查询数
+       *     queries: number
+       *     // 慢查询数
+       *     slowQueries: number
+       *     // InnoDB 缓冲池大小（字节）
+       *     bufferPoolSize: number
+       *     // 当前库数据大小（字节）
+       *     databaseSize: number
+       *   }
+       * }
+       * ```
+       */
+      info<Config extends Alova2MethodConfig<FindMonitorServerInfoResDto>>(
+        config?: Config
+      ): Alova2Method<FindMonitorServerInfoResDto, 'MonitorServer.info', Config>;
     };
     Storage: {
       /**
@@ -2816,6 +3921,120 @@ declare global {
       >(
         config: Config
       ): Alova2Method<StorageUploadResDto, 'Storage.upload', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询存储文件分页列表
+       *
+       * **path:** /api/storage/files/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 文件名
+       *   originalName?: string | null
+       *   // 业务类型
+       *   biz?: 'avatars' | null
+       *   // 可见性
+       *   visibility?: ('public' | 'private') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 存储路径
+       *     key: string
+       *     // 可见性
+       *     visibility: 'public' | 'private'
+       *     // 业务类型
+       *     biz: 'avatars'
+       *     // 原始文件名
+       *     originalName: string
+       *     // 文件类型
+       *     contentType: string
+       *     // 文件大小（字节）
+       *     size: number
+       *     // 上传者 ID
+       *     ownerId: string
+       *     // 上传者
+       *     ownerName?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindStorageFilePageResDto> & {
+          data: FindStorageFilePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindStorageFilePageResDto, 'Storage.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除存储文件
+       *
+       * **path:** /api/storage/files/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'Storage.remove', Config>;
       /**
        * ---
        *
@@ -2942,6 +4161,8 @@ declare global {
        *   isBuiltin: '0' | '1'
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
        *   // 备注
        *   remark?: string | null
        * }
@@ -3025,6 +4246,8 @@ declare global {
        *     isBuiltin: '0' | '1'
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
        *   }>
@@ -3244,6 +4467,8 @@ declare global {
        *   deptName: string
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
        *   // 备注
        *   remark?: string | null
        * }>
@@ -3409,6 +4634,8 @@ declare global {
        *   dictType: string
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
        *   // 备注
        *   remark?: string | null
        * }>
@@ -3486,6 +4713,8 @@ declare global {
        *     dictType: string
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
        *   }>
@@ -3699,6 +4928,8 @@ declare global {
        *   dictType: string
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
        *   // 备注
        *   remark?: string | null
        * }>
@@ -3935,6 +5166,8 @@ declare global {
        *   icon?: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
        *   // 是否缓存
        *   isCache?: ('0' | '1') | null
        *   // 是否内嵌
@@ -4144,6 +5377,8 @@ declare global {
        *     postName: string
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
        *   }>
@@ -4397,6 +5632,8 @@ declare global {
        *       postName: string
        *       // 是否可用
        *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark?: string | null
        *     }>
@@ -4499,6 +5736,8 @@ declare global {
        *       postName: string
        *       // 是否可用
        *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark?: string | null
        *     }>
@@ -4566,6 +5805,12 @@ declare global {
        *   roleName: string
        *   // 角色标识
        *   roleKey: string
+       *   // 数据范围
+       *   dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null
+       *   // 自定义数据范围部门ID列表
+       *   // [items] start
+       *   // [items] end
+       *   deptIds?: string[]
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
        *   // 备注
@@ -4645,10 +5890,41 @@ declare global {
        *     roleKey: string
        *     // 角色名称
        *     roleName: string
+       *     // 数据范围
+       *     dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
+       *     // 自定义数据范围部门列表
+       *     // [items] start
+       *     // [items] end
+       *     depts: Array<{
+       *       // 主键
+       *       id: string
+       *       // 创建人
+       *       createBy?: string | null
+       *       // 创建时间
+       *       createdAt: string
+       *       // 更新人
+       *       updateBy?: string | null
+       *       // 更新时间
+       *       updatedAt: string
+       *       // 父部门ID
+       *       parentId?: string | null
+       *       // 部门键值
+       *       deptKey: string
+       *       // 部门名称
+       *       deptName: string
+       *       // 是否可用
+       *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
+       *       // 备注
+       *       remark?: string | null
+       *     }>
        *   }>
        * }
        * ```
@@ -4709,6 +5985,12 @@ declare global {
        *   roleName: string
        *   // 角色标识
        *   roleKey: string
+       *   // 数据范围
+       *   dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null
+       *   // 自定义数据范围部门ID列表
+       *   // [items] start
+       *   // [items] end
+       *   deptIds?: string[]
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
        *   // 备注
@@ -4898,8 +6180,12 @@ declare global {
        *       roleKey: string
        *       // 角色名称
        *       roleName: string
+       *       // 数据范围
+       *       dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *       // 是否可用
        *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark?: string | null
        *     }>
@@ -5000,8 +6286,12 @@ declare global {
        *       roleKey: string
        *       // 角色名称
        *       roleName: string
+       *       // 数据范围
+       *       dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *       // 是否可用
        *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
        *       // 备注
        *       remark?: string | null
        *     }>
@@ -5149,6 +6439,18 @@ declare global {
        *   remark?: string | null
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
+       *   // 角色ID列表
+       *   // [items] start
+       *   // [items] end
+       *   roleIds?: string[]
+       *   // 部门ID列表
+       *   // [items] start
+       *   // [items] end
+       *   deptIds?: string[]
+       *   // 岗位ID列表
+       *   // [items] start
+       *   // [items] end
+       *   postIds?: string[]
        * }
        * ```
        *
@@ -5194,6 +6496,8 @@ declare global {
        *   sex?: string | null
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
+       *   // 部门ID
+       *   deptId?: string
        * }
        * ```
        *
@@ -5240,6 +6544,85 @@ declare global {
        *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
+       *     // 角色列表
+       *     // [items] start
+       *     // [items] end
+       *     roles: Array<{
+       *       // 主键
+       *       id: string
+       *       // 创建人
+       *       createBy?: string | null
+       *       // 创建时间
+       *       createdAt: string
+       *       // 更新人
+       *       updateBy?: string | null
+       *       // 更新时间
+       *       updatedAt: string
+       *       // 角色键值
+       *       roleKey: string
+       *       // 角色名称
+       *       roleName: string
+       *       // 数据范围
+       *       dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
+       *       // 是否可用
+       *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
+       *       // 备注
+       *       remark?: string | null
+       *     }>
+       *     // 部门列表
+       *     // [items] start
+       *     // [items] end
+       *     depts: Array<{
+       *       // 主键
+       *       id: string
+       *       // 创建人
+       *       createBy?: string | null
+       *       // 创建时间
+       *       createdAt: string
+       *       // 更新人
+       *       updateBy?: string | null
+       *       // 更新时间
+       *       updatedAt: string
+       *       // 父部门ID
+       *       parentId?: string | null
+       *       // 部门键值
+       *       deptKey: string
+       *       // 部门名称
+       *       deptName: string
+       *       // 是否可用
+       *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
+       *       // 备注
+       *       remark?: string | null
+       *     }>
+       *     // 岗位列表
+       *     // [items] start
+       *     // [items] end
+       *     posts: Array<{
+       *       // 主键
+       *       id: string
+       *       // 创建人
+       *       createBy?: string | null
+       *       // 创建时间
+       *       createdAt: string
+       *       // 更新人
+       *       updateBy?: string | null
+       *       // 更新时间
+       *       updatedAt: string
+       *       // 岗位键值
+       *       postKey: string
+       *       // 岗位名称
+       *       postName: string
+       *       // 是否可用
+       *       isAvailable: '0' | '1'
+       *       // 是否删除
+       *       isDelete: '0' | '1'
+       *       // 备注
+       *       remark?: string | null
+       *     }>
        *   }>
        * }
        * ```
@@ -5310,6 +6693,18 @@ declare global {
        *   remark?: string | null
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
+       *   // 角色ID列表
+       *   // [items] start
+       *   // [items] end
+       *   roleIds?: string[]
+       *   // 部门ID列表
+       *   // [items] start
+       *   // [items] end
+       *   deptIds?: string[]
+       *   // 岗位ID列表
+       *   // [items] start
+       *   // [items] end
+       *   postIds?: string[]
        *   // ID
        *   id: string
        * }
@@ -5329,6 +6724,72 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'SystemUser.update', Config>;
+      /**
+       * ---
+       *
+       * [POST] 重置系统用户密码
+       *
+       * **path:** /api/system/user/resetPassword
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       *   // 新密码
+       *   password: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      resetPassword<
+        Config extends Alova2MethodConfig<null> & {
+          data: ResetSystemUserPasswordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemUser.resetPassword', Config>;
+      /**
+       * ---
+       *
+       * [POST] 启用或禁用系统用户
+       *
+       * **path:** /api/system/user/updateAvailable
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       *   // 是否可用
+       *   isAvailable: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      updateAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateSystemUserAvailableReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemUser.updateAvailable', Config>;
       /**
        * ---
        *
@@ -5357,6 +6818,8 @@ declare global {
        *   sex?: string | null
        *   // 是否可用
        *   isAvailable?: ('0' | '1') | null
+       *   // 部门ID
+       *   deptId?: string
        * }
        * ```
        *

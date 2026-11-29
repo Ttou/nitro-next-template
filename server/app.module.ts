@@ -3,7 +3,7 @@ import { MikroOrmModule } from '@mikro-orm/nestjs'
 import { getRedisConnectionToken, RedisModule } from '@nestjs-modules/ioredis'
 import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
-import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core'
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { StorageModule } from '@nestjs/storage'
 import { XltTokenModule } from '@xlt-token/nestjs'
 import { ClsModule } from 'nestjs-cls'
@@ -31,6 +31,7 @@ import {
 import { ContextModule } from './context'
 import { DefaultFilter } from './filters'
 import { XltTokenGuard } from './guards'
+import { OperLogInterceptor } from './interceptors'
 import { QueuesModule } from './queues'
 import { RemoteModule } from './remote'
 
@@ -102,6 +103,11 @@ import { RemoteModule } from './remote'
       useFactory: () => new StandardSchemaValidationPipe({
         exceptionFactory: issues => new BadRequestException(issues[0]?.message),
       }),
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      // 仅对标注了 @OperLog 的接口记录操作日志
+      useClass: OperLogInterceptor,
     },
     {
       provide: APP_FILTER,

@@ -25,8 +25,8 @@ export const sharedConfig: ISharedConfig = match(APP_ENV)
   .with(AppEnvEnum.DEV, () => ({
     appName: 'nitro_template',
     basicAuth: {
-      user: 'admin',
-      pass: '123456',
+      user: env.BASIC_AUTH_USER || 'admin',
+      pass: env.BASIC_AUTH_PASS || '123456',
     },
     redis: {
       host: '127.0.0.1',
@@ -34,7 +34,11 @@ export const sharedConfig: ISharedConfig = match(APP_ENV)
       db: 0,
     },
   }))
-  .with(AppEnvEnum.PROD, () => ({} as ISharedConfig))
+  .with(AppEnvEnum.PROD, () => ({
+    basicAuth: env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
+      ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
+      : undefined,
+  } as ISharedConfig))
   .run()
 
 /**
@@ -285,6 +289,19 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       .with(AppEnvEnum.DEV, () => ({
         config: {
           timeout: '7d',
+          lifecycle: {
+            expiration: {
+              mode: 'fixed',
+              ttl: '7d',
+            },
+            refresh: {
+              enabled: true,
+              ttl: '30d',
+              rotate: false,
+              // 多标签页同时续期时不做回放熔断，避免误伤整条令牌家族
+              replayDetection: 'off',
+            },
+          },
         },
         strategy: {
           useValue: new JwtStrategy(

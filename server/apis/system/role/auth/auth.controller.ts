@@ -2,8 +2,9 @@ import type { AllocateUserForRoleReqDto, FindAllocatedUserPageForRoleReqDto, Fin
 import { Body, Controller, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
 import { allocateUserForRoleReqSchema, findAllocatedUserPageForRoleReqSchema, findAllocatedUserPageForRoleResSchema, findUnallocatedUserPageForRoleReqSchema, findUnallocatedUserPageForRoleResSchema, unallocateUserForRoleReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleAuthService } from './auth.service'
 
 @ApiTags('系统角色权限接口')
@@ -16,6 +17,7 @@ export class SystemRoleAuthController {
 
   @ApiOperation({ summary: '为角色分配用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER)
   @Post('allocateUser')
   async allocateUser(@Body({
@@ -55,6 +57,7 @@ export class SystemRoleAuthController {
 
   @ApiOperation({ summary: '为角色取消分配用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER)
   @Post('unallocateUser')
   async unallocateUser(@Body({

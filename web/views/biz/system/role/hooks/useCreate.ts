@@ -4,6 +4,7 @@ import type { CreateSystemRoleReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemRoleReqSchema } from '~shared/dtos'
+import { DataScopeEnum } from '~shared/enums'
 import { toPayload, zodFormRules } from '~web/utils'
 
 interface UseCreateParams {
@@ -31,6 +32,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
   }))
 
   function showCreate() {
+    createValues.value = { dataScope: DataScopeEnum.ALL }
     createVisible.value = true
   }
 

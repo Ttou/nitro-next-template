@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import { enumOf, uuid } from '~shared/dtos/zod'
+import { sysStorageFileEntitySchema } from '~shared/dtos/for-db'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { dateText, enumOf, optionalEnumOf, optionalText, uuid } from '~shared/dtos/zod'
 import { StorageBizEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -39,6 +41,25 @@ export const storageFileUrlReqSchema = lazySchema(() => z.object({
 }))
 
 export type StorageFileUrlReqDto = z.infer<ReturnType<typeof storageFileUrlReqSchema>>
+
+/**
+ * 分页查询存储文件请求
+ */
+export const findStorageFilePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
+  originalName: optionalText().describe('文件名'),
+  biz: optionalEnumOf(StorageBizEnumValues, '业务类型不正确').describe('业务类型'),
+  visibility: optionalEnumOf(StorageVisibilityEnumValues, '可见性参数不正确').describe('可见性'),
+  beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
+  endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
+}), { id: 'FindStorageFilePageReqDto' }))
+
+export type FindStorageFilePageReqDto = z.infer<ReturnType<typeof findStorageFilePageReqSchema>>
+
+export const findStorageFilePageResSchema = lazySchema(() => pageResSchema('FindStorageFilePageResDto', sysStorageFileEntitySchema().extend({
+  ownerName: z.string().nullish().describe('上传者'),
+})))
+
+export type FindStorageFilePageResDto = z.infer<ReturnType<typeof findStorageFilePageResSchema>>
 
 /**
  * 文件访问地址响应传输对象

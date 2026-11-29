@@ -1,7 +1,9 @@
 import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { OperLog } from '~server/interceptors'
 import { currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum } from '~shared/enums'
 import { CurrentUserService } from './current-user.service'
 
 @ApiTags('当前用户接口')
@@ -34,6 +36,7 @@ export class CurrentUserController {
 
   @ApiOperation({ summary: '更新当前用户个人信息' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Post('update-profile')
   async updateProfile(@Body({
     schema: updateCurrentUserProfileReqSchema(),
@@ -44,6 +47,7 @@ export class CurrentUserController {
 
   @ApiOperation({ summary: '更新当前用户密码' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Post('update-password')
   async updatePassword(@Body({
     schema: updateCurrentUserPasswordReqSchema(),

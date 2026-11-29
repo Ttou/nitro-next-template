@@ -17,6 +17,10 @@ export const useUserStore = defineStore(
     const infoRequested = ref(false)
     const homePath = ref<string>('')
 
+    function setToken(value: string) {
+      token.value = value
+    }
+
     async function login(data: LoginReqDto) {
       const result = await Apis.Auth.login({
         data: {
@@ -25,7 +29,7 @@ export const useUserStore = defineStore(
         },
       })
 
-      token.value = result
+      setToken(result)
     }
 
     async function logout() {
@@ -40,7 +44,9 @@ export const useUserStore = defineStore(
       const { roles, ...restInfo } = result
 
       const total = uniqBy(roles.map(role => role.menus).flat(1), menu => menu.id)
-      const _menus = total.filter(menu => menu.menuType !== MenuTypeEnum.BUTTON)
+      const _menus = total
+        .filter(menu => menu.menuType !== MenuTypeEnum.BUTTON)
+        .sort((a, b) => a.orderNum - b.orderNum)
       const _permissions = total.filter(menu => menu.menuType === MenuTypeEnum.BUTTON).map(menu => menu.menuKey)
 
       permissions.value = _permissions
@@ -82,6 +88,22 @@ export const useUserStore = defineStore(
       homePath.value = ''
     }
 
+    // 续期发生在任意标签页时，其他标签页同步最新令牌，避免旧令牌被服务端作废后整页登出
+    window.addEventListener('storage', (event) => {
+      if (event.key !== 'user' || !event.newValue) {
+        return
+      }
+
+      try {
+        const persisted = JSON.parse(event.newValue)
+
+        if (typeof persisted.token === 'string' && persisted.token) {
+          setToken(persisted.token)
+        }
+      }
+      catch {}
+    })
+
     return {
       user,
       token,
@@ -89,6 +111,7 @@ export const useUserStore = defineStore(
       permissions,
       infoRequested,
       homePath,
+      setToken,
       login,
       logout,
       clear,

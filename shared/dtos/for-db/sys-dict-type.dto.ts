@@ -12,6 +12,7 @@ export const sysDictTypeEntitySchema = lazySchema(() => ((defineSchema(baseEntit
   dictName: z.string().describe('字典名称'),
   dictType: z.string().describe('字典类型'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
 }), { id: 'SysDictTypeEntityDto' })) satisfies EntityDtoSchema<SysDictTypeEntity>))
 

@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import { Icon } from '@iconify/vue'
 import { ElLink, ElText } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
-import { computed, h, unref } from 'vue'
+import { computed, h, ref, unref } from 'vue'
 import { useRouter } from 'vue-router'
+import { PermissionEnum } from '~shared/enums'
+import { hasPermission } from '~web/directives'
+import { usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
+import { useLogOperations } from '../hooks/useLogOperations'
 import { useDetail } from './hooks'
 
 const router = useRouter()
+const pageInstance = usePageInstance()
+const selectedIds = ref<string[]>([])
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -140,6 +147,28 @@ const columns = computed<PlusColumn[]>(() => [
   },
 ])
 
+function buildParams(params: Record<string, any>) {
+  const _params = cloneDeep(params)
+
+  if (_params.user?.userName) {
+    Reflect.set(_params, 'userName', _params.user.userName)
+  }
+
+  if (_params.user?.nickName) {
+    Reflect.set(_params, 'nickName', _params.user.nickName)
+  }
+
+  if (_params?.operateTime) {
+    Reflect.set(_params, 'beginTime', _params.operateTime[0])
+    Reflect.set(_params, 'endTime', _params.operateTime[1])
+  }
+
+  Reflect.deleteProperty(_params, 'user')
+  Reflect.deleteProperty(_params, 'operateTime')
+
+  return _params
+}
+
 const pageProps = computed<PlusPageProps>(() => {
   return {
     columns: unref(columns),
@@ -154,7 +183,7 @@ const pageProps = computed<PlusPageProps>(() => {
     table: {
       adaptive: true,
       hasIndexColumn: true,
-      isSelection: false,
+      isSelection: true,
       indexTableColumnProps: {
         label: '序号',
       },
@@ -173,30 +202,32 @@ const pageProps = computed<PlusPageProps>(() => {
               showDetail(row)
             },
           },
+          {
+            text: '删除',
+            code: 'delete',
+            show: hasPermission(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
+            props: () => ({
+              type: 'warning',
+            }),
+            confirm: {
+              message: '确定删除该登录日志吗？',
+              options: {
+                type: 'warning',
+              },
+            },
+            onConfirm({ row }) {
+              remove([row.id])
+            },
+          },
         ],
+      },
+      onSelectionChange: (data: any[]) => {
+        selectedIds.value = Array.from(data, item => item.id)
       },
     },
     request: async (params) => {
-      const _params = cloneDeep(params)
-
-      if (_params.user?.userName) {
-        Reflect.set(_params, 'userName', _params.user.userName)
-      }
-
-      if (_params.user?.nickName) {
-        Reflect.set(_params, 'nickName', _params.user.nickName)
-      }
-
-      if (_params?.operateTime) {
-        Reflect.set(_params, 'beginTime', _params.operateTime[0])
-        Reflect.set(_params, 'endTime', _params.operateTime[1])
-      }
-
-      Reflect.deleteProperty(_params, 'user')
-      Reflect.deleteProperty(_params, 'operateTime')
-
       return await Apis.MonitorLoginLog.findPage({
-        data: toPayload(_params),
+        data: toPayload(buildParams(params)),
       })
     },
     searchCardProps: {
@@ -209,11 +240,40 @@ const pageProps = computed<PlusPageProps>(() => {
 })
 
 const { detailVisible, detailValues, detailDialogProps, detailFormProps, showDetail, closeDetail } = useDetail({ columns })
+const { remove, confirmRemove, confirmClear, confirmExport } = useLogOperations({
+  apis: Apis.MonitorLoginLog,
+  pageInstance,
+  selectedIds,
+  buildParams,
+})
 </script>
 
 <template>
   <div class="auto-page">
-    <plus-page v-bind="pageProps" />
+    <plus-page ref="pageInstance" v-bind="pageProps">
+      <template #table-title>
+        <el-space>
+          <el-button v-permission="PermissionEnum.MONITOR_LOGIN_LOG_REMOVE" type="danger" @click="confirmRemove">
+            <template #icon>
+              <Icon icon="ep:delete" />
+            </template>
+            {{ '批量删除' }}
+          </el-button>
+          <el-button v-permission="PermissionEnum.MONITOR_LOGIN_LOG_CLEAR" type="danger" plain @click="confirmClear">
+            <template #icon>
+              <Icon icon="ep:delete-filled" />
+            </template>
+            {{ '清空' }}
+          </el-button>
+          <el-button v-permission="PermissionEnum.MONITOR_LOGIN_LOG_EXPORT" type="success" @click="confirmExport">
+            <template #icon>
+              <Icon icon="ep:download" />
+            </template>
+            {{ '导出' }}
+          </el-button>
+        </el-space>
+      </template>
+    </plus-page>
     <!-- 详情 -->
     <plus-dialog-form
       v-model:visible="detailVisible"

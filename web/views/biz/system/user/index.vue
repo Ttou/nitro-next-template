@@ -1,23 +1,62 @@
 <script setup lang="ts">
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
-import { ElImage } from 'element-plus'
-import { computed, h, ref, unref } from 'vue'
+import { ElImage, ElSwitch, ElTag } from 'element-plus'
+import { computed, h, onMounted, ref, unref } from 'vue'
 import { useRoute } from 'vue-router'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
 import { useDict } from '~web/hooks/useDict'
-import { dictToOptions, toPayload } from '~web/utils'
-import { useCreate, useExport, useImport, useRemove, useUpdate } from './hooks'
+import { useUserStore } from '~web/store'
+import { dictToOptions, listToTree, toPayload } from '~web/utils'
+import { useCreate, useExport, useImport, useRemove, useResetPassword, useToggleAvailable, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
 const dict = useDict(['sys.user.sex'])
+const userStore = useUserStore()
+const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
 
 const route = useRoute()
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
+
+const roleOptions = ref<{ label: string, value: string }[]>([])
+const postOptions = ref<{ label: string, value: string }[]>([])
+const deptTreeOptions = ref<any[]>([])
+
+function mapDeptOptions(nodes: any[]): any[] {
+  return nodes.map(node => ({
+    value: node.id,
+    label: node.deptName,
+    children: node.children ? mapDeptOptions(node.children) : undefined,
+  }))
+}
+
+function renderTags(names?: string[]) {
+  if (!names || names.length === 0) {
+    return h('span')
+  }
+
+  return h('div', names.map(name => h(ElTag, {
+    size: 'small',
+    type: 'info',
+    style: 'margin: 2px 4px 2px 0;',
+  }, () => name)))
+}
+
+onMounted(async () => {
+  const [rolePage, postPage, deptList] = await Promise.all([
+    Apis.SystemRole.findPage({ data: { page: 1, pageSize: 1000 } }),
+    Apis.SystemPost.findPage({ data: { page: 1, pageSize: 1000 } }),
+    Apis.SystemDept.findList({ data: {} }),
+  ])
+
+  roleOptions.value = rolePage.data.map(item => ({ label: item.roleName, value: item.id }))
+  postOptions.value = postPage.data.map(item => ({ label: item.postName, value: item.id }))
+  deptTreeOptions.value = mapDeptOptions(listToTree(deptList))
+})
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -67,6 +106,90 @@ const columns = computed<PlusColumn[]>(() => [
     minWidth: 180,
   },
   {
+    label: '部门',
+    prop: 'deptId',
+    valueType: 'tree-select',
+    hideInTable: true,
+    hideInForm: true,
+    fieldProps: {
+      data: deptTreeOptions.value,
+      checkStrictly: true,
+      clearable: true,
+      filterable: true,
+    },
+  },
+  {
+    label: '所属部门',
+    prop: 'depts',
+    hideInSearch: true,
+    hideInForm: true,
+    minWidth: 160,
+    tableColumnProps: {
+      align: 'center',
+    },
+    render: (value?: { deptName: string }[]) => renderTags(value?.map(item => item.deptName)),
+  },
+  {
+    label: '所属岗位',
+    prop: 'posts',
+    hideInSearch: true,
+    hideInForm: true,
+    minWidth: 140,
+    tableColumnProps: {
+      align: 'center',
+    },
+    render: (value?: { postName: string }[]) => renderTags(value?.map(item => item.postName)),
+  },
+  {
+    label: '所属角色',
+    prop: 'roles',
+    hideInSearch: true,
+    hideInForm: true,
+    minWidth: 160,
+    tableColumnProps: {
+      align: 'center',
+    },
+    render: (value?: { roleName: string }[]) => renderTags(value?.map(item => item.roleName)),
+  },
+  {
+    label: '部门',
+    prop: 'deptIds',
+    valueType: 'tree-select',
+    hideInSearch: true,
+    hideInTable: true,
+    fieldProps: {
+      data: deptTreeOptions.value,
+      multiple: true,
+      checkStrictly: true,
+      clearable: true,
+      filterable: true,
+    },
+  },
+  {
+    label: '岗位',
+    prop: 'postIds',
+    valueType: 'select',
+    options: postOptions,
+    fieldProps: {
+      multiple: true,
+      clearable: true,
+    },
+    hideInSearch: true,
+    hideInTable: true,
+  },
+  {
+    label: '角色',
+    prop: 'roleIds',
+    valueType: 'select',
+    options: roleOptions,
+    fieldProps: {
+      multiple: true,
+      clearable: true,
+    },
+    hideInSearch: true,
+    hideInTable: true,
+  },
+  {
     label: '性别',
     prop: 'sex',
     valueType: 'select',
@@ -96,12 +219,21 @@ const columns = computed<PlusColumn[]>(() => [
   {
     label: '是否可用',
     prop: 'isAvailable',
-    valueType: 'select',
-    options: YesOrNoEnum.items,
+    hideInSearch: true,
+    hideInForm: true,
     tableColumnProps: {
       align: 'center',
     },
     minWidth: 100,
+    render: (value, { row }) => h(ElSwitch, {
+      modelValue: value === YesOrNoEnum.YES,
+      loading: togglingId.value === row.id,
+      disabled: !hasPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE) || row.id === userStore.user?.id,
+      onChange: (next: string | number | boolean) => toggleAvailable({
+        row,
+        value: Boolean(next),
+      }),
+    }),
   },
   {
     label: '创建时间',
@@ -154,6 +286,15 @@ const plusPageProps = computed<PlusPageProps>(() => {
         },
         buttons: [
           {
+            text: '重置密码',
+            code: 'resetPassword',
+            show: hasPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
+            props: { type: 'primary' },
+            onClick({ row }) {
+              showReset(row)
+            },
+          },
+          {
             text: '编辑',
             code: 'update',
             show: hasPermission(PermissionEnum.SYSTEM_USER_UPDATE),
@@ -202,6 +343,7 @@ const plusPageProps = computed<PlusPageProps>(() => {
 
 const { createVisible, createValues, createDialogProps, createFormProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns })
 const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns })
+const { resetVisible, resetValues, resetDialogProps, resetFormProps, showReset, confirmReset } = useResetPassword({ pageInstance })
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 const { confirmExport } = useExport({ pageInstance })
 const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({ pageInstance })
@@ -254,6 +396,14 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
       :dialog="updateDialogProps"
       :form="updateFormProps"
       @confirm="confirmUpdate"
+    />
+    <!-- 重置密码 -->
+    <plus-dialog-form
+      v-model:visible="resetVisible"
+      v-model="resetValues"
+      :dialog="resetDialogProps"
+      :form="resetFormProps"
+      @confirm="confirmReset"
     />
     <!-- 导入 -->
     <plus-dialog-form

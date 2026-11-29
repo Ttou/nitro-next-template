@@ -57,13 +57,20 @@ async function bootstrap() {
 
   // #region Basic Auth 保护路径
   const { user, pass } = sharedConfig.basicAuth ?? {}
+  const auth = basicAuth({
+    users: user && pass ? { [user]: pass } : {},
+    challenge: true,
+  })
+
   if (user && pass) {
-    const auth = basicAuth({
-      users: { [user]: pass },
-      challenge: true,
-    })
     app.use('/health', auth)
-    app.use('/bull-ui', auth)
+  }
+
+  // 面板必须始终挂载鉴权：未配置凭证时 users 为空，所有请求一律 401
+  app.use('/bull-ui', auth)
+
+  if (!user || !pass) {
+    logger.warn('未配置 BASIC_AUTH_USER / BASIC_AUTH_PASS，/bull-ui 将拒绝所有访问')
   }
   // #endregion
 

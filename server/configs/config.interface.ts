@@ -15,7 +15,8 @@ import type { HashModuleOptions } from '~nestjs-modules/hash'
 
 export interface ISharedConfig {
   appName: string
-  basicAuth: {
+  /** /health 与 /bull-ui 的 Basic Auth 凭证；未配置时 /bull-ui 拒绝所有访问 */
+  basicAuth?: {
     user: string
     pass: string
   }

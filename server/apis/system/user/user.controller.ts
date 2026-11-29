@@ -1,5 +1,5 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
+import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -8,9 +8,10 @@ import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTa
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
+import { OperLog } from '~server/interceptors'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemUserReqSchema, findSystemUserPageReqSchema, findSystemUserPageResSchema, importSystemUserResSchema, removeReqSchema, updateSystemUserReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { createSystemUserReqSchema, findSystemUserPageReqSchema, findSystemUserPageResSchema, importSystemUserResSchema, removeReqSchema, resetSystemUserPasswordReqSchema, updateSystemUserAvailableReqSchema, updateSystemUserReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemUserExcel, importSystemUserExcel } from './user.excel'
 import { SystemUserService } from './user.service'
@@ -27,6 +28,7 @@ export class SystemUserController {
 
   @ApiOperation({ summary: '创建系统用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_CREATE)
   @Post('create')
   async create(@Body({
@@ -52,6 +54,7 @@ export class SystemUserController {
 
   @ApiOperation({ summary: '删除系统用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -63,6 +66,7 @@ export class SystemUserController {
 
   @ApiOperation({ summary: '更新系统用户' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_UPDATE)
   @Post('update')
   async update(@Body({
@@ -70,6 +74,30 @@ export class SystemUserController {
   }) dto: UpdateSystemUserReqDto,
   ) {
     return await this.systemUserService.update(dto)
+  }
+
+  @ApiOperation({ summary: '重置系统用户密码' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @XltCheckPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD)
+  @Post('resetPassword')
+  async resetPassword(@Body({
+    schema: resetSystemUserPasswordReqSchema(),
+  }) dto: ResetSystemUserPasswordReqDto,
+  ) {
+    return await this.systemUserService.resetPassword(dto)
+  }
+
+  @ApiOperation({ summary: '启用或禁用系统用户' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @XltCheckPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE)
+  @Post('updateAvailable')
+  async updateAvailable(@Body({
+    schema: updateSystemUserAvailableReqSchema(),
+  }) dto: UpdateSystemUserAvailableReqDto,
+  ) {
+    return await this.systemUserService.updateAvailable(dto)
   }
 
   @ApiOperation({ summary: '导出系统用户' })
@@ -81,6 +109,7 @@ export class SystemUserController {
       },
     },
   })
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_EXPORT)
   @Post('export')
   async export(@Body({
@@ -138,6 +167,7 @@ export class SystemUserController {
       key: file => `${generateId()}${extname(file.originalname)}`,
     }),
   }))
+  @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.IMPORT })
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

@@ -2,7 +2,7 @@
 
 一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Nitro** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 单文件 Node 服务。
 
-模板内置了完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置）、登录安全链路（图形验证码 + RSA 加密密码 + JWT）、系统监控（在线用户 / 登录日志 / 缓存监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
+模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、系统监控（在线用户 / 登录日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
 
 ---
 
@@ -90,7 +90,7 @@ flowchart LR
 3. 请求命中 `/api/system/user/findPage`，`XltTokenGuard` 校验 token 并把当前用户写入 CLS，再校验 `@XltCheckPermission` 声明的按钮权限。
 4. `StandardSchemaValidationPipe` 用 Zod schema 校验入参，失败抛 `BadRequestException`（取第一条错误信息）。
 5. Service 通过 MikroORM 查询，`ContextService` 提供当前用户与审计字段填充。
-6. `DefaultFilter` 统一异常结构，前端 Alova `responded` 拦截器统一弹错，401 时清空登录态。
+6. `DefaultFilter` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
 
 ---
 
@@ -108,8 +108,9 @@ flowchart LR
 │   ├── store/                  # Pinia（token / 用户 / 菜单 / 权限）
 │   ├── utils/                  # 菜单转路由、RSA 加密、字典、表单、下载
 │   └── views/
+│       ├── biz/dashboard/      # 仪表盘（统计概览 / 最近登录）
 │       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置
-│       ├── biz/monitor/        # 在线用户 / 登录日志 / 缓存监控
+│       ├── biz/monitor/        # 在线用户 / 登录日志 / 缓存监控 / 服务监控
 │       └── sys/                # 登录 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
@@ -167,16 +168,21 @@ shared/dtos/*.ts (zod)
 ### 3. 登录与鉴权
 
 ```
+GET  /api/auth/login-options → { captchaEnabled }，登录页据此决定是否渲染验证码
 GET  /api/auth/public-key   → 返回 RSA 公钥（SPKI/Base64）
-POST /api/auth/login        → { userName, password(密文), captchaId, captchaValue }
-                              ↓ 验证码校验（Redis）→ RSA-OAEP-256 解密 → bcrypt 校验
-                              ↓ StpLogic.login() 签发 JWT（HS256，多 kid，7d）
+POST /api/auth/login        → { userName, password(密文), captchaId?, captchaValue? }
+                              ↓ 锁定 / IP 限频检查 → 验证码校验（可关闭，Redis）→ RSA-OAEP-256 解密 → bcrypt 校验
+                              ↓ StpLogic.login() 签发令牌（7d 固定过期，会话存 Redis）
+POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立即作废
 后续请求                     → Authorization: Bearer <token>
                               ↓ XltTokenGuard 校验 + 写入 CLS + @XltCheckPermission 权限校验
 ```
 
 - 密码在浏览器用 `crypto.subtle` 加密，明文不出网；RSA 密钥对由 `pnpm gen:secrets` 生成到 `resource/secrets/`。
 - 生产环境缺少密钥文件会**直接启动失败**，避免多实例各自生成导致解密随机失败。
+- 失败锁定：同账号连续 5 次密码错误锁定 10 分钟；同 IP 10 分钟内失败 20 次返回 429；验证码错误不计入失败次数。
+- 验证码开关由参数 `sys.captcha.enabled` 控制（缺省开启），关闭后登录页自动隐藏验证码且登录接口不校验。
+- 前端 Alova 拦截器收到 401 时先调用 `POST /api/auth/refresh` 续期并重放请求（并发单飞），刷新失败才清空登录态；新令牌通过 `storage` 事件同步到其他标签页。
 - 权限标识统一维护在 `shared/enums/permission.ts`，服务端 `@XltCheckPermission(PermissionEnum.X)` 与前端 `v-permission="PermissionEnum.X"` 同源。
 - 用户权限来自「角色 → 菜单」聚合：菜单类型为 `F`（按钮）的 `menuKey` 作为权限点，其余作为路由。
 
@@ -194,7 +200,7 @@ POST /api/auth/login        → { userName, password(密文), captchaId, captcha
 - 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
 - `LoginLogProcessor` 消费任务：解析 IP 归属地（内网 IP 直接标记），写入 `sys_login_log`；失败重试 3 次、指数退避。
 - `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
-- Bull Board 面板挂载在 `/bull-ui`，开发环境用 Basic Auth 保护（默认 `admin / 123456`）。
+- Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 健康检查 `/health` 覆盖 MySQL、S3 存储（服务可达 / 凭据 / 目标桶）、BullMQ 队列、堆内存、外部 IP 解析服务；本地磁盘水位不再纳入，避免与对象存储的实际容量混淆。
 - 队列检查对注入的 `login_log` 队列执行一次只读 `getJobCounts`，调用成功即视为队列与 Redis 可用；不设积压 / 失败数阈值。
 
@@ -218,21 +224,60 @@ POST /api/auth/login        → { userName, password(密文), captchaId, captcha
 
 | 模块 | 能力 |
 | --- | --- |
-| 登录鉴权 | 图形验证码、RSA 加密登录、登出、公钥下发 |
+| 仪表盘 | 用户 / 角色 / 在线用户 / 今日登录、操作 / 文件数量概览，最近登录记录，统计卡片可跳转对应模块 |
+| 登录鉴权 | 图形验证码（参数开关）、RSA 加密登录、失败锁定 / IP 限频、令牌续期、登出、公钥下发 |
 | 个人中心 | 查看/修改个人资料、修改密码、头像上传 |
-| 用户管理 | 分页查询、新增、编辑、删除、导出、导入模板、批量导入 |
-| 角色管理 | 分页、增删改、导出、分配用户、分配菜单 |
-| 岗位管理 | 分页、增删改、导出、分配用户 |
-| 部门管理 | 树形列表、增删改 |
-| 菜单管理 | 树形列表、增删改（目录 / 菜单 / 按钮，控制路由与权限） |
-| 字典管理 | 字典类型与字典数据两级维护、按类型查询、导出 |
-| 参数配置 | 分页、增删改、按键查询、导出 |
+| 用户管理 | 分页查询（含部门筛选、按数据权限过滤）、新增、编辑（同时维护角色 / 部门 / 岗位，邮箱唯一）、软删除、重置密码、启用/禁用快捷开关、导出、导入模板、批量导入 |
+| 角色管理 | 分页、增改、软删除（被用户引用时拒绝）、导出、分配用户、分配菜单、数据范围配置（全部 / 自定义 / 本部门 / 本部门及以下 / 仅本人） |
+| 岗位管理 | 分页、增改、软删除（被用户引用时拒绝）、导出、分配用户 |
+| 部门管理 | 树形列表、增改、软删除（含下级或被用户 / 角色引用时拒绝） |
+| 菜单管理 | 树形列表、增改、软删除（含下级或被角色引用时拒绝；目录 / 菜单 / 按钮，控制路由与权限） |
+| 字典管理 | 字典类型与字典数据两级维护、按类型查询、级联软删除、导出 |
+| 参数配置 | 分页、增改、软删除（内置参数不可删）、按键查询、导出 |
 | 在线用户 | 在线会话分页、强制下线 |
-| 登录日志 | 登录记录分页（IP、归属地、UA、耗时、状态） |
+| 登录日志 | 登录记录分页（IP、归属地、UA、耗时、状态），删除 / 清空 / 导出 |
+| 操作日志 | 写操作异步落库（模块、业务类型、脱敏参数、IP 归属地、耗时、失败信息），分页筛选、详情、删除 / 清空 / 导出 |
 | 缓存监控 | 键列表分页、按 key 查看详情、删除、清空 |
+| 服务监控 | 服务器（主机 / 系统 / CPU / 负载 / 内存）、进程（内存 / 运行时长）、Redis（客户端 / 内存 / 命中率）、MySQL（连接 / 查询 / 缓冲池 / 数据量）实时指标，手动刷新 |
 | 文件存储 | 上传、公开/私有访问、私有文件签名地址 |
+| 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
-| 系统运维 | 健康检查、队列面板 |
+| 系统运维 | 健康检查、队列面板（Basic Auth 保护） |
+
+---
+
+## 已知缺口与规划
+
+以下是当前模板尚未实现、或实现不完整的能力，按优先级排列，可作为二次开发的起点。
+
+### 功能增强
+
+| 缺口 | 现状 |
+| --- | --- |
+| 忘记密码 | 无邮件服务（`@nestjs/mail` 未使用），密码重置只能由管理员操作 |
+| 通知公告 / 邮件短信 | 无 notice 实体；`@nestjs/mail` 依赖未使用 |
+| 定时任务管理 | 仅内部 BullMQ 与环境变量开关，无业务任务管理面 |
+| 导入覆盖 | 仅用户支持导入且不含角色 / 部门，其余模块只能导出 |
+| 存储业务分类 | `StorageBizEnum` 仅 `avatars`，新增分类需改枚举并迁移枚举列 |
+
+### 按需与工程化
+
+- 多租户、i18n、WebSocket / SSE 推送均未涉及。
+- 无自动化测试与 CI（无 `.github`），`package.json` 未提供 `lint` / `typecheck` / `test` 脚本。
+- 存在未使用依赖：`jsonwebtoken`、`@types/jsonwebtoken`、`@nestjs/mail`。
+
+### 已知问题
+
+- 登录页未消费 `?redirect` 参数，登录后固定回首页，无法跳回原目标页。
+- 路由 `afterEach` 为空，`meta.title` 未写入 `document.title`。
+- `web/utils/menu.ts` 中 `noCache = isCache === YES` 逻辑相反；`isFrame` 字段未处理。
+
+### 建议补齐顺序
+
+1. 扩展 `StorageBizEnum` 业务分类。
+2. 忘记密码（需先接入邮件服务）。
+3. 通知公告 / 邮件。
+4. 工程化：lint / typecheck / test 脚本与 CI。
 
 ---
 
@@ -274,7 +319,7 @@ pnpm dev
 | `http://localhost:3000/api/*` | 业务接口 |
 | `http://localhost:3000/openapi` | Swagger UI（仅 dev） |
 | `http://localhost:3000/openapi-json` | OpenAPI JSON（接口生成源） |
-| `http://localhost:3000/bull-ui` | 队列面板（Basic Auth） |
+| `http://localhost:3000/bull-ui` | 队列面板（Basic Auth，默认 `admin / 123456`） |
 | `http://localhost:3000/health` | 健康检查 |
 | `http://localhost:9001` | RustFS 控制台 |
 
@@ -333,6 +378,7 @@ cd .server && node --env-file .env.deploy index.mjs
 | `APP_ENV` | `dev` / `prod`，决定配置分支与是否输出 Swagger |
 | `NITRO_PORT` | 服务监听端口（默认 3000） |
 | `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
+| `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/health`、`/bull-ui` 的 Basic Auth 凭证；`/bull-ui` 未配置时拒绝所有访问 |
 | `AUTH_RSA_PUBLIC_KEY` / `AUTH_RSA_PRIVATE_KEY` | 可选，PEM **文件路径**；不配则读 `resource/secrets/`（prod 为 `secrets/`） |
 | `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | S3 兼容存储地址与桶 |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 存储凭证 |
@@ -366,7 +412,7 @@ cd .server && node --env-file .env.deploy index.mjs
 ### 其他约定
 
 - 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
-- 软删除使用 `isDelete` 枚举字段，查询需显式带上条件。
+- 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
 - 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。

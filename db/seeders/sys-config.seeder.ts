@@ -9,6 +9,14 @@ export class SysConfigSeeder extends Seeder {
     context.initPassword = initPassword
 
     em.create(SysConfigEntity, {
+      configName: '登录验证码开关',
+      configKey: 'sys.captcha.enabled',
+      configValue: '1',
+      isBuiltin: YesOrNoEnum.YES,
+      isAvailable: YesOrNoEnum.YES,
+      remark: '0-关闭，1-开启',
+    })
+    em.create(SysConfigEntity, {
       configName: '验证码大小写敏感',
       configKey: 'sys.captcha.caseSensitive',
       configValue: '0',

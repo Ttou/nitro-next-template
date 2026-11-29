@@ -1,5 +1,5 @@
 import { defineEntity, p } from '@mikro-orm/core'
-import { YesOrNoEnumValues } from '../../shared/enums/index.ts'
+import { DataScopeEnum, DataScopeEnumValues, YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 import { SysDeptEntity } from './sys-dept.entity.ts'
 import { SysMenuEntity } from './sys-menu.entity.ts'
@@ -12,7 +12,9 @@ const SysRoleEntitySchema = defineEntity({
   properties: {
     roleKey: p.string().unique(),
     roleName: p.string(),
+    dataScope: p.enum(DataScopeEnumValues).default(DataScopeEnum.ALL),
     isAvailable: p.enum(YesOrNoEnumValues),
+    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
     remark: p.string().nullable(),
     depts: () => p.manyToMany(SysDeptEntity)
       .inversedBy('roles')

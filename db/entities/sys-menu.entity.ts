@@ -1,5 +1,5 @@
 import { defineEntity, p } from '@mikro-orm/core'
-import { MenuTypeEnumValues, YesOrNoEnumValues } from '../../shared/enums/index.ts'
+import { MenuTypeEnumValues, YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 import { SysRoleEntity } from './sys-role.entity.ts'
 
@@ -18,6 +18,7 @@ const SysMenuEntitySchema = defineEntity({
     redirect: p.string().nullable(),
     icon: p.string().nullable(),
     isAvailable: p.enum(YesOrNoEnumValues),
+    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
     isCache: p.enum(YesOrNoEnumValues).nullable(),
     isFrame: p.enum(YesOrNoEnumValues).nullable(),
     isVisible: p.enum(YesOrNoEnumValues).nullable(),

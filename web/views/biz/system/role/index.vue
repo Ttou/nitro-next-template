@@ -3,18 +3,39 @@ import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElLink } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
-import { computed, h, ref, unref } from 'vue'
+import { computed, h, onMounted, ref, unref } from 'vue'
 import { useRouter } from 'vue-router'
-import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { DataScopeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
-import { toPayload } from '~web/utils'
+import { listToTree, toPayload } from '~web/utils'
 import { useAssignMenu, useCreate, useExport, useRemove, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
 
 const router = useRouter()
+
+const deptTreeOptions = ref<any[]>([])
+
+function mapDeptOptions(nodes: any[]): any[] {
+  return nodes.map(node => ({
+    value: node.id,
+    label: node.deptName,
+    children: node.children ? mapDeptOptions(node.children) : undefined,
+  }))
+}
+
+onMounted(async () => {
+  const deptList = await Apis.SystemDept.findList({ data: {} })
+
+  deptTreeOptions.value = mapDeptOptions(listToTree(deptList))
+})
+
+const customScopeEditing = computed(() =>
+  unref(createValues)?.dataScope === DataScopeEnum.CUSTOM
+  || unref(updateValues)?.dataScope === DataScopeEnum.CUSTOM,
+)
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -45,6 +66,31 @@ const columns = computed<PlusColumn[]>(() => [
     },
     tableColumnProps: {
       align: 'center',
+    },
+  },
+  {
+    label: '数据范围',
+    prop: 'dataScope',
+    valueType: 'select',
+    options: DataScopeEnum.items,
+    hideInSearch: true,
+    tableColumnProps: {
+      align: 'center',
+    },
+  },
+  {
+    label: '部门',
+    prop: 'deptIds',
+    valueType: 'tree-select',
+    hideInSearch: true,
+    hideInTable: true,
+    hideInForm: !customScopeEditing.value,
+    fieldProps: {
+      data: deptTreeOptions.value,
+      multiple: true,
+      checkStrictly: true,
+      clearable: true,
+      filterable: true,
     },
   },
   {

@@ -2,8 +2,9 @@ import type { CreateSystemMenuReqDto, FindSystemMenuListReqDto, RemoveReqDto, Up
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
 import { createSystemMenuReqSchema, findSystemMenuListReqSchema, removeReqSchema, sysMenuEntityExcludeRelationSchema, updateSystemMenuReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemMenuService } from './menu.service'
 
 @ApiTags('系统菜单接口')
@@ -16,6 +17,7 @@ export class SystemMenuController {
 
   @ApiOperation({ summary: '创建菜单' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_MENU_CREATE)
   @Post('create')
   async create(@Body({
@@ -42,6 +44,7 @@ export class SystemMenuController {
 
   @ApiOperation({ summary: '删除菜单' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_MENU_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -53,6 +56,7 @@ export class SystemMenuController {
 
   @ApiOperation({ summary: '更新菜单' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '菜单管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_MENU_UPDATE)
   @Post('update')
   async update(@Body({

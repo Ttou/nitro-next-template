@@ -3,7 +3,7 @@ import type { PlusColumn } from 'plus-pro-components'
 
 import type { LoginReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { loginReqSchema } from '~shared/dtos'
 import { ImageCaptcha } from '~web/components'
@@ -18,6 +18,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const loading = ref(false)
+const captchaEnabled = ref(true)
 const formRef = useTemplateRef('formRef')
 const formModel = ref<LoginReqDto>({
   userName: '',
@@ -26,12 +27,29 @@ const formModel = ref<LoginReqDto>({
   captchaValue: '',
 })
 
+onMounted(async () => {
+  try {
+    const options = await Apis.Auth.getLoginOptions()
+
+    captchaEnabled.value = options.captchaEnabled
+  }
+  catch {}
+})
+
 /**
  * 登录表单校验
  *
- * 直接复用服务端 `loginReqSchema`（已含 trim），保证两端规则一致
+ * 直接复用服务端 `loginReqSchema`（已含 trim），保证两端规则一致；
+ * 验证码开启时额外要求填写，关闭时不渲染且不校验
  */
-const formRules = zodFormRules(loginReqSchema())
+const formRules = computed(() => zodFormRules(loginReqSchema(), {
+  extra: captchaEnabled.value
+    ? {
+        captchaId: { required: true, message: '验证码加载失败，请点击图片刷新', trigger: ['blur', 'change'] },
+        captchaValue: { required: true, message: '请输入验证码', trigger: ['blur', 'change'] },
+      }
+    : {},
+}))
 
 const formColumns = computed<PlusColumn[]>(() => [
   {
@@ -52,11 +70,13 @@ const formColumns = computed<PlusColumn[]>(() => [
       showPassword: true,
     },
   },
-  {
-    label: '验证码',
-    hasLabel: false,
-    prop: 'captchaValue',
-  },
+  ...(captchaEnabled.value
+    ? [{
+        label: '验证码',
+        hasLabel: false,
+        prop: 'captchaValue',
+      }]
+    : []),
 ])
 
 async function handleLogin() {
@@ -100,7 +120,7 @@ async function handleEnter() {
         size="large"
         @submit="handleLogin"
       >
-        <template #plus-field-captchaValue>
+        <template v-if="captchaEnabled" #plus-field-captchaValue>
           <ImageCaptcha
             v-model:captcha-id="formModel.captchaId"
             v-model:captcha-value="formModel.captchaValue"

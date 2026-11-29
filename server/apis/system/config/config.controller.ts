@@ -4,8 +4,10 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { CacheInterceptor, CacheKey, CacheTTL } from '~nestjs-modules/cache'
 import { ExcelService } from '~nestjs-modules/excel'
+import { systemConfigCacheKey } from '~server/enums'
+import { OperLog } from '~server/interceptors'
 import { createSystemConfigReqSchema, findSystemConfigByKeyReqSchema, findSystemConfigPageReqSchema, findSystemConfigPageResSchema, removeReqSchema, sysConfigEntitySchema, updateSystemConfigReqSchema } from '~shared/dtos'
-import { PermissionEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportSystemConfigExcel } from './config.excel'
 import { SystemConfigService } from './config.service'
 
@@ -20,6 +22,7 @@ export class SystemConfigController {
 
   @ApiOperation({ summary: '创建系统配置' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_CREATE)
   @Post('create')
   async create(@Body({
@@ -34,7 +37,7 @@ export class SystemConfigController {
     description: '请求成功',
     standardSchema: sysConfigEntitySchema(),
   })
-  @CacheKey(ctx => `sys_config:${ctx.switchToHttp().getRequest().query.configKey}`)
+  @CacheKey(ctx => systemConfigCacheKey(ctx.switchToHttp().getRequest().query.configKey))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
@@ -61,6 +64,7 @@ export class SystemConfigController {
 
   @ApiOperation({ summary: '删除系统配置' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_REMOVE)
   @Delete('remove')
   async remove(@Body({
@@ -72,6 +76,7 @@ export class SystemConfigController {
 
   @ApiOperation({ summary: '更新系统配置' })
   @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_UPDATE)
   @Post('update')
   async update(@Body({
@@ -90,6 +95,7 @@ export class SystemConfigController {
       },
     },
   })
+  @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_EXPORT)
   @Post('export')
   async export(@Body({

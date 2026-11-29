@@ -2,7 +2,7 @@ import type { CreateSystemMenuReqDto, FindSystemMenuListReqDto, RemoveReqDto, Up
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysMenuEntity } from '~db/entities'
+import { SysMenuEntity, SysRoleEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
@@ -48,6 +48,7 @@ export class SystemMenuService {
         isAvailable: isAvailable
           ? { $eq: isAvailable }
           : {},
+        isDelete: { $eq: YesOrNoEnum.NO },
       },
     })
 
@@ -59,9 +60,39 @@ export class SystemMenuService {
 
     const oldRecords = await this.em.find(SysMenuEntity, {
       id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    await this.em.remove(oldRecords).flush()
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const menuIds = oldRecords.map(item => item.id)
+
+    const childCount = await this.em.count(SysMenuEntity, {
+      parentId: { $in: menuIds },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (childCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.MENU_HAS_CHILDREN_ERROR))
+    }
+
+    const roleCount = await this.em.count(SysRoleEntity, {
+      menus: { id: { $in: menuIds } },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (roleCount > 0) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.MENU_IN_USE_ERROR))
+    }
+
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
   }
 
   async update(dto: UpdateSystemMenuReqDto) {
@@ -74,6 +105,9 @@ export class SystemMenuService {
         },
         {
           menuKey: { $eq: menuKey },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
         },
       ],
     })
