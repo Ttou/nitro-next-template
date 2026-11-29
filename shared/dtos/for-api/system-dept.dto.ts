@@ -26,3 +26,14 @@ export const updateSystemDeptReqSchema = lazySchema(() => defineSchema(createSys
 }), { id: 'UpdateSystemDeptReqDto' }))
 
 export type UpdateSystemDeptReqDto = z.infer<ReturnType<typeof updateSystemDeptReqSchema>>
+
+/**
+ * 导入系统部门响应传输对象
+ */
+export const importSystemDeptResSchema = lazySchema(() => defineSchema(z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  items: z.array(z.string()).describe('导入失败的部门标识列表'),
+}), { id: 'ImportSystemDeptResDto' }))
+
+export type ImportSystemDeptResDto = z.infer<ReturnType<typeof importSystemDeptResSchema>>

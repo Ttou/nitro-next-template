@@ -2116,6 +2116,20 @@ export interface SysDeptEntityExcludeRelationDto {
    */
   remark?: string | null;
 }
+export interface ImportSystemDeptResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的部门标识列表
+   */
+  items: string[];
+}
 export interface SysDictDataEntityDto {
   /**
    * 主键
@@ -4750,6 +4764,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'SystemDept.update', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出部门导入模板
+       *
+       * **path:** /api/system/dept/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemDept.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入部门
+       *
+       * **path:** /api/system/dept/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的部门标识列表
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemDeptResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemDeptResDto, 'SystemDept.importTemplate', Config>;
     };
     SystemDictType: {
       /**

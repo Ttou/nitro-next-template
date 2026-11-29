@@ -414,6 +414,14 @@ class ThirdLevelSeeder extends Seeder {
         parentId: systemDeptMenu.id,
       }),
       em.create(SysMenuEntity, {
+        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_DEPT_IMPORT),
+        menuKey: PermissionEnum.SYSTEM_DEPT_IMPORT,
+        menuType: MenuTypeEnum.BUTTON,
+        orderNum: 5,
+        isAvailable: YesOrNoEnum.YES,
+        parentId: systemDeptMenu.id,
+      }),
+      em.create(SysMenuEntity, {
         menuName: PermissionEnum.label(PermissionEnum.SYSTEM_POST_FIND_PAGE),
         menuKey: PermissionEnum.SYSTEM_POST_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,

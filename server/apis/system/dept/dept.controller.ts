@@ -1,10 +1,19 @@
+import type { StoredUpload } from '@nestjs/storage'
 import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, UpdateSystemDeptReqDto } from '~shared/dtos'
-import { Body, Controller, Delete, Post } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { extname } from 'node:path'
+import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-node'
+import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { ExcelService } from '~nestjs-modules/excel'
+import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
-import { createSystemDeptReqSchema, findSystemDeptListReqSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
+import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
+import { createSystemDeptReqSchema, findSystemDeptListReqSchema, importSystemDeptResSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
+import { importSystemDeptExcel } from './dept.excel'
 import { SystemDeptService } from './dept.service'
 
 @ApiTags('系统部门接口')
@@ -13,6 +22,8 @@ import { SystemDeptService } from './dept.service'
 export class SystemDeptController {
   constructor(
     private systemDeptService: SystemDeptService,
+    private excelService: ExcelService,
+    private disk: StorageDisk,
   ) {}
 
   @ApiOperation({ summary: '创建部门' })
@@ -64,5 +75,64 @@ export class SystemDeptController {
   }) dto: UpdateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.update(dto)
+  }
+
+  @ApiOperation({ summary: '导出部门导入模板' })
+  @ApiOkResponse({
+    description: '请求成功',
+    content: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+        schema: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_IMPORT)
+  @Post('exportTemplate')
+  async exportTemplate() {
+    return this.excelService.exportFile(importSystemDeptExcel(), [])
+  }
+
+  @ApiOperation({ summary: '导入部门' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: importSystemDeptResSchema(),
+  })
+  @UseInterceptors(FileInterceptor('file', {
+    defParamCharset: 'utf8',
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+    storage: uploadToDisk({
+      disk: s3Disk,
+      contentTypes: [XLSX_CONTENT_TYPE],
+      contentTypeSampleBytes: 64 * 1024,
+      detectContentType: composeContentTypeDetectors(detectXlsxContentType),
+      key: file => `${generateId()}${extname(file.originalname)}`,
+    }),
+  }))
+  @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_IMPORT)
+  @Post('importTemplate')
+  async importTemplate(@UploadedFile() file: StoredUpload) {
+    const { body } = await this.disk.get(file.key)
+
+    try {
+      const data = await this.excelService.importFile(importSystemDeptExcel(), body)
+      return await this.systemDeptService.importTemplate(data)
+    }
+    finally {
+      body.destroy()
+      await this.disk.delete(file.key)
+    }
   }
 }

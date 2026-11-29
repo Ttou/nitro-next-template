@@ -18,9 +18,10 @@ interface UseImportParams {
   title: string
   exportTemplateApi: () => Promise<Blob>
   importTemplateApi: (file: File) => Promise<ImportRes>
+  onImported?: () => void | Promise<void>
 }
 
-export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi }: UseImportParams) {
+export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi, onImported }: UseImportParams) {
   const importVisible = ref(false)
   const importValues = ref({})
   const exportTemplateLoading = ref(false)
@@ -92,6 +93,7 @@ export function useImport({ pageInstance, title, exportTemplateApi, importTempla
       onSuccess?.(res)
       importVisible.value = false
       pageInstance.value?.getList()
+      await onImported?.()
     }
     catch (error) {
       // 上传组件仅用该回调置为失败态，实际错误来自接口请求

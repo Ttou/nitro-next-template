@@ -10,6 +10,14 @@ import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
 
+/** 逗号分隔的标识列表，兼容中文逗号 */
+function splitKeys(value?: string) {
+  return (value ?? '')
+    .split(/[,，]/)
+    .map(item => item.trim())
+    .filter(Boolean)
+}
+
 @Injectable()
 export class SystemUserService {
   constructor(
@@ -30,7 +38,11 @@ export class SystemUserService {
             userName: { $eq: userName },
           },
           ...(email
-            ? [{ email: { $eq: email } }]
+            ? [
+                {
+                  email: { $eq: email },
+                },
+              ]
             : []),
         ],
       },
@@ -105,7 +117,13 @@ export class SystemUserService {
             ? [dataScopeFilter]
             : []),
           ...(deptId
-            ? [{ depts: { id: { $eq: deptId } } }]
+            ? [
+                {
+                  depts: {
+                    id: { $eq: deptId },
+                  },
+                },
+              ]
             : []),
         ],
       },
@@ -186,9 +204,18 @@ export class SystemUserService {
 
   private async resolveRelations(dto: { roleIds: string[], deptIds: string[], postIds: string[] }) {
     const [roles, depts, posts] = await Promise.all([
-      this.em.find(SysRoleEntity, { id: { $in: dto.roleIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
-      this.em.find(SysDeptEntity, { id: { $in: dto.deptIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
-      this.em.find(SysPostEntity, { id: { $in: dto.postIds }, isDelete: { $eq: YesOrNoEnum.NO } }),
+      this.em.find(SysRoleEntity, {
+        id: { $in: dto.roleIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysDeptEntity, {
+        id: { $in: dto.deptIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysPostEntity, {
+        id: { $in: dto.postIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
     ])
 
     return { roles, depts, posts }
@@ -267,6 +294,16 @@ export class SystemUserService {
     const items: string[] = []
     const initPassword = await this.contextService.getInitPassword()
     const password = await this.hashService.bcryptCrypto(initPassword)
+    const [roles, depts] = await Promise.all([
+      this.em.find(SysRoleEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysDeptEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+    ])
+    const roleMap = new Map(roles.map(item => [item.roleKey, item]))
+    const deptMap = new Map(depts.map(item => [item.deptKey, item]))
 
     for (const item of data) {
       const oldRecord = await this.em.findOne(
@@ -279,29 +316,48 @@ export class SystemUserService {
       if (oldRecord) {
         items.push(item.userName)
         fail++
+        continue
       }
-      else {
-        const sexDict = await this.em.findOne(
-          SysDictDataEntity,
-          {
-            dictType: { $eq: 'sys.user.sex' },
-            dictLabel: { $eq: item.sex },
-            isDelete: { $eq: YesOrNoEnum.NO },
-          },
-          { cache: true },
-        )
-        const newRecord = this.em.create(
-          SysUserEntity,
-          {
-            ...item,
-            password,
-            sex: sexDict?.dictValue,
-            isDelete: YesOrNoEnum.NO,
-            isAvailable: YesOrNoEnum.YES,
-          },
-        )
-        this.em.persist(newRecord)
+
+      const roleKeys = splitKeys(item.roleKeys)
+      const deptKeys = splitKeys(item.deptKeys)
+      const missing = [
+        ...roleKeys.filter(key => !roleMap.has(key)),
+        ...deptKeys.filter(key => !deptMap.has(key)),
+      ]
+
+      if (missing.length > 0) {
+        items.push(`${item.userName}(不存在:${missing.join('/')})`)
+        fail++
+        continue
       }
+
+      const sexDict = await this.em.findOne(
+        SysDictDataEntity,
+        {
+          dictType: { $eq: 'sys.user.sex' },
+          dictLabel: { $eq: item.sex },
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+        { cache: true },
+      )
+      const newRecord = this.em.create(
+        SysUserEntity,
+        {
+          userName: item.userName,
+          nickName: item.nickName,
+          phone: item.phone,
+          email: item.email,
+          sex: sexDict?.dictValue,
+          remark: item.remark,
+          password,
+          isDelete: YesOrNoEnum.NO,
+          isAvailable: YesOrNoEnum.YES,
+          roles: roleKeys.map(key => roleMap.get(key)).filter((role): role is SysRoleEntity => role !== undefined),
+          depts: deptKeys.map(key => deptMap.get(key)).filter((dept): dept is SysDeptEntity => dept !== undefined),
+        },
+      )
+      this.em.persist(newRecord)
     }
 
     await this.em.flush()

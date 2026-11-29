@@ -60,6 +60,8 @@ export default {
   'SystemDept.findList': ['POST', '/api/system/dept/findList'],
   'SystemDept.remove': ['DELETE', '/api/system/dept/remove'],
   'SystemDept.update': ['POST', '/api/system/dept/update'],
+  'SystemDept.exportTemplate': ['POST', '/api/system/dept/exportTemplate'],
+  'SystemDept.importTemplate': ['POST', '/api/system/dept/importTemplate'],
   'SystemDictType.create': ['POST', '/api/system/dict/type/create'],
   'SystemDictType.findByKey': ['GET', '/api/system/dict/type/findByKey'],
   'SystemDictType.findPage': ['POST', '/api/system/dict/type/findPage'],

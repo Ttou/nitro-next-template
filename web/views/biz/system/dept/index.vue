@@ -4,7 +4,7 @@ import { Icon } from '@iconify/vue'
 import { computed, ref, unref } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
+import { useImport, usePageInstance } from '~web/hooks'
 import { listToTree } from '~web/utils'
 import { useCreate, useRemove, useUpdate } from './hooks'
 
@@ -160,6 +160,15 @@ async function getDeptTree() {
 const { createVisible, createValues, createDialogProps, createFormProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns, getDeptTree })
 const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns, getDeptTree })
 const { confirmRemove } = useRemove({ pageInstance })
+const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
+  pageInstance,
+  title: '导入部门',
+  exportTemplateApi: () => Apis.SystemDept.exportTemplate({ responseType: 'blob' }),
+  importTemplateApi: file => Apis.SystemDept.importTemplate({
+    data: { file },
+  }),
+  onImported: getDeptTree,
+})
 </script>
 
 <template>
@@ -172,6 +181,12 @@ const { confirmRemove } = useRemove({ pageInstance })
               <Icon icon="ep:plus" />
             </template>
             {{ '添加' }}
+          </el-button>
+          <el-button v-permission="PermissionEnum.SYSTEM_DEPT_IMPORT" type="info" @click="showImport">
+            <template #icon>
+              <Icon icon="ep:upload" />
+            </template>
+            {{ '导入' }}
           </el-button>
         </el-space>
       </template>
@@ -192,5 +207,55 @@ const { confirmRemove } = useRemove({ pageInstance })
       :form="updateFormProps"
       @confirm="confirmUpdate"
     />
+    <!-- 导入 -->
+    <plus-dialog-form
+      v-model:visible="importVisible"
+      v-model="importValues"
+      :dialog="importDialogProps"
+      :form="importFormProps"
+    >
+      <template #plus-field-template>
+        <el-button type="primary" :loading="exportTemplateLoading" @click="exportTemplate">
+          <template #icon>
+            <Icon icon="ep:download" />
+          </template>
+          {{ '下载' }}
+        </el-button>
+      </template>
+      <template #plus-field-file>
+        <el-upload
+          v-loading="importTemplateLoading"
+          element-loading-text="上传中..."
+          class="upload-wrap"
+          drag
+          :http-request="httpRequest"
+          :before-upload="beforeUpload"
+          :show-file-list="false"
+        >
+          <Icon class="upload-icon" icon="ep:upload-filled" />
+          <div class="el-upload__text">
+            {{ '拖放文件或' }} <em>{{ '点击上传' }}</em>
+          </div>
+          <template #tip>
+            <div class="el-upload__tip">
+              {{ 'Excel 文件大小不能超过 10mb' }}
+            </div>
+          </template>
+        </el-upload>
+      </template>
+    </plus-dialog-form>
   </div>
 </template>
+
+<style scoped>
+.upload-wrap {
+  width: 90%;
+}
+
+.upload-icon {
+  margin-bottom: 16px;
+  font-size: 67px;
+  line-height: 50px;
+  color: var(--el-text-color-placeholder);
+}
+</style>
