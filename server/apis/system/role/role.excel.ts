@@ -4,6 +4,30 @@ import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 import { enumLabelField, lazySchema } from '~shared/utils'
 
 /**
+ * 系统角色导入列
+ *
+ * 枚举列填写标签（如「全部数据」「是」），导入时按标签反查枚举值
+ */
+export const importSystemRoleSchema = lazySchema(() => z.object({
+  roleKey: z.string().describe('角色标识'),
+  roleName: z.string().describe('角色名称'),
+  dataScope: z.string().describe('数据范围'),
+  isAvailable: z.string().describe('是否可用'),
+  remark: z.string().describe('备注'),
+}))
+
+export type ImportSystemRoleSerDto = z.infer<ReturnType<typeof importSystemRoleSchema>>
+
+/**
+ * 系统角色导入模板
+ */
+export const importSystemRoleExcel = lazySchema(() => defineExcel({
+  fileName: '系统角色导入模板.xlsx',
+  sheetName: '系统角色',
+  schema: importSystemRoleSchema(),
+}))
+
+/**
  * 系统角色导出表
  */
 export const exportSystemRoleExcel = lazySchema(() => defineExcel({

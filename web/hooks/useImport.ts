@@ -7,18 +7,27 @@ import { download } from '~web/utils'
 
 type UploadError = Parameters<UploadRequestOptions['onError']>[0]
 
-interface UseImportParams {
-  pageInstance: Ref<PlusPageInstance>
+export interface ImportRes {
+  success: number
+  fail: number
+  items: string[]
 }
 
-export function useImport({ pageInstance }: UseImportParams) {
+interface UseImportParams {
+  pageInstance: Ref<PlusPageInstance>
+  title: string
+  exportTemplateApi: () => Promise<Blob>
+  importTemplateApi: (file: File) => Promise<ImportRes>
+}
+
+export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi }: UseImportParams) {
   const importVisible = ref(false)
   const importValues = ref({})
   const exportTemplateLoading = ref(false)
   const importTemplateLoading = ref(false)
 
   const importDialogProps = computed<PlusDialogProps>(() => ({
-    title: '导入用户',
+    title,
     width: '600px',
     confirmLoading: unref(importTemplateLoading),
     destroyOnClose: true,
@@ -58,9 +67,7 @@ export function useImport({ pageInstance }: UseImportParams) {
 
   function exportTemplate() {
     exportTemplateLoading.value = true
-    Apis.SystemUser.exportTemplate({
-      responseType: 'blob',
-    }).then((res) => {
+    exportTemplateApi().then((res) => {
       download(res)
     }).finally(() => {
       exportTemplateLoading.value = false
@@ -73,12 +80,14 @@ export function useImport({ pageInstance }: UseImportParams) {
 
     try {
       // 请求层检测到 Blob 字段会自动转成 FormData，无需手工构造
-      const res = await Apis.SystemUser.importTemplate({
-        data: { file },
-      })
+      const res = await importTemplateApi(file)
+      const failed = res.items.length > 0
+        ? ` 失败项：${res.items.join('、')}。`
+        : ''
+
       ElNotification.info({
         title: '导入结果',
-        message: `成功导入 ${res.success} 条记录，失败 ${res.fail} 条记录。`,
+        message: `成功导入 ${res.success} 条记录，失败 ${res.fail} 条记录。${failed}`,
       })
       onSuccess?.(res)
       importVisible.value = false

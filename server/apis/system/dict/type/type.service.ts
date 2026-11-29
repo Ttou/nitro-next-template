@@ -1,4 +1,5 @@
 import type { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, RemoveReqDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
+import type { ImportSystemDictTypeSerDto } from './type.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
@@ -7,6 +8,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
+import { enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemDictTypeService {
@@ -73,7 +75,9 @@ export class SystemDictTypeService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
-        { isDelete: { $eq: YesOrNoEnum.NO } },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
     }, { limit: pageSize, offset: (page - 1) * pageSize })
 
@@ -108,7 +112,10 @@ export class SystemDictTypeService {
     })
 
     // 字典类型与其字典数据需在同一事务内删除，故统一 persist 后单次 flush
-    await this.em.persist([...oldDictTypeRecords, ...oldDictDataRecords]).flush()
+    await this.em.persist([
+      ...oldDictTypeRecords,
+      ...oldDictDataRecords,
+    ]).flush()
     await this.cacheService.deleteMany(dictTypes.map(systemDictCacheKey))
   }
 
@@ -137,5 +144,35 @@ export class SystemDictTypeService {
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  async importTemplate(data: ImportSystemDictTypeSerDto[]) {
+    let fail = 0
+    const items: string[] = []
+
+    for (const item of data) {
+      const oldRecord = await this.em.findOne(SysDictTypeEntity, {
+        dictType: { $eq: item.dictType },
+      })
+
+      if (oldRecord) {
+        items.push(item.dictType)
+        fail++
+        continue
+      }
+
+      const newRecord = this.em.create(SysDictTypeEntity, {
+        dictName: item.dictName,
+        dictType: item.dictType,
+        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+        remark: item.remark,
+      })
+      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+      this.em.persist(newRecord)
+    }
+
+    await this.em.flush()
+
+    return { success: data.length - fail, fail, items }
   }
 }

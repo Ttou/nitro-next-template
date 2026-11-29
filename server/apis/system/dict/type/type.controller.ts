@@ -1,14 +1,21 @@
+import type { StoredUpload } from '@nestjs/storage'
 import type { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, RemoveReqDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
-import { Body, Controller, Delete, Get, Post, Query, UseInterceptors } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { extname } from 'node:path'
+import { Body, Controller, Delete, Get, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-node'
+import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { CacheInterceptor, CacheKey, CacheTTL } from '~nestjs-modules/cache'
 import { ExcelService } from '~nestjs-modules/excel'
+import { s3Disk } from '~server/configs'
 import { systemDictCacheKey } from '~server/enums'
 import { OperLog } from '~server/interceptors'
-import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
+import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
+import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, importSystemDictTypeResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
-import { exportSystemDictTypeExcel } from './type.excel'
+import { generateId } from '~shared/utils'
+import { exportSystemDictTypeExcel, importSystemDictTypeExcel } from './type.excel'
 import { SystemDictTypeService } from './type.service'
 
 @ApiTags('字典类型接口')
@@ -18,6 +25,7 @@ export class SystemDictTypeController {
   constructor(
     private systemDictTypeService: SystemDictTypeService,
     private excelService: ExcelService,
+    private disk: StorageDisk,
   ) {}
 
   @ApiOperation({ summary: '创建字典类型' })
@@ -105,5 +113,62 @@ export class SystemDictTypeController {
   ) {
     const { data } = await this.systemDictTypeService.findPage(dto)
     return this.excelService.exportFile(exportSystemDictTypeExcel(), data)
+  }
+
+  @ApiOperation({ summary: '导出字典类型导入模板' })
+  @ApiOkResponse({
+    description: '请求成功',
+    content: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+        schema: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @Post('exportTemplate')
+  async exportTemplate() {
+    return this.excelService.exportFile(importSystemDictTypeExcel(), [])
+  }
+
+  @ApiOperation({ summary: '导入字典类型' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: importSystemDictTypeResSchema(),
+  })
+  @UseInterceptors(FileInterceptor('file', {
+    defParamCharset: 'utf8',
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+    storage: uploadToDisk({
+      disk: s3Disk,
+      contentTypes: [XLSX_CONTENT_TYPE],
+      contentTypeSampleBytes: 64 * 1024,
+      detectContentType: composeContentTypeDetectors(detectXlsxContentType),
+      key: file => `${generateId()}${extname(file.originalname)}`,
+    }),
+  }))
+  @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @Post('importTemplate')
+  async importTemplate(@UploadedFile() file: StoredUpload) {
+    const { body } = await this.disk.get(file.key)
+
+    try {
+      const data = await this.excelService.importFile(importSystemDictTypeExcel(), body)
+      return await this.systemDictTypeService.importTemplate(data)
+    }
+    finally {
+      body.destroy()
+      await this.disk.delete(file.key)
+    }
   }
 }

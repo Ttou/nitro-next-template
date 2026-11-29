@@ -1,12 +1,19 @@
+import type { StoredUpload } from '@nestjs/storage'
 import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
-import { Body, Controller, Delete, Post } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { extname } from 'node:path'
+import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-node'
+import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
+import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
-import { createSystemPostReqSchema, findSystemPostPageReqSchema, findSystemPostPageResSchema, removeReqSchema, updateSystemPostReqSchema } from '~shared/dtos'
+import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
+import { createSystemPostReqSchema, findSystemPostPageReqSchema, findSystemPostPageResSchema, importSystemPostResSchema, removeReqSchema, updateSystemPostReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
-import { exportSystemPostExcel } from './post.excel'
+import { generateId } from '~shared/utils'
+import { exportSystemPostExcel, importSystemPostExcel } from './post.excel'
 import { SystemPostService } from './post.service'
 
 @ApiTags('系统岗位接口')
@@ -16,6 +23,7 @@ export class SystemPostController {
   constructor(
     private systemPostService: SystemPostService,
     private excelService: ExcelService,
+    private disk: StorageDisk,
   ) {}
 
   @ApiOperation({ summary: '创建岗位' })
@@ -86,5 +94,62 @@ export class SystemPostController {
   ) {
     const { data } = await this.systemPostService.findPage(dto)
     return this.excelService.exportFile(exportSystemPostExcel(), data)
+  }
+
+  @ApiOperation({ summary: '导出系统岗位导入模板' })
+  @ApiOkResponse({
+    description: '请求成功',
+    content: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+        schema: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @Post('exportTemplate')
+  async exportTemplate() {
+    return this.excelService.exportFile(importSystemPostExcel(), [])
+  }
+
+  @ApiOperation({ summary: '导入系统岗位' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: importSystemPostResSchema(),
+  })
+  @UseInterceptors(FileInterceptor('file', {
+    defParamCharset: 'utf8',
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+    storage: uploadToDisk({
+      disk: s3Disk,
+      contentTypes: [XLSX_CONTENT_TYPE],
+      contentTypeSampleBytes: 64 * 1024,
+      detectContentType: composeContentTypeDetectors(detectXlsxContentType),
+      key: file => `${generateId()}${extname(file.originalname)}`,
+    }),
+  }))
+  @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @Post('importTemplate')
+  async importTemplate(@UploadedFile() file: StoredUpload) {
+    const { body } = await this.disk.get(file.key)
+
+    try {
+      const data = await this.excelService.importFile(importSystemPostExcel(), body)
+      return await this.systemPostService.importTemplate(data)
+    }
+    finally {
+      body.destroy()
+      await this.disk.delete(file.key)
+    }
   }
 }

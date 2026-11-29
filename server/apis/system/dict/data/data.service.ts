@@ -1,4 +1,5 @@
 import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
+import type { ImportSystemDictDataSerDto } from './data.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
@@ -7,6 +8,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
+import { enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemDictDataService {
@@ -115,5 +117,40 @@ export class SystemDictDataService {
 
     await this.em.persist(oldRecord).flush()
     await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
+  }
+
+  async importTemplate(data: ImportSystemDictDataSerDto[]) {
+    let fail = 0
+    const items: string[] = []
+    const dictTypes = new Set<string>()
+
+    for (const item of data) {
+      const oldRecord = await this.em.findOne(SysDictDataEntity, {
+        dictType: { $eq: item.dictType },
+        dictValue: { $eq: item.dictValue },
+      })
+
+      if (oldRecord) {
+        items.push(`${item.dictType}:${item.dictValue}`)
+        fail++
+        continue
+      }
+
+      const newRecord = this.em.create(SysDictDataEntity, {
+        dictLabel: item.dictLabel,
+        dictValue: item.dictValue,
+        dictType: item.dictType,
+        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+        remark: item.remark,
+      })
+      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+      this.em.persist(newRecord)
+      dictTypes.add(item.dictType)
+    }
+
+    await this.em.flush()
+    await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
+
+    return { success: data.length - fail, fail, items }
   }
 }

@@ -1,11 +1,13 @@
 import type { CreateSystemRoleReqDto, FindSystemRolePageReqDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
+import type { ImportSystemRoleSerDto } from './role.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
-import { YesOrNoEnum } from '~shared/enums'
+import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
+import { enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemRoleService {
@@ -62,9 +64,15 @@ export class SystemRoleService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
-        { isDelete: { $eq: YesOrNoEnum.NO } },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
-    }, { limit: pageSize, offset: (page - 1) * pageSize, populate: ['depts'] })
+    }, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      populate: ['depts'],
+    })
 
     return { page, pageSize, data, total }
   }
@@ -82,7 +90,11 @@ export class SystemRoleService {
     }
 
     const userCount = await this.em.count(SysUserEntity, {
-      roles: { id: { $in: oldRecords.map(item => item.id) } },
+      roles: {
+        id: {
+          $in: oldRecords.map(item => item.id),
+        },
+      },
       isDelete: { $eq: YesOrNoEnum.NO },
     })
 
@@ -135,5 +147,37 @@ export class SystemRoleService {
       id: { $in: deptIds },
       isDelete: { $eq: YesOrNoEnum.NO },
     })
+  }
+
+  async importTemplate(data: ImportSystemRoleSerDto[]) {
+    let fail = 0
+    const items: string[] = []
+
+    for (const item of data) {
+      const oldRecord = await this.em.findOne(SysRoleEntity, {
+        roleKey: { $eq: item.roleKey },
+      })
+
+      if (oldRecord) {
+        items.push(item.roleKey)
+        fail++
+        continue
+      }
+
+      const newRecord = this.em.create(SysRoleEntity, {
+        roleKey: item.roleKey,
+        roleName: item.roleName,
+        dataScope: enumValueByLabel(DataScopeEnum, item.dataScope) ?? DataScopeEnum.ALL,
+        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+        remark: item.remark,
+        depts: [],
+      })
+      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+      this.em.persist(newRecord)
+    }
+
+    await this.em.flush()
+
+    return { success: data.length - fail, fail, items }
   }
 }

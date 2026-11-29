@@ -1,12 +1,19 @@
+import type { StoredUpload } from '@nestjs/storage'
 import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
-import { Body, Controller, Delete, Post } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { extname } from 'node:path'
+import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
+import { FileInterceptor } from '@nestjs/platform-node'
+import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
+import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
-import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
+import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
+import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, importSystemDictDataResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
-import { exportSystemDictDataExcel } from './data.excel'
+import { generateId } from '~shared/utils'
+import { exportSystemDictDataExcel, importSystemDictDataExcel } from './data.excel'
 import { SystemDictDataService } from './data.service'
 
 @ApiTags('字典数据接口')
@@ -16,6 +23,7 @@ export class SystemDictDataController {
   constructor(
     private systemDictDataService: SystemDictDataService,
     private excelService: ExcelService,
+    private disk: StorageDisk,
   ) {}
 
   @ApiOperation({ summary: '创建字典数据' })
@@ -87,5 +95,62 @@ export class SystemDictDataController {
   ) {
     const data = await this.systemDictDataService.findList(dto)
     return this.excelService.exportFile(exportSystemDictDataExcel(), data)
+  }
+
+  @ApiOperation({ summary: '导出字典数据导入模板' })
+  @ApiOkResponse({
+    description: '请求成功',
+    content: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+        schema: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @Post('exportTemplate')
+  async exportTemplate() {
+    return this.excelService.exportFile(importSystemDictDataExcel(), [])
+  }
+
+  @ApiOperation({ summary: '导入字典数据' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: importSystemDictDataResSchema(),
+  })
+  @UseInterceptors(FileInterceptor('file', {
+    defParamCharset: 'utf8',
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+    storage: uploadToDisk({
+      disk: s3Disk,
+      contentTypes: [XLSX_CONTENT_TYPE],
+      contentTypeSampleBytes: 64 * 1024,
+      detectContentType: composeContentTypeDetectors(detectXlsxContentType),
+      key: file => `${generateId()}${extname(file.originalname)}`,
+    }),
+  }))
+  @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @Post('importTemplate')
+  async importTemplate(@UploadedFile() file: StoredUpload) {
+    const { body } = await this.disk.get(file.key)
+
+    try {
+      const data = await this.excelService.importFile(importSystemDictDataExcel(), body)
+      return await this.systemDictDataService.importTemplate(data)
+    }
+    finally {
+      body.destroy()
+      await this.disk.delete(file.key)
+    }
   }
 }

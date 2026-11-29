@@ -44,3 +44,14 @@ export type FindSystemDictDetailByKeyReqDto = z.infer<ReturnType<typeof findSyst
 export const findSystemDictDetailByKeyResSchema = lazySchema(() => defineSchema(sysDictDataEntitySchema(), { id: 'FindSystemDictDetailByKeyResDto' }))
 
 export type FindSystemDictDetailByKeyResDto = z.infer<ReturnType<typeof findSystemDictDetailByKeyResSchema>>
+
+/**
+ * 导入系统字典类型响应传输对象
+ */
+export const importSystemDictTypeResSchema = lazySchema(() => defineSchema(z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  items: z.array(z.string()).describe('导入失败的字典类型列表'),
+}), { id: 'ImportSystemDictTypeResDto' }))
+
+export type ImportSystemDictTypeResDto = z.infer<ReturnType<typeof importSystemDictTypeResSchema>>

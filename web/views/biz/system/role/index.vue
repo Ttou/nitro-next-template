@@ -7,7 +7,7 @@ import { computed, h, onMounted, ref, unref } from 'vue'
 import { useRouter } from 'vue-router'
 import { DataScopeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
+import { useImport, usePageInstance } from '~web/hooks'
 import { listToTree, toPayload } from '~web/utils'
 import { useAssignMenu, useCreate, useExport, useRemove, useUpdate } from './hooks'
 
@@ -22,7 +22,9 @@ function mapDeptOptions(nodes: any[]): any[] {
   return nodes.map(node => ({
     value: node.id,
     label: node.deptName,
-    children: node.children ? mapDeptOptions(node.children) : undefined,
+    children: node.children
+      ? mapDeptOptions(node.children)
+      : undefined,
   }))
 }
 
@@ -228,6 +230,14 @@ const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpd
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 const { confirmExport } = useExport({ pageInstance })
 const { assignMenuVisible, assignMenuValues, assignMenuDialogProps, assignMenuFormProps, showAssignMenu, confirmAssignMenu } = useAssignMenu({ pageInstance })
+const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
+  pageInstance,
+  title: '导入角色',
+  exportTemplateApi: () => Apis.SystemRole.exportTemplate({ responseType: 'blob' }),
+  importTemplateApi: file => Apis.SystemRole.importTemplate({
+    data: { file },
+  }),
+})
 </script>
 
 <template>
@@ -252,6 +262,12 @@ const { assignMenuVisible, assignMenuValues, assignMenuDialogProps, assignMenuFo
               <Icon icon="ep:download" />
             </template>
             {{ '导出' }}
+          </el-button>
+          <el-button type="info" @click="showImport">
+            <template #icon>
+              <Icon icon="ep:upload" />
+            </template>
+            {{ '导入' }}
           </el-button>
         </el-space>
       </template>
@@ -280,5 +296,55 @@ const { assignMenuVisible, assignMenuValues, assignMenuDialogProps, assignMenuFo
       :form="assignMenuFormProps"
       @confirm="confirmAssignMenu"
     />
+    <!-- 导入 -->
+    <plus-dialog-form
+      v-model:visible="importVisible"
+      v-model="importValues"
+      :dialog="importDialogProps"
+      :form="importFormProps"
+    >
+      <template #plus-field-template>
+        <el-button type="primary" :loading="exportTemplateLoading" @click="exportTemplate">
+          <template #icon>
+            <Icon icon="ep:download" />
+          </template>
+          {{ '下载' }}
+        </el-button>
+      </template>
+      <template #plus-field-file>
+        <el-upload
+          v-loading="importTemplateLoading"
+          element-loading-text="上传中..."
+          class="upload-wrap"
+          drag
+          :http-request="httpRequest"
+          :before-upload="beforeUpload"
+          :show-file-list="false"
+        >
+          <Icon class="upload-icon" icon="ep:upload-filled" />
+          <div class="el-upload__text">
+            {{ '拖放文件或' }} <em>{{ '点击上传' }}</em>
+          </div>
+          <template #tip>
+            <div class="el-upload__tip">
+              {{ 'Excel 文件大小不能超过 10mb' }}
+            </div>
+          </template>
+        </el-upload>
+      </template>
+    </plus-dialog-form>
   </div>
 </template>
+
+<style scoped>
+.upload-wrap {
+  width: 90%;
+}
+
+.upload-icon {
+  margin-bottom: 16px;
+  font-size: 67px;
+  line-height: 50px;
+  color: var(--el-text-color-placeholder);
+}
+</style>

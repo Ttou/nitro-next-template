@@ -33,3 +33,14 @@ export const updateSystemPostReqSchema = lazySchema(() => defineSchema(createSys
 }), { id: 'UpdateSystemPostReqDto' }))
 
 export type UpdateSystemPostReqDto = z.infer<ReturnType<typeof updateSystemPostReqSchema>>
+
+/**
+ * 导入系统岗位响应传输对象
+ */
+export const importSystemPostResSchema = lazySchema(() => defineSchema(z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  items: z.array(z.string()).describe('导入失败的岗位标识列表'),
+}), { id: 'ImportSystemPostResDto' }))
+
+export type ImportSystemPostResDto = z.infer<ReturnType<typeof importSystemPostResSchema>>

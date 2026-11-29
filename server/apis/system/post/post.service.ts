@@ -1,4 +1,5 @@
 import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
+import type { ImportSystemPostSerDto } from './post.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
@@ -6,6 +7,7 @@ import { SysPostEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
+import { enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemPostService {
@@ -59,7 +61,9 @@ export class SystemPostService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
-        { isDelete: { $eq: YesOrNoEnum.NO } },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
     }, { limit: pageSize, offset: (page - 1) * pageSize })
 
@@ -79,7 +83,11 @@ export class SystemPostService {
     }
 
     const userCount = await this.em.count(SysUserEntity, {
-      posts: { id: { $in: oldRecords.map(item => item.id) } },
+      posts: {
+        id: {
+          $in: oldRecords.map(item => item.id),
+        },
+      },
       isDelete: { $eq: YesOrNoEnum.NO },
     })
 
@@ -120,5 +128,35 @@ export class SystemPostService {
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  async importTemplate(data: ImportSystemPostSerDto[]) {
+    let fail = 0
+    const items: string[] = []
+
+    for (const item of data) {
+      const oldRecord = await this.em.findOne(SysPostEntity, {
+        postKey: { $eq: item.postKey },
+      })
+
+      if (oldRecord) {
+        items.push(item.postKey)
+        fail++
+        continue
+      }
+
+      const newRecord = this.em.create(SysPostEntity, {
+        postKey: item.postKey,
+        postName: item.postName,
+        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+        remark: item.remark,
+      })
+      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+      this.em.persist(newRecord)
+    }
+
+    await this.em.flush()
+
+    return { success: data.length - fail, fail, items }
   }
 }

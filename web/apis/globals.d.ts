@@ -2049,6 +2049,20 @@ export interface FindSystemConfigPageResDto {
    */
   data: SysConfigEntityDto[];
 }
+export interface ImportSystemConfigResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的参数标识列表
+   */
+  items: string[];
+}
 export interface SysDeptEntityExcludeRelationDto {
   /**
    * 主键
@@ -2201,6 +2215,34 @@ export interface FindSystemDictTypePageResDto {
    */
   data: SysDictTypeEntityDto[];
 }
+export interface ImportSystemDictTypeResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的字典类型列表
+   */
+  items: string[];
+}
+export interface ImportSystemDictDataResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的字典数据列表（字典类型:字典值）
+   */
+  items: string[];
+}
 export interface SysPostEntityExcludeRelationDto {
   /**
    * 主键
@@ -2260,6 +2302,20 @@ export interface FindSystemPostPageResDto {
    * 分页数据
    */
   data: SysPostEntityExcludeRelationDto[];
+}
+export interface ImportSystemPostResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的岗位标识列表
+   */
+  items: string[];
 }
 export interface SysUserEntityWithPostsDto {
   /**
@@ -2426,6 +2482,20 @@ export interface FindSystemRolePageResDto {
    * 分页数据
    */
   data: SysRoleEntityWithDeptsRelationDto[];
+}
+export interface ImportSystemRoleResDto {
+  /**
+   * 成功数
+   */
+  success: number;
+  /**
+   * 失败数
+   */
+  fail: number;
+  /**
+   * 导入失败的角色标识列表
+   */
+  items: string[];
 }
 export interface SysRoleEntityExcludeRelationDto {
   /**
@@ -4382,6 +4452,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<Blob, 'SystemConfig.export', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出系统配置导入模板
+       *
+       * **path:** /api/system/config/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemConfig.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入系统配置
+       *
+       * **path:** /api/system/config/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的参数标识列表
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemConfigResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemConfigResDto, 'SystemConfig.importTemplate', Config>;
     };
     SystemDept: {
       /**
@@ -4843,6 +4971,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<Blob, 'SystemDictType.export', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出字典类型导入模板
+       *
+       * **path:** /api/system/dict/type/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemDictType.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入字典类型
+       *
+       * **path:** /api/system/dict/type/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的字典类型列表
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemDictTypeResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemDictTypeResDto, 'SystemDictType.importTemplate', Config>;
     };
     SystemDictData: {
       /**
@@ -5051,6 +5237,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<Blob, 'SystemDictData.export', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出字典数据导入模板
+       *
+       * **path:** /api/system/dict/data/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemDictData.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入字典数据
+       *
+       * **path:** /api/system/dict/data/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的字典数据列表（字典类型:字典值）
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemDictDataResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemDictDataResDto, 'SystemDictData.importTemplate', Config>;
     };
     SystemMenu: {
       /**
@@ -5507,6 +5751,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<Blob, 'SystemPost.export', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出系统岗位导入模板
+       *
+       * **path:** /api/system/post/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemPost.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入系统岗位
+       *
+       * **path:** /api/system/post/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的岗位标识列表
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemPostResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemPostResDto, 'SystemPost.importTemplate', Config>;
     };
     SystemPostAuth: {
       /**
@@ -6057,6 +6359,64 @@ declare global {
       >(
         config: Config
       ): Alova2Method<Blob, 'SystemRole.export', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导出系统角色导入模板
+       *
+       * **path:** /api/system/role/exportTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      exportTemplate<Config extends Alova2MethodConfig<Blob>>(
+        config?: Config
+      ): Alova2Method<Blob, 'SystemRole.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 导入系统角色
+       *
+       * **path:** /api/system/role/importTemplate
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数
+       *   success: number
+       *   // 失败数
+       *   fail: number
+       *   // 导入失败的角色标识列表
+       *   // [items] start
+       *   // [items] end
+       *   items: string[]
+       * }
+       * ```
+       */
+      importTemplate<
+        Config extends Alova2MethodConfig<ImportSystemRoleResDto> & {
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ImportSystemRoleResDto, 'SystemRole.importTemplate', Config>;
     };
     SystemRoleAuth: {
       /**

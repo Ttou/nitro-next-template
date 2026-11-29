@@ -1,4 +1,5 @@
 import type { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, RemoveReqDto, UpdateSystemConfigReqDto } from '~shared/dtos'
+import type { ImportSystemConfigSerDto } from './config.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
@@ -7,6 +8,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
+import { enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemConfigService {
@@ -77,7 +79,9 @@ export class SystemConfigService {
             ? { $gte: rest.beginTime, $lte: rest.endTime }
             : {},
         },
-        { isDelete: { $eq: YesOrNoEnum.NO } },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
       ],
     }, { limit: pageSize, offset: (page - 1) * pageSize })
 
@@ -134,5 +138,37 @@ export class SystemConfigService {
 
     await this.em.persist(oldRecord).flush()
     await this.cacheService.delete(systemConfigCacheKey(configKey))
+  }
+
+  async importTemplate(data: ImportSystemConfigSerDto[]) {
+    let fail = 0
+    const items: string[] = []
+
+    for (const item of data) {
+      const oldRecord = await this.em.findOne(SysConfigEntity, {
+        configKey: { $eq: item.configKey },
+      })
+
+      if (oldRecord) {
+        items.push(item.configKey)
+        fail++
+        continue
+      }
+
+      const newRecord = this.em.create(SysConfigEntity, {
+        configName: item.configName,
+        configKey: item.configKey,
+        configValue: item.configValue,
+        isBuiltin: YesOrNoEnum.NO,
+        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+        remark: item.remark,
+      })
+      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+      this.em.persist(newRecord)
+    }
+
+    await this.em.flush()
+
+    return { success: data.length - fail, fail, items }
   }
 }

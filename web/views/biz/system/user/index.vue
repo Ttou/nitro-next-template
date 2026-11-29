@@ -6,11 +6,11 @@ import { computed, h, onMounted, ref, unref } from 'vue'
 import { useRoute } from 'vue-router'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
+import { useImport, usePageInstance } from '~web/hooks'
 import { useDict } from '~web/hooks/useDict'
 import { useUserStore } from '~web/store'
 import { dictToOptions, listToTree, toPayload } from '~web/utils'
-import { useCreate, useExport, useImport, useRemove, useResetPassword, useToggleAvailable, useUpdate } from './hooks'
+import { useCreate, useExport, useRemove, useResetPassword, useToggleAvailable, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
@@ -30,7 +30,9 @@ function mapDeptOptions(nodes: any[]): any[] {
   return nodes.map(node => ({
     value: node.id,
     label: node.deptName,
-    children: node.children ? mapDeptOptions(node.children) : undefined,
+    children: node.children
+      ? mapDeptOptions(node.children)
+      : undefined,
   }))
 }
 
@@ -48,8 +50,12 @@ function renderTags(names?: string[]) {
 
 onMounted(async () => {
   const [rolePage, postPage, deptList] = await Promise.all([
-    Apis.SystemRole.findPage({ data: { page: 1, pageSize: 1000 } }),
-    Apis.SystemPost.findPage({ data: { page: 1, pageSize: 1000 } }),
+    Apis.SystemRole.findPage({
+      data: { page: 1, pageSize: 1000 },
+    }),
+    Apis.SystemPost.findPage({
+      data: { page: 1, pageSize: 1000 },
+    }),
     Apis.SystemDept.findList({ data: {} }),
   ])
 
@@ -346,7 +352,14 @@ const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpd
 const { resetVisible, resetValues, resetDialogProps, resetFormProps, showReset, confirmReset } = useResetPassword({ pageInstance })
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 const { confirmExport } = useExport({ pageInstance })
-const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({ pageInstance })
+const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
+  pageInstance,
+  title: '导入用户',
+  exportTemplateApi: () => Apis.SystemUser.exportTemplate({ responseType: 'blob' }),
+  importTemplateApi: file => Apis.SystemUser.importTemplate({
+    data: { file },
+  }),
+})
 </script>
 
 <template>

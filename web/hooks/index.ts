@@ -1,5 +1,6 @@
 export * from './useDict'
 export * from './useElementPlusConfig'
 export * from './useIcons'
+export * from './useImport'
 export * from './usePageInstance'
 export * from './usePopconfirmAction'

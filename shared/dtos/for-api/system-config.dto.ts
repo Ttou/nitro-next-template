@@ -43,3 +43,14 @@ export const updateSystemConfigReqSchema = lazySchema(() => defineSchema(createS
 }), { id: 'UpdateSystemConfigReqDto' }))
 
 export type UpdateSystemConfigReqDto = z.infer<ReturnType<typeof updateSystemConfigReqSchema>>
+
+/**
+ * 导入系统配置响应传输对象
+ */
+export const importSystemConfigResSchema = lazySchema(() => defineSchema(z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  items: z.array(z.string()).describe('导入失败的参数标识列表'),
+}), { id: 'ImportSystemConfigResDto' }))
+
+export type ImportSystemConfigResDto = z.infer<ReturnType<typeof importSystemConfigResSchema>>

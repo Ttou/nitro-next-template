@@ -44,3 +44,14 @@ export const updateSystemRoleReqSchema = lazySchema(() => defineSchema(createSys
 }), { id: 'UpdateSystemRoleReqDto' }))
 
 export type UpdateSystemRoleReqDto = z.infer<ReturnType<typeof updateSystemRoleReqSchema>>
+
+/**
+ * 导入系统角色响应传输对象
+ */
+export const importSystemRoleResSchema = lazySchema(() => defineSchema(z.object({
+  success: z.number().describe('成功数'),
+  fail: z.number().describe('失败数'),
+  items: z.array(z.string()).describe('导入失败的角色标识列表'),
+}), { id: 'ImportSystemRoleResDto' }))
+
+export type ImportSystemRoleResDto = z.infer<ReturnType<typeof importSystemRoleResSchema>>
