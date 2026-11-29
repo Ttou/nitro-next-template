@@ -129,6 +129,7 @@ export class SystemUserController {
       },
     },
   })
+  @XltCheckPermission(PermissionEnum.SYSTEM_USER_IMPORT)
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemUserExcel(), [])
@@ -168,6 +169,7 @@ export class SystemUserController {
     }),
   }))
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_USER_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

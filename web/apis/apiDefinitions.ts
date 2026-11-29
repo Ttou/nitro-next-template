@@ -39,6 +39,7 @@ export default {
   'MonitorLoginLog.clear': ['DELETE', '/api/monitor/login-log/clear'],
   'MonitorLoginLog.export': ['POST', '/api/monitor/login-log/export'],
   'MonitorOperLog.findPage': ['POST', '/api/monitor/oper-log/findPage'],
+  'MonitorOperLog.findOne': ['POST', '/api/monitor/oper-log/findOne'],
   'MonitorOperLog.remove': ['DELETE', '/api/monitor/oper-log/remove'],
   'MonitorOperLog.clear': ['DELETE', '/api/monitor/oper-log/clear'],
   'MonitorOperLog.export': ['POST', '/api/monitor/oper-log/export'],

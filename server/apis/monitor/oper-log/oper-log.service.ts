@@ -1,8 +1,9 @@
-import type { FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
+import type { FindMonitorOperLogDetailReqDto, FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { serialize } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
-import { Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysOperLogEntity } from '~db/entities'
+import { ErrorEnum } from '~server/enums'
 
 @Injectable()
 export class MonitorOperLogService {
@@ -35,8 +36,22 @@ export class MonitorOperLogService {
     })
   }
 
+  async findOne(dto: FindMonitorOperLogDetailReqDto) {
+    const record = await this.em.findOne(SysOperLogEntity, {
+      id: { $eq: dto.id },
+    })
+
+    if (!record) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.OPER_LOG_NOT_FOUND_ERROR))
+    }
+
+    return serialize(record)
+  }
+
   async remove(dto: RemoveReqDto) {
-    await this.em.nativeDelete(SysOperLogEntity, { id: { $in: dto.ids } })
+    await this.em.nativeDelete(SysOperLogEntity, {
+      id: { $in: dto.ids },
+    })
   }
 
   async clear() {

@@ -123,6 +123,7 @@ export class SystemConfigController {
       },
     },
   })
+  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_IMPORT)
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemConfigExcel(), [])
@@ -157,6 +158,7 @@ export class SystemConfigController {
     }),
   }))
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

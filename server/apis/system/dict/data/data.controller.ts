@@ -106,6 +106,7 @@ export class SystemDictDataController {
       },
     },
   })
+  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_IMPORT)
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemDictDataExcel(), [])
@@ -140,6 +141,7 @@ export class SystemDictDataController {
     }),
   }))
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

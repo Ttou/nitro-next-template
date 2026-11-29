@@ -33,5 +33,6 @@ export const ErrorEnum = Enum({
   ROLE_NOT_FOUND_ERROR: { value: 'RoleNotFoundError', label: '角色不存在' },
   ROLE_IN_USE_ERROR: { value: 'RoleInUseError', label: '角色已分配用户，不能删除' },
   CACHE_NOT_FOUND_ERROR: { value: 'CacheNotFoundError', label: '缓存不存在' },
+  OPER_LOG_NOT_FOUND_ERROR: { value: 'OperLogNotFoundError', label: '操作日志不存在' },
   STORAGE_FILE_NOT_FOUND_ERROR: { value: 'StorageFileNotFoundError', label: '文件不存在' },
 } as const)

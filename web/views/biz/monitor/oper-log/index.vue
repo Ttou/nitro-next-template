@@ -210,6 +210,7 @@ const pageProps = computed<PlusPageProps>(() => {
           {
             text: '详情',
             code: 'info',
+            show: hasPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
             props: () => ({
               type: 'primary',
             }),
@@ -328,7 +329,14 @@ const detailFormProps = computed(() => ({
         },
       }
     }
-    if (['title', 'method', 'operName', 'operUrl', 'operIp', 'location'].includes(column.prop as string)) {
+    if ([
+      'title',
+      'method',
+      'operName',
+      'operUrl',
+      'operIp',
+      'location',
+    ].includes(column.prop as string)) {
       return {
         ...omit(column, ['fieldProps']),
         valueType: 'text',
@@ -341,8 +349,12 @@ const detailFormProps = computed(() => ({
   }) as PlusColumn[],
 }))
 
-function showDetail(row: Record<string, unknown>) {
-  Object.assign(detailValues.value, row)
+async function showDetail(row: Record<string, unknown>) {
+  const record = await Apis.MonitorOperLog.findOne({
+    data: { id: row.id as string },
+  })
+
+  Object.assign(detailValues.value, record)
   detailVisible.value = true
 }
 

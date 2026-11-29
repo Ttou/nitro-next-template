@@ -1,10 +1,10 @@
-import type { FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
+import type { FindMonitorOperLogDetailReqDto, FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { OperLog } from '~server/interceptors'
-import { findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema, removeReqSchema } from '~shared/dtos'
+import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema, findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema, removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportMonitorOperLogExcel } from './oper-log.excel'
 import { MonitorOperLogService } from './oper-log.service'
@@ -30,6 +30,20 @@ export class MonitorOperLogController {
   }) dto: FindMonitorOperLogPageReqDto,
   ) {
     return this.monitorOperLogService.findPage(dto)
+  }
+
+  @ApiOperation({ summary: '查询操作日志详情' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: findMonitorOperLogDetailResSchema(),
+  })
+  @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE)
+  @Post('findOne')
+  async findOne(@Body({
+    schema: findMonitorOperLogDetailReqSchema(),
+  }) dto: FindMonitorOperLogDetailReqDto,
+  ) {
+    return this.monitorOperLogService.findOne(dto)
   }
 
   @ApiOperation({ summary: '删除操作日志' })

@@ -189,7 +189,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
             </template>
             {{ '导出' }}
           </el-button>
-          <el-button type="info" @click="showImport">
+          <el-button v-permission="PermissionEnum.SYSTEM_DICT_DATA_IMPORT" type="info" @click="showImport">
             <template #icon>
               <Icon icon="ep:upload" />
             </template>

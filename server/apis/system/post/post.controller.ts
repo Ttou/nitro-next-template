@@ -105,6 +105,7 @@ export class SystemPostController {
       },
     },
   })
+  @XltCheckPermission(PermissionEnum.SYSTEM_POST_IMPORT)
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemPostExcel(), [])
@@ -139,6 +140,7 @@ export class SystemPostController {
     }),
   }))
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_POST_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

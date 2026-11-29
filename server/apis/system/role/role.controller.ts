@@ -105,6 +105,7 @@ export class SystemRoleController {
       },
     },
   })
+  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)
   @Post('exportTemplate')
   async exportTemplate() {
     return this.excelService.exportFile(importSystemRoleExcel(), [])
@@ -139,6 +140,7 @@ export class SystemRoleController {
     }),
   }))
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.IMPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)

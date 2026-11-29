@@ -1,7 +1,7 @@
-import type { z } from 'zod'
+import { z } from 'zod'
 import { sysOperLogEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { dateText, optionalEnumOf, optionalText } from '~shared/dtos/zod'
+import { dateText, optionalEnumOf, optionalText, uuid } from '~shared/dtos/zod'
 import { OperLogBusinessTypeEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -21,3 +21,16 @@ export type FindMonitorOperLogPageReqDto = z.infer<ReturnType<typeof findMonitor
 export const findMonitorOperLogPageResSchema = lazySchema(() => pageResSchema('FindMonitorOperLogPageResDto', sysOperLogEntitySchema()))
 
 export type FindMonitorOperLogPageResDto = z.infer<ReturnType<typeof findMonitorOperLogPageResSchema>>
+
+/**
+ * 查询操作日志详情请求
+ */
+export const findMonitorOperLogDetailReqSchema = lazySchema(() => defineSchema(z.object({
+  id: uuid('日志ID格式不正确').describe('日志ID'),
+}), { id: 'FindMonitorOperLogDetailReqDto' }))
+
+export type FindMonitorOperLogDetailReqDto = z.infer<ReturnType<typeof findMonitorOperLogDetailReqSchema>>
+
+export const findMonitorOperLogDetailResSchema = lazySchema(() => defineSchema(sysOperLogEntitySchema(), { id: 'FindMonitorOperLogDetailResDto' }))
+
+export type FindMonitorOperLogDetailResDto = z.infer<ReturnType<typeof findMonitorOperLogDetailResSchema>>

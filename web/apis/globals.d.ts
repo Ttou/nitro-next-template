@@ -243,6 +243,12 @@ export interface FindMonitorOperLogPageReqDto {
    */
   endTime?: string | null;
 }
+export interface FindMonitorOperLogDetailReqDto {
+  /**
+   * 日志ID
+   */
+  id: string;
+}
 export interface FindStorageFilePageReqDto {
   /**
    * 页码
@@ -1900,6 +1906,7 @@ export interface FindMonitorOperLogPageResDto {
    */
   data: SysOperLogEntityDto[];
 }
+export type FindMonitorOperLogDetailResDto = SysOperLogEntityDto;
 export interface FindStorageFilePageResDto {
   /**
    * 页码
@@ -3720,6 +3727,66 @@ declare global {
       >(
         config: Config
       ): Alova2Method<FindMonitorOperLogPageResDto, 'MonitorOperLog.findPage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询操作日志详情
+       *
+       * **path:** /api/monitor/oper-log/findOne
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 日志ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 主键
+       *   id: string
+       *   // 操作模块
+       *   title: string
+       *   // 业务类型
+       *   businessType: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
+       *   // 操作方法
+       *   method: string
+       *   // 请求方式
+       *   requestMethod: string
+       *   // 操作人
+       *   operName: string
+       *   // 请求地址
+       *   operUrl: string
+       *   // 请求IP
+       *   operIp: string
+       *   // 请求地点
+       *   location: string
+       *   // 请求参数
+       *   operParam?: string | null
+       *   // 请求状态
+       *   status: number
+       *   // 错误信息
+       *   errorMsg?: string | null
+       *   // 操作时间
+       *   operateTime: string
+       *   // 耗时
+       *   costTime: number
+       * }
+       * ```
+       */
+      findOne<
+        Config extends Alova2MethodConfig<FindMonitorOperLogDetailResDto> & {
+          data: FindMonitorOperLogDetailReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorOperLogDetailResDto, 'MonitorOperLog.findOne', Config>;
       /**
        * ---
        *
