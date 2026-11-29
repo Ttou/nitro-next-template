@@ -17,6 +17,8 @@ interface SearchMenuItem {
   title: string
   path: string
   frameUrl?: string
+  /** 父级菜单标题，用于面包屑式层级展示 */
+  parents: string[]
 }
 
 interface FocusableInstance {
@@ -199,14 +201,18 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
     })
 }
 
-/** 递归收集可跳转的叶子菜单，供菜单搜索使用 */
-function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = []) {
+/** 递归收集可跳转的叶子菜单，同时记录父级标题用于层级展示 */
+function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = [], parents: string[] = []) {
   for (const item of routes) {
     const meta = item.meta ?? {}
     const children = item.children?.filter(child => child.meta?.hideInSidebar !== true) ?? []
 
     if (children.length > 0) {
-      collectSearchMenus(children, result)
+      const nextParents = typeof meta.title === 'string'
+        ? [...parents, meta.title]
+        : parents
+
+      collectSearchMenus(children, result, nextParents)
       continue
     }
 
@@ -217,6 +223,7 @@ function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] =
         frameUrl: typeof meta.frameUrl === 'string'
           ? meta.frameUrl
           : undefined,
+        parents,
       })
     }
   }
@@ -226,13 +233,17 @@ function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] =
 
 const searchResults = computed(() => {
   const keyword = searchKeyword.value.trim().toLowerCase()
-  const menus = collectSearchMenus(unref(filteredRoutes))
 
+  // 默认不展示结果，输入关键字后才开始搜索
   if (!keyword) {
-    return menus
+    return []
   }
 
-  return menus.filter(item => item.title.toLowerCase().includes(keyword) || item.path.toLowerCase().includes(keyword))
+  return collectSearchMenus(unref(filteredRoutes)).filter((item) => {
+    const hierarchy = [...item.parents, item.title].join(' / ').toLowerCase()
+
+    return hierarchy.includes(keyword) || item.path.toLowerCase().includes(keyword)
+  })
 })
 
 function openSearch() {
@@ -421,7 +432,10 @@ onBeforeUnmount(() => {
       </template>
     </el-input>
     <el-scrollbar max-height="360px" class="search-dialog__result">
-      <div v-if="searchResults.length === 0" class="search-dialog__empty">
+      <div v-if="!searchKeyword.trim()" class="search-dialog__empty">
+        输入关键字搜索菜单
+      </div>
+      <div v-else-if="searchResults.length === 0" class="search-dialog__empty">
         没有匹配的菜单
       </div>
       <div
@@ -430,9 +444,17 @@ onBeforeUnmount(() => {
         class="search-dialog__item"
         @click="selectSearchItem(item)"
       >
-        <Icon :icon="item.frameUrl ? 'ep:link' : 'ep:document'" />
-        <span class="search-dialog__title">{{ item.title }}</span>
-        <span class="search-dialog__path">{{ item.path }}</span>
+        <Icon :icon="item.frameUrl ? 'ep:link' : 'ep:document'" class="search-dialog__icon" />
+        <div class="search-dialog__body">
+          <div class="search-dialog__breadcrumb">
+            <template v-for="parent in item.parents" :key="parent">
+              <span class="search-dialog__parent">{{ parent }}</span>
+              <span class="search-dialog__separator">/</span>
+            </template>
+            <span class="search-dialog__title">{{ item.title }}</span>
+          </div>
+          <span class="search-dialog__path">{{ item.path }}</span>
+        </div>
       </div>
     </el-scrollbar>
   </el-dialog>
@@ -514,7 +536,7 @@ onBeforeUnmount(() => {
 
 .search-dialog__item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
   cursor: pointer;
@@ -525,9 +547,34 @@ onBeforeUnmount(() => {
   background: var(--el-fill-color-light);
 }
 
-.search-dialog__title {
+.search-dialog__icon {
+  margin-top: 3px;
+  color: var(--el-text-color-secondary);
+}
+
+.search-dialog__body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.search-dialog__breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
   font-size: 14px;
+}
+
+.search-dialog__parent,
+.search-dialog__separator {
+  color: var(--el-text-color-secondary);
+}
+
+.search-dialog__title {
+  font-weight: 500;
 }
 
 .search-dialog__path {
