@@ -254,10 +254,12 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状 |
 | --- | --- |
-| 忘记密码 | 无邮件服务（`@nestjs/mail` 未使用），密码重置只能由管理员操作 |
+| 页面缓存 | `router-view` 未包裹 `keep-alive`，菜单 `isCache` 生成的 `meta.noCache` 无人消费，且映射方向与字段语义相反 |
+| iframe 菜单 | 菜单 `isFrame` 字段只存不用，外链菜单不会以 iframe 打开 |
+| 忘记密码 | 无邮件服务（`@nestjs/mail` 未使用），密码重置只能由管理员在用户管理中操作 |
 | 通知公告 / 邮件短信 | 无 notice 实体；`@nestjs/mail` 依赖未使用 |
-| 定时任务管理 | 仅内部 BullMQ 与环境变量开关，无业务任务管理面 |
-| 导入覆盖 | 仅用户支持导入且不含角色 / 部门，其余模块只能导出 |
+| 定时任务管理 | 队列仅供内部使用（登录日志 / 操作日志 / 存储对账），存储对账由环境变量与固定调度器驱动，无业务任务的增删改查与执行记录 |
+| 导入覆盖 | 仅用户支持导入（模板 + 批量导入）且不含角色 / 部门，其余模块只能导出 |
 | 存储业务分类 | `StorageBizEnum` 仅 `avatars`，新增分类需改枚举并迁移枚举列 |
 
 ### 按需与工程化
@@ -268,16 +270,17 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 已知问题
 
-- 登录页未消费 `?redirect` 参数，登录后固定回首页，无法跳回原目标页。
+- 登录页未消费 `?redirect` 参数（`web/views/sys/login/index.vue` 的登录成功分支仍是 TODO），登录后固定回首页。
 - 路由 `afterEach` 为空，`meta.title` 未写入 `document.title`。
-- `web/utils/menu.ts` 中 `noCache = isCache === YES` 逻辑相反；`isFrame` 字段未处理。
+- 登录日志 / 操作日志入队时任务名为空字符串，Bull Board 中难以区分；`removeOnComplete` / `removeOnFail` 写在 `@Processor` 上而非队列 `defaultJobOptions`，已结束任务不会按配置自动清理。
 
 ### 建议补齐顺序
 
-1. 扩展 `StorageBizEnum` 业务分类。
-2. 忘记密码（需先接入邮件服务）。
-3. 通知公告 / 邮件。
-4. 工程化：lint / typecheck / test 脚本与 CI。
+1. 页面缓存（`keep-alive`）与 iframe 菜单：字段已存在，补齐前端消费即可。
+2. 扩展 `StorageBizEnum` 业务分类。
+3. 忘记密码（需先接入邮件服务）。
+4. 通知公告 / 邮件。
+5. 工程化：lint / typecheck / test 脚本与 CI。
 
 ---
 
