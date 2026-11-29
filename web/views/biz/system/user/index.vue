@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import type { UploadRawFile } from 'element-plus'
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
-import { ElImage, ElSwitch, ElTag } from 'element-plus'
+import { ElAvatar, ElImage, ElMessage, ElSwitch, ElTag, ElUpload } from 'element-plus'
 import { computed, h, onMounted, ref, unref } from 'vue'
 import { useRoute } from 'vue-router'
-import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { PermissionEnum, StorageVisibilityEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { useImport, usePageInstance } from '~web/hooks'
 import { useDict } from '~web/hooks/useDict'
@@ -21,6 +22,26 @@ const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
 const route = useRoute()
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
+
+/** 头像上传（新增 / 编辑用户表单复用） */
+function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => void) {
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('头像不能超过 5MB')
+    return false
+  }
+
+  Apis.Storage.upload({
+    data: { file },
+    params: { visibility: StorageVisibilityEnum.PUBLIC, biz: 'avatars' },
+  })
+    .then((res) => {
+      if (res.url) {
+        onChange(res.url)
+      }
+    })
+
+  return false
+}
 
 const roleOptions = ref<{ label: string, value: string }[]>([])
 const postOptions = ref<{ label: string, value: string }[]>([])
@@ -212,6 +233,28 @@ const columns = computed<PlusColumn[]>(() => [
     tableColumnProps: {
       align: 'center',
     },
+    renderField: (value, onChange) => h(
+      ElUpload,
+      {
+        class: 'user-avatar-uploader',
+        accept: 'image/jpeg,image/png,image/gif,image/webp,image/avif',
+        showFileList: false,
+        beforeUpload: (file: UploadRawFile) => handleAvatarChange(file, onChange),
+      },
+      () => h(
+        ElAvatar,
+        {
+          class: 'user-avatar-uploader__avatar',
+          src: typeof value === 'string' && value
+            ? value
+            : undefined,
+          size: 80,
+          fit: 'cover',
+          alt: '头像',
+        },
+        () => h(Icon, { icon: 'ep:plus', class: 'user-avatar-uploader__icon' }),
+      ),
+    ),
     render: value => typeof value === 'string' && value
       ? h(ElImage, {
           class: 'plus-display-item__image',
@@ -434,7 +477,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
         </el-button>
       </template>
       <template #plus-field-file>
-        <el-upload
+        <ElUpload
           v-loading="importTemplateLoading"
           element-loading-text="上传中..."
           class="upload-wrap"
@@ -452,7 +495,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
               {{ 'Excel 文件大小不能超过 10mb' }}
             </div>
           </template>
-        </el-upload>
+        </ElUpload>
       </template>
     </plus-dialog-form>
   </div>
@@ -467,6 +510,34 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
   margin-bottom: 16px;
   font-size: 67px;
   line-height: 50px;
+  color: var(--el-text-color-placeholder);
+}
+
+.user-avatar-uploader :deep(.el-upload) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 80px;
+  height: 80px;
+  cursor: pointer;
+
+  border: 1px dashed var(--el-border-color);
+  border-radius: 50%;
+
+  transition: var(--el-transition-duration-fast);
+}
+
+.user-avatar-uploader :deep(.el-upload:hover) {
+  border-color: var(--el-color-primary);
+}
+
+.user-avatar-uploader__avatar {
+  --el-avatar-bg-color: transparent;
+}
+
+.user-avatar-uploader__icon {
+  font-size: 24px;
   color: var(--el-text-color-placeholder);
 }
 </style>
