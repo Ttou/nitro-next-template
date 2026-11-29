@@ -84,6 +84,7 @@ const headerProps = computed<PlusHeaderProps>(() => {
     title: import.meta.env.VITE_APP_TITLE,
     userInfo: {
       username: userStore.user?.nickName ?? userStore.user.userName,
+      avatar: userStore.user?.avatar ?? undefined,
     },
     dropdownList: [
       {
@@ -100,7 +101,34 @@ const headerProps = computed<PlusHeaderProps>(() => {
       },
     ],
     onClickDropdownItem: (item: any) => {
-      match(item.value as 'lock' | 'profile' | 'password')
+      match(item.value as 'lock' | 'logout' | 'profile' | 'password')
+        .with('logout', () => {
+          ElMessageBox.confirm('确认退出登录？', {
+            title: '提示',
+            type: 'warning',
+            beforeClose: (action, instance, done) => {
+              match(action)
+                .with('confirm', () => {
+                  instance.confirmButtonLoading = true
+
+                  userStore.logout().then(() => {
+                    done()
+                    instance.confirmButtonLoading = false
+                    router.replace('/login')
+                  })
+                })
+                .with('cancel', () => {
+                  done()
+                })
+                .with('close', () => {
+                  done()
+                })
+                .exhaustive()
+            },
+          })
+            .then(() => {})
+            .catch(() => {})
+        })
         .with('lock', () => {
           lockScreen()
         })
