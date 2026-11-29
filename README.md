@@ -127,7 +127,7 @@ flowchart LR
 │   ├── remote/                 # 外部服务调用（IP 归属地解析）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
-│   └── main.ts                 # 启动入口、Swagger、Basic Auth
+│   └── main.ts                 # 启动入口、OpenAPI 文档、Basic Auth
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
@@ -308,8 +308,7 @@ pnpm dev
 | --- | --- |
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
-| `http://localhost:3000/openapi` | Swagger UI（仅 dev） |
-| `http://localhost:3000/openapi-json` | OpenAPI JSON（接口生成源） |
+| `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
 | `http://localhost:3000/bull-ui` | 队列面板（Basic Auth，默认 `admin / 123456`） |
 | `http://localhost:3000/health` | 健康检查 |
 | `http://localhost:9001` | RustFS 控制台 |
@@ -366,7 +365,7 @@ cd .server && node --env-file .env.deploy index.mjs
 
 | 变量 | 说明 |
 | --- | --- |
-| `APP_ENV` | `dev` / `prod`，决定配置分支与是否输出 Swagger |
+| `APP_ENV` | `dev` / `prod`，决定配置分支与是否输出 OpenAPI 文档 |
 | `NITRO_PORT` | 服务监听端口（默认 3000） |
 | `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/health`、`/bull-ui` 的 Basic Auth 凭证；`/bull-ui` 未配置时拒绝所有访问 |
