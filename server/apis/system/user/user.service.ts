@@ -294,16 +294,20 @@ export class SystemUserService {
     const items: string[] = []
     const initPassword = await this.contextService.getInitPassword()
     const password = await this.hashService.bcryptCrypto(initPassword)
-    const [roles, depts] = await Promise.all([
+    const [roles, depts, posts] = await Promise.all([
       this.em.find(SysRoleEntity, {
         isDelete: { $eq: YesOrNoEnum.NO },
       }),
       this.em.find(SysDeptEntity, {
         isDelete: { $eq: YesOrNoEnum.NO },
       }),
+      this.em.find(SysPostEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
     ])
     const roleMap = new Map(roles.map(item => [item.roleKey, item]))
     const deptMap = new Map(depts.map(item => [item.deptKey, item]))
+    const postMap = new Map(posts.map(item => [item.postKey, item]))
 
     for (const item of data) {
       const oldRecord = await this.em.findOne(
@@ -321,9 +325,11 @@ export class SystemUserService {
 
       const roleKeys = splitKeys(item.roleKeys)
       const deptKeys = splitKeys(item.deptKeys)
+      const postKeys = splitKeys(item.postKeys)
       const missing = [
         ...roleKeys.filter(key => !roleMap.has(key)),
         ...deptKeys.filter(key => !deptMap.has(key)),
+        ...postKeys.filter(key => !postMap.has(key)),
       ]
 
       if (missing.length > 0) {
@@ -355,6 +361,7 @@ export class SystemUserService {
           isAvailable: YesOrNoEnum.YES,
           roles: roleKeys.map(key => roleMap.get(key)).filter((role): role is SysRoleEntity => role !== undefined),
           depts: deptKeys.map(key => deptMap.get(key)).filter((dept): dept is SysDeptEntity => dept !== undefined),
+          posts: postKeys.map(key => postMap.get(key)).filter((post): post is SysPostEntity => post !== undefined),
         },
       )
       this.em.persist(newRecord)

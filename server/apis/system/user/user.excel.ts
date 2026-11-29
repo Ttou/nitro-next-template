@@ -39,6 +39,7 @@ export const importSystemUserSchema = lazySchema(() => z.object({
   sex: z.string().describe('性别'),
   roleKeys: z.string().describe('角色标识（逗号分隔）'),
   deptKeys: z.string().describe('部门标识（逗号分隔）'),
+  postKeys: z.string().describe('岗位标识（逗号分隔）'),
   remark: z.string().describe('备注'),
 }))
 
