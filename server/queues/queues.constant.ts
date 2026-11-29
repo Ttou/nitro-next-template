@@ -17,6 +17,15 @@ export const QueueForRegister: RegisterQueueOptions[] = QueueNameEnum.toList().m
       type: 'exponential',
       delay: 1000,
     },
+    removeOnComplete: {
+      // KeepJobs.age 单位为秒
+      age: 2 * 24 * 60 * 60,
+      count: 100,
+    },
+    removeOnFail: {
+      age: 5 * 24 * 60 * 60,
+      count: 100,
+    },
   },
 }))
 

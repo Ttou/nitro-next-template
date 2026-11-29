@@ -4,7 +4,7 @@ import type { PlusColumn } from 'plus-pro-components'
 import type { LoginReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { loginReqSchema } from '~shared/dtos'
 import { ImageCaptcha } from '~web/components'
 import { useUserStore } from '~web/store'
@@ -15,6 +15,7 @@ defineOptions({
 })
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 const loading = ref(false)
@@ -45,8 +46,16 @@ onMounted(async () => {
 const formRules = computed(() => zodFormRules(loginReqSchema(), {
   extra: captchaEnabled.value
     ? {
-        captchaId: { required: true, message: '验证码加载失败，请点击图片刷新', trigger: ['blur', 'change'] },
-        captchaValue: { required: true, message: '请输入验证码', trigger: ['blur', 'change'] },
+        captchaId: {
+          required: true,
+          message: '验证码加载失败，请点击图片刷新',
+          trigger: ['blur', 'change'],
+        },
+        captchaValue: {
+          required: true,
+          message: '请输入验证码',
+          trigger: ['blur', 'change'],
+        },
       }
     : {},
 }))
@@ -71,13 +80,25 @@ const formColumns = computed<PlusColumn[]>(() => [
     },
   },
   ...(captchaEnabled.value
-    ? [{
-        label: '验证码',
-        hasLabel: false,
-        prop: 'captchaValue',
-      }]
+    ? [
+        {
+          label: '验证码',
+          hasLabel: false,
+          prop: 'captchaValue',
+        },
+      ]
     : []),
 ])
+
+/** 只接受站内路径，避免被构造成外部跳转 */
+function resolveRedirect(value: unknown) {
+  return typeof value === 'string'
+    && value.startsWith('/')
+    && !value.startsWith('//')
+    && value !== '/login'
+    ? value
+    : '/'
+}
 
 async function handleLogin() {
   loading.value = true
@@ -87,10 +108,7 @@ async function handleLogin() {
 
     loading.value = false
 
-    router.replace({
-      path: '/',
-      // TODO
-    })
+    router.replace(resolveRedirect(route.query.redirect))
   }
   catch {
     loading.value = false

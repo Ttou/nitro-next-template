@@ -29,7 +29,7 @@ export class LoginLogInterceptor implements NestInterceptor {
     // 入队失败不影响登录响应，但必须消费掉 Promise，避免 unhandled rejection
     const enqueue = (data: LoginLogQueueData) => {
       this.loginLogQueue
-        .add('', data)
+        .add('login-log', data)
         .catch(error => this.logger.error(error))
     }
 

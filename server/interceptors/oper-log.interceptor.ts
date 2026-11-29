@@ -75,7 +75,7 @@ export class OperLogInterceptor implements NestInterceptor {
     // 入队失败不影响业务响应，但必须消费掉 Promise，避免 unhandled rejection
     const enqueue = (data: Pick<OperLogQueueData, 'status' | 'errorMsg' | 'costTime'>) => {
       this.operLogQueue
-        .add('', {
+        .add('oper-log', {
           ...params,
           ...data,
         })

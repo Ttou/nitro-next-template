@@ -70,8 +70,15 @@ router.beforeEach(async (to) => {
   }
 })
 
-router.afterEach(() => {
-  // TODO
+router.afterEach((to) => {
+  const appTitle = import.meta.env.VITE_APP_TITLE
+  const pageTitle = typeof to.meta?.title === 'string'
+    ? to.meta.title
+    : ''
+
+  document.title = pageTitle
+    ? `${pageTitle} - ${appTitle}`
+    : appTitle
 })
 
 export { router }

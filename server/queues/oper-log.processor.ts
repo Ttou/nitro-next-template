@@ -22,19 +22,7 @@ export interface OperLogQueueData {
   costTime: number
 }
 
-@Processor(
-  QueueNameEnum.OPER_LOG,
-  {
-    removeOnComplete: {
-      age: 2 * 24 * 60 * 60,
-      count: 100,
-    },
-    removeOnFail: {
-      age: 5 * 24 * 60 * 60,
-      count: 100,
-    },
-  },
-)
+@Processor(QueueNameEnum.OPER_LOG)
 export class OperLogProcessor extends WorkerHost {
   private readonly logger = new Logger(OperLogProcessor.name)
 

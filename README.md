@@ -263,13 +263,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - 多租户、i18n、WebSocket / SSE 推送均未涉及。
 - 无自动化测试与 CI（无 `.github`），`package.json` 未提供 `lint` / `typecheck` / `test` 脚本。
-- 存在未使用依赖：`jsonwebtoken`、`@types/jsonwebtoken`、`@nestjs/mail`。
-
-### 已知问题
-
-- 登录页未消费 `?redirect` 参数（`web/views/sys/login/index.vue` 的登录成功分支仍是 TODO），登录后固定回首页。
-- 路由 `afterEach` 为空，`meta.title` 未写入 `document.title`。
-- 登录日志 / 操作日志入队时任务名为空字符串，Bull Board 中难以区分；`removeOnComplete` / `removeOnFail` 写在 `@Processor` 上而非队列 `defaultJobOptions`，已结束任务不会按配置自动清理。
+- 存在未使用依赖：`@nestjs/mail`。
 
 ### 建议补齐顺序
 

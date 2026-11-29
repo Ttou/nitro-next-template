@@ -17,20 +17,7 @@ export interface LoginLogQueueData {
   errorMsg?: string
 }
 
-@Processor(
-  QueueNameEnum.LOGIN_LOG,
-  {
-    removeOnComplete: {
-      // KeepJobs.age 单位为秒
-      age: 2 * 24 * 60 * 60,
-      count: 100,
-    },
-    removeOnFail: {
-      age: 5 * 24 * 60 * 60,
-      count: 100,
-    },
-  },
-)
+@Processor(QueueNameEnum.LOGIN_LOG)
 export class LoginLogProcessor extends WorkerHost {
   private readonly logger = new Logger(LoginLogProcessor.name)
 
