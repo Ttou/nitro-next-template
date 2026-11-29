@@ -535,16 +535,12 @@ onBeforeUnmount(() => {
   color: var(--el-text-color-secondary);
 }
 
-.lock-dialog :deep(.el-dialog__header) {
-  display: none;
-}
-
-.lock-dialog :deep(.el-dialog__body) {
+.lock-screen {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  padding: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .lock-screen__panel {
@@ -573,5 +569,26 @@ onBeforeUnmount(() => {
 
 .lock-screen__button {
   width: 100%;
+}
+</style>
+
+<style>
+/* 锁屏对话框通过 teleport 挂载到 body，需使用全局样式覆盖 Element Plus 默认内边距与头部 */
+.lock-dialog.el-dialog,
+.lock-dialog .el-dialog {
+  padding: 0;
+  overflow: hidden;
+}
+
+.lock-dialog .el-dialog__header {
+  display: none;
+}
+
+.lock-dialog .el-dialog__body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 0;
 }
 </style>
