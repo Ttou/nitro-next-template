@@ -74,7 +74,11 @@ export const useUserStore = defineStore(
 
       routes.value = menus
       infoRequested.value = true
-      user.value = restInfo
+      user.value = {
+        ...restInfo,
+        // 头部展示当前角色，部门直接来自接口返回的 depts
+        roleNames: roles.map(role => role.roleName),
+      }
 
       return menus
     }

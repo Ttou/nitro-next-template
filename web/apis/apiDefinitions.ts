@@ -27,6 +27,7 @@ export default {
   'CurrentUser.getProfile': ['GET', '/api/current-user/profile'],
   'CurrentUser.updateProfile': ['POST', '/api/current-user/update-profile'],
   'CurrentUser.updatePassword': ['POST', '/api/current-user/update-password'],
+  'CurrentUser.verifyPassword': ['POST', '/api/current-user/verify-password'],
   'Dashboard.summary': ['GET', '/api/dashboard/summary'],
   'MonitorCache.findPage': ['POST', '/api/monitor/cache/findPage'],
   'MonitorCache.findByKey': ['GET', '/api/monitor/cache/findByKey'],

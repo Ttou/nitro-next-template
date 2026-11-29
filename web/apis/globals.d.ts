@@ -143,6 +143,12 @@ export interface UpdateCurrentUserPasswordReqDto {
    */
   confirmPassword: string;
 }
+export interface VerifyCurrentUserPasswordReqDto {
+  /**
+   * 密码
+   */
+  password: string;
+}
 export interface FindMonitorCachePageReqDto {
   /**
    * 页码
@@ -1245,6 +1251,52 @@ export interface SysRoleEntityWithMenusRelation {
    */
   menus: SysMenuEntityExcludeRelationDto[];
 }
+export interface SysDeptEntityExcludeRelationDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 父部门ID
+   */
+  parentId?: string | null;
+  /**
+   * 部门键值
+   */
+  deptKey: string;
+  /**
+   * 部门名称
+   */
+  deptName: string;
+  /**
+   * 是否可用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+}
 export interface CurrentUserGetInfoResDto {
   /**
    * 主键
@@ -1306,6 +1358,10 @@ export interface CurrentUserGetInfoResDto {
    * 角色列表
    */
   roles: SysRoleEntityWithMenusRelation[];
+  /**
+   * 部门列表
+   */
+  depts: SysDeptEntityExcludeRelationDto[];
 }
 export interface CurrentUserGetProfileResDto {
   /**
@@ -2069,52 +2125,6 @@ export interface ImportSystemConfigResDto {
    * 导入失败的参数标识列表
    */
   items: string[];
-}
-export interface SysDeptEntityExcludeRelationDto {
-  /**
-   * 主键
-   */
-  id: string;
-  /**
-   * 创建人
-   */
-  createBy?: string | null;
-  /**
-   * 创建时间
-   */
-  createdAt: string;
-  /**
-   * 更新人
-   */
-  updateBy?: string | null;
-  /**
-   * 更新时间
-   */
-  updatedAt: string;
-  /**
-   * 父部门ID
-   */
-  parentId?: string | null;
-  /**
-   * 部门键值
-   */
-  deptKey: string;
-  /**
-   * 部门名称
-   */
-  deptName: string;
-  /**
-   * 是否可用
-   */
-  isAvailable: '0' | '1';
-  /**
-   * 是否删除
-   */
-  isDelete: '0' | '1';
-  /**
-   * 备注
-   */
-  remark?: string | null;
 }
 export interface ImportSystemDeptResDto {
   /**
@@ -3032,6 +3042,33 @@ declare global {
        *       remark?: string | null
        *     }>
        *   }>
+       *   // 部门列表
+       *   // [items] start
+       *   // [items] end
+       *   depts: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 父部门ID
+       *     parentId?: string | null
+       *     // 部门键值
+       *     deptKey: string
+       *     // 部门名称
+       *     deptName: string
+       *     // 是否可用
+       *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *   }>
        * }
        * ```
        */
@@ -3158,6 +3195,37 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'CurrentUser.updatePassword', Config>;
+      /**
+       * ---
+       *
+       * [POST] 校验当前用户密码（锁屏解锁）
+       *
+       * **path:** /api/current-user/verify-password
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 密码
+       *   password: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      verifyPassword<
+        Config extends Alova2MethodConfig<null> & {
+          data: VerifyCurrentUserPasswordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'CurrentUser.verifyPassword', Config>;
     };
     Dashboard: {
       /**

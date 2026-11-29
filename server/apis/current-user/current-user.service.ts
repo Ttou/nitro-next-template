@@ -1,4 +1,4 @@
-import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto } from '~shared/dtos'
+import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
@@ -21,7 +21,7 @@ export class CurrentUserService {
     const userInfo = await this.em.findOne(SysUserEntity, {
       userName: { $eq: currentUser.userName },
     }, {
-      populate: ['roles.menus'],
+      populate: ['roles.menus', 'depts'],
       exclude: ['password'],
     })
 
@@ -89,5 +89,26 @@ export class CurrentUserService {
     wrap(oldRecord).assign({ password })
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  async verifyPassword(data: VerifyCurrentUserPasswordReqDto) {
+    const currentUser = this.contextService.getCurrentUser()
+
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      id: { $eq: currentUser.id },
+    })
+
+    if (!oldRecord) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+    }
+
+    const isMatch = await this.hashService.bcryptVerify({
+      password: data.password,
+      hash: oldRecord.password,
+    })
+
+    if (!isMatch) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.PASSWORD_NOT_MATCH_ERROR))
+    }
   }
 }

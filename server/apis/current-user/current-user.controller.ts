@@ -1,8 +1,8 @@
-import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto } from '~shared/dtos'
+import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { OperLog } from '~server/interceptors'
-import { currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema } from '~shared/dtos'
+import { currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema, verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 import { CurrentUserService } from './current-user.service'
 
@@ -54,5 +54,15 @@ export class CurrentUserController {
   }) data: UpdateCurrentUserPasswordReqDto,
   ) {
     return await this.currentUserService.updatePassword(data)
+  }
+
+  @ApiOperation({ summary: '校验当前用户密码（锁屏解锁）' })
+  @ApiOkResponse({ description: '请求成功' })
+  @Post('verify-password')
+  async verifyPassword(@Body({
+    schema: verifyCurrentUserPasswordReqSchema(),
+  }) data: VerifyCurrentUserPasswordReqDto,
+  ) {
+    return await this.currentUserService.verifyPassword(data)
   }
 }

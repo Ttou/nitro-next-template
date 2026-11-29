@@ -1,29 +1,53 @@
 <script setup lang="ts">
 import type { PlusHeaderProps, PlusSidebarProps } from 'plus-pro-components'
 import type { RouteRecordRaw } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { Icon } from '@iconify/vue'
+import { useFullscreen } from '@vueuse/core'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { cloneDeep, pick } from 'es-toolkit/compat'
 import { storeToRefs } from 'pinia'
 import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
-import { computed, unref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppTabs, DarkToggle, UpdatePassword, UpdateProfile } from '~web/components'
 import { useKeepAliveStore, useUserStore } from '~web/store'
 
+interface SearchMenuItem {
+  title: string
+  path: string
+  frameUrl?: string
+}
+
+interface FocusableInstance {
+  focus: () => void
+}
+
 defineOptions({
   name: 'DefaultLayout',
 })
+
+/** 锁屏标记存于 sessionStorage，刷新页面后仍需解锁 */
+const LOCK_SCREEN_KEY = 'lock-screen'
 
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const keepAliveStore = useKeepAliveStore()
 const { cachedViews } = storeToRefs(keepAliveStore)
+const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const updateProfileRef = useTemplateRef('updateProfileRef')
+const searchInputRef = useTemplateRef<FocusableInstance>('searchInputRef')
+const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
+
+const searchVisible = ref(false)
+const searchKeyword = ref('')
+const lockVisible = ref(sessionStorage.getItem(LOCK_SCREEN_KEY) === '1')
+const lockPassword = ref('')
+const lockLoading = ref(false)
 
 /** 收集菜单中开启缓存的页面组件名，keep-alive 的 include 只认组件 name */
 function collectCachedNames(routes: RouteRecordRaw[], names: string[] = []) {
@@ -52,9 +76,12 @@ watch(() => route.name, (name) => {
 
 const filteredRoutes = computed(() => filterRoutes(cloneDeep(userStore.routes)))
 
+const roleText = computed(() => (userStore.user?.roleNames ?? []).join(' / '))
+const deptText = computed(() => (userStore.user?.depts ?? []).map((dept: any) => dept.deptName).join(' / '))
+
 const headerProps = computed<PlusHeaderProps>(() => {
   return {
-    title: '后台管理',
+    title: import.meta.env.VITE_APP_TITLE,
     userInfo: {
       username: userStore.user?.nickName ?? userStore.user.userName,
     },
@@ -67,35 +94,15 @@ const headerProps = computed<PlusHeaderProps>(() => {
         label: '个人中心',
         value: 'profile',
       },
+      {
+        label: '锁屏',
+        value: 'lock',
+      },
     ],
     onClickDropdownItem: (item: any) => {
-      match(item.value as 'logout' | 'profile' | 'password')
-        .with('logout', () => {
-          ElMessageBox.confirm('确认退出登录？', {
-            title: '提示',
-            type: 'warning',
-            beforeClose: (action, instance, done) => {
-              match(action)
-                .with('confirm', () => {
-                  instance.confirmButtonLoading = true
-
-                  userStore.logout().then(() => {
-                    done()
-                    instance.confirmButtonLoading = false
-                    router.replace('/login')
-                  })
-                })
-                .with('cancel', () => {
-                  done()
-                })
-                .with('close', () => {
-                  done()
-                })
-                .exhaustive()
-            },
-          })
-            .then(() => {})
-            .catch(() => {})
+      match(item.value as 'lock' | 'profile' | 'password')
+        .with('lock', () => {
+          lockScreen()
         })
         .with('profile', () => {
           updateProfileRef.value?.open()
@@ -163,6 +170,151 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
       return pick(v, ['path', 'meta', 'children'])
     })
 }
+
+/** 递归收集可跳转的叶子菜单，供菜单搜索使用 */
+function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = []) {
+  for (const item of routes) {
+    const meta = item.meta ?? {}
+    const children = item.children?.filter(child => child.meta?.hideInSidebar !== true) ?? []
+
+    if (children.length > 0) {
+      collectSearchMenus(children, result)
+      continue
+    }
+
+    if (typeof meta.title === 'string' && item.path) {
+      result.push({
+        title: meta.title,
+        path: item.path,
+        frameUrl: typeof meta.frameUrl === 'string'
+          ? meta.frameUrl
+          : undefined,
+      })
+    }
+  }
+
+  return result
+}
+
+const searchResults = computed(() => {
+  const keyword = searchKeyword.value.trim().toLowerCase()
+  const menus = collectSearchMenus(unref(filteredRoutes))
+
+  if (!keyword) {
+    return menus
+  }
+
+  return menus.filter(item => item.title.toLowerCase().includes(keyword) || item.path.toLowerCase().includes(keyword))
+})
+
+function openSearch() {
+  searchKeyword.value = ''
+  searchVisible.value = true
+}
+
+function selectSearchItem(item: SearchMenuItem) {
+  searchVisible.value = false
+
+  if (item.frameUrl) {
+    window.open(item.frameUrl, '_blank', 'noopener,noreferrer')
+    return
+  }
+
+  router.push(item.path)
+}
+
+function handleSearchEnter() {
+  const first = searchResults.value[0]
+
+  if (first) {
+    selectSearchItem(first)
+  }
+}
+
+function handleShortcut(event: KeyboardEvent) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    openSearch()
+  }
+}
+
+/** 刷新当前页：先移除缓存，redirect 返回后由 watch 重新纳入 */
+function refreshPage() {
+  if (typeof route.name === 'string') {
+    keepAliveStore.removeCachedView(route.name)
+  }
+
+  router.replace({ path: `/redirect${route.path}`, query: route.query })
+}
+
+/** 清除缓存：重置 keep-alive 缓存与锁屏标记后整页刷新 */
+async function clearCache() {
+  try {
+    await ElMessageBox.confirm('确认清除页面缓存并刷新？', {
+      title: '提示',
+      type: 'warning',
+    })
+  }
+  catch {
+    return
+  }
+
+  keepAliveStore.reset()
+  sessionStorage.removeItem(LOCK_SCREEN_KEY)
+  window.location.reload()
+}
+
+function handleQuickCommand(command: 'refresh' | 'clear') {
+  match(command)
+    .with('refresh', () => {
+      refreshPage()
+    })
+    .with('clear', () => {
+      clearCache()
+    })
+    .exhaustive()
+}
+
+function lockScreen() {
+  sessionStorage.setItem(LOCK_SCREEN_KEY, '1')
+  lockPassword.value = ''
+  lockVisible.value = true
+  nextTick(() => lockInputRef.value?.focus())
+}
+
+async function unlockScreen() {
+  if (!lockPassword.value) {
+    ElMessage.warning('请输入登录密码')
+    return
+  }
+
+  try {
+    lockLoading.value = true
+
+    await Apis.CurrentUser.verifyPassword({
+      data: { password: lockPassword.value },
+    })
+
+    sessionStorage.removeItem(LOCK_SCREEN_KEY)
+    lockVisible.value = false
+    lockPassword.value = ''
+    ElMessage.success('解锁成功')
+  }
+  catch {
+    // 错误提示由请求拦截器统一处理
+  }
+  finally {
+    lockLoading.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleShortcut)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleShortcut)
+})
 </script>
 
 <template>
@@ -173,10 +325,37 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
     :has-breadcrumb="false"
   >
     <template #header-right>
-      <div style="margin-right: 12px;">
-        <el-space>
-          <DarkToggle />
-        </el-space>
+      <div class="header-actions">
+        <div v-if="roleText || deptText" class="header-actions__identity">
+          <span v-if="roleText">{{ roleText }}</span>
+          <span v-if="deptText" class="header-actions__dept">{{ deptText }}</span>
+        </div>
+        <el-tooltip content="菜单搜索（Ctrl / ⌘ + K）" placement="bottom">
+          <el-button text circle @click="openSearch">
+            <Icon icon="ep:search" />
+          </el-button>
+        </el-tooltip>
+        <el-dropdown trigger="click" @command="handleQuickCommand">
+          <el-button text circle>
+            <Icon icon="ep:refresh" />
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="refresh">
+                刷新当前页
+              </el-dropdown-item>
+              <el-dropdown-item command="clear">
+                清除缓存并刷新
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-tooltip :content="isFullscreen ? '退出全屏' : '全屏'" placement="bottom">
+          <el-button text circle @click="toggleFullscreen">
+            <Icon :icon="isFullscreen ? 'ep:aim' : 'ep:full-screen'" />
+          </el-button>
+        </el-tooltip>
+        <DarkToggle />
         <UpdatePassword ref="updatePasswordRef" />
         <UpdateProfile ref="updateProfileRef" />
       </div>
@@ -192,4 +371,179 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
       </transition>
     </router-view>
   </plus-layout>
+
+  <el-dialog
+    v-model="searchVisible"
+    title="菜单搜索"
+    width="520px"
+    append-to-body
+    class="search-dialog"
+    @opened="searchInputRef?.focus()"
+  >
+    <el-input
+      ref="searchInputRef"
+      v-model="searchKeyword"
+      size="large"
+      placeholder="输入菜单名称或路径"
+      clearable
+      @keyup.enter="handleSearchEnter"
+    >
+      <template #prefix>
+        <Icon icon="ep:search" />
+      </template>
+    </el-input>
+    <el-scrollbar max-height="360px" class="search-dialog__result">
+      <div v-if="searchResults.length === 0" class="search-dialog__empty">
+        没有匹配的菜单
+      </div>
+      <div
+        v-for="item in searchResults"
+        :key="item.path"
+        class="search-dialog__item"
+        @click="selectSearchItem(item)"
+      >
+        <Icon :icon="item.frameUrl ? 'ep:link' : 'ep:document'" />
+        <span class="search-dialog__title">{{ item.title }}</span>
+        <span class="search-dialog__path">{{ item.path }}</span>
+      </div>
+    </el-scrollbar>
+  </el-dialog>
+
+  <el-dialog
+    v-model="lockVisible"
+    fullscreen
+    append-to-body
+    :show-close="false"
+    :close-on-click-modal="false"
+    :close-on-press-escape="false"
+    class="lock-dialog"
+  >
+    <div class="lock-screen">
+      <div class="lock-screen__panel">
+        <Icon icon="ep:lock" class="lock-screen__icon" />
+        <h2 class="lock-screen__title">
+          {{ userStore.user?.nickName || userStore.user?.userName }}
+        </h2>
+        <p class="lock-screen__tip">
+          已锁定，请输入登录密码解锁
+        </p>
+        <el-input
+          ref="lockInputRef"
+          v-model="lockPassword"
+          type="password"
+          size="large"
+          show-password
+          placeholder="请输入登录密码"
+          @keyup.enter="unlockScreen"
+        />
+        <el-button
+          type="primary"
+          size="large"
+          class="lock-screen__button"
+          :loading="lockLoading"
+          @click="unlockScreen"
+        >
+          解锁
+        </el-button>
+      </div>
+    </div>
+  </el-dialog>
 </template>
+
+<style scoped>
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+}
+
+.header-actions__identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  white-space: nowrap;
+}
+
+.header-actions__dept {
+  padding-left: 8px;
+  border-left: 1px solid var(--el-border-color);
+}
+
+.search-dialog__result {
+  margin-top: 12px;
+}
+
+.search-dialog__empty {
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+}
+
+.search-dialog__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.search-dialog__item:hover {
+  background: var(--el-fill-color-light);
+}
+
+.search-dialog__title {
+  flex: 1;
+  font-size: 14px;
+}
+
+.search-dialog__path {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.lock-dialog :deep(.el-dialog__header) {
+  display: none;
+}
+
+.lock-dialog :deep(.el-dialog__body) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  padding: 0;
+}
+
+.lock-screen__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  width: 320px;
+}
+
+.lock-screen__icon {
+  font-size: 42px;
+  color: var(--el-color-primary);
+}
+
+.lock-screen__title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.lock-screen__tip {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+}
+
+.lock-screen__button {
+  width: 100%;
+}
+</style>

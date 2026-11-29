@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sysMenuEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
+import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { emailText, optionalText, phoneText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -31,6 +31,15 @@ export const updateCurrentUserProfileReqSchema = lazySchema(() => defineSchema(z
 export type UpdateCurrentUserProfileReqDto = z.infer<ReturnType<typeof updateCurrentUserProfileReqSchema>>
 
 /**
+ * 校验当前用户密码请求体（锁屏解锁）
+ */
+export const verifyCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
+  password: requiredText('密码不能为空').describe('密码'),
+}), { id: 'VerifyCurrentUserPasswordReqDto' }))
+
+export type VerifyCurrentUserPasswordReqDto = z.infer<ReturnType<typeof verifyCurrentUserPasswordReqSchema>>
+
+/**
  * 当前用户的角色（含菜单）
  */
 const sysRoleEntityWithMenusRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
@@ -42,6 +51,7 @@ const sysRoleEntityWithMenusRelationSchema = lazySchema(() => defineSchema(sysRo
  */
 export const currentUserGetInfoResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema().extend({
   roles: z.array(sysRoleEntityWithMenusRelationSchema()).describe('角色列表'),
+  depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('部门列表'),
 }), { id: 'CurrentUserGetInfoResDto' }))
 
 export type CurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetInfoResSchema>>
