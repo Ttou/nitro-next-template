@@ -13,7 +13,7 @@ import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE }
 import { createSystemDeptReqSchema, findSystemDeptListReqSchema, importSystemDeptResSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
-import { importSystemDeptExcel } from './dept.excel'
+import { exportSystemDeptExcel, importSystemDeptExcel } from './dept.excel'
 import { SystemDeptService } from './dept.service'
 
 @ApiTags('系统部门接口')
@@ -75,6 +75,26 @@ export class SystemDeptController {
   }) dto: UpdateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.update(dto)
+  }
+
+  @ApiOperation({ summary: '导出部门' })
+  @ApiOkResponse({
+    description: '请求成功',
+    content: {
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+        schema: { type: 'string', format: 'binary' },
+      },
+    },
+  })
+  @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.EXPORT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_EXPORT)
+  @Post('export')
+  async export(@Body({
+    schema: findSystemDeptListReqSchema(),
+  }) dto: FindSystemDeptListReqDto,
+  ) {
+    const data = await this.systemDeptService.findExportList(dto)
+    return this.excelService.exportFile(exportSystemDeptExcel(), data)
   }
 
   @ApiOperation({ summary: '导出部门导入模板' })

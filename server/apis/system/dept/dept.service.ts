@@ -57,6 +57,21 @@ export class SystemDeptService {
     return result
   }
 
+  async findExportList(dto: FindSystemDeptListReqDto) {
+    const [records, all] = await Promise.all([
+      this.findList(dto),
+      this.em.find(SysDeptEntity, {}),
+    ])
+    const keyMap = new Map(all.map(item => [item.id, item.deptKey]))
+
+    return records.map(item => ({
+      ...item,
+      parentKey: item.parentId
+        ? keyMap.get(item.parentId) ?? ''
+        : '',
+    }))
+  }
+
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 

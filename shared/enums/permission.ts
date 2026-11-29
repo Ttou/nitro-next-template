@@ -33,6 +33,7 @@ export const PermissionEnum = Enum({
   SYSTEM_DEPT_CREATE: { label: '部门新增', value: 'sys.menu.system.dept.create' },
   SYSTEM_DEPT_UPDATE: { label: '部门编辑', value: 'sys.menu.system.dept.update' },
   SYSTEM_DEPT_REMOVE: { label: '部门删除', value: 'sys.menu.system.dept.remove' },
+  SYSTEM_DEPT_EXPORT: { label: '部门导出', value: 'sys.menu.system.dept.export' },
   SYSTEM_DEPT_IMPORT: { label: '部门导入', value: 'sys.menu.system.dept.import' },
   SYSTEM_POST_FIND_PAGE: { label: '岗位分页', value: 'sys.menu.system.post.findPage' },
   SYSTEM_POST_CREATE: { label: '岗位新增', value: 'sys.menu.system.post.create' },

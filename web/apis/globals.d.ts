@@ -4767,6 +4767,41 @@ declare global {
       /**
        * ---
        *
+       * [POST] 导出部门
+       *
+       * **path:** /api/system/dept/export
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 部门名称
+       *   deptName?: string | null
+       *   // 部门标识
+       *   deptKey?: string | null
+       *   // 可用状态
+       *   isAvailable?: ('0' | '1') | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Blob
+       * ```
+       */
+      export<
+        Config extends Alova2MethodConfig<Blob> & {
+          data: FindSystemDeptListReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<Blob, 'SystemDept.export', Config>;
+      /**
+       * ---
+       *
        * [POST] 导出部门导入模板
        *
        * **path:** /api/system/dept/exportTemplate

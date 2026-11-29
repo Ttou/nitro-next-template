@@ -6,7 +6,7 @@ import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { useImport, usePageInstance } from '~web/hooks'
 import { listToTree } from '~web/utils'
-import { useCreate, useRemove, useUpdate } from './hooks'
+import { useCreate, useExport, useRemove, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const deptTree = ref<any[]>([])
@@ -160,6 +160,7 @@ async function getDeptTree() {
 const { createVisible, createValues, createDialogProps, createFormProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns, getDeptTree })
 const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns, getDeptTree })
 const { confirmRemove } = useRemove({ pageInstance })
+const { confirmExport } = useExport({ pageInstance })
 const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
   pageInstance,
   title: '导入部门',
@@ -181,6 +182,12 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
               <Icon icon="ep:plus" />
             </template>
             {{ '添加' }}
+          </el-button>
+          <el-button v-permission="PermissionEnum.SYSTEM_DEPT_EXPORT" type="success" @click="confirmExport">
+            <template #icon>
+              <Icon icon="ep:download" />
+            </template>
+            {{ '导出' }}
           </el-button>
           <el-button v-permission="PermissionEnum.SYSTEM_DEPT_IMPORT" type="info" @click="showImport">
             <template #icon>
