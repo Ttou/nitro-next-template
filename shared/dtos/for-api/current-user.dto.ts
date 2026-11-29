@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
+import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { emailText, optionalText, phoneText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -62,3 +62,13 @@ export type CurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetI
 export const currentUserGetProfileResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'CurrentUserGetProfileResDto' }))
 
 export type CurrentUserGetProfileResDto = z.infer<ReturnType<typeof currentUserGetProfileResSchema>>
+
+/**
+ * 当前用户通知公告响应传输对象
+ */
+export const currentUserFindNoticesResSchema = lazySchema(() => defineSchema(z.object({
+  total: z.number().describe('公告总数'),
+  data: z.array(sysNoticeEntitySchema()).describe('公告列表'),
+}), { id: 'CurrentUserFindNoticesResDto' }))
+
+export type CurrentUserFindNoticesResDto = z.infer<ReturnType<typeof currentUserFindNoticesResSchema>>

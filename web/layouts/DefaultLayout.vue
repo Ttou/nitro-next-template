@@ -10,7 +10,7 @@ import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, SettingDrawer, UpdatePassword, UpdateProfile } from '~web/components'
+import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, NotificationBell, SettingDrawer, UpdatePassword, UpdateProfile } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 
 interface SearchMenuItem {
@@ -491,6 +491,7 @@ onBeforeUnmount(() => {
           </el-button>
         </el-tooltip>
         <DarkToggle />
+        <NotificationBell />
         <el-tooltip content="偏好设置" placement="bottom">
           <el-button text circle @click="settingDrawerRef?.open()">
             <Icon icon="ep:setting" />

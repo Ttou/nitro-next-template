@@ -72,6 +72,11 @@ export const PermissionEnum = Enum({
   SYSTEM_STORAGE: { label: '文件管理', value: 'sys.menu.system.storage' },
   SYSTEM_STORAGE_FIND_PAGE: { label: '文件分页', value: 'sys.menu.system.storage.findPage' },
   SYSTEM_STORAGE_REMOVE: { label: '文件删除', value: 'sys.menu.system.storage.remove' },
+  SYSTEM_NOTICE: { label: '通知公告', value: 'sys.menu.system.notice' },
+  SYSTEM_NOTICE_FIND_PAGE: { label: '通知公告分页', value: 'sys.menu.system.notice.findPage' },
+  SYSTEM_NOTICE_CREATE: { label: '通知公告新增', value: 'sys.menu.system.notice.create' },
+  SYSTEM_NOTICE_UPDATE: { label: '通知公告编辑', value: 'sys.menu.system.notice.update' },
+  SYSTEM_NOTICE_REMOVE: { label: '通知公告删除', value: 'sys.menu.system.notice.remove' },
   SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE: {
     label: '未分配用户分页',
     value: 'sys.menu.system.roleAuth.findUnallocatedUserPage',

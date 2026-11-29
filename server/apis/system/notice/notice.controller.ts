@@ -1,0 +1,67 @@
+import type { CreateSystemNoticeReqDto, FindSystemNoticePageReqDto, RemoveReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
+import { Body, Controller, Delete, Post } from '@nestjs/common'
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { XltCheckPermission } from '@xlt-token/nestjs'
+import { OperLog } from '~server/interceptors'
+import { createSystemNoticeReqSchema, findSystemNoticePageReqSchema, findSystemNoticePageResSchema, removeReqSchema, updateSystemNoticeReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
+import { SystemNoticeService } from './notice.service'
+
+@ApiTags('系统通知公告接口')
+@ApiBearerAuth()
+@Controller()
+export class SystemNoticeController {
+  constructor(
+    private systemNoticeService: SystemNoticeService,
+  ) {}
+
+  @ApiOperation({ summary: '创建通知公告' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.INSERT })
+  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_CREATE)
+  @Post('create')
+  async create(@Body({
+    schema: createSystemNoticeReqSchema(),
+  }) dto: CreateSystemNoticeReqDto,
+  ) {
+    return await this.systemNoticeService.create(dto)
+  }
+
+  @ApiOperation({ summary: '查询通知公告分页列表' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: findSystemNoticePageResSchema(),
+  })
+  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE)
+  @Post('findPage')
+  async findPage(@Body({
+    schema: findSystemNoticePageReqSchema(),
+  }) dto: FindSystemNoticePageReqDto,
+  ) {
+    return await this.systemNoticeService.findPage(dto)
+  }
+
+  @ApiOperation({ summary: '删除通知公告' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.DELETE })
+  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_REMOVE)
+  @Delete('remove')
+  async remove(@Body({
+    schema: removeReqSchema(),
+  }) dto: RemoveReqDto,
+  ) {
+    return await this.systemNoticeService.remove(dto)
+  }
+
+  @ApiOperation({ summary: '更新通知公告' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_UPDATE)
+  @Post('update')
+  async update(@Body({
+    schema: updateSystemNoticeReqSchema(),
+  }) dto: UpdateSystemNoticeReqDto,
+  ) {
+    return await this.systemNoticeService.update(dto)
+  }
+}

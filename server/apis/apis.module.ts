@@ -13,6 +13,7 @@ import {
   SystemDictDataModule,
   SystemDictTypeModule,
   SystemMenuModule,
+  SystemNoticeModule,
   SystemPostAuthModule,
   SystemPostModule,
   SystemRoleAuthModule,
@@ -39,6 +40,7 @@ import {
     SystemDictTypeModule,
     SystemDictDataModule,
     SystemMenuModule,
+    SystemNoticeModule,
     SystemPostModule,
     SystemPostAuthModule,
     SystemRoleModule,
@@ -121,6 +123,10 @@ import {
               {
                 path: 'menu',
                 module: SystemMenuModule,
+              },
+              {
+                path: 'notice',
+                module: SystemNoticeModule,
               },
               {
                 path: 'post',

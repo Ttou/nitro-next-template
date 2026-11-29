@@ -703,6 +703,84 @@ export interface UpdateSystemMenuReqDto {
    */
   id: string;
 }
+export interface CreateSystemNoticeReqDto {
+  /**
+   * 公告标题
+   */
+  noticeTitle: string;
+  /**
+   * 公告类型
+   */
+  noticeType: '1' | '2';
+  /**
+   * 公告内容
+   */
+  noticeContent: string;
+  /**
+   * 状态
+   */
+  status?: ('0' | '1') | null;
+  /**
+   * 备注
+   */
+  remark?: string | null;
+}
+export interface FindSystemNoticePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 公告标题
+   */
+  noticeTitle?: string | null;
+  /**
+   * 公告类型
+   */
+  noticeType?: ('1' | '2') | null;
+  /**
+   * 状态
+   */
+  status?: ('0' | '1') | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface UpdateSystemNoticeReqDto {
+  /**
+   * 公告标题
+   */
+  noticeTitle: string;
+  /**
+   * 公告类型
+   */
+  noticeType: '1' | '2';
+  /**
+   * 公告内容
+   */
+  noticeContent: string;
+  /**
+   * 状态
+   */
+  status?: ('0' | '1') | null;
+  /**
+   * 备注
+   */
+  remark?: string | null;
+  /**
+   * ID
+   */
+  id: string;
+}
 export interface CreateSystemPostReqDto {
   /**
    * 岗位名称
@@ -1420,6 +1498,62 @@ export interface CurrentUserGetProfileResDto {
    * 备注
    */
   remark?: string | null;
+}
+export interface SysNoticeEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 公告标题
+   */
+  noticeTitle: string;
+  /**
+   * 公告类型
+   */
+  noticeType: '1' | '2';
+  /**
+   * 公告内容
+   */
+  noticeContent: string;
+  /**
+   * 状态
+   */
+  status: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+}
+export interface CurrentUserFindNoticesResDto {
+  /**
+   * 公告总数
+   */
+  total: number;
+  /**
+   * 公告列表
+   */
+  data: SysNoticeEntityDto[];
 }
 export interface FindDashboardSummaryResDto {
   /**
@@ -2274,6 +2408,24 @@ export interface ImportSystemDictDataResDto {
    */
   items: string[];
 }
+export interface FindSystemNoticePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysNoticeEntityDto[];
+}
 export interface SysPostEntityExcludeRelationDto {
   /**
    * 主键
@@ -3121,6 +3273,53 @@ declare global {
       getProfile<Config extends Alova2MethodConfig<CurrentUserGetProfileResDto>>(
         config?: Config
       ): Alova2Method<CurrentUserGetProfileResDto, 'CurrentUser.getProfile', Config>;
+      /**
+       * ---
+       *
+       * [GET] 获取当前用户通知公告
+       *
+       * **path:** /api/current-user/notices
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 公告总数
+       *   total: number
+       *   // 公告列表
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 公告标题
+       *     noticeTitle: string
+       *     // 公告类型
+       *     noticeType: '1' | '2'
+       *     // 公告内容
+       *     noticeContent: string
+       *     // 状态
+       *     status: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findNotices<Config extends Alova2MethodConfig<CurrentUserFindNoticesResDto>>(
+        config?: Config
+      ): Alova2Method<CurrentUserFindNoticesResDto, 'CurrentUser.findNotices', Config>;
       /**
        * ---
        *
@@ -5764,6 +5963,198 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'SystemMenu.update', Config>;
+    };
+    SystemNotice: {
+      /**
+       * ---
+       *
+       * [POST] 创建通知公告
+       *
+       * **path:** /api/system/notice/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 公告标题
+       *   noticeTitle: string
+       *   // 公告类型
+       *   noticeType: '1' | '2'
+       *   // 公告内容
+       *   noticeContent: string
+       *   // 状态
+       *   status?: ('0' | '1') | null
+       *   // 备注
+       *   remark?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateSystemNoticeReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemNotice.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询通知公告分页列表
+       *
+       * **path:** /api/system/notice/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 公告标题
+       *   noticeTitle?: string | null
+       *   // 公告类型
+       *   noticeType?: ('1' | '2') | null
+       *   // 状态
+       *   status?: ('0' | '1') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 公告标题
+       *     noticeTitle: string
+       *     // 公告类型
+       *     noticeType: '1' | '2'
+       *     // 公告内容
+       *     noticeContent: string
+       *     // 状态
+       *     status: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindSystemNoticePageResDto> & {
+          data: FindSystemNoticePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindSystemNoticePageResDto, 'SystemNotice.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除通知公告
+       *
+       * **path:** /api/system/notice/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemNotice.remove', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新通知公告
+       *
+       * **path:** /api/system/notice/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 公告标题
+       *   noticeTitle: string
+       *   // 公告类型
+       *   noticeType: '1' | '2'
+       *   // 公告内容
+       *   noticeContent: string
+       *   // 状态
+       *   status?: ('0' | '1') | null
+       *   // 备注
+       *   remark?: string | null
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateSystemNoticeReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemNotice.update', Config>;
     };
     SystemPost: {
       /**

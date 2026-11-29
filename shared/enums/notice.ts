@@ -1,0 +1,19 @@
+import { Enum } from 'enum-plus'
+
+export const NoticeTypeEnum = Enum({
+  NOTIFICATION: { label: '通知', value: '1' },
+  ANNOUNCEMENT: { label: '公告', value: '2' },
+} as const)
+
+export const NoticeTypeEnumValues = NoticeTypeEnum.values
+
+export type INoticeTypeEnum = typeof NoticeTypeEnum.valueType
+
+export const NoticeStatusEnum = Enum({
+  NORMAL: { label: '正常', value: '0' },
+  CLOSED: { label: '关闭', value: '1' },
+} as const)
+
+export const NoticeStatusEnumValues = NoticeStatusEnum.values
+
+export type INoticeStatusEnum = typeof NoticeStatusEnum.valueType

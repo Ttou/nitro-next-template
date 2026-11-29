@@ -35,4 +35,5 @@ export const ErrorEnum = Enum({
   CACHE_NOT_FOUND_ERROR: { value: 'CacheNotFoundError', label: '缓存不存在' },
   OPER_LOG_NOT_FOUND_ERROR: { value: 'OperLogNotFoundError', label: '操作日志不存在' },
   STORAGE_FILE_NOT_FOUND_ERROR: { value: 'StorageFileNotFoundError', label: '文件不存在' },
+  NOTICE_NOT_FOUND_ERROR: { value: 'NoticeNotFoundError', label: '公告不存在' },
 } as const)

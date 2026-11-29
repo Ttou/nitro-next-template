@@ -2,10 +2,11 @@ import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, V
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysUserEntity } from '~db/entities'
+import { SysNoticeEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
 export class CurrentUserService {
@@ -38,6 +39,19 @@ export class CurrentUserService {
     })
 
     return userProfile
+  }
+
+  /** 已发布的通知公告，供头部通知角标与列表使用 */
+  async findNotices() {
+    const [data, total] = await this.em.findAndCount(SysNoticeEntity, {
+      status: { $eq: NoticeStatusEnum.NORMAL },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    }, {
+      limit: 10,
+      orderBy: { createdAt: 'desc' },
+    })
+
+    return { total, data }
   }
 
   async updateProfile(data: UpdateCurrentUserProfileReqDto) {

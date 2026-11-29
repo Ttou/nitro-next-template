@@ -1,5 +1,6 @@
 export * from './data-scope.ts'
 export * from './menu-type.ts'
+export * from './notice.ts'
 export * from './oper-log.ts'
 export * from './permission.ts'
 export * from './storage.ts'

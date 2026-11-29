@@ -2,7 +2,7 @@ import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, V
 import { Body, Controller, Get, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { OperLog } from '~server/interceptors'
-import { currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema, verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
+import { currentUserFindNoticesResSchema, currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema, verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 import { CurrentUserService } from './current-user.service'
 
@@ -32,6 +32,16 @@ export class CurrentUserController {
   @Get('profile')
   async getProfile() {
     return await this.currentUserService.getProfile()
+  }
+
+  @ApiOperation({ summary: '获取当前用户通知公告' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: currentUserFindNoticesResSchema(),
+  })
+  @Get('notices')
+  async findNotices() {
+    return await this.currentUserService.findNotices()
   }
 
   @ApiOperation({ summary: '更新当前用户个人信息' })
