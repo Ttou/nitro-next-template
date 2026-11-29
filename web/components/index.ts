@@ -1,5 +1,6 @@
 export * from './AppTabs'
 export * from './DarkToggle'
+export * from './IframeView'
 export * from './ImageCaptcha'
 export * from './UpdatePassword'
 export * from './UpdateProfile'

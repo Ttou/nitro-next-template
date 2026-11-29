@@ -6,4 +6,5 @@ const store = createPinia()
 store.use(piniaPluginPersistedstate)
 
 export { store }
+export * from './useKeepAliveStore'
 export * from './useUserStore'

@@ -6,7 +6,7 @@ import { cloneDeep } from 'es-toolkit/compat'
 import { match } from 'ts-pattern'
 import { computed, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useUserStore } from '~web/store'
+import { useKeepAliveStore, useUserStore } from '~web/store'
 
 defineOptions({
   name: 'AppTabs',
@@ -15,6 +15,7 @@ defineOptions({
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const keepAliveStore = useKeepAliveStore()
 
 const originalTabs = ref<Map<string, RouteLocationNormalizedLoadedGeneric>>(new Map())
 const rendererTabs = computed(() => [
@@ -22,11 +23,19 @@ const rendererTabs = computed(() => [
 ])
 const activeTab = computed(() => originalTabs.value.get(route.path)!)
 
+/** 关闭标签页时同步移除页面缓存，避免 keep-alive 长期持有已关闭页面 */
+function removeCache(tab?: RouteLocationNormalizedLoadedGeneric) {
+  if (typeof tab?.name === 'string') {
+    keepAliveStore.removeCachedView(tab.name)
+  }
+}
+
 function handleChangeTab(path: TabPaneName) {
   router.push(path as string)
 }
 
 function handleCloseTab(name: TabPaneName) {
+  removeCache(originalTabs.value.get(name as string))
   originalTabs.value.delete(name as string)
 
   if (originalTabs.value.size > 0) {
@@ -48,18 +57,27 @@ function handleCloseTab(name: TabPaneName) {
 function handleCommand(command: 'refresh-self' | 'close-other' | 'close-all') {
   match(command)
     .with('refresh-self', () => {
+      // 先清掉当前页缓存，redirect 返回后由布局重新纳入缓存，实现真正的重新渲染
+      if (typeof route.name === 'string') {
+        keepAliveStore.removeCachedView(route.name)
+      }
+
       router.replace({ path: `/redirect${route.path}`, query: route.query ?? {} })
     })
     .with('close-other', () => {
       [
-        ...originalTabs.value.keys(),
-      ].forEach((path) => {
+        ...originalTabs.value.entries(),
+      ].forEach(([path, tab]) => {
         if (path !== route.path) {
+          removeCache(tab)
           originalTabs.value.delete(path)
         }
       })
     })
     .with('close-all', () => {
+      [
+        ...originalTabs.value.values(),
+      ].forEach(removeCache)
       originalTabs.value.clear()
       router.replace(userStore.homePath)
     })

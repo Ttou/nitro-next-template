@@ -3,12 +3,13 @@ import type { PlusHeaderProps, PlusSidebarProps } from 'plus-pro-components'
 import type { RouteRecordRaw } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { cloneDeep, pick } from 'es-toolkit/compat'
+import { storeToRefs } from 'pinia'
 import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
-import { computed, unref, useTemplateRef } from 'vue'
+import { computed, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AppTabs, DarkToggle, UpdatePassword, UpdateProfile } from '~web/components'
-import { useUserStore } from '~web/store'
+import { useKeepAliveStore, useUserStore } from '~web/store'
 
 defineOptions({
   name: 'DefaultLayout',
@@ -17,10 +18,37 @@ defineOptions({
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
+const keepAliveStore = useKeepAliveStore()
+const { cachedViews } = storeToRefs(keepAliveStore)
 
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const updateProfileRef = useTemplateRef('updateProfileRef')
+
+/** 收集菜单中开启缓存的页面组件名，keep-alive 的 include 只认组件 name */
+function collectCachedNames(routes: RouteRecordRaw[], names: string[] = []) {
+  for (const item of routes) {
+    if (typeof item.name === 'string' && item.meta?.noCache === false) {
+      names.push(item.name)
+    }
+
+    if (item.children) {
+      collectCachedNames(item.children, names)
+    }
+  }
+
+  return names
+}
+
+keepAliveStore.reset()
+collectCachedNames(userStore.routes).forEach(name => keepAliveStore.addCachedView(name))
+
+// 刷新当前页会先移除缓存，返回后需要重新纳入缓存
+watch(() => route.name, (name) => {
+  if (typeof name === 'string' && route.meta?.noCache === false) {
+    keepAliveStore.addCachedView(name)
+  }
+})
 
 const filteredRoutes = computed(() => filterRoutes(cloneDeep(userStore.routes)))
 
@@ -85,10 +113,31 @@ interface SidebarMenuInstance {
   updateActiveIndex: (index: string) => void
 }
 
-const sidebarProps = computed<PlusSidebarProps>(() => {
+/** 侧边栏支持透传 `onClickMenuItem`，但未在 props 类型中声明 */
+interface SidebarMenuItem {
+  path: string
+  meta?: { frameUrl?: string }
+}
+
+type SidebarProps = PlusSidebarProps & {
+  onClickMenuItem: (item: SidebarMenuItem) => void
+}
+
+const sidebarProps = computed<SidebarProps>(() => {
   return {
     routes: unref(filteredRoutes),
     defaultActive: route.path,
+    onClickMenuItem: (item) => {
+      const frameUrl = item.meta?.frameUrl
+
+      // 外链菜单在新标签页打开，不进入 SPA 路由
+      if (typeof frameUrl === 'string') {
+        window.open(frameUrl, '_blank', 'noopener,noreferrer')
+        return
+      }
+
+      router.push(item.path)
+    },
     onToggleCollapse: (collapse: boolean) => {
       if (!collapse) {
         // 展开时需要更新打开的路由
@@ -137,7 +186,9 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
     </template>
     <router-view v-slot="{ Component, route: routeItem }">
       <transition name="fade-slide" mode="out-in" appear>
-        <component :is="Component" :key="routeItem.path" />
+        <keep-alive :include="cachedViews">
+          <component :is="Component" :key="routeItem.path" />
+        </keep-alive>
       </transition>
     </router-view>
   </plus-layout>

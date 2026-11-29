@@ -11,6 +11,9 @@ export type IStorageVisibilityEnum = typeof StorageVisibilityEnum.valueType
 
 export const StorageBizEnum = Enum({
   AVATAR: { label: '头像', value: 'avatars' },
+  IMAGE: { label: '图片', value: 'images' },
+  DOCUMENT: { label: '文档', value: 'documents' },
+  ATTACHMENT: { label: '附件', value: 'attachments' },
 } as const)
 
 export const StorageBizEnumValues = StorageBizEnum.values

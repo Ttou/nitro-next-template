@@ -259,7 +259,7 @@ export interface FindStorageFilePageReqDto {
   /**
    * 业务类型
    */
-  biz?: 'avatars' | null;
+  biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null;
   /**
    * 可见性
    */
@@ -1948,7 +1948,7 @@ export interface FindStorageFilePageResDto {
     /**
      * 业务类型
      */
-    biz: 'avatars';
+    biz: 'avatars' | 'images' | 'documents' | 'attachments';
     /**
      * 原始文件名
      */
@@ -3873,7 +3873,7 @@ declare global {
        *   // 可见性，默认 private
        *   visibility?: 'public' | 'private'
        *   // 业务类型，默认 avatars
-       *   biz?: 'avatars'
+       *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
        * }
        * ```
        *
@@ -3912,7 +3912,7 @@ declare global {
             /**
              * 业务类型，默认 avatars
              */
-            biz?: 'avatars';
+            biz?: 'avatars' | 'images' | 'documents' | 'attachments';
           };
           data: {
             file?: Blob;
@@ -3940,7 +3940,7 @@ declare global {
        *   // 文件名
        *   originalName?: string | null
        *   // 业务类型
-       *   biz?: 'avatars' | null
+       *   biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null
        *   // 可见性
        *   visibility?: ('public' | 'private') | null
        *   // 开始时间
@@ -3980,7 +3980,7 @@ declare global {
        *     // 可见性
        *     visibility: 'public' | 'private'
        *     // 业务类型
-       *     biz: 'avatars'
+       *     biz: 'avatars' | 'images' | 'documents' | 'attachments'
        *     // 原始文件名
        *     originalName: string
        *     // 文件类型

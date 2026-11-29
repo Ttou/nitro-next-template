@@ -239,7 +239,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 操作日志 | 写操作异步落库（模块、业务类型、脱敏参数、IP 归属地、耗时、失败信息），分页筛选、详情、删除 / 清空 / 导出 |
 | 缓存监控 | 键列表分页、按 key 查看详情、删除、清空 |
 | 服务监控 | 服务器（主机 / 系统 / CPU / 负载 / 内存）、进程（内存 / 运行时长）、Redis（客户端 / 内存 / 命中率）、MySQL（连接 / 查询 / 缓冲池 / 数据量）实时指标，手动刷新 |
-| 文件存储 | 上传、公开/私有访问、私有文件签名地址 |
+| 文件存储 | 上传、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
 | 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
 | 系统运维 | 健康检查、队列面板（Basic Auth 保护） |
@@ -254,13 +254,10 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状 |
 | --- | --- |
-| 页面缓存 | `router-view` 未包裹 `keep-alive`，菜单 `isCache` 生成的 `meta.noCache` 无人消费，且映射方向与字段语义相反 |
-| iframe 菜单 | 菜单 `isFrame` 字段只存不用，外链菜单不会以 iframe 打开 |
 | 忘记密码 | 无邮件服务（`@nestjs/mail` 未使用），密码重置只能由管理员在用户管理中操作 |
 | 通知公告 / 邮件短信 | 无 notice 实体；`@nestjs/mail` 依赖未使用 |
 | 定时任务管理 | 队列仅供内部使用（登录日志 / 操作日志 / 存储对账），存储对账由环境变量与固定调度器驱动，无业务任务的增删改查与执行记录 |
 | 导入覆盖 | 仅用户支持导入（模板 + 批量导入）且不含角色 / 部门，其余模块只能导出 |
-| 存储业务分类 | `StorageBizEnum` 仅 `avatars`，新增分类需改枚举并迁移枚举列 |
 
 ### 按需与工程化
 
@@ -276,11 +273,9 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 建议补齐顺序
 
-1. 页面缓存（`keep-alive`）与 iframe 菜单：字段已存在，补齐前端消费即可。
-2. 扩展 `StorageBizEnum` 业务分类。
-3. 忘记密码（需先接入邮件服务）。
-4. 通知公告 / 邮件。
-5. 工程化：lint / typecheck / test 脚本与 CI。
+1. 忘记密码（需先接入邮件服务）。
+2. 通知公告 / 邮件。
+3. 工程化：lint / typecheck / test 脚本与 CI。
 
 ---
 
@@ -416,6 +411,8 @@ cd .server && node --env-file .env.deploy index.mjs
 
 - 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
+- 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
+- 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需同步迁移数据库 `sys_storage_file.biz` 的 enum 列（或重新执行 `pnpm db:init`）。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
 - 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
