@@ -10,8 +10,8 @@ import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppTabs, DarkToggle, UpdatePassword, UpdateProfile } from '~web/components'
-import { useKeepAliveStore, useUserStore } from '~web/store'
+import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, SettingDrawer, UpdatePassword, UpdateProfile } from '~web/components'
+import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 
 interface SearchMenuItem {
   title: string
@@ -32,16 +32,21 @@ defineOptions({
 /** 锁屏标记存于 sessionStorage，刷新页面后仍需解锁 */
 const LOCK_SCREEN_KEY = 'lock-screen'
 
+const appTitle = import.meta.env.VITE_APP_TITLE
+
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const keepAliveStore = useKeepAliveStore()
+const settingStore = useSettingStore()
 const { cachedViews } = storeToRefs(keepAliveStore)
+const { showBreadcrumb, showTabs, fixedHeader, layout } = storeToRefs(settingStore)
 const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const updateProfileRef = useTemplateRef('updateProfileRef')
+const settingDrawerRef = useTemplateRef('settingDrawerRef')
 const searchInputRef = useTemplateRef<FocusableInstance>('searchInputRef')
 const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
 
@@ -83,7 +88,8 @@ const deptText = computed(() => (userStore.user?.depts ?? []).map((dept: any) =>
 
 const headerProps = computed<PlusHeaderProps>(() => {
   return {
-    title: import.meta.env.VITE_APP_TITLE,
+    title: appTitle,
+    fixed: fixedHeader.value,
     userInfo: {
       username: userStore.user?.nickName ?? userStore.user.userName,
       avatar: userStore.user?.avatar ?? undefined,
@@ -162,7 +168,7 @@ type SidebarProps = PlusSidebarProps & {
 
 const sidebarProps = computed<SidebarProps>(() => {
   return {
-    routes: unref(filteredRoutes),
+    routes: sidebarRoutes.value,
     defaultActive: route.path,
     onClickMenuItem: (item) => {
       const frameUrl = item.meta?.frameUrl
@@ -231,6 +237,45 @@ function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] =
   return result
 }
 
+/** 混合布局下当前一级菜单路径 */
+const activeTopPath = ref('')
+
+/** 找到当前路由所属的一级菜单 */
+function resolveTopPath(path: string) {
+  return unref(filteredRoutes).find(item => path === item.path || path.startsWith(`${item.path}/`))?.path ?? ''
+}
+
+watch(() => route.path, (path) => {
+  activeTopPath.value = resolveTopPath(path)
+}, { immediate: true })
+
+// 混合布局的侧边栏只展示当前一级菜单下的子菜单
+const mixedSidebarRoutes = computed(() => {
+  const top = unref(filteredRoutes).find(item => item.path === activeTopPath.value)
+
+  return top?.children ?? []
+})
+
+const sidebarRoutes = computed(() => layout.value === 'mixed'
+  ? mixedSidebarRoutes.value
+  : unref(filteredRoutes))
+
+const hasSidebar = computed(() => {
+  if (layout.value === 'top') {
+    return false
+  }
+
+  if (layout.value === 'mixed') {
+    return mixedSidebarRoutes.value.length > 0
+  }
+
+  return true
+})
+
+const headerActivePath = computed(() => layout.value === 'mixed'
+  ? activeTopPath.value
+  : route.path)
+
 const searchResults = computed(() => {
   const keyword = searchKeyword.value.trim().toLowerCase()
 
@@ -251,15 +296,51 @@ function openSearch() {
   searchVisible.value = true
 }
 
-function selectSearchItem(item: SearchMenuItem) {
-  searchVisible.value = false
-
+function openMenu(item: SearchMenuItem) {
   if (item.frameUrl) {
     window.open(item.frameUrl, '_blank', 'noopener,noreferrer')
     return
   }
 
   router.push(item.path)
+}
+
+function selectSearchItem(item: SearchMenuItem) {
+  searchVisible.value = false
+  openMenu(item)
+}
+
+/** 顶部 / 混合布局的头部菜单点击 */
+function handleHeaderMenuSelect(path: string) {
+  const leaf = collectSearchMenus(unref(filteredRoutes)).find(item => item.path === path)
+
+  if (leaf) {
+    openMenu(leaf)
+    return
+  }
+
+  if (layout.value !== 'mixed') {
+    return
+  }
+
+  // 混合布局点击一级目录：切换侧边栏并进入该目录首个页面
+  const top = unref(filteredRoutes).find(item => item.path === path)
+
+  if (!top) {
+    return
+  }
+
+  activeTopPath.value = path
+
+  if (route.path === path || route.path.startsWith(`${path}/`)) {
+    return
+  }
+
+  const first = collectSearchMenus([top])[0]
+
+  if (first) {
+    openMenu(first)
+  }
 }
 
 function handleSearchEnter() {
@@ -361,8 +442,23 @@ onBeforeUnmount(() => {
     ref="plusLayoutRef"
     :header-props="headerProps"
     :sidebar-props="sidebarProps"
+    :has-sidebar="hasSidebar"
     :has-breadcrumb="false"
   >
+    <template v-if="layout !== 'side'" #header-left>
+      <div class="header-left">
+        <h2 class="header-left__title">
+          {{ appTitle }}
+        </h2>
+        <HeaderMenu
+          class="header-left__menu"
+          :routes="filteredRoutes"
+          :active-path="headerActivePath"
+          :flat="layout === 'mixed'"
+          @select="handleHeaderMenuSelect"
+        />
+      </div>
+    </template>
     <template #header-right>
       <div class="header-actions">
         <div v-if="roleText || deptText" class="header-actions__identity">
@@ -395,12 +491,18 @@ onBeforeUnmount(() => {
           </el-button>
         </el-tooltip>
         <DarkToggle />
+        <el-tooltip content="偏好设置" placement="bottom">
+          <el-button text circle @click="settingDrawerRef?.open()">
+            <Icon icon="ep:setting" />
+          </el-button>
+        </el-tooltip>
         <UpdatePassword ref="updatePasswordRef" />
         <UpdateProfile ref="updateProfileRef" />
       </div>
     </template>
     <template #layout-extra>
-      <AppTabs />
+      <AppBreadcrumb v-if="showBreadcrumb" />
+      <AppTabs v-if="showTabs" />
     </template>
     <router-view v-slot="{ Component, route: routeItem }">
       <transition name="fade-slide" mode="out-in" appear>
@@ -410,6 +512,8 @@ onBeforeUnmount(() => {
       </transition>
     </router-view>
   </plus-layout>
+
+  <SettingDrawer ref="settingDrawerRef" />
 
   <el-dialog
     v-model="searchVisible"
@@ -501,6 +605,27 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  min-width: 0;
+}
+
+.header-left__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.header-left__menu {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+}
+
 .header-actions {
   display: flex;
   align-items: center;

@@ -84,6 +84,8 @@ export async function createMenus(menus: any[]) {
             },
           ]
           delete temp.name
+          // 包装路由与子路由标题相同，面包屑中只保留子路由，避免重复
+          temp.meta.hideInBreadcrumb = true
         }
         else {
           console.warn('配置的页面不存在：', menu.component)

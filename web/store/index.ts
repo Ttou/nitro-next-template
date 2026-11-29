@@ -7,4 +7,5 @@ store.use(piniaPluginPersistedstate)
 
 export { store }
 export * from './useKeepAliveStore'
+export * from './useSettingStore'
 export * from './useUserStore'
