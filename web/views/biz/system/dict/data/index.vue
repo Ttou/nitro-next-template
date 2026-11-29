@@ -152,8 +152,8 @@ const pageProps = computed<PlusPageProps>(() => {
   }
 })
 
-const { createVisible, createValues, createDialogProps, createFormProps, showCreate, confirmCreate } = useCreate({ pageInstance, dictType, columns })
-const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, dictType, columns })
+const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, dictType, columns })
+const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, dictType, columns })
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 const { confirmExport } = useExport({ pageInstance, dictType })
 const { importVisible, importValues, importDialogProps, importFormProps, importTemplateLoading, exportTemplateLoading, showImport, exportTemplate, httpRequest, beforeUpload } = useImport({
@@ -199,19 +199,17 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
       </template>
     </plus-page>
     <!-- 新增 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="createVisible"
       v-model="createValues"
-      :dialog="createDialogProps"
-      :form="createFormProps"
+      v-bind="createDrawerProps"
       @confirm="confirmCreate"
     />
     <!-- 更新 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="updateVisible"
       v-model="updateValues"
-      :dialog="updateDialogProps"
-      :form="updateFormProps"
+      v-bind="updateDrawerProps"
       @confirm="confirmUpdate"
     />
     <!-- 导入 -->

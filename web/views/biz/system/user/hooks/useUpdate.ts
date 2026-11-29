@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { FindSystemUserPageResDto, UpdateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -16,21 +16,17 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   const updateValues = ref<UpdateSystemUserReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
-  const updateDialogProps = computed<PlusDialogProps>(() => ({
+  const updateDrawerProps = computed(() => ({
     title: '编辑用户',
-    width: '900px',
+    size: '640px',
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const updateFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    colProps: {
-      span: 12,
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(updateSystemUserReqSchema()),
     },
-    columns: unref(columns),
-    rules: zodFormRules(updateSystemUserReqSchema()),
   }))
 
   function showUpdate(row: FindSystemUserPageResDto['data'][number]) {
@@ -72,8 +68,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   return {
     updateVisible,
     updateValues,
-    updateDialogProps,
-    updateFormProps,
+    updateDrawerProps,
     showUpdate,
     confirmUpdate,
   }

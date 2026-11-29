@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageProps } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { createSystemNoticeReqSchema, updateSystemNoticeReqSchema } from '~shared/dtos'
 import { NoticeStatusEnum, NoticeTypeEnum, PermissionEnum } from '~shared/enums'
+import { RichEditor } from '~web/components'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
-import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
+import { emptyPayload, sanitizeHtml, toPayload, zodFormRules } from '~web/utils'
 
 defineOptions({
   name: 'SystemNotice',
@@ -71,10 +72,12 @@ const columns = computed<PlusColumn[]>(() => [
     prop: 'noticeContent',
     hideInSearch: true,
     hideInTable: true,
-    fieldProps: {
-      type: 'textarea',
-      rows: 8,
-    },
+    renderField: (value, onChange) => h(RichEditor, {
+      'modelValue': typeof value === 'string'
+        ? value
+        : '',
+      'onUpdate:modelValue': onChange,
+    }),
   },
   {
     label: '备注',
@@ -191,18 +194,17 @@ const createVisible = ref(false)
 const createValues = ref<Record<string, any>>(emptyPayload())
 const createLoading = ref(false)
 
-const createDialogProps = computed<PlusDialogProps>(() => ({
+const createDrawerProps = computed(() => ({
   title: '新增通知公告',
-  width: '720px',
+  size: '760px',
   confirmLoading: unref(createLoading),
   destroyOnClose: true,
-}))
-
-const createFormProps = computed<PlusFormProps>(() => ({
-  labelWidth: '100px',
-  labelPosition: 'right',
-  columns: unref(columns),
-  rules: zodFormRules(createSystemNoticeReqSchema()),
+  form: {
+    labelWidth: '100px',
+    labelPosition: 'right',
+    columns: unref(columns),
+    rules: zodFormRules(createSystemNoticeReqSchema()),
+  },
 }))
 
 function showCreate() {
@@ -210,7 +212,17 @@ function showCreate() {
   createVisible.value = true
 }
 
+/** 富文本仅含空白标签时视为未填写内容 */
+function isRichTextEmpty(html?: string) {
+  return !html?.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
+}
+
 async function confirmCreate(values: FieldValues) {
+  if (isRichTextEmpty(values.noticeContent as string)) {
+    ElMessage.warning('请输入公告内容')
+    return
+  }
+
   try {
     createLoading.value = true
 
@@ -238,18 +250,17 @@ const updateVisible = ref(false)
 const updateValues = ref<Record<string, any>>(emptyPayload())
 const updateLoading = ref(false)
 
-const updateDialogProps = computed<PlusDialogProps>(() => ({
+const updateDrawerProps = computed(() => ({
   title: '编辑通知公告',
-  width: '720px',
+  size: '760px',
   confirmLoading: unref(updateLoading),
   destroyOnClose: true,
-}))
-
-const updateFormProps = computed<PlusFormProps>(() => ({
-  labelWidth: '100px',
-  labelPosition: 'right',
-  columns: unref(columns),
-  rules: zodFormRules(updateSystemNoticeReqSchema()),
+  form: {
+    labelWidth: '100px',
+    labelPosition: 'right',
+    columns: unref(columns),
+    rules: zodFormRules(updateSystemNoticeReqSchema()),
+  },
 }))
 
 function showUpdate(row: Record<string, any>) {
@@ -265,6 +276,11 @@ function showUpdate(row: Record<string, any>) {
 }
 
 async function confirmUpdate(values: FieldValues) {
+  if (isRichTextEmpty(values.noticeContent as string)) {
+    ElMessage.warning('请输入公告内容')
+    return
+  }
+
   try {
     updateLoading.value = true
 
@@ -349,20 +365,18 @@ function confirmRemove(ids: string[]) {
     </plus-page>
 
     <!-- 新增 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="createVisible"
       v-model="createValues"
-      :dialog="createDialogProps"
-      :form="createFormProps"
+      v-bind="createDrawerProps"
       @confirm="confirmCreate"
     />
 
     <!-- 编辑 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="updateVisible"
       v-model="updateValues"
-      :dialog="updateDialogProps"
-      :form="updateFormProps"
+      v-bind="updateDrawerProps"
       @confirm="confirmUpdate"
     />
 
@@ -378,9 +392,7 @@ function confirmRemove(ids: string[]) {
           </ElTag>
           <span class="notice-preview__time">{{ previewNotice.createdAt }}</span>
         </div>
-        <div class="notice-preview__content">
-          {{ previewNotice.noticeContent }}
-        </div>
+        <div class="notice-preview__content" v-html="sanitizeHtml(previewNotice.noticeContent)" />
         <div v-if="previewNotice.remark" class="notice-preview__remark">
           备注：{{ previewNotice.remark }}
         </div>
@@ -410,13 +422,22 @@ function confirmRemove(ids: string[]) {
 
 .notice-preview__content {
   min-height: 120px;
+  max-height: 420px;
   padding: 16px;
+  overflow: auto;
   font-size: 14px;
   line-height: 1.8;
-  white-space: pre-wrap;
   word-break: break-word;
   background: var(--el-fill-color-lighter);
   border-radius: 6px;
+}
+
+.notice-preview__content :deep(img) {
+  max-width: 100%;
+}
+
+.notice-preview__content :deep(p) {
+  margin: 0 0 8px;
 }
 
 .notice-preview__remark {

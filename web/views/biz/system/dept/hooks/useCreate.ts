@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemDeptReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -17,18 +17,17 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
   const createValues = ref({})
   const createConfirmLoading = ref(false)
 
-  const createDialogProps = computed<PlusDialogProps>(() => ({
+  const createDrawerProps = computed(() => ({
     title: '新增部门',
-    width: '700px',
+    size: '700px',
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const createFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    columns: unref(columns),
-    rules: zodFormRules(createSystemDeptReqSchema()),
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(createSystemDeptReqSchema()),
+    },
   }))
 
   async function showCreate() {
@@ -71,8 +70,7 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
   return {
     createVisible,
     createValues,
-    createDialogProps,
-    createFormProps,
+    createDrawerProps,
     showCreate,
     confirmCreate,
   }

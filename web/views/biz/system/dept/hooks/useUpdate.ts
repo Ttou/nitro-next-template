@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemDeptReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -17,18 +17,17 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
 
-  const updateDialogProps = computed<PlusDialogProps>(() => ({
+  const updateDrawerProps = computed(() => ({
     title: '编辑部门',
-    width: '700px',
+    size: '700px',
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const updateFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    columns: unref(columns),
-    rules: zodFormRules(updateSystemDeptReqSchema()),
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(updateSystemDeptReqSchema()),
+    },
   }))
 
   async function showUpdate(params: Partial<UpdateSystemDeptReqDto>) {
@@ -73,8 +72,7 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
   return {
     updateVisible,
     updateValues,
-    updateDialogProps,
-    updateFormProps,
+    updateDrawerProps,
     showUpdate,
     confirmUpdate,
   }

@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { UpdateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -17,21 +17,17 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
   const updateValues = ref<UpdateSystemMenuReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
-  const updateDialogProps = computed<PlusDialogProps>(() => ({
+  const updateDrawerProps = computed(() => ({
     title: '编辑菜单',
-    width: '900px',
+    size: '700px',
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const updateFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    colProps: {
-      span: 12,
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(updateSystemMenuReqSchema()),
     },
-    columns: unref(columns),
-    rules: zodFormRules(updateSystemMenuReqSchema()),
   }))
 
   async function showUpdate(params: Partial<UpdateSystemMenuReqDto>) {
@@ -74,8 +70,7 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
   return {
     updateVisible,
     updateValues,
-    updateDialogProps,
-    updateFormProps,
+    updateDrawerProps,
     showUpdate,
     confirmUpdate,
   }

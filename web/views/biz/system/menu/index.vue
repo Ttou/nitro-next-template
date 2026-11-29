@@ -281,8 +281,8 @@ async function getTree() {
   tree.value = listToTree(list)
 }
 
-const { createVisible, createValues, createDialogProps, createFormProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns, getTree })
-const { updateVisible, updateValues, updateDialogProps, updateFormProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns, getTree })
+const { createVisible, createValues, createDrawerProps, showCreate, confirmCreate } = useCreate({ pageInstance, columns, getTree })
+const { updateVisible, updateValues, updateDrawerProps, showUpdate, confirmUpdate } = useUpdate({ pageInstance, columns, getTree })
 const { confirmRemove } = useRemove({ pageInstance, selectedIds })
 </script>
 
@@ -301,19 +301,17 @@ const { confirmRemove } = useRemove({ pageInstance, selectedIds })
       </template>
     </plus-page>
     <!-- 新增 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="createVisible"
       v-model="createValues"
-      :dialog="createDialogProps"
-      :form="createFormProps"
+      v-bind="createDrawerProps"
       @confirm="confirmCreate"
     />
     <!-- 更新 -->
-    <plus-dialog-form
+    <plus-drawer-form
       v-model:visible="updateVisible"
       v-model="updateValues"
-      :dialog="updateDialogProps"
-      :form="updateFormProps"
+      v-bind="updateDrawerProps"
       @confirm="confirmUpdate"
     />
   </div>

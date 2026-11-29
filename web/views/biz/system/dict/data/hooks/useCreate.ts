@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemDictDataReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -17,18 +17,17 @@ export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) 
   const createValues = ref({})
   const createConfirmLoading = ref(false)
 
-  const createDialogProps = computed<PlusDialogProps>(() => ({
+  const createDrawerProps = computed(() => ({
     title: '新增字典数据',
-    width: '700px',
+    size: '700px',
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const createFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    columns: unref(columns),
-    rules: zodFormRules(createSystemDictDataReqSchema()),
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(createSystemDictDataReqSchema()),
+    },
   }))
 
   function showCreate() {
@@ -65,8 +64,7 @@ export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) 
   return {
     createVisible,
     createValues,
-    createDialogProps,
-    createFormProps,
+    createDrawerProps,
     showCreate,
     confirmCreate,
   }

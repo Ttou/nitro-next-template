@@ -1,4 +1,4 @@
-import type { FieldValues, PlusColumn, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
+import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
 import type { CreateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
@@ -17,21 +17,17 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
   const createValues = ref<CreateSystemMenuReqDto>(emptyPayload())
   const createConfirmLoading = ref(false)
 
-  const createDialogProps = computed<PlusDialogProps>(() => ({
+  const createDrawerProps = computed(() => ({
     title: '新增菜单',
-    width: '900px',
+    size: '700px',
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
-  }))
-
-  const createFormProps = computed<PlusFormProps>(() => ({
-    labelWidth: '120px',
-    labelPosition: 'right',
-    colProps: {
-      span: 12,
+    form: {
+      labelWidth: '120px',
+      labelPosition: 'right',
+      columns: unref(columns),
+      rules: zodFormRules(createSystemMenuReqSchema()),
     },
-    columns: unref(columns),
-    rules: zodFormRules(createSystemMenuReqSchema()),
   }))
 
   async function showCreate() {
@@ -74,8 +70,7 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
   return {
     createVisible,
     createValues,
-    createDialogProps,
-    createFormProps,
+    createDrawerProps,
     showCreate,
     confirmCreate,
   }

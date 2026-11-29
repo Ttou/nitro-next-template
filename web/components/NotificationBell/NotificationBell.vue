@@ -4,6 +4,7 @@ import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { onMounted, ref } from 'vue'
 import { NoticeTypeEnum } from '~shared/enums'
+import { sanitizeHtml } from '~web/utils'
 
 defineOptions({
   name: 'NotificationBell',
@@ -118,9 +119,7 @@ onMounted(load)
         </el-tag>
         <span class="notification__preview-time">{{ current ? formatTime(current.createdAt) : '' }}</span>
       </div>
-      <div class="notification__preview-content">
-        {{ current?.noticeContent }}
-      </div>
+      <div class="notification__preview-content" v-html="sanitizeHtml(current?.noticeContent)" />
       <div v-if="current?.remark" class="notification__preview-remark">
         备注：{{ current.remark }}
       </div>
@@ -208,10 +207,17 @@ onMounted(load)
   overflow: auto;
   font-size: 14px;
   line-height: 1.8;
-  white-space: pre-wrap;
   word-break: break-word;
   background: var(--el-fill-color-lighter);
   border-radius: 6px;
+}
+
+.notification__preview-content :deep(img) {
+  max-width: 100%;
+}
+
+.notification__preview-content :deep(p) {
+  margin: 0 0 8px;
 }
 
 .notification__preview-remark {
