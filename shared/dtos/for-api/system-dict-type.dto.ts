@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysDictDataEntitySchema, sysDictTypeEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
 import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
@@ -48,10 +49,6 @@ export type FindSystemDictDetailByKeyResDto = z.infer<ReturnType<typeof findSyst
 /**
  * 导入系统字典类型响应传输对象
  */
-export const importSystemDictTypeResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的字典类型列表'),
-}), { id: 'ImportSystemDictTypeResDto' }))
+export const importSystemDictTypeResSchema = importResultSchema('ImportSystemDictTypeResDto')
 
 export type ImportSystemDictTypeResDto = z.infer<ReturnType<typeof importSystemDictTypeResSchema>>

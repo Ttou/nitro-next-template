@@ -146,8 +146,14 @@ export class SystemPostController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemPostExcel(), body)
-      return await this.systemPostService.importTemplate(data)
+      const excel = importSystemPostExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemPostService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

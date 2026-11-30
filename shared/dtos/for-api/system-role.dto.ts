@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysDeptEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
 import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
@@ -48,10 +49,6 @@ export type UpdateSystemRoleReqDto = z.infer<ReturnType<typeof updateSystemRoleR
 /**
  * 导入系统角色响应传输对象
  */
-export const importSystemRoleResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的角色标识列表'),
-}), { id: 'ImportSystemRoleResDto' }))
+export const importSystemRoleResSchema = importResultSchema('ImportSystemRoleResDto')
 
 export type ImportSystemRoleResDto = z.infer<ReturnType<typeof importSystemRoleResSchema>>

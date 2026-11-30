@@ -4,6 +4,7 @@ import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { onMounted, ref } from 'vue'
 import { NoticeTypeEnum } from '~shared/enums'
+import { useNoticeStream } from '~web/hooks'
 import { sanitizeHtml } from '~web/utils'
 
 defineOptions({
@@ -49,6 +50,8 @@ function showPreview(item: NoticeItem) {
 }
 
 onMounted(load)
+
+useNoticeStream({ onNotice: load })
 </script>
 
 <template>

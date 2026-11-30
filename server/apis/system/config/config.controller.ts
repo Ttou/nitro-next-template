@@ -164,8 +164,14 @@ export class SystemConfigController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemConfigExcel(), body)
-      return await this.systemConfigService.importTemplate(data)
+      const excel = importSystemConfigExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemConfigService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

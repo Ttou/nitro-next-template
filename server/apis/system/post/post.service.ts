@@ -1,4 +1,5 @@
 import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemPostSerDto } from './post.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -7,7 +8,7 @@ import { SysPostEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemPostService {
@@ -132,15 +133,15 @@ export class SystemPostService {
 
   async importTemplate(data: ImportSystemPostSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(SysPostEntity, {
         postKey: { $eq: item.postKey },
       })
 
       if (oldRecord) {
-        items.push(item.postKey)
+        items.push(createImportFailure(index, '岗位标识已存在', item))
         fail++
         continue
       }

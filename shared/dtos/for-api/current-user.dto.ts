@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { emailText, optionalText, phoneText, requiredText } from '~shared/dtos/zod'
+import { emailText, optionalText, passwordText, phoneText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 
 /**
@@ -8,7 +8,7 @@ import { defineSchema, lazySchema } from '~shared/utils'
  */
 export const updateCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
   oldPassword: requiredText('旧密码不能为空').describe('旧密码'),
-  newPassword: requiredText('新密码不能为空').describe('新密码'),
+  newPassword: passwordText('新密码不能为空').describe('新密码'),
   confirmPassword: requiredText('确认密码不能为空').describe('确认密码'),
 }).refine(dto => dto.confirmPassword === dto.newPassword, {
   error: '两次密码不一致',

@@ -8,6 +8,7 @@ export const ErrorEnum = Enum({
   CAPTCHA_ERROR: { value: 'CaptchaError', label: '验证码错误' },
   LOGIN_LOCKED_ERROR: { value: 'LoginLockedError', label: '账号已锁定' },
   LOGIN_TOO_MANY_ERROR: { value: 'LoginTooManyError', label: '登录尝试过于频繁，请稍后再试' },
+  REQUEST_TOO_MANY_ERROR: { value: 'RequestTooManyError', label: '请求过于频繁，请稍后再试' },
   TOKEN_INVALID_ERROR: { value: 'TokenInvalidError', label: '登录状态已失效，请重新登录' },
   PASSWORD_NOT_MATCH_ERROR: { value: 'PasswordNotMatchError', label: '密码不匹配' },
   USER_CANNOT_DISABLE_SELF_ERROR: { value: 'UserCannotDisableSelfError', label: '不能禁用当前登录用户' },

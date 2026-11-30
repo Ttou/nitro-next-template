@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysDeptEntityExcludeRelationSchema, sysPostEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { emailText, enumOf, optionalEnumOf, optionalText, phoneText, requiredText, uuid } from '~shared/dtos/zod'
+import { emailText, enumOf, optionalEnumOf, optionalText, passwordText, phoneText, requiredText, uuid } from '~shared/dtos/zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -35,7 +36,7 @@ export type FindSystemUserPageResDto = z.infer<ReturnType<typeof findSystemUserP
 export const createSystemUserReqSchema = lazySchema(() => defineSchema(z.object({
   userName: requiredText('用户名不能为空').describe('用户名'),
   nickName: requiredText('昵称不能为空').describe('昵称'),
-  password: requiredText('密码不能为空').min(6, { error: '密码不能少于6位' }).describe('密码'),
+  password: passwordText().describe('密码'),
   sex: optionalText().describe('性别'),
   phone: phoneText().nullish().transform(value => value ?? undefined).describe('手机号码'),
   email: emailText().nullish().transform(value => value ?? undefined).describe('邮箱'),
@@ -69,7 +70,7 @@ export type UpdateSystemUserReqDto = z.infer<ReturnType<typeof updateSystemUserR
  */
 export const resetSystemUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('ID'),
-  password: requiredText('密码不能为空').min(6, { error: '密码不能少于6位' }).describe('新密码'),
+  password: passwordText().describe('新密码'),
 }), { id: 'ResetSystemUserPasswordReqDto' }))
 
 export type ResetSystemUserPasswordReqDto = z.infer<ReturnType<typeof resetSystemUserPasswordReqSchema>>
@@ -87,10 +88,6 @@ export type UpdateSystemUserAvailableReqDto = z.infer<ReturnType<typeof updateSy
 /**
  * 导入系统用户响应传输对象
  */
-export const importSystemUserResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的用户名列表'),
-}), { id: 'ImportSystemUserResDto' }))
+export const importSystemUserResSchema = importResultSchema('ImportSystemUserResDto')
 
 export type ImportSystemUserResDto = z.infer<ReturnType<typeof importSystemUserResSchema>>

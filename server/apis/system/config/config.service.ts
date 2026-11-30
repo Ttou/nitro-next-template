@@ -1,4 +1,5 @@
 import type { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, RemoveReqDto, UpdateSystemConfigReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemConfigSerDto } from './config.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -8,7 +9,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemConfigService {
@@ -142,15 +143,15 @@ export class SystemConfigService {
 
   async importTemplate(data: ImportSystemConfigSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(SysConfigEntity, {
         configKey: { $eq: item.configKey },
       })
 
       if (oldRecord) {
-        items.push(item.configKey)
+        items.push(createImportFailure(index, '参数标识已存在', item))
         fail++
         continue
       }

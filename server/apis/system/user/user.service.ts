@@ -1,4 +1,5 @@
 import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemUserSerDto } from './user.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -9,6 +10,7 @@ import { HashService } from '~nestjs-modules/hash'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
+import { createImportFailure } from '~shared/utils'
 
 /** 逗号分隔的标识列表，兼容中文逗号 */
 function splitKeys(value?: string) {
@@ -291,7 +293,7 @@ export class SystemUserService {
 
   async importTemplate(data: ImportSystemUserSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
     const initPassword = await this.contextService.getInitPassword()
     const password = await this.hashService.bcryptCrypto(initPassword)
     const [roles, depts, posts] = await Promise.all([
@@ -309,7 +311,7 @@ export class SystemUserService {
     const deptMap = new Map(depts.map(item => [item.deptKey, item]))
     const postMap = new Map(posts.map(item => [item.postKey, item]))
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(
         SysUserEntity,
         {
@@ -318,7 +320,7 @@ export class SystemUserService {
       )
 
       if (oldRecord) {
-        items.push(item.userName)
+        items.push(createImportFailure(index, '账号已存在', item))
         fail++
         continue
       }
@@ -333,7 +335,7 @@ export class SystemUserService {
       ]
 
       if (missing.length > 0) {
-        items.push(`${item.userName}(不存在:${missing.join('/')})`)
+        items.push(createImportFailure(index, `关联的角色/部门/岗位不存在：${missing.join('、')}`, item))
         fail++
         continue
       }

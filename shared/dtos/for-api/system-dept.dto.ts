@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
@@ -30,10 +31,6 @@ export type UpdateSystemDeptReqDto = z.infer<ReturnType<typeof updateSystemDeptR
 /**
  * 导入系统部门响应传输对象
  */
-export const importSystemDeptResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的部门标识列表'),
-}), { id: 'ImportSystemDeptResDto' }))
+export const importSystemDeptResSchema = importResultSchema('ImportSystemDeptResDto')
 
 export type ImportSystemDeptResDto = z.infer<ReturnType<typeof importSystemDeptResSchema>>

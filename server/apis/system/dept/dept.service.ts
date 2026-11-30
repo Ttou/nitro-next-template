@@ -1,4 +1,5 @@
 import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, UpdateSystemDeptReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDeptSerDto } from './dept.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -7,7 +8,7 @@ import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemDeptService {
@@ -151,14 +152,14 @@ export class SystemDeptService {
 
   async importTemplate(data: ImportSystemDeptSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
     // 连同软删除记录一起比对，与 create 的唯一性校验保持一致
     const allDepts = await this.em.find(SysDeptEntity, {})
     const deptMap = new Map(allDepts.map(item => [item.deptKey, item]))
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       if (deptMap.has(item.deptKey)) {
-        items.push(item.deptKey)
+        items.push(createImportFailure(index, '部门标识已存在', item))
         fail++
         continue
       }
@@ -169,13 +170,13 @@ export class SystemDeptService {
         : undefined
 
       if (parentKey && !parent) {
-        items.push(`${item.deptKey}(上级部门不存在)`)
+        items.push(createImportFailure(index, '上级部门不存在', item))
         fail++
         continue
       }
 
       if (parent?.isDelete === YesOrNoEnum.YES) {
-        items.push(`${item.deptKey}(上级部门已删除)`)
+        items.push(createImportFailure(index, '上级部门已删除', item))
         fail++
         continue
       }

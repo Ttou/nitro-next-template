@@ -175,8 +175,14 @@ export class SystemUserController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemUserExcel(), body)
-      return await this.systemUserService.importTemplate(data)
+      const excel = importSystemUserExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemUserService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

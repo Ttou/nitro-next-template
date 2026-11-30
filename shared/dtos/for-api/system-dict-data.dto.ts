@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
@@ -30,10 +31,6 @@ export type UpdateSystemDictDataReqDto = z.infer<ReturnType<typeof updateSystemD
 /**
  * 导入系统字典数据响应传输对象
  */
-export const importSystemDictDataResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的字典数据列表（字典类型:字典值）'),
-}), { id: 'ImportSystemDictDataResDto' }))
+export const importSystemDictDataResSchema = importResultSchema('ImportSystemDictDataResDto')
 
 export type ImportSystemDictDataResDto = z.infer<ReturnType<typeof importSystemDictDataResSchema>>

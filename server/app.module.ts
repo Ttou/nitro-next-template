@@ -5,6 +5,7 @@ import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nest
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { StorageModule } from '@nestjs/storage'
+import { ThrottlerModule } from '@nestjs/throttler'
 import { XltTokenModule } from '@xlt-token/nestjs'
 import { ClsModule } from 'nestjs-cls'
 import { LoggerModule } from 'nestjs-pino'
@@ -26,11 +27,12 @@ import {
   MikroOrmModuleOptions,
   RedisModuleOptions,
   StorageModuleOptions,
+  throttlerModuleAsyncOptions,
   xltTokenModuleAsyncOptions,
 } from './configs'
 import { ContextModule } from './context'
 import { DefaultFilter } from './filters'
-import { XltTokenGuard } from './guards'
+import { AppThrottlerGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
 import { QueuesModule } from './queues'
 import { RemoteModule } from './remote'
@@ -49,6 +51,7 @@ import { RemoteModule } from './remote'
       useClass: RedisModuleOptions,
       inject: [ConfigService],
     }),
+    ThrottlerModule.forRootAsync(throttlerModuleAsyncOptions),
     AlovaModule.registerAsync({
       isGlobal: true,
       useClass: AlovaModuleOptions,
@@ -96,6 +99,11 @@ import { RemoteModule } from './remote'
     {
       provide: APP_GUARD,
       useClass: XltTokenGuard,
+    },
+    {
+      // 登录后按用户 ID、未登录按 IP 限流；需排在鉴权之后才能拿到当前用户
+      provide: APP_GUARD,
+      useClass: AppThrottlerGuard,
     },
     {
       provide: APP_PIPE,

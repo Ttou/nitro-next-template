@@ -154,6 +154,21 @@ function createStorageCleanupConfig(): IConfig['storage-cleanup'] {
   }
 }
 
+/** 全局限流配置，非法值回退默认（120 次 / 60 秒） */
+function createRateLimitConfig(): IConfig['rate-limit'] {
+  const limit = Number(env.RATE_LIMIT_MAX)
+  const windowSeconds = Number(env.RATE_LIMIT_WINDOW_SECONDS)
+
+  return {
+    limit: Number.isInteger(limit) && limit > 0
+      ? limit
+      : 120,
+    windowSeconds: Number.isInteger(windowSeconds) && windowSeconds > 0
+      ? windowSeconds
+      : 60,
+  }
+}
+
 export const configuration = registerAs<IConfig>('', (): IConfig => {
   const { appName, redis } = sharedConfig
 
@@ -256,6 +271,7 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       }))
       .with(AppEnvEnum.PROD, () => ({} as IConfig['redis']))
       .run(),
+    'rate-limit': createRateLimitConfig(),
     'mikro-orm': match(APP_ENV)
       .returnType<IConfig['mikro-orm']>()
       .with(AppEnvEnum.DEV, () => ({

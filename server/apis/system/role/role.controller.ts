@@ -146,8 +146,14 @@ export class SystemRoleController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemRoleExcel(), body)
-      return await this.systemRoleService.importTemplate(data)
+      const excel = importSystemRoleExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemRoleService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

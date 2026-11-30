@@ -6,12 +6,14 @@ import { SysNoticeEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { NoticeStreamService } from './notice-stream.service'
 
 @Injectable()
 export class SystemNoticeService {
   constructor(
     private em: EntityManager,
     private contextService: ContextService,
+    private noticeStreamService: NoticeStreamService,
   ) {}
 
   async create(dto: CreateSystemNoticeReqDto) {
@@ -22,6 +24,8 @@ export class SystemNoticeService {
     this.contextService.bindCurrentUserToEntity(newRecord, 'create')
 
     await this.em.persist(newRecord).flush()
+
+    await this.noticeStreamService.publish('created')
   }
 
   async findPage(dto: FindSystemNoticePageReqDto) {
@@ -80,6 +84,8 @@ export class SystemNoticeService {
     })
 
     await this.em.persist(oldRecords).flush()
+
+    await this.noticeStreamService.publish('removed')
   }
 
   async update(dto: UpdateSystemNoticeReqDto) {
@@ -98,5 +104,7 @@ export class SystemNoticeService {
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+
+    await this.noticeStreamService.publish('updated')
   }
 }

@@ -1,4 +1,5 @@
 import type { CreateSystemRoleReqDto, FindSystemRolePageReqDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemRoleSerDto } from './role.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -7,7 +8,7 @@ import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemRoleService {
@@ -151,15 +152,15 @@ export class SystemRoleService {
 
   async importTemplate(data: ImportSystemRoleSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(SysRoleEntity, {
         roleKey: { $eq: item.roleKey },
       })
 
       if (oldRecord) {
-        items.push(item.roleKey)
+        items.push(createImportFailure(index, '角色标识已存在', item))
         fail++
         continue
       }

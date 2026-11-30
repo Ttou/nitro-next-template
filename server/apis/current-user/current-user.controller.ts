@@ -1,9 +1,12 @@
+import type { MessageEvent } from '@nestjs/common'
+import type { Observable } from 'rxjs'
 import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
-import { Body, Controller, Get, Post } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { Body, Controller, Get, Post, Sse } from '@nestjs/common'
+import { ApiBearerAuth, ApiExcludeEndpoint, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { OperLog } from '~server/interceptors'
 import { currentUserFindNoticesResSchema, currentUserGetInfoResSchema, currentUserGetProfileResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema, verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
+import { NoticeStreamService } from '../system/notice/notice-stream.service'
 import { CurrentUserService } from './current-user.service'
 
 @ApiTags('当前用户接口')
@@ -12,6 +15,7 @@ import { CurrentUserService } from './current-user.service'
 export class CurrentUserController {
   constructor(
     private currentUserService: CurrentUserService,
+    private noticeStreamService: NoticeStreamService,
   ) {}
 
   @ApiOperation({ summary: '获取当前用户信息' })
@@ -42,6 +46,12 @@ export class CurrentUserController {
   @Get('notices')
   async findNotices() {
     return await this.currentUserService.findNotices()
+  }
+
+  @ApiExcludeEndpoint()
+  @Sse('notice-stream')
+  noticeStream(): Observable<MessageEvent> {
+    return this.noticeStreamService.stream()
   }
 
   @ApiOperation({ summary: '更新当前用户个人信息' })

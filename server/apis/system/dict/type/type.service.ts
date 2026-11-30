@@ -1,4 +1,5 @@
 import type { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, RemoveReqDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDictTypeSerDto } from './type.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -8,7 +9,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemDictTypeService {
@@ -148,15 +149,15 @@ export class SystemDictTypeService {
 
   async importTemplate(data: ImportSystemDictTypeSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(SysDictTypeEntity, {
         dictType: { $eq: item.dictType },
       })
 
       if (oldRecord) {
-        items.push(item.dictType)
+        items.push(createImportFailure(index, '字典类型已存在', item))
         fail++
         continue
       }

@@ -147,8 +147,14 @@ export class SystemDeptController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemDeptExcel(), body)
-      return await this.systemDeptService.importTemplate(data)
+      const excel = importSystemDeptExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemDeptService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

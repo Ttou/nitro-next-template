@@ -1,4 +1,5 @@
 import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
+import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDictDataSerDto } from './data.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -8,7 +9,7 @@ import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/context'
 import { ErrorEnum, systemDictCacheKey } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
 @Injectable()
 export class SystemDictDataService {
@@ -121,17 +122,17 @@ export class SystemDictDataService {
 
   async importTemplate(data: ImportSystemDictDataSerDto[]) {
     let fail = 0
-    const items: string[] = []
+    const items: ImportFailureRow[] = []
     const dictTypes = new Set<string>()
 
-    for (const item of data) {
+    for (const [index, item] of data.entries()) {
       const oldRecord = await this.em.findOne(SysDictDataEntity, {
         dictType: { $eq: item.dictType },
         dictValue: { $eq: item.dictValue },
       })
 
       if (oldRecord) {
-        items.push(`${item.dictType}:${item.dictValue}`)
+        items.push(createImportFailure(index, '字典类型与字典值已存在', item))
         fail++
         continue
       }

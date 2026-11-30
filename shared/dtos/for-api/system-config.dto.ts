@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysConfigEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
 import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
@@ -47,10 +48,6 @@ export type UpdateSystemConfigReqDto = z.infer<ReturnType<typeof updateSystemCon
 /**
  * 导入系统配置响应传输对象
  */
-export const importSystemConfigResSchema = lazySchema(() => defineSchema(z.object({
-  success: z.number().describe('成功数'),
-  fail: z.number().describe('失败数'),
-  items: z.array(z.string()).describe('导入失败的参数标识列表'),
-}), { id: 'ImportSystemConfigResDto' }))
+export const importSystemConfigResSchema = importResultSchema('ImportSystemConfigResDto')
 
 export type ImportSystemConfigResDto = z.infer<ReturnType<typeof importSystemConfigResSchema>>

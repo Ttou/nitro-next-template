@@ -70,6 +70,14 @@ export class ExcelService {
     return new StreamableFile(stream, streamableFileOptions)
   }
 
+  /**
+   * 导入表头：与 importFile 的读取顺序一致
+   */
+  getHeaders(definition: IExcelDefinition) {
+    const shape = definition.schema.shape
+    return this.getKeys(definition).map(key => shape[key]?.description ?? key)
+  }
+
   private async createWorkbook(stream: PassThrough, definition: IExcelDefinition, data: any[]) {
     const wb = new WorkbookWriter({
       stream,

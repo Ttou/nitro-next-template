@@ -2,7 +2,7 @@
 
 一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Nitro** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 单文件 Node 服务。
 
-模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、系统监控（在线用户 / 登录日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
+模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置 / 通知公告）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、三种布局与偏好设置（暗色主题 / 多标签页 / 菜单搜索 / 锁屏 / 全屏）、系统监控（在线用户 / 登录与操作日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
 
 ---
 
@@ -31,7 +31,7 @@
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 日志 | pino + pino-http + pino-pretty，CLS 串联请求 ID |
-| 其他 | nestjs-cls（请求上下文）、nestjs-pino、Terminus 健康检查、excelts、hash-wasm、@napi-rs/canvas |
+| 其他 | nestjs-cls（请求上下文）、nestjs-pino、Terminus 健康检查、@nestjs/throttler、excelts、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
@@ -100,17 +100,18 @@ flowchart LR
 .
 ├── web/                        # 前端 SPA
 │   ├── apis/                   # Alova 生成代码 + 实例配置（勿手改生成文件）
-│   ├── components/             # 全局组件（AppTabs / DarkToggle / 验证码 / 改密 / 个人中心）
+│   ├── components/             # 全局组件（AppTabs / 面包屑 / 头部菜单 / 通知铃铛 / 富文本编辑器 /
+│   │                           #   设置抽屉 / 验证码 / 改密 / 个人中心 / IframeView）
 │   ├── directives/             # v-permission 按钮级权限指令
 │   ├── hooks/                  # useDict / usePageInstance / useIcons 等
-│   ├── layouts/                # DefaultLayout（侧边栏 + 标签页 + 顶栏）
+│   ├── layouts/                # DefaultLayout（侧边栏 + 标签页 + 顶栏：全屏 / 菜单搜索 / 锁屏 / 偏好设置）
 │   ├── router/                 # 静态路由 + 登录守卫 + 动态路由注入
-│   ├── store/                  # Pinia（token / 用户 / 菜单 / 权限）
+│   ├── store/                  # Pinia（token / 用户 / 菜单 / 权限 / 偏好设置）
 │   ├── utils/                  # 菜单转路由、RSA 加密、字典、表单、下载
 │   └── views/
 │       ├── biz/dashboard/      # 仪表盘（统计概览 / 最近登录）
-│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置
-│       ├── biz/monitor/        # 在线用户 / 登录日志 / 缓存监控 / 服务监控
+│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理
+│       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控
 │       └── sys/                # 登录 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
@@ -123,18 +124,18 @@ flowchart LR
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
 │   ├── interceptors/           # 登录日志拦截器
 │   ├── middlewares/            # Basic Auth（保护 /health、/bull-ui）
-│   ├── queues/                 # BullMQ 队列注册与登录日志消费者
+│   ├── queues/                 # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 存储对账）
 │   ├── remote/                 # 外部服务调用（IP 归属地解析）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
-│   └── main.ts                 # 启动入口、OpenAPI 文档、Basic Auth
+│   └── main.ts                 # 启动入口、OpenAPI 文档生成、Basic Auth
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
 ├── resource/                   # 部署资源（.env.deploy、package.json、secrets/）
 ├── public/                     # 静态资源
-├── docker-compose.yml          # MySQL / Redis / RustFS
+├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS
 ├── nitro.config.ts             # 服务端构建与部署文件复制
 ├── vite.config.ts              # 前端构建与 dev 期 nitro 挂载
 └── alova.config.ts             # OpenAPI → 前端接口代码生成
@@ -182,6 +183,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 生产环境缺少密钥文件会**直接启动失败**，避免多实例各自生成导致解密随机失败。
 - 失败锁定：同账号连续 5 次密码错误锁定 10 分钟；同 IP 10 分钟内失败 20 次返回 429；验证码错误不计入失败次数。
 - 验证码开关由参数 `sys.captcha.enabled` 控制（缺省开启），关闭后登录页自动隐藏验证码且登录接口不校验。
+- 密码策略：新密码需 8–32 位，且至少包含大写字母、小写字母、数字、特殊字符中的三类；创建用户、重置密码、修改密码共用同一份 DTO 校验。
 - 前端 Alova 拦截器收到 401 时先调用 `POST /api/auth/refresh` 续期并重放请求（并发单飞），刷新失败才清空登录态；新令牌通过 `storage` 事件同步到其他标签页。
 - 权限标识统一维护在 `shared/enums/permission.ts`，服务端 `@XltCheckPermission(PermissionEnum.X)` 与前端 `v-permission="PermissionEnum.X"` 同源。
 - 用户权限来自「角色 → 菜单」聚合：菜单类型为 `F`（按钮）的 `menuKey` 作为权限点，其余作为路由。
@@ -216,7 +218,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`nestjs-modules/excel` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。
+`nestjs-modules/excel` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口统一返回 `{ success, fail, headers, items }`，失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 
@@ -225,7 +227,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 模块 | 能力 |
 | --- | --- |
 | 仪表盘 | 用户 / 角色 / 在线用户 / 今日登录、操作 / 文件数量概览，最近登录记录，统计卡片可跳转对应模块 |
-| 登录鉴权 | 图形验证码（参数开关）、RSA 加密登录、失败锁定 / IP 限频、令牌续期、登出、公钥下发 |
+| 登录鉴权 | 图形验证码（参数开关）、RSA 加密登录、失败锁定 / IP 限频、令牌续期、登出、公钥下发、密码复杂度策略 |
+| 布局与偏好 | 侧边栏 / 顶栏 / 混合三种布局切换、暗色主题、多标签页、面包屑层级导航、菜单搜索、全屏、锁屏，偏好持久化到本地 |
 | 个人中心 | 查看/修改个人资料、修改密码、头像上传 |
 | 用户管理 | 分页查询（含部门筛选、按数据权限过滤）、新增、编辑（同时维护角色 / 部门 / 岗位，邮箱唯一）、软删除、重置密码、启用/禁用快捷开关、导出、导入模板、批量导入（含角色 / 部门 / 岗位） |
 | 角色管理 | 分页、增改、软删除（被用户引用时拒绝）、导出、导入、分配用户、分配菜单、数据范围配置（全部 / 自定义 / 本部门 / 本部门及以下 / 仅本人） |
@@ -241,35 +244,54 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 服务监控 | 服务器（主机 / 系统 / CPU / 负载 / 内存）、进程（内存 / 运行时长）、Redis（客户端 / 内存 / 命中率）、MySQL（连接 / 查询 / 缓冲池 / 数据量）实时指标，手动刷新 |
 | 文件存储 | 上传、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
 | 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
-| 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛角标展示已发布公告 |
+| 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛角标展示已发布公告，并通过 SSE 实时刷新 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
-| 系统运维 | 健康检查、队列面板（Basic Auth 保护） |
+| 系统运维 | 健康检查、队列面板（Basic Auth 保护）、全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
 ---
 
 ## 已知缺口与规划
 
-以下是当前模板尚未实现、或实现不完整的能力，按优先级排列，可作为二次开发的起点。
+以下是当前模板尚未实现、或实现不完整的能力。每条都标注了判定依据，便于二次开发时快速定位，不必再通读代码确认。
 
-### 功能增强
+### 功能缺口
 
-| 缺口 | 现状 |
+| 缺口 | 现状与依据 |
 | --- | --- |
-| 忘记密码 | 无邮件服务（`@nestjs/mail` 未使用），密码重置只能由管理员在用户管理中操作 |
-| 邮件短信 | `@nestjs/mail` 依赖未使用，暂不支持邮件 / 短信发送 |
-| 定时任务管理 | 队列仅供内部使用（登录日志 / 操作日志 / 存储对账），存储对账由环境变量与固定调度器驱动，无业务任务的增删改查与执行记录 |
+| 忘记密码 | 无找回流程。`@nestjs/mail` 在仓库内零引用，密码只能由管理员在用户管理中重置 |
+| 邮件 / 短信通道 | 未接入任何发送服务，验证码仅支持图形一种 |
+| 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 存储对账）。存储对账由 `storage-orphan.scheduler` 按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
+| 接口文档 UI | `main.ts` 中 `SwaggerModule.setup('openapi', ..., { swaggerUiEnabled: false })`，只暴露 `/openapi-json` 原始 JSON，无可浏览、可调试的页面 |
+| 密码历史与过期 | 已支持 8–32 位与字符类别复杂度校验；尚无历史密码比对与定期过期强制改密 |
+| 个人中心独立页 | 只有 `UpdateProfile` / `UpdatePassword` 弹窗组件，静态路由仅 login / error / redirect，没有 `/profile` 页面 |
+| 导入进度反馈 | 失败行已带回 Excel 行号、原因与原始数据，并可下载为 Excel；大批量导入仍为同步处理，没有进度条 |
+| 代码生成器 | 新增业务模块需手写 entity → DTO → API → 页面四层，无脚本化生成 |
 
-### 按需与工程化
+### 架构与按需能力
 
-- 多租户、i18n、WebSocket / SSE 推送均未涉及。
-- 无自动化测试与 CI（无 `.github`），`package.json` 未提供 `lint` / `typecheck` / `test` 脚本。
-- 存在未使用依赖：`@nestjs/mail`。
+- 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播），客户端收到后重新拉取列表。
+- 文件能力仅做单文件直传（20 MB 上限），无分片上传、断点续传、图片压缩与裁剪。
+- 无错误上报链路（如 Sentry）：服务端只落 pino 日志，前端无全局错误上报。
+
+### 工程化缺口
+
+| 缺口 | 现状与依据 |
+| --- | --- |
+| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置 |
+| CI | 无 `.github`，提交后没有任何自动校验 |
+| 校验脚本 | `package.json` 只有 dev / build / gen:* / db:*，缺 `lint` / `typecheck` / `test` |
+| 数据库迁移 | `scripts/db-init.ts` 是 `dropDb: true` + `schema.refresh()`，破坏性重建；没有版本化 migration，上线后改表缺少安全路径 |
+| 应用镜像 | 无 Dockerfile；`docker-compose.yml` 只起 MySQL / Redis / RustFS 三个依赖 |
+| 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
+| 未使用依赖 | `@nestjs/mail`（为后续邮件能力预留，当前未接入） |
 
 ### 建议补齐顺序
 
-1. 忘记密码（需先接入邮件服务）。
-2. 邮件 / 短信通知。
-3. 工程化：lint / typecheck / test 脚本与 CI。
+1. **版本化 migration**：上线后改表没有安全路径，是唯一会阻断迭代的问题，优先补。
+2. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
+3. **忘记密码（先接邮件服务）**：用户侧最直观的功能断层。
+4. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
+5. **接口文档 UI（可选）**：体验收尾项，当前明确不启用 Swagger UI。
 
 ---
 
@@ -375,6 +397,8 @@ cd .server && node --env-file .env.deploy index.mjs
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 存储凭证 |
 | `S3_PUBLIC_URL` | 公开读地址（建议指向 CDN 或反向代理） |
 | `STORAGE_CLEANUP_ENABLED` | 是否注册孤儿文件清理定时任务，默认 `false` |
+| `RATE_LIMIT_MAX` | 全局接口限流的单窗口请求上限，默认 `120` |
+| `RATE_LIMIT_WINDOW_SECONDS` | 限流固定窗口时长（秒），默认 `60` |
 | `STORAGE_CLEANUP_EVERY` | 执行间隔，`vercel/ms` 格式，默认 `1d` |
 | `STORAGE_CLEANUP_RETENTION_DAYS` | 只处理早于该天数的孤儿，默认 `7` |
 | `STORAGE_CLEANUP_DRY_RUN` | 默认 `true`（只统计不删除）；确认日志无误后设为 `false` |

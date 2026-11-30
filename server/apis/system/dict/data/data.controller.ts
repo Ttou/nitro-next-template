@@ -147,8 +147,14 @@ export class SystemDictDataController {
     const { body } = await this.disk.get(file.key)
 
     try {
-      const data = await this.excelService.importFile(importSystemDictDataExcel(), body)
-      return await this.systemDictDataService.importTemplate(data)
+      const excel = importSystemDictDataExcel()
+      const data = await this.excelService.importFile(excel, body)
+      const result = await this.systemDictDataService.importTemplate(data)
+
+      return {
+        ...result,
+        headers: this.excelService.getHeaders(excel),
+      }
     }
     finally {
       body.destroy()

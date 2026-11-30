@@ -75,3 +75,37 @@ export function phoneText(message = '手机号码格式不正确') {
 export function emailText(message = '邮箱格式不正确') {
   return z.email({ error: message })
 }
+
+/** 密码包含的字符类别数：小写、大写、数字、特殊字符 */
+function countPasswordCategories(value: string) {
+  let count = 0
+
+  if (/[a-z]/.test(value)) {
+    count++
+  }
+  if (/[A-Z]/.test(value)) {
+    count++
+  }
+  if (/\d/.test(value)) {
+    count++
+  }
+  if (/[^a-z0-9\s]/i.test(value)) {
+    count++
+  }
+
+  return count
+}
+
+/**
+ * 密码强度：8-32 位，至少包含大写字母、小写字母、数字、特殊字符中的三类，且不能包含空白字符
+ */
+export function passwordText(requiredMessage = '密码不能为空') {
+  return z.string({ error: requiredMessage })
+    .min(1, { error: requiredMessage })
+    .min(8, { error: '密码长度不能少于8位' })
+    .max(32, { error: '密码长度不能超过32位' })
+    .refine(value => !/\s/.test(value), { error: '密码不能包含空白字符' })
+    .refine(value => countPasswordCategories(value) >= 3, {
+      error: '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类',
+    })
+}

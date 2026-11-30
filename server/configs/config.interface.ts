@@ -48,6 +48,16 @@ export interface IStorageCleanupConfig {
   dryRun: boolean
 }
 
+/**
+ * 全局接口限流配置
+ */
+export interface IRateLimitConfig {
+  /** 单个窗口内允许的请求数 */
+  limit: number
+  /** 固定窗口时长（秒） */
+  windowSeconds: number
+}
+
 export interface IConfig {
   'auth': IAuthConfig
   'alova': AlovaModuleOptions
@@ -61,6 +71,7 @@ export interface IConfig {
   'logger': LoggerModuleOptions
   'mikro-orm': MikroOrmModuleOptions
   'redis': RedisModuleOptions
+  'rate-limit': IRateLimitConfig
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig
   'xlt-token': XltTokenModuleOptions

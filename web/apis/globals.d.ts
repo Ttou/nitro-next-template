@@ -2246,6 +2246,20 @@ export interface FindSystemConfigPageResDto {
    */
   data: SysConfigEntityDto[];
 }
+export interface ImportFailureDto {
+  /**
+   * Excel 行号
+   */
+  row: number;
+  /**
+   * 失败原因
+   */
+  reason: string;
+  /**
+   * 原始行数据（与导入表头顺序一致）
+   */
+  values: string[];
+}
 export interface ImportSystemConfigResDto {
   /**
    * 成功数
@@ -2256,9 +2270,13 @@ export interface ImportSystemConfigResDto {
    */
   fail: number;
   /**
-   * 导入失败的参数标识列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface ImportSystemDeptResDto {
   /**
@@ -2270,9 +2288,13 @@ export interface ImportSystemDeptResDto {
    */
   fail: number;
   /**
-   * 导入失败的部门标识列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface SysDictDataEntityDto {
   /**
@@ -2390,9 +2412,13 @@ export interface ImportSystemDictTypeResDto {
    */
   fail: number;
   /**
-   * 导入失败的字典类型列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface ImportSystemDictDataResDto {
   /**
@@ -2404,9 +2430,13 @@ export interface ImportSystemDictDataResDto {
    */
   fail: number;
   /**
-   * 导入失败的字典数据列表（字典类型:字典值）
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface FindSystemNoticePageResDto {
   /**
@@ -2496,9 +2526,13 @@ export interface ImportSystemPostResDto {
    */
   fail: number;
   /**
-   * 导入失败的岗位标识列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface SysUserEntityWithPostsDto {
   /**
@@ -2676,9 +2710,13 @@ export interface ImportSystemRoleResDto {
    */
   fail: number;
   /**
-   * 导入失败的角色标识列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface SysRoleEntityExcludeRelationDto {
   /**
@@ -2922,9 +2960,13 @@ export interface ImportSystemUserResDto {
    */
   fail: number;
   /**
-   * 导入失败的用户名列表
+   * 导入表头
    */
-  items: string[];
+  headers: string[];
+  /**
+   * 失败明细
+   */
+  items: ImportFailureDto[];
 }
 export interface StorageUploadResDto {
   /**
@@ -4842,10 +4884,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的参数标识列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -5108,10 +5163,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的部门标识列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -5454,10 +5522,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的字典类型列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -5720,10 +5801,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的字典数据列表（字典类型:字典值）
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -6426,10 +6520,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的岗位标识列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -7034,10 +7141,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的角色标识列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
@@ -7872,10 +7992,23 @@ declare global {
        *   success: number
        *   // 失败数
        *   fail: number
-       *   // 导入失败的用户名列表
+       *   // 导入表头
        *   // [items] start
        *   // [items] end
-       *   items: string[]
+       *   headers: string[]
+       *   // 失败明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // Excel 行号
+       *     row: number
+       *     // 失败原因
+       *     reason: string
+       *     // 原始行数据（与导入表头顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     values: string[]
+       *   }>
        * }
        * ```
        */
