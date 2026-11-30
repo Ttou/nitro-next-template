@@ -30,6 +30,7 @@
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
+| 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
 | 日志 | pino + pino-http + pino-pretty，CLS 串联请求 ID |
 | 其他 | nestjs-cls（请求上下文）、nestjs-pino、Terminus 健康检查、@nestjs/throttler、excelts、hash-wasm、@napi-rs/canvas |
 
@@ -110,9 +111,9 @@ flowchart LR
 │   ├── utils/                  # 菜单转路由、RSA 加密、字典、表单、下载
 │   └── views/
 │       ├── biz/dashboard/      # 仪表盘（统计概览 / 最近登录）
-│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理
+│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理 / 邮件日志
 │       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控
-│       └── sys/                # 登录 / 错误页 / redirect
+│       └── sys/                # 登录 / 重置密码 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
 │   ├── configs/                # 配置聚合 + 各模块 options
@@ -123,8 +124,9 @@ flowchart LR
 │   ├── filters/                # 全局异常过滤器
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
 │   ├── interceptors/           # 登录日志拦截器
+│   ├── mail/                   # 邮件服务（MailService / 日志 / 邮件类）
 │   ├── middlewares/            # Basic Auth（保护 /health、/bull-ui）
-│   ├── queues/                 # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 存储对账）
+│   ├── queues/                 # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
 │   ├── remote/                 # 外部服务调用（IP 归属地解析）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
@@ -133,7 +135,7 @@ flowchart LR
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
-├── resource/                   # 部署资源（.env.deploy、package.json、secrets/）
+├── resource/                   # 部署资源（.env.deploy、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
 ├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS
 ├── nitro.config.ts             # 服务端构建与部署文件复制
@@ -148,7 +150,7 @@ flowchart LR
 ### 1. 前后端一体开发，构建期分离
 
 - **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/health|/bull-ui|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
-- **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`@bull-board/ui` 一并复制进产物目录，产物可脱离源码独立运行。
+- **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/`、`@bull-board/ui` 一并复制进产物目录，产物可脱离源码独立运行。
 
 ### 2. Zod 单一数据源：校验 → 文档 → 前端类型 → 表单规则
 
@@ -247,6 +249,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 文件存储 | 上传、分片上传 / 断点续传（最大 1 GB）、图片压缩、头像裁剪、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
 | 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、分片上传、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
 | 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛角标展示已发布公告，并通过 SSE 实时刷新 |
+| 邮件服务 | 开发环境日志传输、生产 SMTP；`FileTemplateEngine` 文件模板；BullMQ 异步发送与重试；发送日志（收件人 / 模板 / 状态 / 尝试次数 / Message-ID / 失败原因）；管理端测试发送与模板预览 |
+| 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话、接口限流 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
 | 系统运维 | 健康检查、队列面板（Basic Auth 保护）、全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
@@ -260,11 +264,10 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状与依据 |
 | --- | --- |
-| 忘记密码 | 无找回流程。`@nestjs/mail` 在仓库内零引用，密码只能由管理员在用户管理中重置 |
-| 邮件 / 短信通道 | 未接入任何发送服务，验证码仅支持图形一种 |
-| 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 存储对账）。存储对账由 `storage-orphan.scheduler` 按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
+| 短信通道 | 已接入邮件通道（含忘记密码），短信验证码 / 通知尚未接入，验证码仅支持图形一种 |
+| 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 邮件发送 / 存储对账）。存储对账由 `storage-orphan.scheduler` 按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
 | 密码历史与过期 | 已支持 8–32 位与字符类别复杂度校验；尚无历史密码比对与定期过期强制改密 |
-| 个人中心独立页 | 只有 `UpdateProfile` / `UpdatePassword` 弹窗组件，静态路由仅 login / error / redirect，没有 `/profile` 页面 |
+| 个人中心独立页 | 只有 `UpdateProfile` / `UpdatePassword` 弹窗组件，静态路由只有 login / reset-password / error / redirect，没有 `/profile` 页面 |
 | 导入进度反馈 | 失败行已带回 Excel 行号、原因与原始数据，并可下载为 Excel；大批量导入仍为同步处理，没有进度条 |
 | 代码生成器 | 新增业务模块需手写 entity → DTO → API → 页面四层，无脚本化生成 |
 
@@ -284,14 +287,12 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 数据库迁移 | `scripts/db-init.ts` 是 `dropDb: true` + `schema.refresh()`，破坏性重建；没有版本化 migration，上线后改表缺少安全路径 |
 | 应用镜像 | 无 Dockerfile；`docker-compose.yml` 只起 MySQL / Redis / RustFS 三个依赖 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
-| 未使用依赖 | `@nestjs/mail`（为后续邮件能力预留，当前未接入） |
 
 ### 建议补齐顺序
 
 1. **版本化 migration**：上线后改表没有安全路径，是唯一会阻断迭代的问题，优先补。
 2. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
-3. **忘记密码（先接邮件服务）**：用户侧最直观的功能断层。
-4. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
+3. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
 
 ---
 

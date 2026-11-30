@@ -1,6 +1,7 @@
 export * from './config'
 export * from './dept'
 export * from './dict'
+export * from './mail'
 export * from './menu'
 export * from './notice'
 export * from './post'

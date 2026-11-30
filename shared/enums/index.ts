@@ -1,4 +1,5 @@
 export * from './data-scope.ts'
+export * from './mail.ts'
 export * from './menu-type.ts'
 export * from './notice.ts'
 export * from './oper-log.ts'

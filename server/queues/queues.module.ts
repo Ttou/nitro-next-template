@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq'
 import { ConfigService } from '@nestjs/config'
 import { bullBoardModuleAsyncOptions, BullModuleOptions } from '~server/configs'
 import { LoginLogProcessor } from './login-log.processor'
+import { MailProcessor } from './mail.processor'
 import { OperLogProcessor } from './oper-log.processor'
 import { QueueForFeature, QueueForRegister } from './queues.constant'
 import { StorageOrphanProcessor } from './storage-orphan.processor'
@@ -22,6 +23,7 @@ export const QueuesModule: DynamicModule = {
   ],
   providers: [
     LoginLogProcessor,
+    MailProcessor,
     OperLogProcessor,
     StorageOrphanProcessor,
     StorageOrphanScheduler,

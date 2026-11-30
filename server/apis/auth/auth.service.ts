@@ -1,11 +1,11 @@
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/configs'
-import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, LoginReqDto } from '~shared/dtos'
+import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, ResetPasswordReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
-import { InjectRedis } from '@nestjs-modules/ioredis'
 import { EntityManager } from '@mikro-orm/mysql'
-import { BadRequestException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
+import { InjectRedis } from '@nestjs-modules/ioredis'
+import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { StpLogic } from '@xlt-token/core'
 import { SysUserEntity } from '~db/entities'
@@ -14,6 +14,7 @@ import { HashService } from '~nestjs-modules/hash'
 import { sharedConfig } from '~server/configs'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { MailService } from '~server/mail'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 同账号连续失败次数上限，达到后锁定 */
@@ -28,8 +29,25 @@ const MAX_IP_FAILURES = 20
 /** IP 失败计数窗口（秒） */
 const IP_WINDOW_SECONDS = 10 * 60
 
+/** 密码重置临时令牌有效期 */
+const RESET_PASSWORD_TTL = '15m'
+
+/** 重置链接有效期（分钟），与令牌保持一致 */
+const RESET_PASSWORD_EXPIRES_MINUTES = 15
+
+/** 同一邮箱两次找回密码的最小间隔（秒） */
+const FORGOT_COOLDOWN_SECONDS = 5 * 60
+
+/** 同一邮箱每日找回密码次数上限 */
+const FORGOT_DAILY_MAX = 10
+
+/** 找回密码每日计数窗口（秒） */
+const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name)
+
   constructor(
     private captchaService: CaptchaService,
     private configService: ConfigService,
@@ -37,6 +55,7 @@ export class AuthService {
     private contextService: ContextService,
     private em: EntityManager,
     private stp: StpLogic,
+    private mailService: MailService,
     @InjectRedis() private redis: Redis,
   ) {}
 
@@ -126,6 +145,78 @@ export class AuthService {
     await this.stp.logout(token!)
   }
 
+  /**
+   * 忘记密码
+   *
+   * 无论邮箱是否存在都返回同一提示；命中用户时生成一次性临时令牌并异步投递邮件。
+   */
+  async forgotPassword(dto: ForgotPasswordReqDto) {
+    const user = await this.em.findOne(SysUserEntity, {
+      email: { $eq: dto.email },
+      isAvailable: { $eq: YesOrNoEnum.YES },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (user && await this.allowForgotPassword(dto.email)) {
+      try {
+        const token = await this.stp.createTempToken(user.id, RESET_PASSWORD_TTL)
+        const resetUrl = `${this.mailService.getPublicUrl()}/reset-password?token=${encodeURIComponent(token)}`
+
+        await this.mailService.enqueue({
+          mailType: 'resetPassword',
+          to: dto.email,
+          bizType: 'user',
+          bizId: user.id,
+          data: {
+            userName: user.nickName || user.userName,
+            resetUrl,
+            expiresMinutes: RESET_PASSWORD_EXPIRES_MINUTES,
+          },
+        })
+      }
+      catch (error) {
+        // 邮件投递失败不回传，避免通过接口探测邮箱是否存在
+        this.logger.error(error)
+      }
+    }
+
+    return {
+      message: '如果该邮箱已注册，重置邮件将在几分钟内送达',
+    }
+  }
+
+  /**
+   * 重置密码
+   *
+   * 临时令牌由存储层原子消费，重复提交会直接失效；成功后踢掉全部在线会话。
+   */
+  async resetPassword(dto: ResetPasswordReqDto) {
+    const loginId = await this.stp.consumeTempToken(dto.token)
+
+    if (!loginId) {
+      throw new BadRequestException('重置链接已失效或已使用，请重新发起')
+    }
+
+    const user = await this.em.findOne(SysUserEntity, {
+      id: { $eq: loginId },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (!user) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+    }
+
+    user.password = await this.hashService.bcryptCrypto(dto.newPassword)
+
+    await this.em.persist(user).flush()
+    // 密码已变更，登出该账号全部设备的在线会话
+    await this.stp.logoutByLoginId(loginId)
+
+    return {
+      message: '密码重置成功，请重新登录',
+    }
+  }
+
   private async verifyCaptcha(captchaId?: string, captchaValue?: string) {
     if (!captchaId || !captchaValue) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.CAPTCHA_ERROR))
@@ -206,6 +297,29 @@ export class AuthService {
     catch {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_PASSWORD_ERROR))
     }
+  }
+
+  /**
+   * 找回密码发送频率限制
+   *
+   * 5 分钟内只发一封、每天最多 10 封；超限时静默跳过，接口仍返回统一提示。
+   */
+  private async allowForgotPassword(email: string) {
+    const cooldownKey = `${this.keyPrefix}:forgot:cooldown:${email}`
+    const dailyKey = `${this.keyPrefix}:forgot:daily:${email}`
+    const allowed = await this.redis.set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
+
+    if (!allowed) {
+      return false
+    }
+
+    const count = await this.redis.incr(dailyKey)
+
+    if (count === 1) {
+      await this.redis.expire(dailyKey, FORGOT_DAILY_WINDOW_SECONDS)
+    }
+
+    return count <= FORGOT_DAILY_MAX
   }
 
   private get keyPrefix() {

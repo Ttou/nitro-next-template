@@ -3,12 +3,13 @@ import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemUserSerDto } from './user.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
-import { BadRequestException, Injectable } from '@nestjs/common'
+import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
 import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { MailService } from '~server/mail'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure } from '~shared/utils'
 
@@ -22,11 +23,14 @@ function splitKeys(value?: string) {
 
 @Injectable()
 export class SystemUserService {
+  private readonly logger = new Logger(SystemUserService.name)
+
   constructor(
     private em: EntityManager,
     private hashService: HashService,
     private contextService: ContextService,
     private stp: StpLogic,
+    private mailService: MailService,
   ) {}
 
   async create(dto: CreateSystemUserReqDto) {
@@ -74,6 +78,20 @@ export class SystemUserService {
     newRecord.posts.set(posts)
     this.contextService.bindCurrentUserToEntity(newRecord, 'create')
     await this.em.persist(newRecord).flush()
+
+    // 通知邮件失败不影响账号创建，错误留给日志排查
+    if (email) {
+      this.mailService.enqueue({
+        mailType: 'userCreated',
+        to: email,
+        bizType: 'user',
+        bizId: newRecord.id,
+        data: {
+          userName: dto.nickName || userName,
+          loginUrl: `${this.mailService.getPublicUrl()}/login`,
+        },
+      }).catch(error => this.logger.error(error))
+    }
   }
 
   async findPage(dto: FindSystemUserPageReqDto) {

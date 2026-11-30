@@ -18,6 +18,8 @@
  */
 export default {
   'Auth.login': ['POST', '/api/auth/login'],
+  'Auth.forgotPassword': ['POST', '/api/auth/forgot-password'],
+  'Auth.resetPassword': ['POST', '/api/auth/reset-password'],
   'Auth.getLoginOptions': ['GET', '/api/auth/login-options'],
   'Auth.refresh': ['POST', '/api/auth/refresh'],
   'Auth.getPublicKey': ['GET', '/api/auth/public-key'],
@@ -84,6 +86,10 @@ export default {
   'SystemDictData.export': ['POST', '/api/system/dict/data/export'],
   'SystemDictData.exportTemplate': ['POST', '/api/system/dict/data/exportTemplate'],
   'SystemDictData.importTemplate': ['POST', '/api/system/dict/data/importTemplate'],
+  'SystemMail.test': ['POST', '/api/system/mail/test'],
+  'SystemMail.findPage': ['POST', '/api/system/mail/log/findPage'],
+  'SystemMail.remove': ['DELETE', '/api/system/mail/log/remove'],
+  'SystemMail.preview': ['GET', '/api/system/mail/preview/{template}'],
   'SystemMenu.create': ['POST', '/api/system/menu/create'],
   'SystemMenu.findList': ['POST', '/api/system/menu/findList'],
   'SystemMenu.remove': ['DELETE', '/api/system/menu/remove'],

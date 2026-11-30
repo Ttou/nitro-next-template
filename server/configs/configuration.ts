@@ -169,6 +169,72 @@ function createRateLimitConfig(): IConfig['rate-limit'] {
   }
 }
 
+/**
+ * 邮件服务配置
+ *
+ * 开发环境默认把邮件写到日志，生产必须配置 SMTP 与站点地址，缺失时启动即失败。
+ */
+function createMailConfig(): IConfig['mail'] {
+  const transport = match(env.MAIL_TRANSPORT)
+    .returnType<IConfig['mail']['transport']>()
+    .with('log', () => 'log')
+    .with('smtp', () => 'smtp')
+    .otherwise(() => (APP_ENV === AppEnvEnum.DEV
+      ? 'log'
+      : 'smtp'))
+  const parsedPort = Number(env.MAIL_PORT)
+  const port = Number.isInteger(parsedPort) && parsedPort > 0
+    ? parsedPort
+    : 465
+  const secure = env.MAIL_SECURE
+    ? env.MAIL_SECURE === 'true'
+    : port === 465
+  const publicUrl = env.APP_PUBLIC_URL
+    || (APP_ENV === AppEnvEnum.DEV
+      ? 'http://localhost:3000'
+      : '')
+  const templateDir = env.MAIL_TEMPLATE_DIR
+    ?? (APP_ENV === AppEnvEnum.DEV
+      ? join(cwd(), 'resource/mail/templates')
+      : join(cwd(), 'mail/templates'))
+
+  if (transport === 'smtp') {
+    const missing = [
+      ['MAIL_HOST', env.MAIL_HOST],
+      ['MAIL_FROM', env.MAIL_FROM],
+      ['MAIL_USER', env.MAIL_USER],
+      ['MAIL_PASS', env.MAIL_PASS],
+      ['APP_PUBLIC_URL', publicUrl],
+    ]
+      .filter(([, value]) => !value)
+      .map(([name]) => name)
+
+    if (missing.length > 0) {
+      throw new Error(`缺少邮件服务配置：${missing.join(', ')}`)
+    }
+  }
+
+  return {
+    transport,
+    from: env.MAIL_FROM || 'Nitro Template <no-reply@example.com>',
+    replyTo: env.MAIL_REPLY_TO,
+    publicUrl,
+    templateDir,
+    retry: false,
+    smtp: transport === 'smtp'
+      ? {
+          host: env.MAIL_HOST,
+          port,
+          secure,
+          auth: {
+            user: env.MAIL_USER!,
+            pass: env.MAIL_PASS!,
+          },
+        }
+      : undefined,
+  }
+}
+
 export const configuration = registerAs<IConfig>('', (): IConfig => {
   const { appName, redis } = sharedConfig
 
@@ -272,6 +338,7 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       .with(AppEnvEnum.PROD, () => ({} as IConfig['redis']))
       .run(),
     'rate-limit': createRateLimitConfig(),
+    'mail': createMailConfig(),
     'mikro-orm': match(APP_ENV)
       .returnType<IConfig['mikro-orm']>()
       .with(AppEnvEnum.DEV, () => ({

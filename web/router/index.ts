@@ -14,6 +14,13 @@ const router = createRouter({
       },
     },
     {
+      path: '/reset-password',
+      component: () => import('~web/views/sys/reset-password/index.vue'),
+      meta: {
+        title: '重置密码',
+      },
+    },
+    {
       path: '/error',
       component: () => import('~web/views/sys/error/index.vue'),
       meta: {
@@ -63,7 +70,7 @@ router.beforeEach(async (to) => {
   else {
     await clear()
 
-    if (to.path === '/login') {
+    if (to.path === '/login' || to.path === '/reset-password') {
       return true
     }
     return withQuery('/login', { redirect: to.path })

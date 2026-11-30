@@ -34,6 +34,7 @@ import { ContextModule } from './context'
 import { DefaultFilter } from './filters'
 import { AppThrottlerGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
+import { AppMailModule } from './mail'
 import { QueuesModule } from './queues'
 import { RemoteModule } from './remote'
 
@@ -90,6 +91,7 @@ import { RemoteModule } from './remote'
       useClass: HashModuleOptions,
       inject: [ConfigService],
     }),
+    AppMailModule,
     QueuesModule,
     RemoteModule,
     ContextModule,

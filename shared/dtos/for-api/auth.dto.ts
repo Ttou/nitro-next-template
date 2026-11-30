@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { optionalText, requiredText } from '~shared/dtos/zod'
+import { emailText, optionalText, passwordText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 
 /**
@@ -34,3 +34,46 @@ export const authLoginOptionsResSchema = lazySchema(() => defineSchema(z.object(
 }), { id: 'AuthLoginOptionsResDto' }))
 
 export type AuthLoginOptionsResDto = z.infer<ReturnType<typeof authLoginOptionsResSchema>>
+
+/**
+ * 忘记密码请求传输对象
+ */
+export const forgotPasswordReqSchema = lazySchema(() => defineSchema(z.object({
+  email: emailText('邮箱格式不正确').describe('注册邮箱'),
+}), { id: 'ForgotPasswordReqDto' }))
+
+export type ForgotPasswordReqDto = z.infer<ReturnType<typeof forgotPasswordReqSchema>>
+
+/**
+ * 忘记密码响应传输对象
+ *
+ * 无论邮箱是否存在都返回同一提示，避免被用来枚举账号。
+ */
+export const forgotPasswordResSchema = lazySchema(() => defineSchema(z.object({
+  message: z.string().describe('提示信息'),
+}), { id: 'ForgotPasswordResDto' }))
+
+export type ForgotPasswordResDto = z.infer<ReturnType<typeof forgotPasswordResSchema>>
+
+/**
+ * 重置密码请求传输对象
+ */
+export const resetPasswordReqSchema = lazySchema(() => defineSchema(z.object({
+  token: requiredText('重置令牌不能为空').describe('重置令牌'),
+  newPassword: passwordText('新密码不能为空').describe('新密码'),
+  confirmPassword: requiredText('确认密码不能为空').describe('确认密码'),
+}).refine(value => value.newPassword === value.confirmPassword, {
+  error: '两次输入的密码不一致',
+  path: ['confirmPassword'],
+}), { id: 'ResetPasswordReqDto' }))
+
+export type ResetPasswordReqDto = z.infer<ReturnType<typeof resetPasswordReqSchema>>
+
+/**
+ * 重置密码响应传输对象
+ */
+export const resetPasswordResSchema = lazySchema(() => defineSchema(z.object({
+  message: z.string().describe('提示信息'),
+}), { id: 'ResetPasswordResDto' }))
+
+export type ResetPasswordResDto = z.infer<ReturnType<typeof resetPasswordResSchema>>

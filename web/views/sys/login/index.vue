@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import type { FormInstance } from 'element-plus'
 import type { PlusColumn } from 'plus-pro-components'
 
 import type { LoginReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
+import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { loginReqSchema } from '~shared/dtos'
+import { forgotPasswordReqSchema, loginReqSchema } from '~shared/dtos'
 import { ImageCaptcha } from '~web/components'
 import { useUserStore } from '~web/store'
 import { zodFormRules } from '~web/utils'
@@ -90,6 +92,42 @@ const formColumns = computed<PlusColumn[]>(() => [
     : []),
 ])
 
+// 找回密码
+const forgotVisible = ref(false)
+const forgotLoading = ref(false)
+const forgotFormRef = ref<FormInstance>()
+const forgotForm = ref({ email: '' })
+const forgotRules = zodFormRules(forgotPasswordReqSchema())
+
+function showForgot() {
+  forgotForm.value = { email: '' }
+  forgotVisible.value = true
+}
+
+async function confirmForgot() {
+  const valid = await forgotFormRef.value?.validate().catch(() => false)
+
+  if (!valid) {
+    return
+  }
+
+  try {
+    forgotLoading.value = true
+
+    const result = await Apis.Auth.forgotPassword({
+      data: forgotForm.value,
+    })
+
+    forgotVisible.value = false
+
+    ElMessage.success(result.message)
+  }
+  catch {}
+  finally {
+    forgotLoading.value = false
+  }
+}
+
 /** 只接受站内路径，避免被构造成外部跳转 */
 function resolveRedirect(value: unknown) {
   return typeof value === 'string'
@@ -150,10 +188,31 @@ async function handleEnter() {
             <el-button class="login-btn" type="primary" :loading="loading" @click="handleSubmit">
               {{ '登录' }}
             </el-button>
+            <div class="form-links">
+              <el-link type="primary" :underline="false" @click="showForgot">
+                忘记密码？
+              </el-link>
+            </div>
           </div>
         </template>
       </plus-form>
     </div>
+
+    <el-dialog v-model="forgotVisible" title="找回密码" width="420px" append-to-body>
+      <el-form ref="forgotFormRef" :model="forgotForm" :rules="forgotRules" label-width="80px">
+        <el-form-item label="注册邮箱" prop="email">
+          <el-input v-model="forgotForm.email" placeholder="请输入注册邮箱" @keyup.enter="confirmForgot" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="forgotVisible = false">
+          取消
+        </el-button>
+        <el-button type="primary" :loading="forgotLoading" @click="confirmForgot">
+          发送重置邮件
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -168,7 +227,7 @@ async function handleEnter() {
 
   .form {
     width: 400px;
-    height: 300px;
+    min-height: 300px;
 
     .form-header {
       font-size: 84px;
@@ -182,6 +241,12 @@ async function handleEnter() {
 
     .login-btn {
       width: 100%;
+    }
+
+    .form-links {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
     }
   }
 }

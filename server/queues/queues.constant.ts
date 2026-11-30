@@ -5,28 +5,46 @@ import { Enum } from 'enum-plus'
 
 export const QueueNameEnum = Enum({
   LOGIN_LOG: 'login_log',
+  MAIL: 'mail',
   OPER_LOG: 'oper_log',
   STORAGE_ORPHAN: 'storage_orphan',
 } as const)
 
 export const QueueForRegister: RegisterQueueOptions[] = QueueNameEnum.toList().map(item => ({
   name: item.value,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: {
-      type: 'exponential',
-      delay: 1000,
-    },
-    removeOnComplete: {
-      // KeepJobs.age 单位为秒
-      age: 2 * 24 * 60 * 60,
-      count: 100,
-    },
-    removeOnFail: {
-      age: 5 * 24 * 60 * 60,
-      count: 100,
-    },
-  },
+  defaultJobOptions: item.value === QueueNameEnum.MAIL
+    ? {
+        // 邮件走外部 SMTP，失败后多给几次退避重试
+        attempts: 5,
+        backoff: {
+          type: 'exponential',
+          delay: 5000,
+        },
+        removeOnComplete: {
+          age: 2 * 24 * 60 * 60,
+          count: 1000,
+        },
+        removeOnFail: {
+          age: 7 * 24 * 60 * 60,
+          count: 1000,
+        },
+      }
+    : {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 1000,
+        },
+        removeOnComplete: {
+          // KeepJobs.age 单位为秒
+          age: 2 * 24 * 60 * 60,
+          count: 100,
+        },
+        removeOnFail: {
+          age: 5 * 24 * 60 * 60,
+          count: 100,
+        },
+      },
 }))
 
 export const QueueForFeature: BullBoardQueueOptions[] = QueueNameEnum.toList().map(item => ({

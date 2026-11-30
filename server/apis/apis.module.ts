@@ -12,6 +12,7 @@ import {
   SystemDeptModule,
   SystemDictDataModule,
   SystemDictTypeModule,
+  SystemMailModule,
   SystemMenuModule,
   SystemNoticeModule,
   SystemPostAuthModule,
@@ -39,6 +40,7 @@ import {
     SystemDeptModule,
     SystemDictTypeModule,
     SystemDictDataModule,
+    SystemMailModule,
     SystemMenuModule,
     SystemNoticeModule,
     SystemPostModule,
@@ -119,6 +121,10 @@ import {
                     module: SystemDictDataModule,
                   },
                 ],
+              },
+              {
+                path: 'mail',
+                module: SystemMailModule,
               },
               {
                 path: 'menu',

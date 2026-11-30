@@ -107,6 +107,26 @@ export interface LoginReqDto {
    */
   captchaValue?: string | null;
 }
+export interface ForgotPasswordReqDto {
+  /**
+   * 注册邮箱
+   */
+  email: string;
+}
+export interface ResetPasswordReqDto {
+  /**
+   * 重置令牌
+   */
+  token: string;
+  /**
+   * 新密码
+   */
+  newPassword: string;
+  /**
+   * 确认密码
+   */
+  confirmPassword: string;
+}
 export interface UpdateCurrentUserProfileReqDto {
   /**
    * 昵称
@@ -594,6 +614,42 @@ export interface UpdateSystemDictDataReqDto {
    * ID
    */
   id: string;
+}
+export interface SendTestMailReqDto {
+  /**
+   * 收件邮箱
+   */
+  to: string;
+}
+export interface FindSystemMailLogPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 收件人
+   */
+  toAddress?: string | null;
+  /**
+   * 邮件类型
+   */
+  mailType?: ('resetPassword' | 'userCreated' | 'test') | null;
+  /**
+   * 发送状态
+   */
+  status?: ('queued' | 'sending' | 'sent' | 'failed') | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
 }
 export interface CreateSystemMenuReqDto {
   /**
@@ -1828,6 +1884,18 @@ export interface FindMonitorServerInfoResDto {
     databaseSize: number;
   };
 }
+export interface ForgotPasswordResDto {
+  /**
+   * 提示信息
+   */
+  message: string;
+}
+export interface ResetPasswordResDto {
+  /**
+   * 提示信息
+   */
+  message: string;
+}
 export interface FindMonitorCachePageItemResDto {
   /**
    * 缓存键
@@ -2504,6 +2572,120 @@ export interface ImportSystemDictDataResDto {
    */
   items: ImportFailureDto[];
 }
+export interface SendTestMailResDto {
+  /**
+   * Message-ID
+   */
+  messageId: string;
+  /**
+   * 服务商消息 ID
+   */
+  providerMessageId?: string;
+  /**
+   * 已接受的收件人
+   */
+  accepted: string[];
+  /**
+   * 尝试次数
+   */
+  attempts: number;
+}
+export interface SysMailLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 邮件类型
+   */
+  mailType: 'resetPassword' | 'userCreated' | 'test';
+  /**
+   * 收件人
+   */
+  toAddress: string;
+  /**
+   * 抄送人
+   */
+  ccAddress?: string | null;
+  /**
+   * 密送人
+   */
+  bccAddress?: string | null;
+  /**
+   * 邮件主题
+   */
+  subject?: string | null;
+  /**
+   * 模板名
+   */
+  template: string;
+  /**
+   * 发送状态
+   */
+  status: 'queued' | 'sending' | 'sent' | 'failed';
+  /**
+   * 尝试次数
+   */
+  attempts: number;
+  /**
+   * Message-ID
+   */
+  messageId?: string | null;
+  /**
+   * 服务商消息 ID
+   */
+  providerMessageId?: string | null;
+  /**
+   * 失败原因
+   */
+  errorMsg?: string | null;
+  /**
+   * 业务类型
+   */
+  bizType?: string | null;
+  /**
+   * 业务主键
+   */
+  bizId?: string | null;
+  /**
+   * 发送时间
+   */
+  sentAt?: string | null;
+}
+export interface FindSystemMailLogPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysMailLogEntityDto[];
+}
 export interface FindSystemNoticePageResDto {
   /**
    * 页码
@@ -3074,6 +3256,78 @@ declare global {
       >(
         config: Config
       ): Alova2Method<string, 'Auth.login', Config>;
+      /**
+       * ---
+       *
+       * [POST] 忘记密码
+       *
+       * **path:** /api/auth/forgot-password
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 注册邮箱
+       *   email: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 提示信息
+       *   message: string
+       * }
+       * ```
+       */
+      forgotPassword<
+        Config extends Alova2MethodConfig<ForgotPasswordResDto> & {
+          data: ForgotPasswordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ForgotPasswordResDto, 'Auth.forgotPassword', Config>;
+      /**
+       * ---
+       *
+       * [POST] 重置密码
+       *
+       * **path:** /api/auth/reset-password
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 重置令牌
+       *   token: string
+       *   // 新密码
+       *   newPassword: string
+       *   // 确认密码
+       *   confirmPassword: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 提示信息
+       *   message: string
+       * }
+       * ```
+       */
+      resetPassword<
+        Config extends Alova2MethodConfig<ResetPasswordResDto> & {
+          data: ResetPasswordReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ResetPasswordResDto, 'Auth.resetPassword', Config>;
       /**
        * ---
        *
@@ -6083,6 +6337,208 @@ declare global {
       >(
         config: Config
       ): Alova2Method<ImportSystemDictDataResDto, 'SystemDictData.importTemplate', Config>;
+    };
+    SystemMail: {
+      /**
+       * ---
+       *
+       * [POST] 发送测试邮件
+       *
+       * **path:** /api/system/mail/test
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 收件邮箱
+       *   to: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // Message-ID
+       *   messageId: string
+       *   // 服务商消息 ID
+       *   providerMessageId?: string
+       *   // 已接受的收件人
+       *   // [items] start
+       *   // [items] end
+       *   accepted: string[]
+       *   // 尝试次数
+       *   attempts: number
+       * }
+       * ```
+       */
+      test<
+        Config extends Alova2MethodConfig<SendTestMailResDto> & {
+          data: SendTestMailReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<SendTestMailResDto, 'SystemMail.test', Config>;
+      /**
+       * ---
+       *
+       * [POST] 分页查询邮件日志
+       *
+       * **path:** /api/system/mail/log/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 收件人
+       *   toAddress?: string | null
+       *   // 邮件类型
+       *   mailType?: ('resetPassword' | 'userCreated' | 'test') | null
+       *   // 发送状态
+       *   status?: ('queued' | 'sending' | 'sent' | 'failed') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 邮件类型
+       *     mailType: 'resetPassword' | 'userCreated' | 'test'
+       *     // 收件人
+       *     toAddress: string
+       *     // 抄送人
+       *     ccAddress?: string | null
+       *     // 密送人
+       *     bccAddress?: string | null
+       *     // 邮件主题
+       *     subject?: string | null
+       *     // 模板名
+       *     template: string
+       *     // 发送状态
+       *     status: 'queued' | 'sending' | 'sent' | 'failed'
+       *     // 尝试次数
+       *     attempts: number
+       *     // Message-ID
+       *     messageId?: string | null
+       *     // 服务商消息 ID
+       *     providerMessageId?: string | null
+       *     // 失败原因
+       *     errorMsg?: string | null
+       *     // 业务类型
+       *     bizType?: string | null
+       *     // 业务主键
+       *     bizId?: string | null
+       *     // 发送时间
+       *     sentAt?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindSystemMailLogPageResDto> & {
+          data: FindSystemMailLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindSystemMailLogPageResDto, 'SystemMail.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除邮件日志
+       *
+       * **path:** /api/system/mail/log/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'SystemMail.remove', Config>;
+      /**
+       * ---
+       *
+       * [GET] 预览邮件模板（仅开发环境）
+       *
+       * **path:** /api/system/mail/preview/{template}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   template: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = string
+       * ```
+       */
+      preview<
+        Config extends Alova2MethodConfig<string> & {
+          pathParams: {
+            template: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<string, 'SystemMail.preview', Config>;
     };
     SystemMenu: {
       /**
