@@ -17,6 +17,74 @@ export const loginReqSchema = lazySchema(() => defineSchema(z.object({
 export type LoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
 
 /**
+ * 注册选项响应传输对象
+ */
+export const authRegisterOptionsResSchema = lazySchema(() => defineSchema(z.object({
+  enabled: z.boolean().describe('是否开启自助注册'),
+}), { id: 'AuthRegisterOptionsResDto' }))
+
+export type AuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOptionsResSchema>>
+
+/**
+ * 自助注册请求传输对象
+ *
+ * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度。
+ */
+export const registerReqSchema = lazySchema(() => defineSchema(z.object({
+  userName: requiredText('账号不能为空').describe('账号'),
+  nickName: requiredText('昵称不能为空').describe('昵称'),
+  email: emailText('邮箱格式不正确').describe('邮箱'),
+  password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
+}), { id: 'RegisterReqDto' }))
+
+export type RegisterReqDto = z.infer<ReturnType<typeof registerReqSchema>>
+
+/**
+ * 自助注册响应传输对象
+ */
+export const registerResSchema = lazySchema(() => defineSchema(z.object({
+  message: z.string().describe('提示信息'),
+}), { id: 'RegisterResDto' }))
+
+export type RegisterResDto = z.infer<ReturnType<typeof registerResSchema>>
+
+/**
+ * 邮箱激活请求传输对象
+ */
+export const verifyEmailReqSchema = lazySchema(() => defineSchema(z.object({
+  token: requiredText('激活令牌不能为空').describe('激活令牌'),
+}), { id: 'VerifyEmailReqDto' }))
+
+export type VerifyEmailReqDto = z.infer<ReturnType<typeof verifyEmailReqSchema>>
+
+/**
+ * 邮箱激活响应传输对象
+ */
+export const verifyEmailResSchema = lazySchema(() => defineSchema(z.object({
+  message: z.string().describe('提示信息'),
+}), { id: 'VerifyEmailResDto' }))
+
+export type VerifyEmailResDto = z.infer<ReturnType<typeof verifyEmailResSchema>>
+
+/**
+ * 重发激活邮件请求传输对象
+ */
+export const resendVerificationReqSchema = lazySchema(() => defineSchema(z.object({
+  email: emailText('邮箱格式不正确').describe('注册邮箱'),
+}), { id: 'ResendVerificationReqDto' }))
+
+export type ResendVerificationReqDto = z.infer<ReturnType<typeof resendVerificationReqSchema>>
+
+/**
+ * 重发激活邮件响应传输对象
+ */
+export const resendVerificationResSchema = lazySchema(() => defineSchema(z.object({
+  message: z.string().describe('提示信息'),
+}), { id: 'ResendVerificationResDto' }))
+
+export type ResendVerificationResDto = z.infer<ReturnType<typeof resendVerificationResSchema>>
+
+/**
  * 登录公钥响应传输对象
  */
 export const authPublicKeyResSchema = lazySchema(() => defineSchema(z.object({

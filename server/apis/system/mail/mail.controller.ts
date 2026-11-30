@@ -5,7 +5,7 @@ import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/enums'
 import { OperLog } from '~server/interceptors'
-import { MailLogService, MailService } from '~server/mail'
+import { MailLogService, MailService } from '~server/modules/mail'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema, removeReqSchema, sendTestMailReqSchema, sendTestMailResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

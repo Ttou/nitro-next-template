@@ -11,8 +11,9 @@ import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { systemDictCacheKey } from '~server/enums'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, importSystemDictTypeResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
+import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, importTaskStartResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDictTypeExcel, importSystemDictTypeExcel } from './type.excel'
@@ -26,6 +27,7 @@ export class SystemDictTypeController {
     private systemDictTypeService: SystemDictTypeService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建字典类型' })
@@ -145,7 +147,7 @@ export class SystemDictTypeController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemDictTypeResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -167,12 +169,9 @@ export class SystemDictTypeController {
     try {
       const excel = importSystemDictTypeExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemDictTypeService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('dict-type', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

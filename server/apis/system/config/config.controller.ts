@@ -11,8 +11,9 @@ import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { systemConfigCacheKey } from '~server/enums'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemConfigReqSchema, findSystemConfigByKeyReqSchema, findSystemConfigPageReqSchema, findSystemConfigPageResSchema, importSystemConfigResSchema, removeReqSchema, sysConfigEntitySchema, updateSystemConfigReqSchema } from '~shared/dtos'
+import { createSystemConfigReqSchema, findSystemConfigByKeyReqSchema, findSystemConfigPageReqSchema, findSystemConfigPageResSchema, importTaskStartResSchema, removeReqSchema, sysConfigEntitySchema, updateSystemConfigReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemConfigExcel, importSystemConfigExcel } from './config.excel'
@@ -26,6 +27,7 @@ export class SystemConfigController {
     private systemConfigService: SystemConfigService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建系统配置' })
@@ -144,7 +146,7 @@ export class SystemConfigController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemConfigResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -166,12 +168,9 @@ export class SystemConfigController {
     try {
       const excel = importSystemConfigExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemConfigService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('config', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

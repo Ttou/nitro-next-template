@@ -7,9 +7,10 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
 import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
-import { MailService } from '~server/mail'
+import { ContextService } from '~server/modules/context'
+import { MailService } from '~server/modules/mail'
+import { PasswordPolicyService } from '~server/modules/password'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure } from '~shared/utils'
 
@@ -31,6 +32,7 @@ export class SystemUserService {
     private contextService: ContextService,
     private stp: StpLogic,
     private mailService: MailService,
+    private passwordPolicyService: PasswordPolicyService,
   ) {}
 
   async create(dto: CreateSystemUserReqDto) {
@@ -68,6 +70,7 @@ export class SystemUserService {
         isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
         isDelete: YesOrNoEnum.NO,
         password,
+        passwordUpdatedAt: new Date(),
       },
     )
 
@@ -262,9 +265,13 @@ export class SystemUserService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
+    await this.passwordPolicyService.assertNotReused(oldRecord, password)
+
+    const oldPasswordHash = oldRecord.password
     const hashedPassword = await this.hashService.bcryptCrypto(password)
 
     wrap(oldRecord).assign({ password: hashedPassword })
+    await this.passwordPolicyService.recordPasswordChange(oldRecord, oldPasswordHash)
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
@@ -377,6 +384,7 @@ export class SystemUserService {
           sex: sexDict?.dictValue,
           remark: item.remark,
           password,
+          passwordUpdatedAt: new Date(),
           isDelete: YesOrNoEnum.NO,
           isAvailable: YesOrNoEnum.YES,
           roles: roleKeys.map(key => roleMap.get(key)).filter((role): role is SysRoleEntity => role !== undefined),

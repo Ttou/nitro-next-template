@@ -30,13 +30,17 @@ import {
   throttlerModuleAsyncOptions,
   xltTokenModuleAsyncOptions,
 } from './configs'
-import { ContextModule } from './context'
 import { DefaultFilter } from './filters'
-import { AppThrottlerGuard, XltTokenGuard } from './guards'
+import { AppThrottlerGuard, PasswordExpiredGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
-import { AppMailModule } from './mail'
-import { QueuesModule } from './queues'
-import { RemoteModule } from './remote'
+import {
+  AppMailModule,
+  ContextModule,
+  ImportTaskStoreModule,
+  PasswordModule,
+  QueuesModule,
+  RemoteModule,
+} from './modules'
 
 @Module({
   imports: [
@@ -92,6 +96,8 @@ import { RemoteModule } from './remote'
       inject: [ConfigService],
     }),
     AppMailModule,
+    PasswordModule,
+    ImportTaskStoreModule,
     QueuesModule,
     RemoteModule,
     ContextModule,
@@ -101,6 +107,11 @@ import { RemoteModule } from './remote'
     {
       provide: APP_GUARD,
       useClass: XltTokenGuard,
+    },
+    {
+      // 密码过期后只放行改密、身份与登出相关接口
+      provide: APP_GUARD,
+      useClass: PasswordExpiredGuard,
     },
     {
       // 登录后按用户 ID、未登录按 IP 限流；需排在鉴权之后才能拿到当前用户

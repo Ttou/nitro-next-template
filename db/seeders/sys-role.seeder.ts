@@ -13,5 +13,13 @@ export class SysRoleSeeder extends Seeder {
       remark: '系统管理员，拥有所有菜单权限',
       menus: context.menus,
     })
+    context.userRole = em.create(SysRoleEntity, {
+      roleKey: 'sys.role.user',
+      roleName: '普通用户',
+      dataScope: DataScopeEnum.SELF,
+      isAvailable: YesOrNoEnum.YES,
+      remark: '自助注册用户的默认角色，可访问个人中心与消息中心',
+      menus: [context.profileMenu, context.inboxMenu],
+    })
   }
 }

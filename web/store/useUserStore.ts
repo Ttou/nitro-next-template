@@ -16,6 +16,7 @@ export const useUserStore = defineStore(
     const permissions = ref<string[]>([])
     const infoRequested = ref(false)
     const homePath = ref<string>('')
+    const passwordExpired = ref(false)
 
     function setToken(value: string) {
       token.value = value
@@ -50,6 +51,7 @@ export const useUserStore = defineStore(
       const _permissions = total.filter(menu => menu.menuType === MenuTypeEnum.BUTTON).map(menu => menu.menuKey)
 
       permissions.value = _permissions
+      passwordExpired.value = Boolean(result.passwordExpired)
 
       const menus = await createMenus(listToTree(_menus))
 
@@ -90,6 +92,7 @@ export const useUserStore = defineStore(
       permissions.value = []
       infoRequested.value = false
       homePath.value = ''
+      passwordExpired.value = false
     }
 
     // 续期发生在任意标签页时，其他标签页同步最新令牌，避免旧令牌被服务端作废后整页登出
@@ -115,6 +118,7 @@ export const useUserStore = defineStore(
       permissions,
       infoRequested,
       homePath,
+      passwordExpired,
       setToken,
       login,
       logout,

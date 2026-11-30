@@ -74,6 +74,8 @@ function copyDeployFiles(paths: DeployPath[]): Plugin {
 
 export default defineConfig({
   serverDir: './server',
+  // server/modules 是应用自定义模块目录，避免被 Nitro 当作 Nitro modules 扫描并执行
+  ignore: ['modules/**', 'server/modules/**'],
   alias: {
     '~db': resolve(dirname, 'db'),
     '~server': resolve(dirname, 'server'),

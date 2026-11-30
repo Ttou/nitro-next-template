@@ -48,7 +48,7 @@
 ### 2.2 与现有基础设施的结合
 
 - **配置**：沿用 `server/configs/options/*.option.ts` + `ConfigModule` + `match(APP_ENV)` 模式。
-- **队列**：沿用 BullMQ（`server/queues`），新增 `mail` 队列，复用现有重试 / Bull Board 能力。
+- **队列**：沿用 BullMQ（`server/modules/queues`），新增 `mail` 队列，复用现有重试 / Bull Board 能力。
 - **数据库**：新增 `sys_mail_log`，沿用 MikroORM `defineEntity`、UUID v7、审计字段约定。
 - **日志**：沿用 pino，发送结果带 `messageId` / `mailType` / `durationMs`。
 - **权限**：测试发送、邮件日志查询/删除沿用 `PermissionEnum` + 菜单按钮权限。
@@ -232,7 +232,7 @@ templateDir: env.MAIL_TEMPLATE_DIR
 
 ### 6.1 新增队列
 
-`server/queues/queues.constant.ts` 增加：
+`server/modules/queues/queues.constant.ts` 增加：
 
 ```ts
 export const QueueNameEnum = Enum({

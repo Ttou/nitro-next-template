@@ -18,6 +18,32 @@ class FirstLevelSeeder extends Seeder {
       isFrame: YesOrNoEnum.NO,
       isVisible: YesOrNoEnum.YES,
     })
+    context.profileMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.PROFILE),
+      menuKey: PermissionEnum.PROFILE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 3,
+      path: '/profile',
+      component: 'profile',
+      icon: 'ep:user',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+    })
+    context.inboxMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.INBOX),
+      menuKey: PermissionEnum.INBOX,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 4,
+      path: '/inbox',
+      component: 'inbox',
+      icon: 'ep:message-box',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+    })
     context.systemMenu = em.create(SysMenuEntity, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM),
       menuKey: PermissionEnum.SYSTEM,
@@ -45,6 +71,8 @@ class FirstLevelSeeder extends Seeder {
       context.dashboardMenu,
       context.systemMenu,
       context.monitorMenu,
+      context.profileMenu,
+      context.inboxMenu,
     )
   }
 }

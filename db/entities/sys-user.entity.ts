@@ -1,5 +1,5 @@
 import { defineEntity, p } from '@mikro-orm/core'
-import { YesOrNoEnumValues } from '../../shared/enums/index.ts'
+import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 import { SysDeptEntity } from './sys-dept.entity.ts'
 import { SysPostEntity } from './sys-post.entity.ts'
@@ -13,11 +13,15 @@ const SysUserEntitySchema = defineEntity({
     userName: p.string().unique(),
     nickName: p.string(),
     password: p.string(),
+    /** 最近一次修改密码的时间，为空时按创建时间计算有效期 */
+    passwordUpdatedAt: p.datetime().nullable(),
     email: p.string().nullable(),
     phone: p.string().nullable(),
     sex: p.string().nullable(),
     avatar: p.string().nullable(),
     isAvailable: p.enum(YesOrNoEnumValues),
+    /** 自助注册用户需通过邮箱激活；管理员创建的用户默认已激活 */
+    isEmailVerified: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.YES),
     isDelete: p.enum(YesOrNoEnumValues),
     remark: p.string().nullable(),
     depts: () => p.manyToMany(SysDeptEntity)

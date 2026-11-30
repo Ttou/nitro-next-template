@@ -14,10 +14,31 @@ const router = createRouter({
       },
     },
     {
+      path: '/register',
+      component: () => import('~web/views/sys/register/index.vue'),
+      meta: {
+        title: '注册账号',
+      },
+    },
+    {
+      path: '/activate',
+      component: () => import('~web/views/sys/activate/index.vue'),
+      meta: {
+        title: '激活账号',
+      },
+    },
+    {
       path: '/reset-password',
       component: () => import('~web/views/sys/reset-password/index.vue'),
       meta: {
         title: '重置密码',
+      },
+    },
+    {
+      path: '/change-expired-password',
+      component: () => import('~web/views/sys/change-expired-password/index.vue'),
+      meta: {
+        title: '修改过期密码',
       },
     },
     {
@@ -55,22 +76,41 @@ router.beforeEach(async (to) => {
       return true
     }
 
-    if (infoRequested) {
-      return true
+    if (!infoRequested) {
+      const routes = await userStore.getInfo()
+
+      for (const route of routes) {
+        router.addRoute(route)
+      }
+
+      if (userStore.passwordExpired && to.path !== '/change-expired-password') {
+        return '/change-expired-password'
+      }
+
+      return to.fullPath
     }
 
-    const routes = await userStore.getInfo()
-
-    for (const route of routes) {
-      router.addRoute(route)
+    if (userStore.passwordExpired) {
+      return to.path === '/change-expired-password'
+        ? true
+        : '/change-expired-password'
     }
 
-    return to.fullPath
+    if (to.path === '/change-expired-password') {
+      return '/'
+    }
+
+    return true
   }
   else {
     await clear()
 
-    if (to.path === '/login' || to.path === '/reset-password') {
+    if ([
+      '/login',
+      '/register',
+      '/activate',
+      '/reset-password',
+    ].includes(to.path)) {
       return true
     }
     return withQuery('/login', { redirect: to.path })

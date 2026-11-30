@@ -1,6 +1,6 @@
 import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common'
 import type { Queue } from 'bullmq'
-import type { OperLogQueueData } from '~server/queues'
+import type { OperLogQueueData } from '~server/modules/queues'
 import type { IRequest, IResponse } from '../interfaces'
 import type { OperLogMetadata } from './oper-log.decorator'
 import { InjectQueue } from '@nestjs/bullmq'
@@ -8,8 +8,8 @@ import { Injectable, Logger } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { throwError } from 'rxjs'
 import { catchError, tap } from 'rxjs/operators'
-import { ContextService } from '~server/context'
-import { QueueNameEnum } from '~server/queues'
+import { ContextService } from '~server/modules/context'
+import { QueueNameEnum } from '~server/modules/queues'
 import { OPER_LOG_METADATA_KEY } from './oper-log.decorator'
 
 const SENSITIVE_KEY_PATTERN = /password|token|secret|credential/i

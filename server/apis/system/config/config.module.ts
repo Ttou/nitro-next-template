@@ -5,5 +5,6 @@ import { SystemConfigService } from './config.service'
 @Module({
   controllers: [SystemConfigController],
   providers: [SystemConfigService],
+  exports: [SystemConfigService],
 })
 export class SystemConfigModule {}

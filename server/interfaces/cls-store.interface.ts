@@ -7,6 +7,7 @@ export type ContextCurrentUser = Pick<SysUserEntityExcludeRelationDto, 'id' | 'u
   roles: string[]
   permissions: string[]
   deptIds: string[]
+  passwordExpired: boolean
   dataScopes: { scope: IDataScopeEnum, deptIds: string[] }[]
 }
 

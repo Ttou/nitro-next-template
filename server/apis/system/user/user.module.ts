@@ -5,5 +5,6 @@ import { SystemUserService } from './user.service'
 @Module({
   controllers: [SystemUserController],
   providers: [SystemUserService],
+  exports: [SystemUserService],
 })
 export class SystemUserModule {}

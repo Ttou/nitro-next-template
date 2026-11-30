@@ -3,6 +3,7 @@ import type { CurrentUserFindNoticesResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { NoticeTypeEnum } from '~shared/enums'
 import { useNoticeStream } from '~web/hooks'
 import { sanitizeHtml } from '~web/utils'
@@ -15,8 +16,9 @@ type NoticeItem = CurrentUserFindNoticesResDto['data'][number]
 
 const typeLabelMap = new Map(NoticeTypeEnum.items.map(item => [item.value, item.label]))
 
+const router = useRouter()
 const loading = ref(false)
-const total = ref(0)
+const unreadTotal = ref(0)
 const notices = ref<NoticeItem[]>([])
 const popoverVisible = ref(false)
 const previewVisible = ref(false)
@@ -29,7 +31,7 @@ async function load() {
     const res = await Apis.CurrentUser.findNotices()
 
     notices.value = res.data
-    total.value = res.total
+    unreadTotal.value = res.unreadTotal
   }
   catch {
     // 错误提示由请求拦截器统一处理
@@ -43,10 +45,54 @@ function formatTime(value: string) {
   return dayjs(value).format('MM-DD HH:mm')
 }
 
+async function markRead(items: NoticeItem[]) {
+  const unreadItems = items.filter(item => !item.isRead)
+
+  if (unreadItems.length === 0) {
+    return
+  }
+
+  try {
+    const res = await Apis.CurrentUser.readNotices({
+      data: {
+        ids: unreadItems.map(item => item.id),
+      },
+    })
+
+    unreadItems.forEach((item) => {
+      item.isRead = true
+    })
+    unreadTotal.value = res.unreadTotal
+  }
+  catch {}
+}
+
+async function markAllRead() {
+  try {
+    const res = await Apis.CurrentUser.readNotices({
+      data: {
+        all: true,
+      },
+    })
+
+    notices.value.forEach((item) => {
+      item.isRead = true
+    })
+    unreadTotal.value = res.unreadTotal
+  }
+  catch {}
+}
+
 function showPreview(item: NoticeItem) {
+  void markRead([item])
   current.value = item
   popoverVisible.value = false
   previewVisible.value = true
+}
+
+function goInbox() {
+  popoverVisible.value = false
+  router.push('/inbox')
 }
 
 onMounted(load)
@@ -64,9 +110,9 @@ useNoticeStream({ onNotice: load })
   >
     <template #reference>
       <el-badge
-        :value="total"
+        :value="unreadTotal"
         :max="99"
-        :hidden="total === 0"
+        :hidden="unreadTotal === 0"
         class="notification-bell"
       >
         <el-button text circle aria-label="通知公告">
@@ -77,7 +123,16 @@ useNoticeStream({ onNotice: load })
 
     <div class="notification">
       <div class="notification__header">
-        通知公告
+        <span>通知公告</span>
+        <el-button
+          v-if="unreadTotal > 0"
+          text
+          size="small"
+          type="primary"
+          @click="markAllRead"
+        >
+          全部已读
+        </el-button>
       </div>
       <div v-if="loading" class="notification__empty">
         加载中...
@@ -90,9 +145,11 @@ useNoticeStream({ onNotice: load })
           v-for="item in notices"
           :key="item.id"
           class="notification__item"
+          :class="{ 'notification__item--read': item.isRead }"
           @click="showPreview(item)"
         >
           <div class="notification__title">
+            <span v-if="!item.isRead" class="notification__dot" />
             {{ item.noticeTitle }}
           </div>
           <div class="notification__meta">
@@ -106,6 +163,11 @@ useNoticeStream({ onNotice: load })
           </div>
         </div>
       </el-scrollbar>
+      <div class="notification__footer">
+        <el-link type="primary" :underline="false" @click="goInbox">
+          查看全部
+        </el-link>
+      </div>
     </div>
   </el-popover>
 
@@ -146,6 +208,9 @@ useNoticeStream({ onNotice: load })
 }
 
 .notification__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
@@ -173,12 +238,27 @@ useNoticeStream({ onNotice: load })
   background: var(--el-fill-color-light);
 }
 
+.notification__item--read .notification__title {
+  color: var(--el-text-color-secondary);
+}
+
 .notification__title {
+  display: flex;
+  gap: 6px;
+  align-items: center;
   overflow: hidden;
   font-size: 13px;
   color: var(--el-text-color-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.notification__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--el-color-primary);
+  border-radius: 50%;
 }
 
 .notification__meta {
@@ -188,6 +268,12 @@ useNoticeStream({ onNotice: load })
   margin-top: 6px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.notification__footer {
+  padding-top: 8px;
+  text-align: center;
+  border-top: 1px solid var(--el-border-color-lighter);
 }
 
 .notification__preview-meta {

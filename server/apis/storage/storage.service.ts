@@ -8,8 +8,8 @@ import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nest
 import { SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { s3Disk } from '~server/configs'
 import { buildStorageKey } from '~server/constants'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { ContextService } from '~server/modules/context'
 import { PermissionEnum, StorageVisibilityEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 

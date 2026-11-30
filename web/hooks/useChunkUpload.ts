@@ -13,10 +13,10 @@ export interface ChunkUploadOptions {
 }
 
 /**
- * 分片上传
+ * 分片上传（S3 直传）
  *
- * 先按文件指纹初始化会话，服务端返回已上传分片后只补传缺失部分；
- * 失败后再次调用 upload 即可从断点继续。
+ * 先按文件指纹初始化会话，服务端创建存储侧分片任务并返回已上传分片；
+ * 缺失分片由客户端凭预签名地址直接 PUT 到存储服务，失败后再次调用 upload 即可续传。
  */
 export function useChunkUpload() {
   const uploading = ref(false)
@@ -47,6 +47,7 @@ export function useChunkUpload() {
         fileName: file.name,
         size: file.size,
         chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
+        contentType: file.type,
         visibility: options.visibility ?? StorageVisibilityEnum.PRIVATE,
         biz: options.biz ?? StorageBizEnum.ATTACHMENT,
       }
@@ -66,13 +67,20 @@ export function useChunkUpload() {
         const start = index * session.chunkSize
         const end = Math.min(start + session.chunkSize, file.size)
 
-        await Apis.Storage.chunkPart({
+        const { url } = await Apis.Storage.chunkPartUrl({
           pathParams: { uploadId: session.uploadId },
           params: { index },
-          data: {
-            file: file.slice(start, end),
-          },
         })
+
+        // 分片直接 PUT 到存储服务，绕过应用服务器
+        const response = await fetch(url, {
+          method: 'PUT',
+          body: file.slice(start, end),
+        })
+
+        if (!response.ok) {
+          throw new Error(`第 ${index + 1} 个分片上传失败（${response.status}）`)
+        }
 
         uploadedTotal += end - start
         updateProgress(uploadedTotal)

@@ -9,8 +9,9 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDeptReqSchema, findSystemDeptListReqSchema, importSystemDeptResSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
+import { createSystemDeptReqSchema, findSystemDeptListReqSchema, importTaskStartResSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDeptExcel, importSystemDeptExcel } from './dept.excel'
@@ -24,6 +25,7 @@ export class SystemDeptController {
     private systemDeptService: SystemDeptService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建部门' })
@@ -127,7 +129,7 @@ export class SystemDeptController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemDeptResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -149,12 +151,9 @@ export class SystemDeptController {
     try {
       const excel = importSystemDeptExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemDeptService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('dept', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

@@ -265,9 +265,12 @@ async function handleFileChange(event: Event) {
     })
     pageInstance.value.getList()
   }
-  catch {
-    // 错误提示由请求拦截器统一处理；关闭弹窗后可重新选择同一文件从断点续传
+  catch (error) {
+    // 直传存储服务的错误不经过请求拦截器，这里统一提示；关闭弹窗后可重新选择同一文件从断点续传
     chunkDialogVisible.value = false
+    ElMessage.error(error instanceof Error
+      ? error.message
+      : '上传失败')
   }
 }
 

@@ -4,7 +4,7 @@ import { MailModule as NestMailModule } from '@nestjs/mail'
 import { MailOptions } from '~server/configs/options/mail.option'
 import { MailLogService } from './mail-log.service'
 import { MailService } from './mail.service'
-import { ResetPasswordMail, TestMail, UserCreatedMail } from './mails'
+import { ResetPasswordMail, TestMail, UserCreatedMail, VerifyEmailMail } from './mails'
 
 @Global()
 @Module({
@@ -20,6 +20,7 @@ import { ResetPasswordMail, TestMail, UserCreatedMail } from './mails'
     ResetPasswordMail,
     TestMail,
     UserCreatedMail,
+    VerifyEmailMail,
   ],
   exports: [
     MailLogService,

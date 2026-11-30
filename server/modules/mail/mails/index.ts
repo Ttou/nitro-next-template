@@ -4,6 +4,7 @@ import type { IMailTypeEnum } from '~shared/enums'
 import { ResetPasswordMail } from './reset-password.mail'
 import { TestMail } from './test.mail'
 import { UserCreatedMail } from './user-created.mail'
+import { VerifyEmailMail } from './verify-email.mail'
 
 /**
  * 邮件类型到邮件类、模板的映射
@@ -19,6 +20,10 @@ export const MAIL_REGISTRY = {
     mail: UserCreatedMail,
     template: 'user-created',
   },
+  verifyEmail: {
+    mail: VerifyEmailMail,
+    template: 'verify-email',
+  },
   test: {
     mail: TestMail,
     template: 'test',
@@ -33,3 +38,4 @@ export type MailType = keyof typeof MAIL_REGISTRY
 export * from './reset-password.mail'
 export * from './test.mail'
 export * from './user-created.mail'
+export * from './verify-email.mail'

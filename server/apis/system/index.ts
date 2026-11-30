@@ -1,6 +1,7 @@
 export * from './config'
 export * from './dept'
 export * from './dict'
+export * from './import-task'
 export * from './mail'
 export * from './menu'
 export * from './notice'

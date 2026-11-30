@@ -1,20 +1,22 @@
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/configs'
-import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, ResetPasswordReqDto } from '~shared/dtos'
+import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
 import { EntityManager } from '@mikro-orm/mysql'
 import { InjectRedis } from '@nestjs-modules/ioredis'
-import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException } from '@nestjs/common'
+import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { StpLogic } from '@xlt-token/core'
-import { SysUserEntity } from '~db/entities'
+import { SysRoleEntity, SysUserEntity } from '~db/entities'
 import { CaptchaService } from '~nestjs-modules/captcha'
 import { HashService } from '~nestjs-modules/hash'
 import { sharedConfig } from '~server/configs'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
-import { MailService } from '~server/mail'
+import { ContextService } from '~server/modules/context'
+import { MailService } from '~server/modules/mail'
+import { PasswordPolicyService } from '~server/modules/password'
+import { passwordText } from '~shared/dtos/zod'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 同账号连续失败次数上限，达到后锁定 */
@@ -44,6 +46,15 @@ const FORGOT_DAILY_MAX = 10
 /** 找回密码每日计数窗口（秒） */
 const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
 
+/** 邮箱激活临时令牌有效期 */
+const EMAIL_VERIFY_TTL = '24h'
+
+/** 激活链接有效期（小时） */
+const EMAIL_VERIFY_EXPIRES_HOURS = 24
+
+/** 自助注册用户的默认角色标识 */
+const DEFAULT_USER_ROLE_KEY = 'sys.role.user'
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name)
@@ -56,6 +67,7 @@ export class AuthService {
     private em: EntityManager,
     private stp: StpLogic,
     private mailService: MailService,
+    private passwordPolicyService: PasswordPolicyService,
     @InjectRedis() private redis: Redis,
   ) {}
 
@@ -89,6 +101,10 @@ export class AuthService {
     if (!isMatch) {
       await this.recordFailure(userName, ip)
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_PASSWORD_ERROR))
+    }
+
+    if (oldRecord.isEmailVerified !== YesOrNoEnum.YES) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.EMAIL_NOT_VERIFIED_ERROR))
     }
 
     await this.redis.del(this.failureKey(userName))
@@ -145,6 +161,149 @@ export class AuthService {
     await this.stp.logout(token!)
   }
 
+  async getRegisterOptions() {
+    return {
+      enabled: await this.contextService.isRegisterEnabled(),
+    }
+  }
+
+  /**
+   * 自助注册
+   *
+   * 注册成功后账号处于未激活状态，必须通过邮件中的一次性令牌激活后才能登录。
+   */
+  async register(dto: RegisterReqDto) {
+    if (!(await this.contextService.isRegisterEnabled())) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.REGISTER_DISABLED_ERROR))
+    }
+
+    const password = this.decryptPassword(dto.password, '密码格式不正确')
+    const passwordCheck = passwordText().safeParse(password)
+
+    if (!passwordCheck.success) {
+      throw new BadRequestException(passwordCheck.error.issues[0]?.message ?? '密码格式不正确')
+    }
+
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $or: [
+        {
+          userName: { $eq: dto.userName },
+        },
+        {
+          email: { $eq: dto.email },
+        },
+      ],
+    })
+
+    if (oldRecord) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR))
+    }
+
+    const role = await this.em.findOne(SysRoleEntity, {
+      roleKey: { $eq: DEFAULT_USER_ROLE_KEY },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (!role) {
+      throw new InternalServerErrorException(`缺少默认角色 ${DEFAULT_USER_ROLE_KEY}，请执行 pnpm db:seed`)
+    }
+
+    const user = this.em.create(SysUserEntity, {
+      userName: dto.userName,
+      nickName: dto.nickName,
+      email: dto.email,
+      password: await this.hashService.bcryptCrypto(password),
+      passwordUpdatedAt: new Date(),
+      isAvailable: YesOrNoEnum.YES,
+      isEmailVerified: YesOrNoEnum.NO,
+      isDelete: YesOrNoEnum.NO,
+    })
+
+    user.roles.set([role])
+
+    await this.em.persist(user).flush()
+    await this.sendVerifyEmail(user)
+
+    return {
+      message: '注册成功，请查收激活邮件，激活后即可登录',
+    }
+  }
+
+  /**
+   * 重发激活邮件
+   *
+   * 无论邮箱是否存在、是否已激活都返回同一提示。
+   */
+  async resendVerification(dto: ResendVerificationReqDto) {
+    const user = await this.em.findOne(SysUserEntity, {
+      email: { $eq: dto.email },
+      isEmailVerified: { $eq: YesOrNoEnum.NO },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (user && await this.allowMailSend('verify', dto.email)) {
+      await this.sendVerifyEmail(user)
+    }
+
+    return {
+      message: '如果该邮箱待激活，激活邮件将在几分钟内送达',
+    }
+  }
+
+  /**
+   * 邮箱激活
+   *
+   * 临时令牌一次性消费；重复点击旧链接会提示失效。
+   */
+  async verifyEmail(dto: VerifyEmailReqDto) {
+    const loginId = await this.stp.consumeTempToken(dto.token)
+
+    if (!loginId) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.EMAIL_VERIFY_TOKEN_INVALID_ERROR))
+    }
+
+    const user = await this.em.findOne(SysUserEntity, {
+      id: { $eq: loginId },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    if (!user) {
+      throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+    }
+
+    if (user.isEmailVerified !== YesOrNoEnum.YES) {
+      user.isEmailVerified = YesOrNoEnum.YES
+      await this.em.persist(user).flush()
+    }
+
+    return {
+      message: '账号激活成功，请登录',
+    }
+  }
+
+  /** 发送激活邮件；发送失败只记录日志，用户可通过重发接口再次获取 */
+  private async sendVerifyEmail(user: SysUserEntity) {
+    try {
+      const token = await this.stp.createTempToken(user.id, EMAIL_VERIFY_TTL)
+      const verifyUrl = `${this.mailService.getPublicUrl()}/activate?token=${encodeURIComponent(token)}`
+
+      await this.mailService.enqueue({
+        mailType: 'verifyEmail',
+        to: user.email!,
+        bizType: 'user',
+        bizId: user.id,
+        data: {
+          userName: user.nickName || user.userName,
+          verifyUrl,
+          expiresHours: EMAIL_VERIFY_EXPIRES_HOURS,
+        },
+      })
+    }
+    catch (error) {
+      this.logger.error(error)
+    }
+  }
+
   /**
    * 忘记密码
    *
@@ -157,7 +316,7 @@ export class AuthService {
       isDelete: { $eq: YesOrNoEnum.NO },
     })
 
-    if (user && await this.allowForgotPassword(dto.email)) {
+    if (user && await this.allowMailSend('forgot', dto.email)) {
       try {
         const token = await this.stp.createTempToken(user.id, RESET_PASSWORD_TTL)
         const resetUrl = `${this.mailService.getPublicUrl()}/reset-password?token=${encodeURIComponent(token)}`
@@ -206,7 +365,12 @@ export class AuthService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
+    await this.passwordPolicyService.assertNotReused(user, dto.newPassword)
+
+    const oldPasswordHash = user.password
+
     user.password = await this.hashService.bcryptCrypto(dto.newPassword)
+    await this.passwordPolicyService.recordPasswordChange(user, oldPasswordHash)
 
     await this.em.persist(user).flush()
     // 密码已变更，登出该账号全部设备的在线会话
@@ -281,7 +445,7 @@ export class AuthService {
   /**
    * 解密登录密码，失败时统一按账号或密码错误处理
    */
-  private decryptPassword(password: string) {
+  private decryptPassword(password: string, message = ErrorEnum.label(ErrorEnum.ACCOUNT_OR_PASSWORD_ERROR)) {
     const { privateKey } = this.configService.getOrThrow<IConfig['auth']>('auth')
 
     try {
@@ -295,18 +459,18 @@ export class AuthService {
       ).toString('utf8')
     }
     catch {
-      throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_PASSWORD_ERROR))
+      throw new BadRequestException(message)
     }
   }
 
   /**
-   * 找回密码发送频率限制
+   * 邮件发送频率限制
    *
-   * 5 分钟内只发一封、每天最多 10 封；超限时静默跳过，接口仍返回统一提示。
+   * 同一邮箱 5 分钟内只发一封、每天最多 10 封；超限时静默跳过，接口仍返回统一提示。
    */
-  private async allowForgotPassword(email: string) {
-    const cooldownKey = `${this.keyPrefix}:forgot:cooldown:${email}`
-    const dailyKey = `${this.keyPrefix}:forgot:daily:${email}`
+  private async allowMailSend(kind: 'forgot' | 'verify', email: string) {
+    const cooldownKey = `${this.keyPrefix}:${kind}:cooldown:${email}`
+    const dailyKey = `${this.keyPrefix}:${kind}:daily:${email}`
     const allowed = await this.redis.set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
 
     if (!allowed) {

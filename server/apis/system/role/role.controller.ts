@@ -9,8 +9,9 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemRoleReqSchema, findSystemRolePageReqSchema, findSystemRolePageResSchema, importSystemRoleResSchema, removeReqSchema, updateSystemRoleReqSchema } from '~shared/dtos'
+import { createSystemRoleReqSchema, findSystemRolePageReqSchema, findSystemRolePageResSchema, importTaskStartResSchema, removeReqSchema, updateSystemRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemRoleExcel, importSystemRoleExcel } from './role.excel'
@@ -24,6 +25,7 @@ export class SystemRoleController {
     private systemRoleService: SystemRoleService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建系统角色' })
@@ -126,7 +128,7 @@ export class SystemRoleController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemRoleResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -148,12 +150,9 @@ export class SystemRoleController {
     try {
       const excel = importSystemRoleExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemRoleService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('role', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

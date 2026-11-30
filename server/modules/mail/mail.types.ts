@@ -36,6 +36,11 @@ export const MAIL_SAMPLE_DATA: Record<MailType, unknown> = {
     userName: '张三',
     loginUrl: 'https://example.com/login',
   },
+  verifyEmail: {
+    userName: '张三',
+    verifyUrl: 'https://example.com/activate?token=preview-token',
+    expiresHours: 24,
+  },
   test: {
     sentAt: new Date().toLocaleString('zh-CN'),
   },

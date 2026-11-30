@@ -6,6 +6,7 @@ import { Enum } from 'enum-plus'
 export const MailTypeEnum = Enum({
   RESET_PASSWORD: { label: '重置密码', value: 'resetPassword' },
   USER_CREATED: { label: '账号创建', value: 'userCreated' },
+  VERIFY_EMAIL: { label: '账号激活', value: 'verifyEmail' },
   TEST: { label: '测试邮件', value: 'test' },
 } as const)
 

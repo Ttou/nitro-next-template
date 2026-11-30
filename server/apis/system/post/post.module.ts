@@ -5,5 +5,6 @@ import { SystemPostService } from './post.service'
 @Module({
   controllers: [SystemPostController],
   providers: [SystemPostService],
+  exports: [SystemPostService],
 })
 export class SystemPostModule {}

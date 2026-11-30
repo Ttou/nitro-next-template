@@ -5,5 +5,6 @@ import { SystemDeptService } from './dept.service'
 @Module({
   controllers: [SystemDeptController],
   providers: [SystemDeptService],
+  exports: [SystemDeptService],
 })
 export class SystemDeptModule {}

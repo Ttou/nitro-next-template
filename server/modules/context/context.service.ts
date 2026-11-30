@@ -1,6 +1,6 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
 import type { HttpContext } from '@xlt-token/core'
-import type { ICtxClsStore, IRequest, IResponse } from '../interfaces'
+import type { ICtxClsStore, IRequest, IResponse } from '../../interfaces'
 import { EntityManager } from '@mikro-orm/mysql'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { pick, uniqBy } from 'es-toolkit'
@@ -9,6 +9,7 @@ import { match } from 'ts-pattern'
 import { BaseEntity, SysConfigEntity, SysDeptEntity, SysUserEntity } from '~db/entities'
 
 import { ClsKeyEnum, ErrorEnum } from '~server/enums'
+import { PasswordPolicyService } from '~server/modules/password'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -18,6 +19,7 @@ export class ContextService {
     @Inject(CLS_RES) private response: IResponse,
     private clsService: ClsService<ICtxClsStore>,
     private em: EntityManager,
+    private passwordPolicyService: PasswordPolicyService,
   ) {}
 
   /**
@@ -50,6 +52,7 @@ export class ContextService {
       ...pick(rest, ['id', 'userName']),
       permissions,
       roles: _roles,
+      passwordExpired: await this.passwordPolicyService.isPasswordExpired(user),
       deptIds: [...depts].map(dept => dept.id),
       dataScopes: roleList.map(role => ({
         scope: role.dataScope,
@@ -98,11 +101,16 @@ export class ContextService {
     if (needChildrenDepts && user.deptIds.length > 0) {
       const allDepts = await this.em.find(SysDeptEntity, {
         isDelete: { $eq: YesOrNoEnum.NO },
-      }, { fields: ['id', 'parentId'] })
+      }, {
+        fields: ['id', 'parentId'],
+      })
       const childrenMap = new Map<string, string[]>()
       for (const dept of allDepts) {
         if (dept.parentId) {
-          childrenMap.set(dept.parentId, [...childrenMap.get(dept.parentId) ?? [], dept.id])
+          childrenMap.set(dept.parentId, [
+            ...childrenMap.get(dept.parentId) ?? [],
+            dept.id,
+          ])
         }
       }
 
@@ -120,9 +128,19 @@ export class ContextService {
 
     return {
       $or: [
-        { id: { $eq: user.id } },
+        {
+          id: { $eq: user.id },
+        },
         ...(deptIds.size > 0
-          ? [{ depts: { id: { $in: [...deptIds] } } }]
+          ? [
+              {
+                depts: {
+                  id: {
+                    $in: [...deptIds],
+                  },
+                },
+              },
+            ]
           : []),
       ],
     }
@@ -154,6 +172,22 @@ export class ContextService {
     return captchaEnabledConfig
       ? captchaEnabledConfig.configValue === YesOrNoEnum.YES
       : true
+  }
+
+  /**
+   * 是否开启自助注册
+   *
+   * 配置缺失时默认关闭，避免未配置环境被批量注册
+   */
+  async isRegisterEnabled() {
+    const registerEnabledConfig = await this.em.findOne(SysConfigEntity, {
+      configKey: { $eq: 'sys.register.enabled' },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
+
+    return registerEnabledConfig
+      ? registerEnabledConfig.configValue === YesOrNoEnum.YES
+      : false
   }
 
   /**

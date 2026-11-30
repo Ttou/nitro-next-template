@@ -7,7 +7,7 @@ import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { forgotPasswordReqSchema, loginReqSchema } from '~shared/dtos'
+import { forgotPasswordReqSchema, loginReqSchema, resendVerificationReqSchema } from '~shared/dtos'
 import { ImageCaptcha } from '~web/components'
 import { useUserStore } from '~web/store'
 import { zodFormRules } from '~web/utils'
@@ -22,6 +22,7 @@ const userStore = useUserStore()
 
 const loading = ref(false)
 const captchaEnabled = ref(true)
+const registerEnabled = ref(false)
 const formRef = useTemplateRef('formRef')
 const formModel = ref<LoginReqDto>({
   userName: '',
@@ -35,6 +36,13 @@ onMounted(async () => {
     const options = await Apis.Auth.getLoginOptions()
 
     captchaEnabled.value = options.captchaEnabled
+  }
+  catch {}
+
+  try {
+    const options = await Apis.Auth.getRegisterOptions()
+
+    registerEnabled.value = options.enabled
   }
   catch {}
 })
@@ -128,6 +136,42 @@ async function confirmForgot() {
   }
 }
 
+// 重发激活邮件
+const resendVisible = ref(false)
+const resendLoading = ref(false)
+const resendFormRef = ref<FormInstance>()
+const resendForm = ref({ email: '' })
+const resendRules = zodFormRules(resendVerificationReqSchema())
+
+function showResend() {
+  resendForm.value = { email: '' }
+  resendVisible.value = true
+}
+
+async function confirmResend() {
+  const valid = await resendFormRef.value?.validate().catch(() => false)
+
+  if (!valid) {
+    return
+  }
+
+  try {
+    resendLoading.value = true
+
+    const result = await Apis.Auth.resendVerification({
+      data: resendForm.value,
+    })
+
+    resendVisible.value = false
+
+    ElMessage.success(result.message)
+  }
+  catch {}
+  finally {
+    resendLoading.value = false
+  }
+}
+
 /** 只接受站内路径，避免被构造成外部跳转 */
 function resolveRedirect(value: unknown) {
   return typeof value === 'string'
@@ -189,6 +233,14 @@ async function handleEnter() {
               {{ '登录' }}
             </el-button>
             <div class="form-links">
+              <div class="form-links__left">
+                <el-link v-if="registerEnabled" type="primary" :underline="false" @click="router.push('/register')">
+                  注册账号
+                </el-link>
+                <el-link v-if="registerEnabled" type="primary" :underline="false" @click="showResend">
+                  重发激活邮件
+                </el-link>
+              </div>
               <el-link type="primary" :underline="false" @click="showForgot">
                 忘记密码？
               </el-link>
@@ -210,6 +262,22 @@ async function handleEnter() {
         </el-button>
         <el-button type="primary" :loading="forgotLoading" @click="confirmForgot">
           发送重置邮件
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="resendVisible" title="重发激活邮件" width="420px" append-to-body>
+      <el-form ref="resendFormRef" :model="resendForm" :rules="resendRules" label-width="80px">
+        <el-form-item label="注册邮箱" prop="email">
+          <el-input v-model="resendForm.email" placeholder="请输入注册邮箱" @keyup.enter="confirmResend" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resendVisible = false">
+          取消
+        </el-button>
+        <el-button type="primary" :loading="resendLoading" @click="confirmResend">
+          发送
         </el-button>
       </template>
     </el-dialog>
@@ -245,8 +313,13 @@ async function handleEnter() {
 
     .form-links {
       display: flex;
-      justify-content: flex-end;
+      justify-content: space-between;
       margin-top: 12px;
+
+      .form-links__left {
+        display: flex;
+        gap: 16px;
+      }
     }
   }
 }

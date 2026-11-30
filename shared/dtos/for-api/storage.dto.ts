@@ -75,8 +75,8 @@ export const storageFileUrlResSchema = lazySchema(() => defineSchema(z.object({
 
 export type StorageFileUrlResDto = z.infer<ReturnType<typeof storageFileUrlResSchema>>
 
-/** 分片大小下限（字节） */
-export const STORAGE_CHUNK_MIN_SIZE = 1024 * 1024
+/** 分片大小下限（字节），S3 分片上传除最后一片外不得小于 5MB */
+export const STORAGE_CHUNK_MIN_SIZE = 5 * 1024 * 1024
 
 /** 分片大小上限（字节） */
 export const STORAGE_CHUNK_MAX_SIZE = 10 * 1024 * 1024
@@ -97,9 +97,10 @@ export const storageChunkInitReqSchema = lazySchema(() => defineSchema(z.object(
     .describe('文件总大小（字节）'),
   chunkSize: z.number({ error: '分片大小不能为空' })
     .int()
-    .min(STORAGE_CHUNK_MIN_SIZE, { error: '分片大小不能小于 1MB' })
+    .min(STORAGE_CHUNK_MIN_SIZE, { error: '分片大小不能小于 5MB' })
     .max(STORAGE_CHUNK_MAX_SIZE, { error: '分片大小不能超过 10MB' })
     .describe('分片大小（字节）'),
+  contentType: optionalText().describe('文件类型（MIME），用于确定对象元数据与扩展名'),
   visibility: enumOf(StorageVisibilityEnumValues, '可见性参数不正确')
     .default('private')
     .describe('可见性，公开文件直连访问，私密文件需换取签名地址'),
@@ -136,6 +137,18 @@ export const storageChunkPartQuerySchema = lazySchema(() => z.object({
 }))
 
 export type StorageChunkPartQueryDto = z.infer<ReturnType<typeof storageChunkPartQuerySchema>>
+
+/**
+ * 分片预签名地址响应
+ *
+ * 客户端拿到地址后直接 PUT 分片内容到存储服务，不经过应用转发。
+ */
+export const storageChunkPartUrlResSchema = lazySchema(() => defineSchema(z.object({
+  url: z.string().describe('分片上传预签名地址'),
+  expiresIn: z.number().int().describe('地址有效期（秒）'),
+}), { id: 'StorageChunkPartUrlResDto' }))
+
+export type StorageChunkPartUrlResDto = z.infer<ReturnType<typeof storageChunkPartUrlResSchema>>
 
 /**
  * 分片上传会话 ID 路径参数

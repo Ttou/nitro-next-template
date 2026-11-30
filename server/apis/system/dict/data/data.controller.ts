@@ -9,8 +9,9 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, importSystemDictDataResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
+import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, importTaskStartResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDictDataExcel, importSystemDictDataExcel } from './data.excel'
@@ -24,6 +25,7 @@ export class SystemDictDataController {
     private systemDictDataService: SystemDictDataService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建字典数据' })
@@ -127,7 +129,7 @@ export class SystemDictDataController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemDictDataResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -149,12 +151,9 @@ export class SystemDictDataController {
     try {
       const excel = importSystemDictDataExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemDictDataService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('dict-data', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

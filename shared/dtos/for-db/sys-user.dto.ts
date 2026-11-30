@@ -2,7 +2,7 @@ import type { SysUserEntity } from '~db/entities/sys-user.entity'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
+import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
 import { baseEntitySchema } from './base.dto'
 
 /**
@@ -12,11 +12,13 @@ export const sysUserEntityExcludeRelationSchema = lazySchema(() => ((baseEntityS
   userName: z.string().describe('账号'),
   nickName: z.string().describe('昵称'),
   password: z.string().describe('密码'),
+  passwordUpdatedAt: dateTimeField('密码更新时间').nullish().describe('密码更新时间'),
   email: z.string().nullish().describe('邮箱'),
   phone: z.string().nullish().describe('手机号码'),
   sex: z.string().nullish().describe('性别'),
   avatar: z.string().nullish().describe('头像'),
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
+  isEmailVerified: enumField(YesOrNoEnumValues).describe('邮箱是否已验证'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
 })) satisfies EntityDtoSchema<SysUserEntity>))

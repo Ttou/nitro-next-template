@@ -18,6 +18,10 @@
  */
 export default {
   'Auth.login': ['POST', '/api/auth/login'],
+  'Auth.getRegisterOptions': ['GET', '/api/auth/register-options'],
+  'Auth.register': ['POST', '/api/auth/register'],
+  'Auth.verifyEmail': ['POST', '/api/auth/verify-email'],
+  'Auth.resendVerification': ['POST', '/api/auth/resend-verification'],
   'Auth.forgotPassword': ['POST', '/api/auth/forgot-password'],
   'Auth.resetPassword': ['POST', '/api/auth/reset-password'],
   'Auth.getLoginOptions': ['GET', '/api/auth/login-options'],
@@ -28,6 +32,8 @@ export default {
   'CurrentUser.getInfo': ['GET', '/api/current-user/info'],
   'CurrentUser.getProfile': ['GET', '/api/current-user/profile'],
   'CurrentUser.findNotices': ['GET', '/api/current-user/notices'],
+  'CurrentUser.findNoticePage': ['POST', '/api/current-user/notices/findPage'],
+  'CurrentUser.readNotices': ['POST', '/api/current-user/notices/read'],
   'CurrentUser.updateProfile': ['POST', '/api/current-user/update-profile'],
   'CurrentUser.updatePassword': ['POST', '/api/current-user/update-password'],
   'CurrentUser.verifyPassword': ['POST', '/api/current-user/verify-password'],
@@ -50,7 +56,7 @@ export default {
   'MonitorServer.info': ['GET', '/api/monitor/server/info'],
   'Storage.upload': ['POST', '/api/storage/upload'],
   'Storage.chunkInit': ['POST', '/api/storage/chunks/init'],
-  'Storage.chunkPart': ['POST', '/api/storage/chunks/{uploadId}/part'],
+  'Storage.chunkPartUrl': ['GET', '/api/storage/chunks/{uploadId}/part-url'],
   'Storage.chunkComplete': ['POST', '/api/storage/chunks/{uploadId}/complete'],
   'Storage.chunkAbort': ['DELETE', '/api/storage/chunks/{uploadId}'],
   'Storage.findPage': ['POST', '/api/storage/files/findPage'],

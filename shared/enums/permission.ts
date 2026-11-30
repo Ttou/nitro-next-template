@@ -2,6 +2,8 @@ import { Enum } from 'enum-plus'
 
 export const PermissionEnum = Enum({
   DASHBOARD: { label: '仪表盘', value: 'sys.menu.dashboard' },
+  PROFILE: { label: '个人中心', value: 'sys.menu.profile' },
+  INBOX: { label: '消息中心', value: 'sys.menu.inbox' },
   SYSTEM: { label: '系统管理', value: 'sys.menu.system' },
   MONITOR: { label: '系统监控', value: 'sys.menu.monitor' },
   SYSTEM_USER: { label: '用户管理', value: 'sys.menu.system.user' },

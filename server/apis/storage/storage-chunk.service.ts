@@ -1,17 +1,22 @@
 import type { Redis } from 'ioredis'
 import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import { Buffer } from 'node:buffer'
 import { InjectRedis } from '@nestjs-modules/ioredis'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { detectContentType } from '@nestjs/storage'
 import { s3Disk, sharedConfig } from '~server/configs'
-import { ALLOWED_UPLOAD_CONTENT_TYPES, buildChunkTempKey, buildStorageKey } from '~server/constants'
-import { ContextService } from '~server/context'
+import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
+import { ContextService } from '~server/modules/context'
 import { generateId } from '~shared/utils'
+import { S3MultipartClient } from './s3-multipart.client'
 import { StorageService } from './storage.service'
 
 /** 上传会话有效期（秒） */
 const SESSION_TTL_SECONDS = 24 * 60 * 60
+
+/** 分片预签名地址有效期（秒） */
+const PART_URL_EXPIRES_IN = 15 * 60
 
 /** 内容类型对应的对象后缀 */
 const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
@@ -25,6 +30,14 @@ const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
   'application/zip': '.zip',
 }
 
+/** 声明为 zip 容器的 Office 文档，实际类型在合并后按文件头校验 */
+const ZIP_CONTAINER_CONTENT_TYPES = new Set([
+  'application/zip',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+])
+
 interface ChunkSession {
   uploadId: string
   ownerId: string
@@ -35,13 +48,17 @@ interface ChunkSession {
   totalChunks: number
   visibility: IStorageVisibilityEnum
   biz: IStorageBizEnum
+  /** 对象键与元数据在初始化时确定，分片由客户端直传 */
+  key: string
+  contentType: string
+  s3UploadId: string
 }
 
 /**
  * 分片上传
  *
- * 分片对象写入 `tmp/chunks/{uploadId}/{index}`，会话与已上传分片索引存 Redis；
- * 合并时按序流式读取分片写入最终对象，避免把整个文件读入内存。
+ * 客户端凭服务端下发的预签名地址，把分片直接 PUT 到 S3 兼容存储；
+ * 服务端只负责创建 / 合并 / 中止分片上传，分片内容不再经过应用转发。
  */
 @Injectable()
 export class StorageChunkService {
@@ -51,6 +68,7 @@ export class StorageChunkService {
     @InjectRedis() private redis: Redis,
     private contextService: ContextService,
     private storageService: StorageService,
+    private s3MultipartClient: S3MultipartClient,
   ) {}
 
   async init(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
@@ -61,12 +79,32 @@ export class StorageChunkService {
       ? await this.getSession(existingId)
       : undefined
 
+    // 断点续传：会话仍有效时直接复用，并从存储侧同步已上传分片
     if (existing && existing.ownerId === ownerId && existing.size === dto.size) {
-      return await this.buildSessionResult(existing)
+      try {
+        const parts = await this.s3MultipartClient.listParts(existing.key, existing.s3UploadId)
+
+        return await this.buildSessionResult(existing, parts)
+      }
+      catch {
+        // 分片上传在存储侧已失效（如被清理），重新创建后从头开始
+        existing.s3UploadId = await this.s3MultipartClient.createMultipart(existing.key, existing.contentType)
+        await this.redis.hset(this.sessionKey(existing.uploadId), 's3UploadId', existing.s3UploadId)
+
+        return await this.buildSessionResult(existing, [])
+      }
+    }
+
+    // 指纹相同但文件大小变化，或旧会话不可复用：先中止旧的存储侧任务
+    if (existing) {
+      await this.abortSession(existing)
     }
 
     const totalChunks = Math.ceil(dto.size / dto.chunkSize)
     const uploadId = generateId()
+    const { contentType, extension } = this.resolveContentType(dto.contentType)
+    const key = buildStorageKey(dto.visibility, dto.biz, generateId(), extension)
+    const s3UploadId = await this.s3MultipartClient.createMultipart(key, contentType)
     const session: ChunkSession = {
       uploadId,
       ownerId,
@@ -77,6 +115,9 @@ export class StorageChunkService {
       totalChunks,
       visibility: dto.visibility,
       biz: dto.biz,
+      key,
+      contentType,
+      s3UploadId,
     }
 
     await this.redis.multi()
@@ -85,89 +126,146 @@ export class StorageChunkService {
       .set(fingerprintKey, uploadId, 'EX', SESSION_TTL_SECONDS)
       .exec()
 
-    return await this.buildSessionResult(session)
+    return await this.buildSessionResult(session, [])
   }
 
-  async uploadPart(uploadId: string, index: number, buffer: Uint8Array) {
+  /**
+   * 分片预签名上传地址
+   *
+   * 每次只签一个分片，避免一次生成上百个地址且受有效期限制。
+   */
+  async getPartUrl(uploadId: string, index: number) {
     const session = await this.assertOwnedSession(uploadId)
 
     if (index >= session.totalChunks) {
       throw new BadRequestException('分片序号超出范围')
     }
 
-    const expectedSize = this.expectedChunkSize(session, index)
+    const url = await this.s3MultipartClient.presignPartUrl(
+      session.key,
+      session.s3UploadId,
+      index + 1,
+      PART_URL_EXPIRES_IN,
+    )
 
-    if (buffer.length !== expectedSize) {
-      throw new BadRequestException(`分片大小不正确，期望 ${expectedSize} 字节`)
+    return {
+      url,
+      expiresIn: PART_URL_EXPIRES_IN,
     }
-
-    await s3Disk.put(buildChunkTempKey(uploadId, index), buffer, {
-      contentType: 'application/octet-stream',
-    })
-
-    await this.redis.multi()
-      .sadd(this.partsKey(uploadId), String(index))
-      .expire(this.partsKey(uploadId), SESSION_TTL_SECONDS)
-      .expire(this.sessionKey(uploadId), SESSION_TTL_SECONDS)
-      .exec()
   }
 
   async complete(uploadId: string) {
     const session = await this.assertOwnedSession(uploadId)
-    const uploaded = await this.getUploadedIndexes(uploadId)
+    const parts = await this.s3MultipartClient
+      .listParts(session.key, session.s3UploadId)
+      .catch(() => {
+        throw new BadRequestException('上传会话已失效，请重新上传')
+      })
 
-    if (uploaded.length !== session.totalChunks) {
-      throw new BadRequestException(`分片不完整，已上传 ${uploaded.length}/${session.totalChunks}`)
+    if (parts.length !== session.totalChunks) {
+      throw new BadRequestException(`分片不完整，已上传 ${parts.length}/${session.totalChunks}`)
     }
 
-    const firstPart = await s3Disk.getBuffer(buildChunkTempKey(uploadId, 0))
-    const contentType = this.detectContentType(firstPart)
+    for (const [index, part] of parts.entries()) {
+      if (part.partNumber !== index + 1) {
+        throw new BadRequestException(`分片不完整，缺少第 ${index + 1} 个分片`)
+      }
 
-    if (!contentType) {
-      await this.cleanup(session)
-      throw new BadRequestException('不支持的文件类型')
+      const expectedSize = this.expectedChunkSize(session, index)
+
+      if (part.size !== expectedSize) {
+        throw new BadRequestException(`第 ${index + 1} 个分片大小不正确，期望 ${expectedSize} 字节`)
+      }
     }
 
-    const extension = EXTENSION_BY_CONTENT_TYPE[contentType] ?? ''
-    const key = buildStorageKey(session.visibility, session.biz, generateId(), extension)
-    const partKeys = Array.from({ length: session.totalChunks }, (_, index) => buildChunkTempKey(uploadId, index))
+    try {
+      await this.s3MultipartClient.completeMultipart(session.key, session.s3UploadId, parts)
 
-    await s3Disk.put(key, this.readParts(partKeys), {
-      contentType,
-      contentLength: session.size,
-    })
+      const head = await this.readHead(session.key)
+      const detected = this.detectUploadContentType(head)
 
-    const result = await this.storageService.registerUpload({
-      key,
-      originalName: session.fileName,
-      contentType,
-      size: session.size,
-      visibility: session.visibility,
-      biz: session.biz,
-    })
+      if (!detected) {
+        throw new BadRequestException('不支持的文件类型')
+      }
 
-    await this.cleanup(session)
+      // 声明了具体类型时，以文件头为准做一次一致性校验
+      if (session.contentType !== 'application/octet-stream' && detected !== session.contentType) {
+        throw new BadRequestException('文件类型与上传声明不一致')
+      }
 
-    return result
+      const result = await this.storageService.registerUpload({
+        key: session.key,
+        originalName: session.fileName,
+        contentType: detected,
+        size: session.size,
+        visibility: session.visibility,
+        biz: session.biz,
+      })
+
+      await this.clearSession(session)
+
+      return result
+    }
+    catch (error) {
+      await this.s3MultipartClient.abortMultipart(session.key, session.s3UploadId)
+      await s3Disk.delete(session.key).catch(() => {})
+      await this.clearSession(session)
+      throw error
+    }
   }
 
   async abort(uploadId: string) {
     const session = await this.assertOwnedSession(uploadId)
 
-    await this.cleanup(session)
+    await this.abortSession(session)
   }
 
-  private async* readParts(partKeys: string[]) {
-    for (const key of partKeys) {
-      const { body } = await s3Disk.get(key)
+  private resolveContentType(declared?: string) {
+    const contentType = declared?.trim().toLowerCase()
 
-      for await (const chunk of body) {
-        yield chunk
+    if (contentType && (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(contentType)) {
+      return {
+        contentType,
+        extension: EXTENSION_BY_CONTENT_TYPE[contentType] ?? '',
       }
+    }
+
+    if (contentType && ZIP_CONTAINER_CONTENT_TYPES.has(contentType)) {
+      return {
+        contentType: 'application/zip',
+        extension: '.zip',
+      }
+    }
+
+    return {
+      contentType: 'application/octet-stream',
+      extension: '',
     }
   }
 
-  private detectContentType(bytes: Uint8Array) {
+  private async readHead(key: string) {
+    const { body } = await s3Disk.get(key, {
+      range: { start: 0, end: 63 },
+    })
+    const chunks: Buffer[] = []
+
+    try {
+      for await (const chunk of body) {
+        chunks.push(Buffer.from(chunk))
+
+        if (chunks.reduce((size, item) => size + item.length, 0) >= 64) {
+          break
+        }
+      }
+    }
+    finally {
+      body.destroy()
+    }
+
+    return Buffer.concat(chunks)
+  }
+
+  private detectUploadContentType(bytes: Uint8Array) {
     const detected = detectContentType(bytes.subarray(0, 64))
 
     if (detected && (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(detected)) {
@@ -188,25 +286,22 @@ export class StorageChunkService {
       : session.chunkSize
   }
 
-  private async buildSessionResult(session: ChunkSession): Promise<StorageChunkSessionResDto> {
-    const uploadedChunks = await this.getUploadedIndexes(session.uploadId)
-    const uploadedSize = uploadedChunks.reduce(
-      (total, index) => total + this.expectedChunkSize(session, index),
-      0,
-    )
+  private async buildSessionResult(
+    session: ChunkSession,
+    parts: { partNumber: number, size: number }[],
+  ): Promise<StorageChunkSessionResDto> {
+    const uploadedChunks = parts
+      .map(part => part.partNumber - 1)
+      .filter(index => index >= 0 && index < session.totalChunks)
+      .sort((a, b) => a - b)
 
     return {
       uploadId: session.uploadId,
       chunkSize: session.chunkSize,
       totalChunks: session.totalChunks,
       uploadedChunks,
-      uploadedSize,
+      uploadedSize: parts.reduce((size, part) => size + part.size, 0),
     }
-  }
-
-  private async getUploadedIndexes(uploadId: string) {
-    const indexes = await this.redis.smembers(this.partsKey(uploadId))
-    return indexes.map(Number).sort((a, b) => a - b)
   }
 
   private async assertOwnedSession(uploadId: string) {
@@ -240,6 +335,9 @@ export class StorageChunkService {
       totalChunks: Number(hash.totalChunks),
       visibility: hash.visibility! as IStorageVisibilityEnum,
       biz: hash.biz! as IStorageBizEnum,
+      key: hash.key!,
+      contentType: hash.contentType!,
+      s3UploadId: hash.s3UploadId!,
     }
   }
 
@@ -254,29 +352,26 @@ export class StorageChunkService {
       totalChunks: String(session.totalChunks),
       visibility: session.visibility,
       biz: session.biz,
+      key: session.key,
+      contentType: session.contentType,
+      s3UploadId: session.s3UploadId,
     }
   }
 
-  private async cleanup(session: ChunkSession) {
-    const indexes = await this.getUploadedIndexes(session.uploadId)
+  private async abortSession(session: ChunkSession) {
+    await this.s3MultipartClient.abortMultipart(session.key, session.s3UploadId)
+    await this.clearSession(session)
+  }
 
-    if (indexes.length > 0) {
-      await s3Disk.delete(indexes.map(index => buildChunkTempKey(session.uploadId, index))).catch(() => {})
-    }
-
+  private async clearSession(session: ChunkSession) {
     await this.redis.del(
       this.sessionKey(session.uploadId),
-      this.partsKey(session.uploadId),
       this.fingerprintKey(session.ownerId, session.fingerprint),
     )
   }
 
   private sessionKey(uploadId: string) {
     return `${this.keyPrefix}:${uploadId}`
-  }
-
-  private partsKey(uploadId: string) {
-    return `${this.sessionKey(uploadId)}:parts`
   }
 
   private fingerprintKey(ownerId: string, fingerprint: string) {

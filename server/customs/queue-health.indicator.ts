@@ -3,7 +3,7 @@ import type { Queue } from 'bullmq'
 import { InjectQueue } from '@nestjs/bullmq'
 import { Injectable } from '@nestjs/common'
 import { HealthIndicatorService } from '@nestjs/terminus'
-import { QueueNameEnum } from '~server/queues'
+import { QueueNameEnum } from '~server/modules/queues'
 
 @Injectable()
 export class QueueHealthIndicator {

@@ -12,6 +12,7 @@ import {
   SystemDeptModule,
   SystemDictDataModule,
   SystemDictTypeModule,
+  SystemImportTaskModule,
   SystemMailModule,
   SystemMenuModule,
   SystemNoticeModule,
@@ -49,6 +50,8 @@ import {
     SystemRoleAuthModule,
     SystemRoleMenuModule,
     SystemUserModule,
+    // 依赖各业务模块的导入服务，放在最后避免影响接口注册顺序
+    SystemImportTaskModule,
     RouterModule.register([
       {
         path: 'api',
@@ -121,6 +124,10 @@ import {
                     module: SystemDictDataModule,
                   },
                 ],
+              },
+              {
+                path: 'import-task',
+                module: SystemImportTaskModule,
               },
               {
                 path: 'mail',

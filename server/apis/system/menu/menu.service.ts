@@ -3,8 +3,8 @@ import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysMenuEntity, SysRoleEntity } from '~db/entities'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -79,7 +79,9 @@ export class SystemMenuService {
     }
 
     const roleCount = await this.em.count(SysRoleEntity, {
-      menus: { id: { $in: menuIds } },
+      menus: {
+        id: { $in: menuIds },
+      },
       isDelete: { $eq: YesOrNoEnum.NO },
     })
 

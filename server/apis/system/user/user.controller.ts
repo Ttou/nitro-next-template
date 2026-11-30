@@ -9,8 +9,9 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemUserReqSchema, findSystemUserPageReqSchema, findSystemUserPageResSchema, importSystemUserResSchema, removeReqSchema, resetSystemUserPasswordReqSchema, updateSystemUserAvailableReqSchema, updateSystemUserReqSchema } from '~shared/dtos'
+import { createSystemUserReqSchema, findSystemUserPageReqSchema, findSystemUserPageResSchema, importTaskStartResSchema, removeReqSchema, resetSystemUserPasswordReqSchema, updateSystemUserAvailableReqSchema, updateSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemUserExcel, importSystemUserExcel } from './user.excel'
@@ -24,6 +25,7 @@ export class SystemUserController {
     private systemUserService: SystemUserService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建系统用户' })
@@ -150,7 +152,7 @@ export class SystemUserController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemUserResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     // busboy 默认按 latin1 解析文件名，会导致中文乱码
@@ -177,12 +179,9 @@ export class SystemUserController {
     try {
       const excel = importSystemUserExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemUserService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('user', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

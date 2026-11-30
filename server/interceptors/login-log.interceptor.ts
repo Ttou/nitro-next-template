@@ -1,12 +1,12 @@
 import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/common'
 import type { Queue } from 'bullmq'
-import type { LoginLogQueueData } from '~server/queues'
+import type { LoginLogQueueData } from '~server/modules/queues'
 import type { IRequest } from '../interfaces'
 import { InjectQueue } from '@nestjs/bullmq'
 import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { throwError } from 'rxjs'
 import { catchError, tap } from 'rxjs/operators'
-import { QueueNameEnum } from '~server/queues'
+import { QueueNameEnum } from '~server/modules/queues'
 
 @Injectable()
 export class LoginLogInterceptor implements NestInterceptor {

@@ -1,10 +1,10 @@
-import type { ForgotPasswordReqDto, LoginReqDto, ResetPasswordReqDto } from '~shared/dtos'
+import type { ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { LoginLogInterceptor } from '~server/interceptors'
-import { authLoginOptionsResSchema, authPublicKeyResSchema, forgotPasswordReqSchema, forgotPasswordResSchema, loginReqSchema, resetPasswordReqSchema, resetPasswordResSchema } from '~shared/dtos'
+import { authLoginOptionsResSchema, authPublicKeyResSchema, authRegisterOptionsResSchema, forgotPasswordReqSchema, forgotPasswordResSchema, loginReqSchema, registerReqSchema, registerResSchema, resendVerificationReqSchema, resendVerificationResSchema, resetPasswordReqSchema, resetPasswordResSchema, verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
 import { AuthService } from './auth.service'
 
 @ApiTags('鉴权接口')
@@ -24,6 +24,68 @@ export class AuthController {
   }) dto: LoginReqDto,
   ) {
     return await this.authService.login(dto)
+  }
+
+  @ApiOperation({ summary: '获取注册选项' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: authRegisterOptionsResSchema(),
+  })
+  @XltIgnore()
+  @Get('register-options')
+  async getRegisterOptions() {
+    return await this.authService.getRegisterOptions()
+  }
+
+  @ApiOperation({ summary: '自助注册' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: registerResSchema(),
+  })
+  @XltIgnore()
+  @Throttle({
+    default: { limit: 5, ttl: 60_000 },
+  })
+  @Post('register')
+  async register(@Body({
+    schema: registerReqSchema(),
+  }) dto: RegisterReqDto,
+  ) {
+    return await this.authService.register(dto)
+  }
+
+  @ApiOperation({ summary: '激活邮箱' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: verifyEmailResSchema(),
+  })
+  @XltIgnore()
+  @Throttle({
+    default: { limit: 10, ttl: 60_000 },
+  })
+  @Post('verify-email')
+  async verifyEmail(@Body({
+    schema: verifyEmailReqSchema(),
+  }) dto: VerifyEmailReqDto,
+  ) {
+    return await this.authService.verifyEmail(dto)
+  }
+
+  @ApiOperation({ summary: '重发激活邮件' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: resendVerificationResSchema(),
+  })
+  @XltIgnore()
+  @Throttle({
+    default: { limit: 3, ttl: 60_000 },
+  })
+  @Post('resend-verification')
+  async resendVerification(@Body({
+    schema: resendVerificationReqSchema(),
+  }) dto: ResendVerificationReqDto,
+  ) {
+    return await this.authService.resendVerification(dto)
   }
 
   @ApiOperation({ summary: '忘记密码' })

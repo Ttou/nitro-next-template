@@ -107,6 +107,36 @@ export interface LoginReqDto {
    */
   captchaValue?: string | null;
 }
+export interface RegisterReqDto {
+  /**
+   * 账号
+   */
+  userName: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
+  /**
+   * 邮箱
+   */
+  email: string;
+  /**
+   * 密码（RSA-OAEP 加密后的 Base64 密文）
+   */
+  password: string;
+}
+export interface VerifyEmailReqDto {
+  /**
+   * 激活令牌
+   */
+  token: string;
+}
+export interface ResendVerificationReqDto {
+  /**
+   * 注册邮箱
+   */
+  email: string;
+}
 export interface ForgotPasswordReqDto {
   /**
    * 注册邮箱
@@ -126,6 +156,38 @@ export interface ResetPasswordReqDto {
    * 确认密码
    */
   confirmPassword: string;
+}
+export interface FindCurrentUserNoticePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 公告标题
+   */
+  noticeTitle?: string | null;
+  /**
+   * 公告类型
+   */
+  noticeType?: ('1' | '2') | null;
+  /**
+   * 是否已读
+   */
+  isRead?: boolean;
+}
+export interface ReadCurrentUserNoticesReqDto {
+  /**
+   * 通知ID列表
+   */
+  ids?: string[];
+  /**
+   * 是否标记全部已读
+   */
+  all?: boolean;
 }
 export interface UpdateCurrentUserProfileReqDto {
   /**
@@ -292,6 +354,10 @@ export interface StorageChunkInitReqDto {
    * 分片大小（字节）
    */
   chunkSize: number;
+  /**
+   * 文件类型（MIME），用于确定对象元数据与扩展名
+   */
+  contentType?: string | null;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -637,7 +703,7 @@ export interface FindSystemMailLogPageReqDto {
   /**
    * 邮件类型
    */
-  mailType?: ('resetPassword' | 'userCreated' | 'test') | null;
+  mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null;
   /**
    * 发送状态
    */
@@ -1253,6 +1319,12 @@ export interface UpdateSystemUserAvailableReqDto {
    */
   isAvailable: '0' | '1';
 }
+export interface AuthRegisterOptionsResDto {
+  /**
+   * 是否开启自助注册
+   */
+  enabled: boolean;
+}
 export interface AuthLoginOptionsResDto {
   /**
    * 是否启用登录验证码
@@ -1487,6 +1559,10 @@ export interface CurrentUserGetInfoResDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -1507,6 +1583,10 @@ export interface CurrentUserGetInfoResDto {
    */
   isAvailable: '0' | '1';
   /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
+  /**
    * 是否删除
    */
   isDelete: '0' | '1';
@@ -1522,6 +1602,10 @@ export interface CurrentUserGetInfoResDto {
    * 部门列表
    */
   depts: SysDeptEntityExcludeRelationDto[];
+  /**
+   * 密码是否已过期，需先修改密码
+   */
+  passwordExpired: boolean;
 }
 export interface CurrentUserGetProfileResDto {
   /**
@@ -1553,6 +1637,10 @@ export interface CurrentUserGetProfileResDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -1573,6 +1661,10 @@ export interface CurrentUserGetProfileResDto {
    */
   isAvailable: '0' | '1';
   /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
+  /**
    * 是否删除
    */
   isDelete: '0' | '1';
@@ -1581,7 +1673,7 @@ export interface CurrentUserGetProfileResDto {
    */
   remark?: string | null;
 }
-export interface SysNoticeEntityDto {
+export interface CurrentUserNoticeItemDto {
   /**
    * 主键
    */
@@ -1626,6 +1718,10 @@ export interface SysNoticeEntityDto {
    * 备注
    */
   remark?: string | null;
+  /**
+   * 当前用户是否已读
+   */
+  isRead: boolean;
 }
 export interface CurrentUserFindNoticesResDto {
   /**
@@ -1633,9 +1729,13 @@ export interface CurrentUserFindNoticesResDto {
    */
   total: number;
   /**
+   * 未读公告数
+   */
+  unreadTotal: number;
+  /**
    * 公告列表
    */
-  data: SysNoticeEntityDto[];
+  data: CurrentUserNoticeItemDto[];
 }
 export interface FindDashboardSummaryResDto {
   /**
@@ -1884,6 +1984,24 @@ export interface FindMonitorServerInfoResDto {
     databaseSize: number;
   };
 }
+export interface RegisterResDto {
+  /**
+   * 提示信息
+   */
+  message: string;
+}
+export interface VerifyEmailResDto {
+  /**
+   * 提示信息
+   */
+  message: string;
+}
+export interface ResendVerificationResDto {
+  /**
+   * 提示信息
+   */
+  message: string;
+}
 export interface ForgotPasswordResDto {
   /**
    * 提示信息
@@ -1895,6 +2013,34 @@ export interface ResetPasswordResDto {
    * 提示信息
    */
   message: string;
+}
+export interface FindCurrentUserNoticePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 未读公告数
+   */
+  unreadTotal: number;
+  /**
+   * 公告列表
+   */
+  data: CurrentUserNoticeItemDto[];
+}
+export interface ReadCurrentUserNoticesResDto {
+  /**
+   * 未读公告数
+   */
+  unreadTotal: number;
 }
 export interface FindMonitorCachePageItemResDto {
   /**
@@ -1954,6 +2100,10 @@ export interface FindMonitorOnlinePageItemResDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -1973,6 +2123,10 @@ export interface FindMonitorOnlinePageItemResDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
   /**
    * 是否删除
    */
@@ -2380,55 +2534,11 @@ export interface FindSystemConfigPageResDto {
    */
   data: SysConfigEntityDto[];
 }
-export interface ImportFailureDto {
+export interface ImportTaskStartResDto {
   /**
-   * Excel 行号
+   * 导入任务 ID
    */
-  row: number;
-  /**
-   * 失败原因
-   */
-  reason: string;
-  /**
-   * 原始行数据（与导入表头顺序一致）
-   */
-  values: string[];
-}
-export interface ImportSystemConfigResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
-}
-export interface ImportSystemDeptResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
+  taskId: string;
 }
 export interface SysDictDataEntityDto {
   /**
@@ -2536,42 +2646,6 @@ export interface FindSystemDictTypePageResDto {
    */
   data: SysDictTypeEntityDto[];
 }
-export interface ImportSystemDictTypeResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
-}
-export interface ImportSystemDictDataResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
-}
 export interface SendTestMailResDto {
   /**
    * Message-ID
@@ -2614,7 +2688,7 @@ export interface SysMailLogEntityDto {
   /**
    * 邮件类型
    */
-  mailType: 'resetPassword' | 'userCreated' | 'test';
+  mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test';
   /**
    * 收件人
    */
@@ -2685,6 +2759,52 @@ export interface FindSystemMailLogPageResDto {
    * 分页数据
    */
   data: SysMailLogEntityDto[];
+}
+export interface SysNoticeEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 公告标题
+   */
+  noticeTitle: string;
+  /**
+   * 公告类型
+   */
+  noticeType: '1' | '2';
+  /**
+   * 公告内容
+   */
+  noticeContent: string;
+  /**
+   * 状态
+   */
+  status: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
 }
 export interface FindSystemNoticePageResDto {
   /**
@@ -2764,24 +2884,6 @@ export interface FindSystemPostPageResDto {
    */
   data: SysPostEntityExcludeRelationDto[];
 }
-export interface ImportSystemPostResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
-}
 export interface SysUserEntityWithPostsDto {
   /**
    * 主键
@@ -2812,6 +2914,10 @@ export interface SysUserEntityWithPostsDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -2831,6 +2937,10 @@ export interface SysUserEntityWithPostsDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
   /**
    * 是否删除
    */
@@ -2948,24 +3058,6 @@ export interface FindSystemRolePageResDto {
    */
   data: SysRoleEntityWithDeptsRelationDto[];
 }
-export interface ImportSystemRoleResDto {
-  /**
-   * 成功数
-   */
-  success: number;
-  /**
-   * 失败数
-   */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
-}
 export interface SysRoleEntityExcludeRelationDto {
   /**
    * 主键
@@ -3042,6 +3134,10 @@ export interface SysUserEntityWithRolesDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -3061,6 +3157,10 @@ export interface SysUserEntityWithRolesDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
   /**
    * 是否删除
    */
@@ -3140,6 +3240,10 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
    */
   nickName: string;
   /**
+   * 密码更新时间
+   */
+  passwordUpdatedAt?: string | null;
+  /**
    * 邮箱
    */
   email?: string | null;
@@ -3159,6 +3263,10 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+  /**
+   * 邮箱是否已验证
+   */
+  isEmailVerified: '0' | '1';
   /**
    * 是否删除
    */
@@ -3198,23 +3306,15 @@ export interface FindSystemUserPageResDto {
    */
   data: SysUserEntityWithRelationsNoPasswordDto[];
 }
-export interface ImportSystemUserResDto {
+export interface StorageChunkPartUrlResDto {
   /**
-   * 成功数
+   * 分片上传预签名地址
    */
-  success: number;
+  url: string;
   /**
-   * 失败数
+   * 地址有效期（秒）
    */
-  fail: number;
-  /**
-   * 导入表头
-   */
-  headers: string[];
-  /**
-   * 失败明细
-   */
-  items: ImportFailureDto[];
+  expiresIn: number;
 }
 declare global {
   interface Apis {
@@ -3256,6 +3356,134 @@ declare global {
       >(
         config: Config
       ): Alova2Method<string, 'Auth.login', Config>;
+      /**
+       * ---
+       *
+       * [GET] 获取注册选项
+       *
+       * **path:** /api/auth/register-options
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否开启自助注册
+       *   enabled: boolean
+       * }
+       * ```
+       */
+      getRegisterOptions<Config extends Alova2MethodConfig<AuthRegisterOptionsResDto>>(
+        config?: Config
+      ): Alova2Method<AuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
+      /**
+       * ---
+       *
+       * [POST] 自助注册
+       *
+       * **path:** /api/auth/register
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 账号
+       *   userName: string
+       *   // 昵称
+       *   nickName: string
+       *   // 邮箱
+       *   email: string
+       *   // 密码（RSA-OAEP 加密后的 Base64 密文）
+       *   password: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 提示信息
+       *   message: string
+       * }
+       * ```
+       */
+      register<
+        Config extends Alova2MethodConfig<RegisterResDto> & {
+          data: RegisterReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<RegisterResDto, 'Auth.register', Config>;
+      /**
+       * ---
+       *
+       * [POST] 激活邮箱
+       *
+       * **path:** /api/auth/verify-email
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 激活令牌
+       *   token: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 提示信息
+       *   message: string
+       * }
+       * ```
+       */
+      verifyEmail<
+        Config extends Alova2MethodConfig<VerifyEmailResDto> & {
+          data: VerifyEmailReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<VerifyEmailResDto, 'Auth.verifyEmail', Config>;
+      /**
+       * ---
+       *
+       * [POST] 重发激活邮件
+       *
+       * **path:** /api/auth/resend-verification
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 注册邮箱
+       *   email: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 提示信息
+       *   message: string
+       * }
+       * ```
+       */
+      resendVerification<
+        Config extends Alova2MethodConfig<ResendVerificationResDto> & {
+          data: ResendVerificationReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ResendVerificationResDto, 'Auth.resendVerification', Config>;
       /**
        * ---
        *
@@ -3452,6 +3680,8 @@ declare global {
        *   userName: string
        *   // 昵称
        *   nickName: string
+       *   // 密码更新时间
+       *   passwordUpdatedAt?: string | null
        *   // 邮箱
        *   email?: string | null
        *   // 手机号码
@@ -3462,6 +3692,8 @@ declare global {
        *   avatar?: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 邮箱是否已验证
+       *   isEmailVerified: '0' | '1'
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
@@ -3565,6 +3797,8 @@ declare global {
        *     // 备注
        *     remark?: string | null
        *   }>
+       *   // 密码是否已过期，需先修改密码
+       *   passwordExpired: boolean
        * }
        * ```
        */
@@ -3597,6 +3831,8 @@ declare global {
        *   userName: string
        *   // 昵称
        *   nickName: string
+       *   // 密码更新时间
+       *   passwordUpdatedAt?: string | null
        *   // 邮箱
        *   email?: string | null
        *   // 手机号码
@@ -3607,6 +3843,8 @@ declare global {
        *   avatar?: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
+       *   // 邮箱是否已验证
+       *   isEmailVerified: '0' | '1'
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
@@ -3631,6 +3869,8 @@ declare global {
        * type Response = {
        *   // 公告总数
        *   total: number
+       *   // 未读公告数
+       *   unreadTotal: number
        *   // 公告列表
        *   // [items] start
        *   // [items] end
@@ -3657,6 +3897,8 @@ declare global {
        *     isDelete: '0' | '1'
        *     // 备注
        *     remark?: string | null
+       *     // 当前用户是否已读
+       *     isRead: boolean
        *   }>
        * }
        * ```
@@ -3664,6 +3906,121 @@ declare global {
       findNotices<Config extends Alova2MethodConfig<CurrentUserFindNoticesResDto>>(
         config?: Config
       ): Alova2Method<CurrentUserFindNoticesResDto, 'CurrentUser.findNotices', Config>;
+      /**
+       * ---
+       *
+       * [POST] 分页查询当前用户通知
+       *
+       * **path:** /api/current-user/notices/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 公告标题
+       *   noticeTitle?: string | null
+       *   // 公告类型
+       *   noticeType?: ('1' | '2') | null
+       *   // 是否已读
+       *   isRead?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 未读公告数
+       *   unreadTotal: number
+       *   // 公告列表
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 公告标题
+       *     noticeTitle: string
+       *     // 公告类型
+       *     noticeType: '1' | '2'
+       *     // 公告内容
+       *     noticeContent: string
+       *     // 状态
+       *     status: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *     // 当前用户是否已读
+       *     isRead: boolean
+       *   }>
+       * }
+       * ```
+       */
+      findNoticePage<
+        Config extends Alova2MethodConfig<FindCurrentUserNoticePageResDto> & {
+          data: FindCurrentUserNoticePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindCurrentUserNoticePageResDto, 'CurrentUser.findNoticePage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 标记当前用户通知已读
+       *
+       * **path:** /api/current-user/notices/read
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 通知ID列表
+       *   // [items] start
+       *   // [items] end
+       *   ids?: string[]
+       *   // 是否标记全部已读
+       *   all?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 未读公告数
+       *   unreadTotal: number
+       * }
+       * ```
+       */
+      readNotices<
+        Config extends Alova2MethodConfig<ReadCurrentUserNoticesResDto> & {
+          data: ReadCurrentUserNoticesReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ReadCurrentUserNoticesResDto, 'CurrentUser.readNotices', Config>;
       /**
        * ---
        *
@@ -4016,6 +4373,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -4026,6 +4385,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -4709,6 +5070,8 @@ declare global {
        *   size: number
        *   // 分片大小（字节）
        *   chunkSize: number
+       *   // 文件类型（MIME），用于确定对象元数据与扩展名
+       *   contentType?: string | null
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -4746,9 +5109,9 @@ declare global {
       /**
        * ---
        *
-       * [POST] 上传分片
+       * [GET] 获取分片预签名上传地址
        *
-       * **path:** /api/storage/chunks/{uploadId}/part
+       * **path:** /api/storage/chunks/{uploadId}/part-url
        *
        * ---
        *
@@ -4772,22 +5135,18 @@ declare global {
        *
        * ---
        *
-       * **RequestBody**
-       * ```ts
-       * type RequestBody = {
-       *   file?: Blob
-       * }
-       * ```
-       *
-       * ---
-       *
        * **Response**
        * ```ts
-       * type Response = null
+       * type Response = {
+       *   // 分片上传预签名地址
+       *   url: string
+       *   // 地址有效期（秒）
+       *   expiresIn: number
+       * }
        * ```
        */
-      chunkPart<
-        Config extends Alova2MethodConfig<null> & {
+      chunkPartUrl<
+        Config extends Alova2MethodConfig<StorageChunkPartUrlResDto> & {
           pathParams: {
             /**
              * 上传会话 ID
@@ -4800,13 +5159,10 @@ declare global {
              */
             index: number;
           };
-          data: {
-            file?: Blob;
-          };
         }
       >(
         config: Config
-      ): Alova2Method<null, 'Storage.chunkPart', Config>;
+      ): Alova2Method<StorageChunkPartUrlResDto, 'Storage.chunkPartUrl', Config>;
       /**
        * ---
        *
@@ -5387,39 +5743,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemConfigResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemConfigResDto, 'SystemConfig.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemConfig.importTemplate', Config>;
     };
     SystemDept: {
       /**
@@ -5666,39 +6003,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemDeptResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemDeptResDto, 'SystemDept.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemDept.importTemplate', Config>;
     };
     SystemDictType: {
       /**
@@ -6025,39 +6343,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemDictTypeResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemDictTypeResDto, 'SystemDictType.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemDictType.importTemplate', Config>;
     };
     SystemDictData: {
       /**
@@ -6304,39 +6603,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemDictDataResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemDictDataResDto, 'SystemDictData.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemDictData.importTemplate', Config>;
     };
     SystemMail: {
       /**
@@ -6400,7 +6680,7 @@ declare global {
        *   // 收件人
        *   toAddress?: string | null
        *   // 邮件类型
-       *   mailType?: ('resetPassword' | 'userCreated' | 'test') | null
+       *   mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null
        *   // 发送状态
        *   status?: ('queued' | 'sending' | 'sent' | 'failed') | null
        *   // 开始时间
@@ -6436,7 +6716,7 @@ declare global {
        *     // 更新时间
        *     updatedAt: string
        *     // 邮件类型
-       *     mailType: 'resetPassword' | 'userCreated' | 'test'
+       *     mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test'
        *     // 收件人
        *     toAddress: string
        *     // 抄送人
@@ -7225,39 +7505,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemPostResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemPostResDto, 'SystemPost.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemPost.importTemplate', Config>;
     };
     SystemPostAuth: {
       /**
@@ -7349,6 +7610,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -7359,6 +7622,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -7453,6 +7718,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -7463,6 +7730,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -7846,39 +8115,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemRoleResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemRoleResDto, 'SystemRole.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemRole.importTemplate', Config>;
     };
     SystemRoleAuth: {
       /**
@@ -7970,6 +8220,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -7980,6 +8232,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -8076,6 +8330,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -8086,6 +8342,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -8352,6 +8610,8 @@ declare global {
        *     userName: string
        *     // 昵称
        *     nickName: string
+       *     // 密码更新时间
+       *     passwordUpdatedAt?: string | null
        *     // 邮箱
        *     email?: string | null
        *     // 手机号码
@@ -8362,6 +8622,8 @@ declare global {
        *     avatar?: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
+       *     // 邮箱是否已验证
+       *     isEmailVerified: '0' | '1'
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
@@ -8697,39 +8959,20 @@ declare global {
        * **Response**
        * ```ts
        * type Response = {
-       *   // 成功数
-       *   success: number
-       *   // 失败数
-       *   fail: number
-       *   // 导入表头
-       *   // [items] start
-       *   // [items] end
-       *   headers: string[]
-       *   // 失败明细
-       *   // [items] start
-       *   // [items] end
-       *   items: Array<{
-       *     // Excel 行号
-       *     row: number
-       *     // 失败原因
-       *     reason: string
-       *     // 原始行数据（与导入表头顺序一致）
-       *     // [items] start
-       *     // [items] end
-       *     values: string[]
-       *   }>
+       *   // 导入任务 ID
+       *   taskId: string
        * }
        * ```
        */
       importTemplate<
-        Config extends Alova2MethodConfig<ImportSystemUserResDto> & {
+        Config extends Alova2MethodConfig<ImportTaskStartResDto> & {
           data: {
             file?: Blob;
           };
         }
       >(
         config: Config
-      ): Alova2Method<ImportSystemUserResDto, 'SystemUser.importTemplate', Config>;
+      ): Alova2Method<ImportTaskStartResDto, 'SystemUser.importTemplate', Config>;
     };
   }
 

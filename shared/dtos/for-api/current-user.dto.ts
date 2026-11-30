@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { emailText, optionalText, passwordText, phoneText, requiredText } from '~shared/dtos/zod'
+import { pageReqSchema } from '~shared/dtos/page.dto'
+import { emailText, optionalEnumOf, optionalText, passwordText, phoneText, requiredText, uuid } from '~shared/dtos/zod'
+import { NoticeTypeEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
 /**
@@ -52,6 +54,7 @@ const sysRoleEntityWithMenusRelationSchema = lazySchema(() => defineSchema(sysRo
 export const currentUserGetInfoResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema().extend({
   roles: z.array(sysRoleEntityWithMenusRelationSchema()).describe('角色列表'),
   depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('部门列表'),
+  passwordExpired: z.boolean().describe('密码是否已过期，需先修改密码'),
 }), { id: 'CurrentUserGetInfoResDto' }))
 
 export type CurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetInfoResSchema>>
@@ -64,11 +67,67 @@ export const currentUserGetProfileResSchema = lazySchema(() => defineSchema(sysU
 export type CurrentUserGetProfileResDto = z.infer<ReturnType<typeof currentUserGetProfileResSchema>>
 
 /**
- * 当前用户通知公告响应传输对象
+ * 当前用户可见的公告（含已读状态）
+ */
+export const currentUserNoticeItemSchema = lazySchema(() => defineSchema(sysNoticeEntitySchema().extend({
+  isRead: z.boolean().describe('当前用户是否已读'),
+}), { id: 'CurrentUserNoticeItemDto' }))
+
+export type CurrentUserNoticeItemDto = z.infer<ReturnType<typeof currentUserNoticeItemSchema>>
+
+/**
+ * 头部通知角标响应传输对象
  */
 export const currentUserFindNoticesResSchema = lazySchema(() => defineSchema(z.object({
   total: z.number().describe('公告总数'),
-  data: z.array(sysNoticeEntitySchema()).describe('公告列表'),
+  unreadTotal: z.number().describe('未读公告数'),
+  data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
 }), { id: 'CurrentUserFindNoticesResDto' }))
 
 export type CurrentUserFindNoticesResDto = z.infer<ReturnType<typeof currentUserFindNoticesResSchema>>
+
+/**
+ * 收件箱分页请求
+ */
+export const findCurrentUserNoticePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
+  noticeTitle: optionalText().describe('公告标题'),
+  noticeType: optionalEnumOf(NoticeTypeEnumValues, '公告类型枚举值不正确').describe('公告类型'),
+  isRead: z.boolean().optional().describe('是否已读'),
+}), { id: 'FindCurrentUserNoticePageReqDto' }))
+
+export type FindCurrentUserNoticePageReqDto = z.infer<ReturnType<typeof findCurrentUserNoticePageReqSchema>>
+
+/**
+ * 收件箱分页响应
+ */
+export const findCurrentUserNoticePageResSchema = lazySchema(() => defineSchema(z.object({
+  page: z.number().describe('页码'),
+  pageSize: z.number().describe('页长'),
+  total: z.number().describe('总数'),
+  unreadTotal: z.number().describe('未读公告数'),
+  data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
+}), { id: 'FindCurrentUserNoticePageResDto' }))
+
+export type FindCurrentUserNoticePageResDto = z.infer<ReturnType<typeof findCurrentUserNoticePageResSchema>>
+
+/**
+ * 标记通知已读请求
+ */
+export const readCurrentUserNoticesReqSchema = lazySchema(() => defineSchema(z.object({
+  ids: z.array(uuid('通知ID格式不正确')).default([]).describe('通知ID列表'),
+  all: z.boolean().default(false).describe('是否标记全部已读'),
+}).refine(value => value.all || value.ids.length > 0, {
+  error: '请选择要标记的通知',
+  path: ['ids'],
+}), { id: 'ReadCurrentUserNoticesReqDto' }))
+
+export type ReadCurrentUserNoticesReqDto = z.infer<ReturnType<typeof readCurrentUserNoticesReqSchema>>
+
+/**
+ * 标记通知已读响应
+ */
+export const readCurrentUserNoticesResSchema = lazySchema(() => defineSchema(z.object({
+  unreadTotal: z.number().describe('未读公告数'),
+}), { id: 'ReadCurrentUserNoticesResDto' }))
+
+export type ReadCurrentUserNoticesResDto = z.infer<ReturnType<typeof readCurrentUserNoticesResSchema>>

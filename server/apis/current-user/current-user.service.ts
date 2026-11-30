@@ -1,11 +1,12 @@
-import type { UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
-import { wrap } from '@mikro-orm/core'
+import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
+import { serialize, wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysNoticeEntity, SysUserEntity } from '~db/entities'
+import { SysNoticeEntity, SysNoticeReadEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { ContextService } from '~server/modules/context'
+import { PasswordPolicyService } from '~server/modules/password'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 @Injectable()
@@ -13,6 +14,7 @@ export class CurrentUserService {
   constructor(
     private hashService: HashService,
     private contextService: ContextService,
+    private passwordPolicyService: PasswordPolicyService,
     private em: EntityManager,
   ) {}
 
@@ -26,7 +28,12 @@ export class CurrentUserService {
       exclude: ['password'],
     })
 
-    return userInfo
+    return {
+      ...serialize(userInfo!, {
+        populate: ['roles.menus', 'depts'],
+      }),
+      passwordExpired: this.contextService.getCurrentUser().passwordExpired,
+    }
   }
 
   async getProfile() {
@@ -43,15 +50,145 @@ export class CurrentUserService {
 
   /** 已发布的通知公告，供头部通知角标与列表使用 */
   async findNotices() {
-    const [data, total] = await this.em.findAndCount(SysNoticeEntity, {
+    const userId = this.getCurrentUserId()
+    const [notices, total] = await this.em.findAndCount(SysNoticeEntity, {
       status: { $eq: NoticeStatusEnum.NORMAL },
       isDelete: { $eq: YesOrNoEnum.NO },
     }, {
       limit: 10,
       orderBy: { createdAt: 'desc' },
     })
+    const readIds = await this.getReadNoticeIds(userId)
+    const unreadTotal = await this.countUnread(userId, readIds)
 
-    return { total, data }
+    return {
+      total,
+      unreadTotal,
+      data: notices.map(notice => ({
+        ...serialize(notice),
+        isRead: readIds.has(notice.id),
+      })),
+    }
+  }
+
+  /** 收件箱分页，支持按标题、类型、已读状态筛选 */
+  async findNoticePage(dto: FindCurrentUserNoticePageReqDto) {
+    const userId = this.getCurrentUserId()
+    const { page, pageSize, noticeTitle, noticeType, isRead } = dto
+    const readIds = await this.getReadNoticeIds(userId)
+
+    const [notices, total] = await this.em.findAndCount(SysNoticeEntity, {
+      $and: [
+        {
+          status: { $eq: NoticeStatusEnum.NORMAL },
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+        {
+          noticeTitle: noticeTitle
+            ? { $like: `%${noticeTitle}%` }
+            : {},
+        },
+        {
+          noticeType: noticeType
+            ? { $eq: noticeType }
+            : {},
+        },
+        isRead === true
+          ? {
+              id: {
+                $in: [...readIds],
+              },
+            }
+          : isRead === false && readIds.size > 0
+            ? {
+                id: {
+                  $nin: [...readIds],
+                },
+              }
+            : {},
+      ],
+    }, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      orderBy: { createdAt: 'desc' },
+    })
+    const unreadTotal = await this.countUnread(userId, readIds)
+
+    return {
+      page,
+      pageSize,
+      total,
+      unreadTotal,
+      data: notices.map(notice => ({
+        ...serialize(notice),
+        isRead: readIds.has(notice.id),
+      })),
+    }
+  }
+
+  /** 标记通知已读；all 为 true 时标记全部已发布公告 */
+  async readNotices(dto: ReadCurrentUserNoticesReqDto) {
+    const userId = this.getCurrentUserId()
+    const notices = await this.em.find(SysNoticeEntity, {
+      $and: [
+        {
+          status: { $eq: NoticeStatusEnum.NORMAL },
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+        dto.all
+          ? {}
+          : {
+              id: { $in: dto.ids },
+            },
+      ],
+    }, {
+      fields: ['id'],
+    })
+    const readIds = await this.getReadNoticeIds(userId)
+    const missing = notices.filter(notice => !readIds.has(notice.id))
+
+    if (missing.length > 0) {
+      await this.em.persist(missing.map(notice => this.em.create(SysNoticeReadEntity, {
+        userId,
+        noticeId: notice.id,
+      }))).flush()
+    }
+
+    return {
+      unreadTotal: await this.countUnread(userId),
+    }
+  }
+
+  private getCurrentUserId() {
+    return this.contextService.getCurrentUser().id
+  }
+
+  /** 当前用户已读的公告 ID 集合 */
+  private async getReadNoticeIds(userId: string) {
+    const records = await this.em.find(SysNoticeReadEntity, {
+      userId: { $eq: userId },
+    }, {
+      fields: ['noticeId'],
+    })
+
+    return new Set(records.map(record => record.noticeId))
+  }
+
+  /** 未读公告数：已发布公告中排除当前用户已读记录 */
+  private async countUnread(userId: string, readIds?: Set<string>) {
+    const ids = readIds ?? await this.getReadNoticeIds(userId)
+
+    return this.em.count(SysNoticeEntity, {
+      status: { $eq: NoticeStatusEnum.NORMAL },
+      isDelete: { $eq: YesOrNoEnum.NO },
+      ...(ids.size > 0
+        ? {
+            id: {
+              $nin: [...ids],
+            },
+          }
+        : {}),
+    })
   }
 
   async updateProfile(data: UpdateCurrentUserProfileReqDto) {
@@ -98,9 +235,13 @@ export class CurrentUserService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.PASSWORD_NOT_MATCH_ERROR))
     }
 
+    await this.passwordPolicyService.assertNotReused(oldRecord, newPassword)
+
+    const oldPasswordHash = oldRecord.password
     const password = await this.hashService.bcryptCrypto(newPassword)
 
     wrap(oldRecord).assign({ password })
+    await this.passwordPolicyService.recordPasswordChange(oldRecord, oldPasswordHash)
 
     await this.em.persist(oldRecord).flush()
   }

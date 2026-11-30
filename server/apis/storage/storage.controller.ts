@@ -9,7 +9,7 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { s3Disk } from '~server/configs'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
-import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, STORAGE_CHUNK_MAX_SIZE, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkSessionResSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
+import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema, storageChunkSessionResSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { StorageChunkService } from './storage-chunk.service'
@@ -17,11 +17,6 @@ import { StorageService } from './storage.service'
 
 /** 单文件大小上限 */
 const MAX_FILE_SIZE = 20 * 1024 * 1024
-
-interface ChunkUploadFile {
-  buffer: Uint8Array
-  size: number
-}
 
 /**
  * 在落盘前校验查询参数
@@ -124,22 +119,11 @@ export class StorageController {
     return await this.storageChunkService.init(dto)
   }
 
-  @ApiOperation({ summary: '上传分片' })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        file: {
-          type: 'string',
-          format: 'binary',
-        },
-      },
-    },
+  @ApiOperation({ summary: '获取分片预签名上传地址' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageChunkPartUrlResSchema(),
   })
-  @UseInterceptors(FileInterceptor('file', {
-    limits: { fileSize: STORAGE_CHUNK_MAX_SIZE, files: 1 },
-  }))
   // 大文件分片请求量大，单独放宽该接口的限流阈值
   @Throttle({
     default: {
@@ -147,21 +131,16 @@ export class StorageController {
       ttl: 60_000,
     },
   })
-  @Post('chunks/:uploadId/part')
-  async chunkPart(
+  @Get('chunks/:uploadId/part-url')
+  async chunkPartUrl(
     @Param({
       schema: storageChunkIdReqSchema(),
     }) param: StorageChunkIdReqDto,
     @Query({
       schema: storageChunkPartQuerySchema(),
     }) query: StorageChunkPartQueryDto,
-    @UploadedFile() file?: ChunkUploadFile,
   ) {
-    if (!file) {
-      throw new BadRequestException('请选择要上传的分片')
-    }
-
-    await this.storageChunkService.uploadPart(param.uploadId, query.index, file.buffer)
+    return await this.storageChunkService.getPartUrl(param.uploadId, query.index)
   }
 
   @ApiOperation({ summary: '合并分片' })

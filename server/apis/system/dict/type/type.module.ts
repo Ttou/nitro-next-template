@@ -5,5 +5,6 @@ import { SystemDictTypeService } from './type.service'
 @Module({
   controllers: [SystemDictTypeController],
   providers: [SystemDictTypeService],
+  exports: [SystemDictTypeService],
 })
 export class SystemDictTypeModule {}

@@ -1,3 +1,4 @@
+import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
 import type { IAuthConfig, IConfig, ISharedConfig } from './config.interface'
 import { generateKeyPairSync } from 'node:crypto'
@@ -126,7 +127,7 @@ function createAuthKeys(): IAuthConfig {
  * 实例建立的注册表，而 dev 环境应用只 app.init() 不 listen、请求由 nitro 服务器处理，
  * 注册表无法命中，因此上传处需直接传入该实例
  */
-export const s3Disk = new S3Disk({
+export const s3DiskOptions: S3DiskOptions = {
   bucket: env.S3_BUCKET || 'nitro-template',
   region: env.S3_REGION || 'us-east-1',
   endpoint: env.S3_ENDPOINT || 'http://127.0.0.1:9000',
@@ -138,7 +139,9 @@ export const s3Disk = new S3Disk({
     accessKeyId: env.S3_ACCESS_KEY || 'rustfsadmin',
     secretAccessKey: env.S3_SECRET_KEY || 'rustfsadmin',
   },
-})
+}
+
+export const s3Disk = new S3Disk(s3DiskOptions)
 
 /**
  * 孤儿文件清理任务配置

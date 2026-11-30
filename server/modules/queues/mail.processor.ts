@@ -1,13 +1,13 @@
 import type { Type } from '@nestjs/common'
 import type { Mailable } from '@nestjs/mail'
 import type { Job } from 'bullmq'
-import type { MailQueueData } from '~server/mail/mail.types'
+import type { MailQueueData } from '~server/modules/mail/mail.types'
 import { Processor, WorkerHost } from '@nestjs/bullmq'
 import { Logger } from '@nestjs/common'
 import { Mailer, MailError } from '@nestjs/mail'
 import { UnrecoverableError } from 'bullmq'
-import { MailLogService } from '~server/mail/mail-log.service'
-import { MAIL_REGISTRY } from '~server/mail/mails'
+import { MailLogService } from '~server/modules/mail/mail-log.service'
+import { MAIL_REGISTRY } from '~server/modules/mail/mails'
 import { QueueNameEnum } from './queues.constant'
 
 @Processor(QueueNameEnum.MAIL, { concurrency: 5 })

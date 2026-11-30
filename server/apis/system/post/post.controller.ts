@@ -9,8 +9,9 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
+import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemPostReqSchema, findSystemPostPageReqSchema, findSystemPostPageResSchema, importSystemPostResSchema, removeReqSchema, updateSystemPostReqSchema } from '~shared/dtos'
+import { createSystemPostReqSchema, findSystemPostPageReqSchema, findSystemPostPageResSchema, importTaskStartResSchema, removeReqSchema, updateSystemPostReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemPostExcel, importSystemPostExcel } from './post.excel'
@@ -24,6 +25,7 @@ export class SystemPostController {
     private systemPostService: SystemPostService,
     private excelService: ExcelService,
     private disk: StorageDisk,
+    private importTaskStoreService: ImportTaskStoreService,
   ) {}
 
   @ApiOperation({ summary: '创建岗位' })
@@ -126,7 +128,7 @@ export class SystemPostController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importSystemPostResSchema(),
+    standardSchema: importTaskStartResSchema(),
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -148,12 +150,9 @@ export class SystemPostController {
     try {
       const excel = importSystemPostExcel()
       const data = await this.excelService.importFile(excel, body)
-      const result = await this.systemPostService.importTemplate(data)
+      const taskId = await this.importTaskStoreService.create('post', data, this.excelService.getHeaders(excel))
 
-      return {
-        ...result,
-        headers: this.excelService.getHeaders(excel),
-      }
+      return { taskId }
     }
     finally {
       body.destroy()

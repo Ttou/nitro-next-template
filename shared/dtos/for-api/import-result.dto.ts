@@ -15,6 +15,17 @@ export const importFailureSchema = lazySchema(() => defineSchema(z.object({
 export type ImportFailureDto = z.infer<ReturnType<typeof importFailureSchema>>
 
 /**
+ * 导入任务创建结果
+ *
+ * 文件解析后返回任务 ID，进度与结果通过 SSE 推送。
+ */
+export const importTaskStartResSchema = lazySchema(() => defineSchema(z.object({
+  taskId: z.string().describe('导入任务 ID'),
+}), { id: 'ImportTaskStartResDto' }))
+
+export type ImportTaskStartResDto = z.infer<ReturnType<typeof importTaskStartResSchema>>
+
+/**
  * 通用导入结果
  */
 export function importResultSchema(id: string) {

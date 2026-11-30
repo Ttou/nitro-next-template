@@ -3,8 +3,8 @@ import type { ThrottlerLimitDetail, ThrottlerModuleOptions, ThrottlerStorage } f
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { InjectThrottlerOptions, InjectThrottlerStorage, ThrottlerGuard } from '@nestjs/throttler'
-import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
+import { ContextService } from '~server/modules/context'
 
 /**
  * 基于 @nestjs/throttler 的限流守卫
