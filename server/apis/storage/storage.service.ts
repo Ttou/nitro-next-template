@@ -1,16 +1,38 @@
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageUploadQueryDto } from '~shared/dtos'
 import type { StoredUpload } from '@nestjs/storage'
+import type { FindStorageFilePageReqDto, RemoveReqDto, StorageUploadQueryDto } from '~shared/dtos'
+import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { serialize } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { s3Disk } from '~server/configs'
+import { buildStorageKey } from '~server/constants'
 import { ContextService } from '~server/context'
 import { ErrorEnum } from '~server/enums'
 import { PermissionEnum, StorageVisibilityEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
 
 /** 私密文件签名地址有效期（秒） */
 const SIGNED_URL_EXPIRES_IN = 300
+
+/** 图片压缩后的最长边（像素） */
+const IMAGE_MAX_EDGE = 1920
+
+/** WebP 编码质量 */
+const IMAGE_QUALITY = 82
+
+/** 可压缩的图片类型：GIF / AVIF / HEIC 交给原文件，避免丢失动画或解码失败 */
+const COMPRESSIBLE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+
+interface UploadRecord {
+  key: string
+  originalName: string
+  contentType: string
+  size: number
+  visibility: IStorageVisibilityEnum
+  biz: IStorageBizEnum
+}
 
 @Injectable()
 export class StorageService {
@@ -22,11 +44,31 @@ export class StorageService {
   ) {}
 
   async upload(file: StoredUpload, dto: StorageUploadQueryDto) {
-    const record = this.em.create(SysStorageFileEntity, {
-      key: file.key,
+    const normalized = dto.compress
+      ? await this.compressImage(file, dto)
+      : file
+
+    return await this.registerUpload({
+      key: normalized.key,
+      originalName: file.originalname,
+      contentType: normalized.contentType,
+      size: normalized.size,
       visibility: dto.visibility,
       biz: dto.biz,
-      originalName: file.originalname,
+    })
+  }
+
+  /**
+   * 登记已落盘对象
+   *
+   * 单文件上传与分片合并共用；数据库写入失败时回收对象，避免孤儿文件。
+   */
+  async registerUpload(file: UploadRecord) {
+    const record = this.em.create(SysStorageFileEntity, {
+      key: file.key,
+      visibility: file.visibility,
+      biz: file.biz,
+      originalName: file.originalName,
       contentType: file.contentType,
       size: file.size,
       ownerId: this.contextService.getCurrentUser().id,
@@ -37,7 +79,6 @@ export class StorageService {
       await this.em.persist(record).flush()
     }
     catch (error) {
-      // 记录写入失败时回收已落盘的对象，避免孤儿文件
       await s3Disk.delete(file.key).catch(() => {})
       throw error
     }
@@ -49,6 +90,50 @@ export class StorageService {
       url: record.visibility === StorageVisibilityEnum.PUBLIC
         ? s3Disk.url(record.key)
         : null,
+    }
+  }
+
+  /**
+   * 压缩图片：最长边限制在 1920，需要时等比缩小并统一转 WebP
+   *
+   * 压缩后体积未变小则保留原文件，避免小图反而变大。
+   */
+  private async compressImage(file: StoredUpload, dto: StorageUploadQueryDto) {
+    if (!COMPRESSIBLE_IMAGE_TYPES.has(file.contentType)) {
+      return file
+    }
+
+    try {
+      const source = await s3Disk.getBuffer(file.key)
+      const image = await loadImage(source)
+      const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(image.width, image.height))
+      const width = Math.max(1, Math.round(image.width * scale))
+      const height = Math.max(1, Math.round(image.height * scale))
+
+      const canvas = createCanvas(width, height)
+      canvas.getContext('2d').drawImage(image, 0, 0, width, height)
+
+      const compressed = canvas.toBuffer('image/webp', IMAGE_QUALITY)
+
+      if (compressed.length >= source.length) {
+        return file
+      }
+
+      const key = buildStorageKey(dto.visibility, dto.biz, generateId(), '.webp')
+      await s3Disk.put(key, compressed, { contentType: 'image/webp' })
+      await s3Disk.delete(file.key).catch(() => {})
+
+      return {
+        ...file,
+        key,
+        size: compressed.length,
+        contentType: 'image/webp',
+      }
+    }
+    catch (error) {
+      // 解码失败时保留原文件，不因压缩能力导致上传失败
+      this.logger.warn(`图片压缩失败，保留原文件：${(error as Error).message}`)
+      return file
     }
   }
 
@@ -84,9 +169,13 @@ export class StorageService {
       orderBy: { createdAt: 'desc' },
     })
 
-    const ownerIds = [...new Set(data.map(item => item.ownerId))]
-    const owners = ownerIds.length
-      ? await this.em.find(SysUserEntity, { id: { $in: ownerIds } })
+    const ownerIds = [
+      ...new Set(data.map(item => item.ownerId)),
+    ]
+    const owners = ownerIds.length > 0
+      ? await this.em.find(SysUserEntity, {
+          id: { $in: ownerIds },
+        })
       : []
     const ownerNameMap = new Map(owners.map(owner => [owner.id, owner.userName]))
 

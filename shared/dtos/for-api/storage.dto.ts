@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { sysStorageFileEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { dateText, enumOf, optionalEnumOf, optionalText, uuid } from '~shared/dtos/zod'
+import { dateText, enumOf, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { StorageBizEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
@@ -17,6 +17,10 @@ export const storageUploadQuerySchema = lazySchema(() => z.object({
   biz: enumOf(StorageBizEnumValues, '业务类型不正确')
     .default(StorageBizEnum.AVATAR)
     .describe('业务类型，作为对象键的二级前缀'),
+  compress: z.enum(['true', 'false'])
+    .default('false')
+    .transform(value => value === 'true')
+    .describe('是否压缩图片（仅 JPEG / PNG / WebP）'),
 }))
 
 export type StorageUploadQueryDto = z.infer<ReturnType<typeof storageUploadQuerySchema>>
@@ -70,3 +74,74 @@ export const storageFileUrlResSchema = lazySchema(() => defineSchema(z.object({
 }), { id: 'StorageFileUrlResDto' }))
 
 export type StorageFileUrlResDto = z.infer<ReturnType<typeof storageFileUrlResSchema>>
+
+/** 分片大小下限（字节） */
+export const STORAGE_CHUNK_MIN_SIZE = 1024 * 1024
+
+/** 分片大小上限（字节） */
+export const STORAGE_CHUNK_MAX_SIZE = 10 * 1024 * 1024
+
+/** 分片上传文件总大小上限（字节） */
+export const STORAGE_CHUNK_UPLOAD_MAX_SIZE = 1024 * 1024 * 1024
+
+/**
+ * 初始化分片上传请求
+ */
+export const storageChunkInitReqSchema = lazySchema(() => defineSchema(z.object({
+  fingerprint: requiredText('文件指纹不能为空').max(256, { error: '文件指纹过长' }).describe('文件指纹，用于断点续传'),
+  fileName: requiredText('文件名不能为空').max(255, { error: '文件名过长' }).describe('文件名'),
+  size: z.number({ error: '文件大小不能为空' })
+    .int()
+    .positive({ error: '文件大小必须大于 0' })
+    .max(STORAGE_CHUNK_UPLOAD_MAX_SIZE, { error: '文件大小超过限制' })
+    .describe('文件总大小（字节）'),
+  chunkSize: z.number({ error: '分片大小不能为空' })
+    .int()
+    .min(STORAGE_CHUNK_MIN_SIZE, { error: '分片大小不能小于 1MB' })
+    .max(STORAGE_CHUNK_MAX_SIZE, { error: '分片大小不能超过 10MB' })
+    .describe('分片大小（字节）'),
+  visibility: enumOf(StorageVisibilityEnumValues, '可见性参数不正确')
+    .default('private')
+    .describe('可见性，公开文件直连访问，私密文件需换取签名地址'),
+  biz: enumOf(StorageBizEnumValues, '业务类型不正确')
+    .default(StorageBizEnum.ATTACHMENT)
+    .describe('业务类型，作为对象键的二级前缀'),
+}), { id: 'StorageChunkInitReqDto' }))
+
+export type StorageChunkInitReqDto = z.infer<ReturnType<typeof storageChunkInitReqSchema>>
+
+/**
+ * 分片上传会话响应，断点续传时据此跳过已上传分片
+ */
+export const storageChunkSessionResSchema = lazySchema(() => defineSchema(z.object({
+  uploadId: z.string().describe('上传会话 ID'),
+  chunkSize: z.number().int().describe('分片大小（字节）'),
+  totalChunks: z.number().int().describe('分片总数'),
+  uploadedChunks: z.array(z.number().int()).describe('已上传的分片序号，从 0 开始'),
+  uploadedSize: z.number().int().describe('已上传字节数'),
+}), { id: 'StorageChunkSessionResDto' }))
+
+export type StorageChunkSessionResDto = z.infer<ReturnType<typeof storageChunkSessionResSchema>>
+
+/**
+ * 分片序号查询参数
+ *
+ * 查询参数需要内联的 object schema 才能被展开成逐个 query 参数，因此不设 id
+ */
+export const storageChunkPartQuerySchema = lazySchema(() => z.object({
+  index: z.coerce.number({ error: '分片序号不正确' })
+    .int()
+    .min(0, { error: '分片序号不正确' })
+    .describe('分片序号，从 0 开始'),
+}))
+
+export type StorageChunkPartQueryDto = z.infer<ReturnType<typeof storageChunkPartQuerySchema>>
+
+/**
+ * 分片上传会话 ID 路径参数
+ */
+export const storageChunkIdReqSchema = lazySchema(() => z.object({
+  uploadId: uuid('上传会话 ID 格式不正确').describe('上传会话 ID'),
+}))
+
+export type StorageChunkIdReqDto = z.infer<ReturnType<typeof storageChunkIdReqSchema>>

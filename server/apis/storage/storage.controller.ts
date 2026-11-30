@@ -1,33 +1,27 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
+import type { FindStorageFilePageReqDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
 import { uploadToDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
+import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { s3Disk } from '~server/configs'
-import { buildStorageKey } from '~server/constants'
+import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
-import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
+import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, STORAGE_CHUNK_MAX_SIZE, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkSessionResSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
+import { StorageChunkService } from './storage-chunk.service'
 import { StorageService } from './storage.service'
 
 /** 单文件大小上限 */
 const MAX_FILE_SIZE = 20 * 1024 * 1024
 
-/** 允许上传的类型，按文件头识别，不信任客户端声明的类型 */
-const ALLOWED_CONTENT_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'image/webp',
-  'image/avif',
-  'image/heic',
-  'application/pdf',
-  // zip 及 docx/xlsx 等基于 zip 容器的格式
-  'application/zip',
-]
+interface ChunkUploadFile {
+  buffer: Uint8Array
+  size: number
+}
 
 /**
  * 在落盘前校验查询参数
@@ -50,6 +44,7 @@ function parseUploadQuery(query: unknown): StorageUploadQueryDto {
 export class StorageController {
   constructor(
     private storageService: StorageService,
+    private storageChunkService: StorageChunkService,
   ) {}
 
   @ApiOperation({ summary: '上传文件' })
@@ -87,7 +82,7 @@ export class StorageController {
     storage: uploadToDisk({
       // nitro 托管请求无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
       disk: s3Disk,
-      contentTypes: ALLOWED_CONTENT_TYPES,
+      contentTypes: [...ALLOWED_UPLOAD_CONTENT_TYPES],
       // PK 头用于识别 zip 容器，其余类型由内置的文件头识别处理
       detectContentType: bytes => bytes[0] === 0x50 && bytes[1] === 0x4B
         ? 'application/zip'
@@ -113,6 +108,86 @@ export class StorageController {
     }
 
     return await this.storageService.upload(file, dto)
+  }
+
+  @ApiOperation({ summary: '初始化分片上传' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageChunkSessionResSchema(),
+  })
+  @Post('chunks/init')
+  async chunkInit(
+    @Body({
+      schema: storageChunkInitReqSchema(),
+    }) dto: StorageChunkInitReqDto,
+  ) {
+    return await this.storageChunkService.init(dto)
+  }
+
+  @ApiOperation({ summary: '上传分片' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: {
+          type: 'string',
+          format: 'binary',
+        },
+      },
+    },
+  })
+  @UseInterceptors(FileInterceptor('file', {
+    limits: { fileSize: STORAGE_CHUNK_MAX_SIZE, files: 1 },
+  }))
+  // 大文件分片请求量大，单独放宽该接口的限流阈值
+  @Throttle({
+    default: {
+      limit: 600,
+      ttl: 60_000,
+    },
+  })
+  @Post('chunks/:uploadId/part')
+  async chunkPart(
+    @Param({
+      schema: storageChunkIdReqSchema(),
+    }) param: StorageChunkIdReqDto,
+    @Query({
+      schema: storageChunkPartQuerySchema(),
+    }) query: StorageChunkPartQueryDto,
+    @UploadedFile() file?: ChunkUploadFile,
+  ) {
+    if (!file) {
+      throw new BadRequestException('请选择要上传的分片')
+    }
+
+    await this.storageChunkService.uploadPart(param.uploadId, query.index, file.buffer)
+  }
+
+  @ApiOperation({ summary: '合并分片' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageUploadResSchema(),
+  })
+  @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
+  @Post('chunks/:uploadId/complete')
+  async chunkComplete(
+    @Param({
+      schema: storageChunkIdReqSchema(),
+    }) param: StorageChunkIdReqDto,
+  ) {
+    return await this.storageChunkService.complete(param.uploadId)
+  }
+
+  @ApiOperation({ summary: '取消分片上传' })
+  @ApiOkResponse({ description: '请求成功' })
+  @Delete('chunks/:uploadId')
+  async chunkAbort(
+    @Param({
+      schema: storageChunkIdReqSchema(),
+    }) param: StorageChunkIdReqDto,
+  ) {
+    await this.storageChunkService.abort(param.uploadId)
   }
 
   @ApiOperation({ summary: '查询存储文件分页列表' })

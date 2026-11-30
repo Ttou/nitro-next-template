@@ -6,11 +6,14 @@ import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
-import { usePageInstance } from '~web/hooks'
+import { useChunkUpload, usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
+const fileInputRef = ref<HTMLInputElement>()
+const chunkDialogVisible = ref(false)
+const { uploading, percent, fileName, uploadedBytes, totalBytes, upload, abort } = useChunkUpload()
 
 const bizLabelMap = new Map(StorageBizEnum.items.map(item => [item.value, item.label]))
 const visibilityLabelMap = new Map(StorageVisibilityEnum.items.map(item => [item.value, item.label]))
@@ -25,7 +28,11 @@ function formatSize(size: number) {
     index++
   }
 
-  return `${index === 0 ? value : value.toFixed(1)} ${units[index]}`
+  const display = index === 0
+    ? value
+    : value.toFixed(1)
+
+  return `${display} ${units[index]}`
 }
 
 const columns = computed<PlusColumn[]>(() => [
@@ -230,6 +237,45 @@ function confirmRemove() {
     })
     .catch(() => {})
 }
+
+function pickFile() {
+  fileInputRef.value?.click()
+}
+
+async function handleFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+
+  if (!file) {
+    return
+  }
+
+  chunkDialogVisible.value = true
+
+  try {
+    await upload(file, {
+      visibility: StorageVisibilityEnum.PRIVATE,
+      biz: StorageBizEnum.ATTACHMENT,
+    })
+    chunkDialogVisible.value = false
+    ElNotification.success({
+      title: '通知',
+      message: `上传成功：${file.name}`,
+    })
+    pageInstance.value.getList()
+  }
+  catch {
+    // 错误提示由请求拦截器统一处理；关闭弹窗后可重新选择同一文件从断点续传
+    chunkDialogVisible.value = false
+  }
+}
+
+async function cancelUpload() {
+  await abort()
+  chunkDialogVisible.value = false
+  ElMessage.info('已取消上传')
+}
 </script>
 
 <template>
@@ -237,6 +283,12 @@ function confirmRemove() {
     <plus-page ref="pageInstance" v-bind="pageProps">
       <template #table-title>
         <el-space>
+          <el-button type="primary" @click="pickFile">
+            <template #icon>
+              <Icon icon="ep:upload" />
+            </template>
+            {{ '上传文件' }}
+          </el-button>
           <el-button v-permission="PermissionEnum.SYSTEM_STORAGE_REMOVE" type="danger" @click="confirmRemove">
             <template #icon>
               <Icon icon="ep:delete" />
@@ -246,5 +298,58 @@ function confirmRemove() {
         </el-space>
       </template>
     </plus-page>
+
+    <input
+      ref="fileInputRef"
+      type="file"
+      class="chunk-upload__input"
+      accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.pdf,.zip,.docx,.xlsx"
+      @change="handleFileChange"
+    >
+
+    <el-dialog
+      v-model="chunkDialogVisible"
+      title="上传文件"
+      width="480px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      :show-close="false"
+    >
+      <div class="chunk-upload">
+        <div class="chunk-upload__name">
+          {{ fileName }}
+        </div>
+        <el-progress :percentage="percent" :stroke-width="12" />
+        <div class="chunk-upload__size">
+          {{ formatSize(uploadedBytes) }} / {{ formatSize(totalBytes) }}
+        </div>
+      </div>
+      <template #footer>
+        <el-button :disabled="!uploading" @click="cancelUpload">
+          取消上传
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.chunk-upload__input {
+  display: none;
+}
+
+.chunk-upload__name {
+  margin-bottom: 12px;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chunk-upload__size {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  text-align: right;
+}
+</style>

@@ -7,7 +7,7 @@ import { ConfigService } from '@nestjs/config'
 import { chunk } from 'es-toolkit'
 import { SysStorageFileEntity } from '~db/entities'
 import { s3Disk } from '~server/configs'
-import { isManagedStorageKey } from '~server/constants'
+import { CHUNK_TEMP_PREFIX, isManagedStorageKey } from '~server/constants'
 import { QueueNameEnum } from './queues.constant'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
@@ -27,6 +27,9 @@ export interface StorageOrphanSweepResult {
   danglingRecords: number
   deletedObjects: number
   deletedRecords: number
+  /** 超过保留期的分片临时对象数 */
+  expiredChunks: number
+  deletedChunks: number
 }
 
 /**
@@ -64,7 +67,17 @@ export class StorageOrphanProcessor extends WorkerHost {
 
     // #region 存储侧索引：key -> lastModified
     const objects = new Map<string, Date>()
+    const expiredChunkKeys: string[] = []
+
     for await (const entry of s3Disk.listAll()) {
+      // 分片上传的临时对象超期后直接清理
+      if (entry.key.startsWith(CHUNK_TEMP_PREFIX)) {
+        if (entry.lastModified < cutoff) {
+          expiredChunkKeys.push(entry.key)
+        }
+        continue
+      }
+
       // 只处理上传接口产出的键，桶里其他数据不参与对账
       if (!isManagedStorageKey(entry.key)) {
         continue
@@ -137,6 +150,8 @@ export class StorageOrphanProcessor extends WorkerHost {
       danglingRecords: danglingIds.length,
       deletedObjects: 0,
       deletedRecords: 0,
+      expiredChunks: expiredChunkKeys.length,
+      deletedChunks: 0,
     }
     // #endregion
 
@@ -152,6 +167,11 @@ export class StorageOrphanProcessor extends WorkerHost {
     for (const keys of chunk(orphanKeys, DELETE_BATCH_SIZE)) {
       await s3Disk.delete(keys)
       result.deletedObjects += keys.length
+    }
+
+    for (const keys of chunk(expiredChunkKeys, DELETE_BATCH_SIZE)) {
+      await s3Disk.delete(keys)
+      result.deletedChunks += keys.length
     }
 
     for (const ids of chunk(danglingIds, DELETE_BATCH_SIZE)) {

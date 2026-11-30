@@ -64,7 +64,7 @@ export class OperLogInterceptor implements NestInterceptor {
       title: metadata.title,
       businessType: metadata.businessType,
       method: `${context.getClass().name}.${context.getHandler().name}`,
-      requestMethod: req.method,
+      requestMethod: req.method ?? '',
       operName: this.contextService.getCurrentUser()?.userName ?? '',
       operUrl: req.url ?? '',
       operIp: req.ip!,

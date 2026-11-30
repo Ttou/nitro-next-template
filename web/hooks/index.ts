@@ -1,3 +1,4 @@
+export * from './useChunkUpload'
 export * from './useDict'
 export * from './useElementPlusConfig'
 export * from './useIcons'

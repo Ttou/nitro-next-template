@@ -16,7 +16,7 @@
 | UI | Element Plus、PlusProComponents（`plus-page` / `plus-form` / `plus-dialog` 驱动 CRUD） |
 | 请求 | Alova 3 + `alova/fetch`，接口类型由 OpenAPI 自动生成 |
 | 图标 | Iconify（`@iconify-json/ep`） |
-| 工具 | VueUse、es-toolkit、dayjs、ufo、zod |
+| 工具 | VueUse、vue-advanced-cropper、es-toolkit、dayjs、ufo、zod |
 | 构建 | Vite 8 + Rolldown、EJS 模板注入、View Transition、暗色主题 |
 
 ### 服务端
@@ -101,7 +101,7 @@ flowchart LR
 ├── web/                        # 前端 SPA
 │   ├── apis/                   # Alova 生成代码 + 实例配置（勿手改生成文件）
 │   ├── components/             # 全局组件（AppTabs / 面包屑 / 头部菜单 / 通知铃铛 / 富文本编辑器 /
-│   │                           #   设置抽屉 / 验证码 / 改密 / 个人中心 / IframeView）
+│   │                           #   设置抽屉 / 验证码 / 改密 / 个人中心 / 头像裁剪 / IframeView）
 │   ├── directives/             # v-permission 按钮级权限指令
 │   ├── hooks/                  # useDict / usePageInstance / useIcons 等
 │   ├── layouts/                # DefaultLayout（侧边栏 + 标签页 + 顶栏：全屏 / 菜单搜索 / 锁屏 / 偏好设置）
@@ -212,6 +212,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - 目标桶（默认 `nitro-template`）需预先存在；`/health` 的 S3 检查以 `ListObjectsV2(max-keys=1)` 验证服务、凭据与桶，桶缺失或不可列举时报 down。
 - 单文件上限 20 MB，按**文件头**识别类型（图片 / PDF / ZIP 容器），不信任客户端声明。
+- 大文件走分片上传：`chunks/init` 建立会话，`chunks/:id/part` 上传分片，Redis 记录已上传序号，重复初始化即可断点续传，最大 1 GB；`chunks/:id/complete` 按序流式合并，`DELETE chunks/:id` 取消并清理分片。
+- 图片上传可传 `compress=true`：JPEG / PNG / WebP 最长边压到 1920 并转 WebP，压缩后未变小则保留原图；头像在浏览器端裁剪后再上传。
 - 对象键为 `{visibility}/{biz}/{uuid}{ext}`，可见性决定是否匿名可读。
 - 公开文件直接返回公开地址；私有文件校验归属后签发 300 秒临时地址。
 - 数据库写入失败会回收已落盘对象；进程崩溃等场景残留的孤儿由清理任务兜底（见「异步任务与监控」）。
@@ -242,8 +244,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 操作日志 | 写操作异步落库（模块、业务类型、脱敏参数、IP 归属地、耗时、失败信息），分页筛选、详情、删除 / 清空 / 导出 |
 | 缓存监控 | 键列表分页、按 key 查看详情、删除、清空 |
 | 服务监控 | 服务器（主机 / 系统 / CPU / 负载 / 内存）、进程（内存 / 运行时长）、Redis（客户端 / 内存 / 命中率）、MySQL（连接 / 查询 / 缓冲池 / 数据量）实时指标，手动刷新 |
-| 文件存储 | 上传、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
-| 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
+| 文件存储 | 上传、分片上传 / 断点续传（最大 1 GB）、图片压缩、头像裁剪、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
+| 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、分片上传、预览（公开直连、私密换签名地址）、删除（记录与存储对象一并清理） |
 | 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛角标展示已发布公告，并通过 SSE 实时刷新 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
 | 系统运维 | 健康检查、队列面板（Basic Auth 保护）、全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
@@ -261,7 +263,6 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 忘记密码 | 无找回流程。`@nestjs/mail` 在仓库内零引用，密码只能由管理员在用户管理中重置 |
 | 邮件 / 短信通道 | 未接入任何发送服务，验证码仅支持图形一种 |
 | 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 存储对账）。存储对账由 `storage-orphan.scheduler` 按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
-| 接口文档 UI | `main.ts` 中 `SwaggerModule.setup('openapi', ..., { swaggerUiEnabled: false })`，只暴露 `/openapi-json` 原始 JSON，无可浏览、可调试的页面 |
 | 密码历史与过期 | 已支持 8–32 位与字符类别复杂度校验；尚无历史密码比对与定期过期强制改密 |
 | 个人中心独立页 | 只有 `UpdateProfile` / `UpdatePassword` 弹窗组件，静态路由仅 login / error / redirect，没有 `/profile` 页面 |
 | 导入进度反馈 | 失败行已带回 Excel 行号、原因与原始数据，并可下载为 Excel；大批量导入仍为同步处理，没有进度条 |
@@ -270,7 +271,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 架构与按需能力
 
 - 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播），客户端收到后重新拉取列表。
-- 文件能力仅做单文件直传（20 MB 上限），无分片上传、断点续传、图片压缩与裁剪。
+- 文件能力：分片上传经应用转发分片后再合并，未走 S3 直传 / 预签名分片；图片压缩仅覆盖 JPEG / PNG / WebP，裁剪在浏览器端完成。分片临时对象超期由孤儿清理任务一并删除。
 - 无错误上报链路（如 Sentry）：服务端只落 pino 日志，前端无全局错误上报。
 
 ### 工程化缺口
@@ -291,7 +292,6 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 2. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
 3. **忘记密码（先接邮件服务）**：用户侧最直观的功能断层。
 4. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
-5. **接口文档 UI（可选）**：体验收尾项，当前明确不启用 Swagger UI。
 
 ---
 

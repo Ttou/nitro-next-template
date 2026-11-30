@@ -22,6 +22,31 @@ const UUID_V7_SEGMENT = '[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-
 const EXTENSION_SEGMENT = '(?:\\.[0-9a-z]+)?'
 
 /**
+ * 允许上传的类型，按文件头识别，不信任客户端声明的类型
+ */
+export const ALLOWED_UPLOAD_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/avif',
+  'image/heic',
+  'application/pdf',
+  // zip 及 docx/xlsx 等基于 zip 容器的格式
+  'application/zip',
+] as const
+
+/** 分片上传临时对象前缀 */
+export const CHUNK_TEMP_PREFIX = 'tmp/chunks/'
+
+/**
+ * 分片上传临时对象键
+ */
+export function buildChunkTempKey(uploadId: string, index: number) {
+  return `${CHUNK_TEMP_PREFIX}${uploadId}/${index}`
+}
+
+/**
  * 生成上传对象键
  *
  * 统一格式 `{visibility}/{biz}/{uuid}{ext}`，上传与清理任务共用同一处定义。

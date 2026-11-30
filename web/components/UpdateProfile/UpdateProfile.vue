@@ -4,11 +4,12 @@ import type { PlusDrawerFormProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElAvatar, ElMessage, ElNotification, ElUpload } from 'element-plus'
 import { pick } from 'es-toolkit/compat'
-import { computed, h, ref, unref } from 'vue'
+import { computed, h, ref, unref, useTemplateRef } from 'vue'
 import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
 import { StorageVisibilityEnum } from '~shared/enums'
 import { useDict } from '~web/hooks'
 import { dictToOptions, zodFormRules } from '~web/utils'
+import { AvatarCropper } from '../AvatarCropper'
 
 defineOptions({
   name: 'UpdateProfile',
@@ -20,6 +21,9 @@ const visible = ref(false)
 const formModel = ref({})
 const confirmLoading = ref(false)
 const uploading = ref(false)
+const avatarCropperRef = useTemplateRef<{ open: (file: File) => void }>('avatarCropperRef')
+
+let avatarChangeHandler: ((value: unknown) => void) | undefined
 
 const dict = useDict(['sys.user.sex'])
 
@@ -34,24 +38,32 @@ function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => v
     return false
   }
 
-  uploading.value = true
-
-  Apis.Storage.upload({
-    data: { file },
-    params: { visibility: StorageVisibilityEnum.PUBLIC, biz: 'avatars' },
-  })
-    .then((res) => {
-      if (!res.url) {
-        return
-      }
-
-      onChange(res.url)
-    })
-    .finally(() => {
-      uploading.value = false
-    })
+  avatarChangeHandler = onChange
+  avatarCropperRef.value?.open(file)
 
   return false
+}
+
+async function uploadAvatar(file: File) {
+  uploading.value = true
+
+  try {
+    const res = await Apis.Storage.upload({
+      data: { file },
+      params: {
+        visibility: StorageVisibilityEnum.PUBLIC,
+        biz: 'avatars',
+        compress: true,
+      },
+    })
+
+    if (res.url) {
+      avatarChangeHandler?.(res.url)
+    }
+  }
+  finally {
+    uploading.value = false
+  }
 }
 
 const drawerProps = computed<PlusDrawerFormProps>(() => {
@@ -163,6 +175,7 @@ defineExpose({
     v-bind="drawerProps"
     @confirm="handleConfirm"
   />
+  <AvatarCropper ref="avatarCropperRef" @cropped="uploadAvatar" />
 </template>
 
 <style>

@@ -3,9 +3,10 @@ import type { UploadRawFile } from 'element-plus'
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElAvatar, ElImage, ElMessage, ElSwitch, ElTag, ElUpload } from 'element-plus'
-import { computed, h, onMounted, ref, unref } from 'vue'
+import { computed, h, onMounted, ref, unref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { PermissionEnum, StorageVisibilityEnum, YesOrNoEnum } from '~shared/enums'
+import { AvatarCropper } from '~web/components'
 import { hasPermission } from '~web/directives'
 import { useImport, usePageInstance } from '~web/hooks'
 import { useDict } from '~web/hooks/useDict'
@@ -18,6 +19,9 @@ const selectedIds = ref<string[]>([])
 const dict = useDict(['sys.user.sex'])
 const userStore = useUserStore()
 const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
+const avatarCropperRef = useTemplateRef<{ open: (file: File) => void }>('avatarCropperRef')
+
+let avatarChangeHandler: ((value: unknown) => void) | undefined
 
 const route = useRoute()
 
@@ -30,17 +34,25 @@ function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => v
     return false
   }
 
-  Apis.Storage.upload({
-    data: { file },
-    params: { visibility: StorageVisibilityEnum.PUBLIC, biz: 'avatars' },
-  })
-    .then((res) => {
-      if (res.url) {
-        onChange(res.url)
-      }
-    })
+  avatarChangeHandler = onChange
+  avatarCropperRef.value?.open(file)
 
   return false
+}
+
+async function uploadAvatar(file: File) {
+  const res = await Apis.Storage.upload({
+    data: { file },
+    params: {
+      visibility: StorageVisibilityEnum.PUBLIC,
+      biz: 'avatars',
+      compress: true,
+    },
+  })
+
+  if (res.url) {
+    avatarChangeHandler?.(res.url)
+  }
 }
 
 const roleOptions = ref<{ label: string, value: string }[]>([])
@@ -496,6 +508,7 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
         </ElUpload>
       </template>
     </plus-dialog-form>
+    <AvatarCropper ref="avatarCropperRef" @cropped="uploadAvatar" />
   </div>
 </template>
 

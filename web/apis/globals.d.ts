@@ -255,6 +255,32 @@ export interface FindMonitorOperLogDetailReqDto {
    */
   id: string;
 }
+export interface StorageChunkInitReqDto {
+  /**
+   * 文件指纹，用于断点续传
+   */
+  fingerprint: string;
+  /**
+   * 文件名
+   */
+  fileName: string;
+  /**
+   * 文件总大小（字节）
+   */
+  size: number;
+  /**
+   * 分片大小（字节）
+   */
+  chunkSize: number;
+  /**
+   * 可见性，公开文件直连访问，私密文件需换取签名地址
+   */
+  visibility?: 'public' | 'private';
+  /**
+   * 业务类型，作为对象键的二级前缀
+   */
+  biz?: 'avatars' | 'images' | 'documents' | 'attachments';
+}
 export interface FindStorageFilePageReqDto {
   /**
    * 页码
@@ -2097,6 +2123,46 @@ export interface FindMonitorOperLogPageResDto {
   data: SysOperLogEntityDto[];
 }
 export type FindMonitorOperLogDetailResDto = SysOperLogEntityDto;
+export interface StorageChunkSessionResDto {
+  /**
+   * 上传会话 ID
+   */
+  uploadId: string;
+  /**
+   * 分片大小（字节）
+   */
+  chunkSize: number;
+  /**
+   * 分片总数
+   */
+  totalChunks: number;
+  /**
+   * 已上传的分片序号，从 0 开始
+   */
+  uploadedChunks: number[];
+  /**
+   * 已上传字节数
+   */
+  uploadedSize: number;
+}
+export interface StorageUploadResDto {
+  /**
+   * 文件记录 ID
+   */
+  id: string;
+  /**
+   * 文件在存储中的路径
+   */
+  key: string;
+  /**
+   * 可见性
+   */
+  visibility: 'public' | 'private';
+  /**
+   * 公开文件的直连地址，私密文件为 null
+   */
+  url: string | null;
+}
 export interface FindStorageFilePageResDto {
   /**
    * 页码
@@ -2967,24 +3033,6 @@ export interface ImportSystemUserResDto {
    * 失败明细
    */
   items: ImportFailureDto[];
-}
-export interface StorageUploadResDto {
-  /**
-   * 文件记录 ID
-   */
-  id: string;
-  /**
-   * 文件在存储中的路径
-   */
-  key: string;
-  /**
-   * 可见性
-   */
-  visibility: 'public' | 'private';
-  /**
-   * 公开文件的直连地址，私密文件为 null
-   */
-  url: string | null;
 }
 declare global {
   interface Apis {
@@ -4334,6 +4382,8 @@ declare global {
        *   visibility?: 'public' | 'private'
        *   // 业务类型，默认 avatars
        *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
+       *   // 是否压缩图片（仅 JPEG / PNG / WebP）
+       *   compress?: 'true' | 'false'
        * }
        * ```
        *
@@ -4373,6 +4423,10 @@ declare global {
              * 业务类型，默认 avatars
              */
             biz?: 'avatars' | 'images' | 'documents' | 'attachments';
+            /**
+             * 是否压缩图片（仅 JPEG / PNG / WebP）
+             */
+            compress?: 'true' | 'false';
           };
           data: {
             file?: Blob;
@@ -4381,6 +4435,205 @@ declare global {
       >(
         config: Config
       ): Alova2Method<StorageUploadResDto, 'Storage.upload', Config>;
+      /**
+       * ---
+       *
+       * [POST] 初始化分片上传
+       *
+       * **path:** /api/storage/chunks/init
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 文件指纹，用于断点续传
+       *   fingerprint: string
+       *   // 文件名
+       *   fileName: string
+       *   // 文件总大小（字节）
+       *   size: number
+       *   // 分片大小（字节）
+       *   chunkSize: number
+       *   // 可见性，公开文件直连访问，私密文件需换取签名地址
+       *   visibility?: 'public' | 'private'
+       *   // 业务类型，作为对象键的二级前缀
+       *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       *   // 分片大小（字节）
+       *   chunkSize: number
+       *   // 分片总数
+       *   totalChunks: number
+       *   // 已上传的分片序号，从 0 开始
+       *   // [items] start
+       *   // [items] end
+       *   uploadedChunks: number[]
+       *   // 已上传字节数
+       *   uploadedSize: number
+       * }
+       * ```
+       */
+      chunkInit<
+        Config extends Alova2MethodConfig<StorageChunkSessionResDto> & {
+          data: StorageChunkInitReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<StorageChunkSessionResDto, 'Storage.chunkInit', Config>;
+      /**
+       * ---
+       *
+       * [POST] 上传分片
+       *
+       * **path:** /api/storage/chunks/{uploadId}/part
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 分片序号，从 0 开始
+       *   index: number
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   file?: Blob
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      chunkPart<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * 上传会话 ID
+             */
+            uploadId: string;
+          };
+          params: {
+            /**
+             * 分片序号，从 0 开始
+             */
+            index: number;
+          };
+          data: {
+            file?: Blob;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'Storage.chunkPart', Config>;
+      /**
+       * ---
+       *
+       * [POST] 合并分片
+       *
+       * **path:** /api/storage/chunks/{uploadId}/complete
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 文件记录 ID
+       *   id: string
+       *   // 文件在存储中的路径
+       *   key: string
+       *   // 可见性
+       *   visibility: 'public' | 'private'
+       *   // 公开文件的直连地址，私密文件为 null
+       *   url: string | null
+       * }
+       * ```
+       */
+      chunkComplete<
+        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+          pathParams: {
+            /**
+             * 上传会话 ID
+             */
+            uploadId: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<StorageUploadResDto, 'Storage.chunkComplete', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 取消分片上传
+       *
+       * **path:** /api/storage/chunks/{uploadId}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      chunkAbort<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * 上传会话 ID
+             */
+            uploadId: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'Storage.chunkAbort', Config>;
       /**
        * ---
        *

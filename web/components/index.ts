@@ -1,5 +1,6 @@
 export * from './AppBreadcrumb'
 export * from './AppTabs'
+export * from './AvatarCropper'
 export * from './DarkToggle'
 export * from './HeaderMenu'
 export * from './IframeView'
