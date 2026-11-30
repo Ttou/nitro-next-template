@@ -1,5 +1,5 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
+import type { FindStorageFilePageReqDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageDirectInitReqDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
 import { uploadToDisk } from '@nestjs/storage'
@@ -9,10 +9,11 @@ import { XltCheckPermission } from '@xlt-token/nestjs'
 import { s3Disk } from '~server/configs'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
-import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema, storageChunkSessionResSchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
+import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema, storageChunkSessionResSchema, storageDirectInitReqSchema, storageDirectSessionResSchema, storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageImageCropReqSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { StorageChunkService } from './storage-chunk.service'
+import { StorageDirectService } from './storage-direct.service'
 import { StorageService } from './storage.service'
 
 /** 单文件大小上限 */
@@ -40,6 +41,7 @@ export class StorageController {
   constructor(
     private storageService: StorageService,
     private storageChunkService: StorageChunkService,
+    private storageDirectService: StorageDirectService,
   ) {}
 
   @ApiOperation({ summary: '上传文件' })
@@ -103,6 +105,46 @@ export class StorageController {
     }
 
     return await this.storageService.upload(file, dto)
+  }
+
+  @ApiOperation({ summary: '初始化小文件直传' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageDirectSessionResSchema(),
+  })
+  @Post('direct/init')
+  async directInit(
+    @Body({
+      schema: storageDirectInitReqSchema(),
+    }) dto: StorageDirectInitReqDto,
+  ) {
+    return await this.storageDirectService.init(dto)
+  }
+
+  @ApiOperation({ summary: '完成小文件直传' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageUploadResSchema(),
+  })
+  @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
+  @Post('direct/:uploadId/complete')
+  async directComplete(
+    @Param({
+      schema: storageChunkIdReqSchema(),
+    }) param: StorageChunkIdReqDto,
+  ) {
+    return await this.storageDirectService.complete(param.uploadId)
+  }
+
+  @ApiOperation({ summary: '取消小文件直传' })
+  @ApiOkResponse({ description: '请求成功' })
+  @Delete('direct/:uploadId')
+  async directAbort(
+    @Param({
+      schema: storageChunkIdReqSchema(),
+    }) param: StorageChunkIdReqDto,
+  ) {
+    await this.storageDirectService.abort(param.uploadId)
   }
 
   @ApiOperation({ summary: '初始化分片上传' })
@@ -195,6 +237,25 @@ export class StorageController {
     return await this.storageService.remove(dto)
   }
 
+  @ApiOperation({ summary: '裁剪图片' })
+  @ApiParam({ name: 'id', description: '文件记录 ID' })
+  @ApiOkResponse({
+    description: '请求成功',
+    standardSchema: storageUploadResSchema(),
+  })
+  @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @Post('images/:id/crop')
+  async cropImage(
+    @Param({
+      schema: storageFileUrlReqSchema(),
+    }) param: StorageFileUrlReqDto,
+    @Body({
+      schema: storageImageCropReqSchema(),
+    }) dto: StorageImageCropReqDto,
+  ) {
+    return await this.storageService.cropImage(param.id, dto)
+  }
+
   @ApiOperation({ summary: '获取文件访问地址' })
   @ApiParam({ name: 'id', description: '文件记录 ID' })
   @ApiOkResponse({
@@ -202,10 +263,14 @@ export class StorageController {
     standardSchema: storageFileUrlResSchema(),
   })
   @Get('files/:id/url')
-  async getFileUrl(@Param({
-    schema: storageFileUrlReqSchema(),
-  }) dto: StorageFileUrlReqDto,
+  async getFileUrl(
+    @Param({
+      schema: storageFileUrlReqSchema(),
+    }) dto: StorageFileUrlReqDto,
+    @Query({
+      schema: storageFileUrlQuerySchema(),
+    }) query: StorageFileUrlQueryDto,
   ): Promise<StorageFileUrlResDto> {
-    return await this.storageService.getFileUrl(dto.id)
+    return await this.storageService.getFileUrl(dto.id, query.download)
   }
 }

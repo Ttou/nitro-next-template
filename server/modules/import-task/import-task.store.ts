@@ -18,6 +18,7 @@ export class ImportTaskStoreService {
     private readonly contextService: ContextService,
   ) {}
 
+  /** 创建导入任务，返回任务 ID；任务绑定当前用户 */
   async create(module: ImportTaskModule, rows: Record<string, unknown>[], headers: string[]) {
     const taskId = generateId()
     const payload: ImportTaskPayload = {
@@ -32,6 +33,7 @@ export class ImportTaskStoreService {
     return taskId
   }
 
+  /** 读取任务，缓存缺失或内容损坏时返回 null */
   async get(taskId: string) {
     const value = await this.cacheService.get<string>(this.getKey(taskId))
 
@@ -47,6 +49,7 @@ export class ImportTaskStoreService {
     }
   }
 
+  /** 任务消费后立即删除，避免重复导入 */
   async remove(taskId: string) {
     await this.cacheService.delete(this.getKey(taskId))
   }

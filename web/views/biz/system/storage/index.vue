@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
-import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
+import { ElImage, ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
@@ -36,6 +36,32 @@ function formatSize(size: number) {
 }
 
 const columns = computed<PlusColumn[]>(() => [
+  // 缩略图地址由后端按可见性下发：公开文件直连，私密文件为短期签名地址
+  {
+    label: '缩略图',
+    prop: 'url',
+    width: 90,
+    hideInSearch: true,
+    tableColumnProps: {
+      align: 'center',
+    },
+    render(value, { row }) {
+      if (row.contentType?.startsWith('image/') && value) {
+        return h(ElImage, {
+          src: value,
+          fit: 'cover',
+          previewSrcList: [value],
+          previewTeleported: true,
+          style: 'width: 40px; height: 40px; border-radius: 4px;',
+        })
+      }
+
+      return h(Icon, {
+        icon: 'ep:document',
+        style: 'font-size: 20px; color: var(--el-text-color-secondary)',
+      })
+    },
+  },
   {
     label: '文件名',
     prop: 'originalName',
@@ -157,6 +183,16 @@ const pageProps = computed<PlusPageProps>(() => {
             },
           },
           {
+            text: '下载',
+            code: 'download',
+            props: () => ({
+              type: 'success',
+            }),
+            onClick({ row }) {
+              downloadFile(row.id)
+            },
+          },
+          {
             text: '删除',
             code: 'delete',
             show: hasPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
@@ -205,9 +241,23 @@ const pageProps = computed<PlusPageProps>(() => {
 async function previewFile(id: string) {
   const { url } = await Apis.Storage.getFileUrl({
     pathParams: { id },
+    params: { download: 'false' },
   })
 
   window.open(url, '_blank', 'noopener')
+}
+
+/** 下载文件：后端返回附件响应，交给浏览器直接落盘 */
+async function downloadFile(id: string) {
+  const { url } = await Apis.Storage.getFileUrl({
+    pathParams: { id },
+    params: { download: 'true' },
+  })
+  const link = document.createElement('a')
+
+  link.href = url
+  link.rel = 'noopener'
+  link.click()
 }
 
 function remove(ids: string[]) {

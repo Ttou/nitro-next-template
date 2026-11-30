@@ -5,13 +5,13 @@ import { Icon } from '@iconify/vue'
 import { ElAvatar, ElImage, ElMessage, ElSwitch, ElTag, ElUpload } from 'element-plus'
 import { computed, h, onMounted, ref, unref, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { PermissionEnum, StorageVisibilityEnum, YesOrNoEnum } from '~shared/enums'
+import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum, YesOrNoEnum } from '~shared/enums'
 import { AvatarCropper } from '~web/components'
 import { hasPermission } from '~web/directives'
 import { useImport, usePageInstance } from '~web/hooks'
 import { useDict } from '~web/hooks/useDict'
 import { useUserStore } from '~web/store'
-import { dictToOptions, listToTree, toPayload } from '~web/utils'
+import { dictToOptions, listToTree, toPayload, uploadDirect } from '~web/utils'
 import { useCreate, useExport, useRemove, useResetPassword, useToggleAvailable, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
@@ -41,13 +41,10 @@ function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => v
 }
 
 async function uploadAvatar(file: File) {
-  const res = await Apis.Storage.upload({
-    data: { file },
-    params: {
-      visibility: StorageVisibilityEnum.PUBLIC,
-      biz: 'avatars',
-      compress: true,
-    },
+  const res = await uploadDirect(file, {
+    visibility: StorageVisibilityEnum.PUBLIC,
+    biz: StorageBizEnum.AVATAR,
+    compress: true,
   })
 
   if (res.url) {

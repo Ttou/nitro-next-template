@@ -2,6 +2,7 @@ import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import type { StorageChunkInitReqDto, StorageUploadResDto } from '~web/apis/globals'
 import { ref } from 'vue'
 import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
+import { hashFile } from '~web/utils'
 
 /** 默认分片大小 */
 const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024
@@ -42,16 +43,29 @@ export function useChunkUpload() {
     percent.value = 0
 
     try {
+      const hash = await hashFile(file)
       const data: StorageChunkInitReqDto = {
         fingerprint: `${file.name}:${file.size}:${file.lastModified}`,
         fileName: file.name,
         size: file.size,
         chunkSize: options.chunkSize ?? DEFAULT_CHUNK_SIZE,
         contentType: file.type,
+        hash,
         visibility: options.visibility ?? StorageVisibilityEnum.PRIVATE,
         biz: options.biz ?? StorageBizEnum.ATTACHMENT,
       }
       const session = await Apis.Storage.chunkInit({ data })
+
+      // 秒传：同内容文件已存在，无需再上传分片
+      if (session.instant && session.file) {
+        percent.value = 100
+        return session.file
+      }
+
+      if (!session.uploadId) {
+        throw new Error('上传初始化失败，请重试')
+      }
+
       uploadId = session.uploadId
 
       const uploaded = new Set(session.uploadedChunks)

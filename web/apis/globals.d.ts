@@ -337,6 +337,36 @@ export interface FindMonitorOperLogDetailReqDto {
    */
   id: string;
 }
+export interface StorageDirectInitReqDto {
+  /**
+   * 文件名
+   */
+  fileName: string;
+  /**
+   * 文件总大小（字节）
+   */
+  size: number;
+  /**
+   * 文件类型（MIME）
+   */
+  contentType?: string | null;
+  /**
+   * 文件内容 SHA-256，用于秒传
+   */
+  hash?: string | null;
+  /**
+   * 可见性，公开文件直连访问，私密文件需换取签名地址
+   */
+  visibility?: 'public' | 'private';
+  /**
+   * 业务类型，作为对象键的二级前缀
+   */
+  biz?: 'avatars' | 'images' | 'documents' | 'attachments';
+  /**
+   * 是否压缩图片（仅 JPEG / PNG / WebP / AVIF / HEIC）
+   */
+  compress?: boolean;
+}
 export interface StorageChunkInitReqDto {
   /**
    * 文件指纹，用于断点续传
@@ -358,6 +388,10 @@ export interface StorageChunkInitReqDto {
    * 文件类型（MIME），用于确定对象元数据与扩展名
    */
   contentType?: string | null;
+  /**
+   * 文件内容 SHA-256，用于秒传
+   */
+  hash?: string | null;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -1984,6 +2018,24 @@ export interface FindMonitorServerInfoResDto {
     databaseSize: number;
   };
 }
+export interface StorageImageCropReqDto {
+  /**
+   * 裁剪起点 X
+   */
+  x: number;
+  /**
+   * 裁剪起点 Y
+   */
+  y: number;
+  /**
+   * 裁剪宽度
+   */
+  width: number;
+  /**
+   * 裁剪高度
+   */
+  height: number;
+}
 export interface RegisterResDto {
   /**
    * 提示信息
@@ -2345,6 +2397,50 @@ export interface FindMonitorOperLogPageResDto {
   data: SysOperLogEntityDto[];
 }
 export type FindMonitorOperLogDetailResDto = SysOperLogEntityDto;
+export interface StorageUploadResDto {
+  /**
+   * 文件记录 ID
+   */
+  id: string;
+  /**
+   * 文件在存储中的路径
+   */
+  key: string;
+  /**
+   * 可见性
+   */
+  visibility: 'public' | 'private';
+  /**
+   * 公开文件的直连地址，私密文件为 null
+   */
+  url: string | null;
+}
+export interface StorageDirectSessionResDto {
+  /**
+   * 是否命中秒传
+   */
+  instant: boolean;
+  /**
+   * 秒传命中的文件
+   */
+  file?: StorageUploadResDto;
+  /**
+   * 上传会话 ID
+   */
+  uploadId?: string | null;
+  /**
+   * 预签名上传地址
+   */
+  url?: string | null;
+  /**
+   * 上传时必须携带的请求头
+   */
+  headers?: object | null;
+  /**
+   * 地址有效期（秒）
+   */
+  expiresIn?: number | null;
+}
 export interface StorageChunkSessionResDto {
   /**
    * 上传会话 ID
@@ -2366,24 +2462,14 @@ export interface StorageChunkSessionResDto {
    * 已上传字节数
    */
   uploadedSize: number;
-}
-export interface StorageUploadResDto {
   /**
-   * 文件记录 ID
+   * 是否命中秒传
    */
-  id: string;
+  instant: boolean;
   /**
-   * 文件在存储中的路径
+   * 秒传命中的文件
    */
-  key: string;
-  /**
-   * 可见性
-   */
-  visibility: 'public' | 'private';
-  /**
-   * 公开文件的直连地址，私密文件为 null
-   */
-  url: string | null;
+  file?: StorageUploadResDto;
 }
 export interface FindStorageFilePageResDto {
   /**
@@ -2451,20 +2537,18 @@ export interface FindStorageFilePageResDto {
      */
     ownerId: string;
     /**
+     * 文件内容 SHA-256，用于秒传
+     */
+    hash?: string | null;
+    /**
      * 上传者
      */
     ownerName?: string | null;
+    /**
+     * 预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址
+     */
+    url: string | null;
   }>;
-}
-export interface StorageFileUrlResDto {
-  /**
-   * 文件访问地址
-   */
-  url: string;
-  /**
-   * 地址有效期（秒），公开文件为 null
-   */
-  expiresIn: number | null;
 }
 export interface SysConfigEntityDto {
   /**
@@ -3315,6 +3399,16 @@ export interface StorageChunkPartUrlResDto {
    * 地址有效期（秒）
    */
   expiresIn: number;
+}
+export interface StorageFileUrlResDto {
+  /**
+   * 文件访问地址
+   */
+  url: string;
+  /**
+   * 地址有效期（秒），公开文件为 null
+   */
+  expiresIn: number | null;
 }
 declare global {
   interface Apis {
@@ -5053,6 +5147,152 @@ declare global {
       /**
        * ---
        *
+       * [POST] 初始化小文件直传
+       *
+       * **path:** /api/storage/direct/init
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 文件名
+       *   fileName: string
+       *   // 文件总大小（字节）
+       *   size: number
+       *   // 文件类型（MIME）
+       *   contentType?: string | null
+       *   // 文件内容 SHA-256，用于秒传
+       *   hash?: string | null
+       *   // 可见性，公开文件直连访问，私密文件需换取签名地址
+       *   visibility?: 'public' | 'private'
+       *   // 业务类型，作为对象键的二级前缀
+       *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
+       *   // 是否压缩图片（仅 JPEG / PNG / WebP / AVIF / HEIC）
+       *   compress?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否命中秒传
+       *   instant: boolean
+       *   // 秒传命中的文件
+       *   file?: {
+       *     // 文件记录 ID
+       *     id: string
+       *     // 文件在存储中的路径
+       *     key: string
+       *     // 可见性
+       *     visibility: 'public' | 'private'
+       *     // 公开文件的直连地址，私密文件为 null
+       *     url: string | null
+       *   }
+       *   // 上传会话 ID
+       *   uploadId?: string | null
+       *   // 预签名上传地址
+       *   url?: string | null
+       *   // 上传时必须携带的请求头
+       *   headers?: object | null
+       *   // 地址有效期（秒）
+       *   expiresIn?: number | null
+       * }
+       * ```
+       */
+      directInit<
+        Config extends Alova2MethodConfig<StorageDirectSessionResDto> & {
+          data: StorageDirectInitReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<StorageDirectSessionResDto, 'Storage.directInit', Config>;
+      /**
+       * ---
+       *
+       * [POST] 完成小文件直传
+       *
+       * **path:** /api/storage/direct/{uploadId}/complete
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 文件记录 ID
+       *   id: string
+       *   // 文件在存储中的路径
+       *   key: string
+       *   // 可见性
+       *   visibility: 'public' | 'private'
+       *   // 公开文件的直连地址，私密文件为 null
+       *   url: string | null
+       * }
+       * ```
+       */
+      directComplete<
+        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+          pathParams: {
+            /**
+             * 上传会话 ID
+             */
+            uploadId: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<StorageUploadResDto, 'Storage.directComplete', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 取消小文件直传
+       *
+       * **path:** /api/storage/direct/{uploadId}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 上传会话 ID
+       *   uploadId: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      directAbort<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * 上传会话 ID
+             */
+            uploadId: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'Storage.directAbort', Config>;
+      /**
+       * ---
+       *
        * [POST] 初始化分片上传
        *
        * **path:** /api/storage/chunks/init
@@ -5072,6 +5312,8 @@ declare global {
        *   chunkSize: number
        *   // 文件类型（MIME），用于确定对象元数据与扩展名
        *   contentType?: string | null
+       *   // 文件内容 SHA-256，用于秒传
+       *   hash?: string | null
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -5096,6 +5338,19 @@ declare global {
        *   uploadedChunks: number[]
        *   // 已上传字节数
        *   uploadedSize: number
+       *   // 是否命中秒传
+       *   instant: boolean
+       *   // 秒传命中的文件
+       *   file?: {
+       *     // 文件记录 ID
+       *     id: string
+       *     // 文件在存储中的路径
+       *     key: string
+       *     // 可见性
+       *     visibility: 'public' | 'private'
+       *     // 公开文件的直连地址，私密文件为 null
+       *     url: string | null
+       *   }
        * }
        * ```
        */
@@ -5312,8 +5567,12 @@ declare global {
        *     size: number
        *     // 上传者 ID
        *     ownerId: string
+       *     // 文件内容 SHA-256，用于秒传
+       *     hash?: string | null
        *     // 上传者
        *     ownerName?: string | null
+       *     // 预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址
+       *     url: string | null
        *   }>
        * }
        * ```
@@ -5361,6 +5620,68 @@ declare global {
       /**
        * ---
        *
+       * [POST] 裁剪图片
+       *
+       * **path:** /api/storage/images/{id}/crop
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // 文件记录 ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 裁剪起点 X
+       *   x: number
+       *   // 裁剪起点 Y
+       *   y: number
+       *   // 裁剪宽度
+       *   width: number
+       *   // 裁剪高度
+       *   height: number
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 文件记录 ID
+       *   id: string
+       *   // 文件在存储中的路径
+       *   key: string
+       *   // 可见性
+       *   visibility: 'public' | 'private'
+       *   // 公开文件的直连地址，私密文件为 null
+       *   url: string | null
+       * }
+       * ```
+       */
+      cropImage<
+        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+          pathParams: {
+            /**
+             * 文件记录 ID
+             */
+            id: string;
+          };
+          data: StorageImageCropReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<StorageUploadResDto, 'Storage.cropImage', Config>;
+      /**
+       * ---
+       *
        * [GET] 获取文件访问地址
        *
        * **path:** /api/storage/files/{id}/url
@@ -5372,6 +5693,16 @@ declare global {
        * type PathParameters = {
        *   // 文件记录 ID
        *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 是否强制下载
+       *   download?: 'true' | 'false'
        * }
        * ```
        *
@@ -5394,6 +5725,12 @@ declare global {
              * 文件记录 ID
              */
             id: string;
+          };
+          params: {
+            /**
+             * 是否强制下载
+             */
+            download?: 'true' | 'false';
           };
         }
       >(

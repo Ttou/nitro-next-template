@@ -6,32 +6,43 @@ import { env } from 'node:process'
 import { Injectable } from '@nestjs/common'
 import { s3DiskOptions } from '~server/configs'
 
+/** SigV4 固定算法标识 */
 const ALGORITHM = 'AWS4-HMAC-SHA256'
+/** 预签名地址不校验收件内容，固定使用未签名载荷 */
 const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD'
 const SERVICE = 's3'
 
+/** 存储侧返回的分片信息 */
 export interface S3MultipartPart {
+  /** 分片序号，从 1 开始 */
   partNumber: number
+  /** 分片字节数 */
   size: number
+  /** 分片 ETag，合并时需原样回传 */
   etag: string
 }
 
+/** RFC 3986 编码，S3 签名要求对 `!'()*` 也做转义 */
 function encodeRfc3986(value: string) {
   return encodeURIComponent(value).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
 }
 
+/** 对象键按路径分段编码，保留 `/` */
 function encodeKeyPath(key: string) {
   return key.split('/').map(encodeRfc3986).join('/')
 }
 
+/** 计算十六进制 SHA-256 */
 function sha256Hex(data: string | Uint8Array) {
   return createHash('sha256').update(data).digest('hex')
 }
 
+/** 生成 SigV4 使用的时间格式：`20150830T123600Z` */
 function amzDate(date: Date) {
   return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 }
 
+/** 规范化查询串：逐项编码后按名称、值排序 */
 function canonicalQuery(pairs: Iterable<[string, string]>) {
   return [...pairs]
     .map(([name, value]) => [
@@ -51,6 +62,7 @@ function canonicalQuery(pairs: Iterable<[string, string]>) {
     .join('&')
 }
 
+/** 规范化请求头：名称小写排序，值折叠空白，重复头按逗号合并 */
 function canonicalHeaders(headers: Iterable<[string, string]>) {
   const merged = new Map<string, string[]>()
 
@@ -71,6 +83,7 @@ function canonicalHeaders(headers: Iterable<[string, string]>) {
   }
 }
 
+/** 拼装 SigV4 规范请求，同时返回参与签名的头列表 */
 function canonicalRequest(input: {
   method: string
   path: string
@@ -93,10 +106,12 @@ function canonicalRequest(input: {
   }
 }
 
+/** 凭证作用域：日期 / 区域 / 服务 / aws4_request */
 function credentialScope(date: Date, region: string) {
   return `${amzDate(date).slice(0, 8)}/${region}/${SERVICE}/aws4_request`
 }
 
+/** 由密钥派生签名密钥并计算最终签名 */
 function signature(secretAccessKey: string, date: Date, region: string, toSign: string) {
   const hmac = (key: string | Buffer, data: string) => createHmac('sha256', key).update(data, 'utf8').digest()
   const dateKey = hmac(`AWS4${secretAccessKey}`, amzDate(date).slice(0, 8))
@@ -107,6 +122,7 @@ function signature(secretAccessKey: string, date: Date, region: string, toSign: 
   return createHmac('sha256', signingKey).update(toSign, 'utf8').digest('hex')
 }
 
+/** 待签名字符串：算法、时间、作用域与规范请求摘要 */
 function stringToSign(request: string, date: Date, scope: string) {
   return [
     ALGORITHM,
@@ -198,6 +214,7 @@ function presignPutUrl(input: {
   return url
 }
 
+/** 解码 S3 XML 响应中的文本节点 */
 function decodeXml(value: string) {
   return value
     .replace(/&lt;/g, '<')
@@ -207,6 +224,7 @@ function decodeXml(value: string) {
     .replace(/&amp;/g, '&')
 }
 
+/** 转义写入 CompleteMultipartUpload 的 XML 文本 */
 function encodeXml(value: string) {
   return value
     .replace(/&/g, '&amp;')
@@ -216,6 +234,7 @@ function encodeXml(value: string) {
     .replace(/'/g, '&apos;')
 }
 
+/** 取 XML 中首个同名标签的文本 */
 function xmlText(xml: string, tag: string) {
   const matched = xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`))
 
@@ -331,6 +350,24 @@ export class S3MultipartClient {
     }).toString()
   }
 
+  /** 单文件预签名地址，客户端直接 PUT 整个文件 */
+  async presignPutObject(key: string, contentType: string, expiresInSeconds: number) {
+    const credentials = await this.getCredentials()
+    const headers = { 'content-type': contentType }
+    const url = this.objectUrl(key)
+
+    return {
+      url: presignPutUrl({
+        url,
+        headers,
+        expiresInSeconds,
+        credentials,
+        region: this.region,
+      }).toString(),
+      headers,
+    }
+  }
+
   /** 合并分片 */
   async completeMultipart(key: string, uploadId: string, parts: S3MultipartPart[]) {
     const xml = `<CompleteMultipartUpload>${
@@ -362,12 +399,14 @@ export class S3MultipartClient {
     ]).catch(() => {})
   }
 
+  /** 支持静态凭证或每次请求前动态获取（如临时凭证轮换） */
   private async getCredentials() {
     return typeof this.credentials === 'function'
       ? await this.credentials()
       : this.credentials
   }
 
+  /** 按 path-style 或 virtual-host 方式拼接对象地址 */
   private objectUrl(key: string, query: [string, string][] = []) {
     const path = encodeKeyPath(this.prefix + key)
     const search = query.length
@@ -386,6 +425,7 @@ export class S3MultipartClient {
       : path}${search}`)
   }
 
+  /** 发送带 SigV4 签名的 MPU 管理请求，非 2xx 直接抛错 */
   private async send(
     method: string,
     key: string,

@@ -37,6 +37,66 @@ export const storageUploadResSchema = lazySchema(() => defineSchema(z.object({
 
 export type StorageUploadResDto = z.infer<ReturnType<typeof storageUploadResSchema>>
 
+/** 小文件直传大小上限（字节） */
+export const STORAGE_DIRECT_MAX_SIZE = 20 * 1024 * 1024
+
+/**
+ * 小文件直传初始化请求
+ */
+export const storageDirectInitReqSchema = lazySchema(() => defineSchema(z.object({
+  fileName: requiredText('文件名不能为空').max(255, { error: '文件名过长' }).describe('文件名'),
+  size: z.number({ error: '文件大小不能为空' })
+    .int()
+    .positive({ error: '文件大小必须大于 0' })
+    .max(STORAGE_DIRECT_MAX_SIZE, { error: '文件大小超过限制' })
+    .describe('文件总大小（字节）'),
+  contentType: optionalText().describe('文件类型（MIME）'),
+  hash: z.string({ error: '文件哈希格式不正确' })
+    .max(64, { error: '文件哈希格式不正确' })
+    .nullish()
+    .transform(value => value ?? undefined)
+    .describe('文件内容 SHA-256，用于秒传'),
+  visibility: enumOf(StorageVisibilityEnumValues, '可见性参数不正确')
+    .default('private')
+    .describe('可见性，公开文件直连访问，私密文件需换取签名地址'),
+  biz: enumOf(StorageBizEnumValues, '业务类型不正确')
+    .default(StorageBizEnum.ATTACHMENT)
+    .describe('业务类型，作为对象键的二级前缀'),
+  compress: z.boolean()
+    .default(false)
+    .describe('是否压缩图片（仅 JPEG / PNG / WebP / AVIF / HEIC）'),
+}), { id: 'StorageDirectInitReqDto' }))
+
+export type StorageDirectInitReqDto = z.infer<ReturnType<typeof storageDirectInitReqSchema>>
+
+/**
+ * 小文件直传初始化响应
+ *
+ * 命中秒传时 `instant` 为 true 并直接返回已有文件，无需上传。
+ */
+export const storageDirectSessionResSchema = lazySchema(() => defineSchema(z.object({
+  instant: z.boolean().describe('是否命中秒传'),
+  file: storageUploadResSchema().nullish().describe('秒传命中的文件'),
+  uploadId: z.string().nullish().describe('上传会话 ID'),
+  url: z.string().nullish().describe('预签名上传地址'),
+  headers: z.record(z.string(), z.string()).nullish().describe('上传时必须携带的请求头'),
+  expiresIn: z.number().int().nullish().describe('地址有效期（秒）'),
+}), { id: 'StorageDirectSessionResDto' }))
+
+export type StorageDirectSessionResDto = z.infer<ReturnType<typeof storageDirectSessionResSchema>>
+
+/**
+ * 图片裁剪请求
+ */
+export const storageImageCropReqSchema = lazySchema(() => defineSchema(z.object({
+  x: z.number({ error: '裁剪起点不正确' }).int().min(0, { error: '裁剪起点不正确' }).describe('裁剪起点 X'),
+  y: z.number({ error: '裁剪起点不正确' }).int().min(0, { error: '裁剪起点不正确' }).describe('裁剪起点 Y'),
+  width: z.number({ error: '裁剪宽度不正确' }).int().positive({ error: '裁剪宽度必须大于 0' }).describe('裁剪宽度'),
+  height: z.number({ error: '裁剪高度不正确' }).int().positive({ error: '裁剪高度必须大于 0' }).describe('裁剪高度'),
+}), { id: 'StorageImageCropReqDto' }))
+
+export type StorageImageCropReqDto = z.infer<ReturnType<typeof storageImageCropReqSchema>>
+
 /**
  * 获取文件访问地址请求参数
  */
@@ -45,6 +105,20 @@ export const storageFileUrlReqSchema = lazySchema(() => z.object({
 }))
 
 export type StorageFileUrlReqDto = z.infer<ReturnType<typeof storageFileUrlReqSchema>>
+
+/**
+ * 获取文件访问地址查询参数
+ *
+ * 查询参数需要内联的 object schema 才能被展开成逐个 query 参数，因此不设 id。
+ */
+export const storageFileUrlQuerySchema = lazySchema(() => z.object({
+  download: z.enum(['true', 'false'])
+    .default('false')
+    .transform(value => value === 'true')
+    .describe('是否强制下载'),
+}))
+
+export type StorageFileUrlQueryDto = z.infer<ReturnType<typeof storageFileUrlQuerySchema>>
 
 /**
  * 分页查询存储文件请求
@@ -61,6 +135,7 @@ export type FindStorageFilePageReqDto = z.infer<ReturnType<typeof findStorageFil
 
 export const findStorageFilePageResSchema = lazySchema(() => pageResSchema('FindStorageFilePageResDto', sysStorageFileEntitySchema().extend({
   ownerName: z.string().nullish().describe('上传者'),
+  url: z.string().nullable().describe('预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址'),
 })))
 
 export type FindStorageFilePageResDto = z.infer<ReturnType<typeof findStorageFilePageResSchema>>
@@ -101,6 +176,11 @@ export const storageChunkInitReqSchema = lazySchema(() => defineSchema(z.object(
     .max(STORAGE_CHUNK_MAX_SIZE, { error: '分片大小不能超过 10MB' })
     .describe('分片大小（字节）'),
   contentType: optionalText().describe('文件类型（MIME），用于确定对象元数据与扩展名'),
+  hash: z.string({ error: '文件哈希格式不正确' })
+    .max(64, { error: '文件哈希格式不正确' })
+    .nullish()
+    .transform(value => value ?? undefined)
+    .describe('文件内容 SHA-256，用于秒传'),
   visibility: enumOf(StorageVisibilityEnumValues, '可见性参数不正确')
     .default('private')
     .describe('可见性，公开文件直连访问，私密文件需换取签名地址'),
@@ -120,6 +200,8 @@ export const storageChunkSessionResSchema = lazySchema(() => defineSchema(z.obje
   totalChunks: z.number().int().describe('分片总数'),
   uploadedChunks: z.array(z.number().int()).describe('已上传的分片序号，从 0 开始'),
   uploadedSize: z.number().int().describe('已上传字节数'),
+  instant: z.boolean().describe('是否命中秒传'),
+  file: storageUploadResSchema().nullish().describe('秒传命中的文件'),
 }), { id: 'StorageChunkSessionResDto' }))
 
 export type StorageChunkSessionResDto = z.infer<ReturnType<typeof storageChunkSessionResSchema>>

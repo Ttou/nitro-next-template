@@ -1,15 +1,14 @@
 import type { Redis } from 'ioredis'
 import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
-import { Buffer } from 'node:buffer'
 import { InjectRedis } from '@nestjs-modules/ioredis'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { detectContentType } from '@nestjs/storage'
 import { s3Disk, sharedConfig } from '~server/configs'
-import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
+import { buildStorageKey } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 import { generateId } from '~shared/utils'
 import { S3MultipartClient } from './s3-multipart.client'
+import { detectUploadContentType, readObjectHead, resolveUploadContentType } from './storage-content.util'
 import { StorageService } from './storage.service'
 
 /** 上传会话有效期（秒） */
@@ -17,26 +16,6 @@ const SESSION_TTL_SECONDS = 24 * 60 * 60
 
 /** 分片预签名地址有效期（秒） */
 const PART_URL_EXPIRES_IN = 15 * 60
-
-/** 内容类型对应的对象后缀 */
-const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
-  'image/jpeg': '.jpg',
-  'image/png': '.png',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/avif': '.avif',
-  'image/heic': '.heic',
-  'application/pdf': '.pdf',
-  'application/zip': '.zip',
-}
-
-/** 声明为 zip 容器的 Office 文档，实际类型在合并后按文件头校验 */
-const ZIP_CONTAINER_CONTENT_TYPES = new Set([
-  'application/zip',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-])
 
 interface ChunkSession {
   uploadId: string
@@ -52,6 +31,8 @@ interface ChunkSession {
   key: string
   contentType: string
   s3UploadId: string
+  /** 文件内容 SHA-256，用于秒传 */
+  hash?: string
 }
 
 /**
@@ -79,6 +60,33 @@ export class StorageChunkService {
       ? await this.getSession(existingId)
       : undefined
 
+    // 秒传：同一用户已上传过相同内容的文件，直接复用已有记录
+    if (dto.hash) {
+      const reused = await this.storageService.findReusableFile({
+        hash: dto.hash,
+        size: dto.size,
+        visibility: dto.visibility,
+        biz: dto.biz,
+        ownerId,
+      })
+
+      if (reused) {
+        if (existing) {
+          await this.abortSession(existing)
+        }
+
+        return {
+          uploadId: '',
+          chunkSize: dto.chunkSize,
+          totalChunks: 0,
+          uploadedChunks: [],
+          uploadedSize: 0,
+          instant: true,
+          file: this.storageService.toUploadResult(reused),
+        }
+      }
+    }
+
     // 断点续传：会话仍有效时直接复用，并从存储侧同步已上传分片
     if (existing && existing.ownerId === ownerId && existing.size === dto.size) {
       try {
@@ -102,7 +110,7 @@ export class StorageChunkService {
 
     const totalChunks = Math.ceil(dto.size / dto.chunkSize)
     const uploadId = generateId()
-    const { contentType, extension } = this.resolveContentType(dto.contentType)
+    const { contentType, extension } = resolveUploadContentType(dto.contentType)
     const key = buildStorageKey(dto.visibility, dto.biz, generateId(), extension)
     const s3UploadId = await this.s3MultipartClient.createMultipart(key, contentType)
     const session: ChunkSession = {
@@ -118,6 +126,7 @@ export class StorageChunkService {
       key,
       contentType,
       s3UploadId,
+      hash: dto.hash,
     }
 
     await this.redis.multi()
@@ -154,6 +163,7 @@ export class StorageChunkService {
     }
   }
 
+  /** 合并分片：校验分片完整性后合并，再按文件头校验类型并登记 */
   async complete(uploadId: string) {
     const session = await this.assertOwnedSession(uploadId)
     const parts = await this.s3MultipartClient
@@ -181,8 +191,8 @@ export class StorageChunkService {
     try {
       await this.s3MultipartClient.completeMultipart(session.key, session.s3UploadId, parts)
 
-      const head = await this.readHead(session.key)
-      const detected = this.detectUploadContentType(head)
+      const head = await readObjectHead(session.key)
+      const detected = detectUploadContentType(head)
 
       if (!detected) {
         throw new BadRequestException('不支持的文件类型')
@@ -200,6 +210,7 @@ export class StorageChunkService {
         size: session.size,
         visibility: session.visibility,
         biz: session.biz,
+        hash: session.hash,
       })
 
       await this.clearSession(session)
@@ -214,78 +225,21 @@ export class StorageChunkService {
     }
   }
 
+  /** 中止分片上传，回收存储侧已上传分片 */
   async abort(uploadId: string) {
     const session = await this.assertOwnedSession(uploadId)
 
     await this.abortSession(session)
   }
 
-  private resolveContentType(declared?: string) {
-    const contentType = declared?.trim().toLowerCase()
-
-    if (contentType && (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(contentType)) {
-      return {
-        contentType,
-        extension: EXTENSION_BY_CONTENT_TYPE[contentType] ?? '',
-      }
-    }
-
-    if (contentType && ZIP_CONTAINER_CONTENT_TYPES.has(contentType)) {
-      return {
-        contentType: 'application/zip',
-        extension: '.zip',
-      }
-    }
-
-    return {
-      contentType: 'application/octet-stream',
-      extension: '',
-    }
-  }
-
-  private async readHead(key: string) {
-    const { body } = await s3Disk.get(key, {
-      range: { start: 0, end: 63 },
-    })
-    const chunks: Buffer[] = []
-
-    try {
-      for await (const chunk of body) {
-        chunks.push(Buffer.from(chunk))
-
-        if (chunks.reduce((size, item) => size + item.length, 0) >= 64) {
-          break
-        }
-      }
-    }
-    finally {
-      body.destroy()
-    }
-
-    return Buffer.concat(chunks)
-  }
-
-  private detectUploadContentType(bytes: Uint8Array) {
-    const detected = detectContentType(bytes.subarray(0, 64))
-
-    if (detected && (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(detected)) {
-      return detected
-    }
-
-    // zip 容器（含 docx/xlsx）没有独立魔数，按现有单文件上传的约定统一识别为 zip
-    if (bytes[0] === 0x50 && bytes[1] === 0x4B && bytes[2] === 0x03 && bytes[3] === 0x04) {
-      return 'application/zip'
-    }
-
-    return undefined
-  }
-
+  /** 最后一个分片按剩余字节计算，其余分片使用固定分片大小 */
   private expectedChunkSize(session: ChunkSession, index: number) {
     return index === session.totalChunks - 1
       ? session.size - session.chunkSize * index
       : session.chunkSize
   }
 
+  /** 组装会话响应，已上传分片取自存储侧的 ListParts 结果 */
   private async buildSessionResult(
     session: ChunkSession,
     parts: { partNumber: number, size: number }[],
@@ -301,9 +255,12 @@ export class StorageChunkService {
       totalChunks: session.totalChunks,
       uploadedChunks,
       uploadedSize: parts.reduce((size, part) => size + part.size, 0),
+      instant: false,
+      file: null,
     }
   }
 
+  /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */
   private async assertOwnedSession(uploadId: string) {
     const session = await this.getSession(uploadId)
 
@@ -318,6 +275,7 @@ export class StorageChunkService {
     return session
   }
 
+  /** 从 Redis hash 还原会话 */
   private async getSession(uploadId: string): Promise<ChunkSession | undefined> {
     const hash = await this.redis.hgetall(this.sessionKey(uploadId))
 
@@ -338,9 +296,11 @@ export class StorageChunkService {
       key: hash.key!,
       contentType: hash.contentType!,
       s3UploadId: hash.s3UploadId!,
+      hash: hash.hash || undefined,
     }
   }
 
+  /** 序列化为 Redis hash 字段，数值统一转字符串 */
   private toHash(session: ChunkSession) {
     return {
       uploadId: session.uploadId,
@@ -355,14 +315,17 @@ export class StorageChunkService {
       key: session.key,
       contentType: session.contentType,
       s3UploadId: session.s3UploadId,
+      hash: session.hash ?? '',
     }
   }
 
+  /** 中止存储侧 MPU 并清理会话 */
   private async abortSession(session: ChunkSession) {
     await this.s3MultipartClient.abortMultipart(session.key, session.s3UploadId)
     await this.clearSession(session)
   }
 
+  /** 清理会话与指纹映射，允许用户重新上传同一文件 */
   private async clearSession(session: ChunkSession) {
     await this.redis.del(
       this.sessionKey(session.uploadId),

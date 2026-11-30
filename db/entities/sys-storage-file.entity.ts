@@ -14,6 +14,8 @@ const SysStorageFileEntitySchema = defineEntity({
     contentType: p.string(),
     size: p.integer(),
     ownerId: p.string().index(),
+    /** 文件内容 SHA-256，用于秒传与去重 */
+    hash: p.string().length(64).nullable().index(),
   },
 })
 

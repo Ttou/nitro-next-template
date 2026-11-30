@@ -6,9 +6,9 @@ import { ElAvatar, ElMessage, ElNotification, ElUpload } from 'element-plus'
 import { pick } from 'es-toolkit/compat'
 import { computed, h, ref, unref, useTemplateRef } from 'vue'
 import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
-import { StorageVisibilityEnum } from '~shared/enums'
+import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
 import { useDict } from '~web/hooks'
-import { dictToOptions, zodFormRules } from '~web/utils'
+import { dictToOptions, uploadDirect, zodFormRules } from '~web/utils'
 import { AvatarCropper } from '../AvatarCropper'
 
 defineOptions({
@@ -48,13 +48,10 @@ async function uploadAvatar(file: File) {
   uploading.value = true
 
   try {
-    const res = await Apis.Storage.upload({
-      data: { file },
-      params: {
-        visibility: StorageVisibilityEnum.PUBLIC,
-        biz: 'avatars',
-        compress: true,
-      },
+    const res = await uploadDirect(file, {
+      visibility: StorageVisibilityEnum.PUBLIC,
+      biz: StorageBizEnum.AVATAR,
+      compress: true,
     })
 
     if (res.url) {

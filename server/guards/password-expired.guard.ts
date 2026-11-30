@@ -1,8 +1,8 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { IRequest } from '../interfaces'
 import { ForbiddenException, Injectable } from '@nestjs/common'
-import { ContextService } from '~server/modules/context'
 import { ErrorEnum } from '~server/enums'
+import { ContextService } from '~server/modules/context'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */
 const ALLOWED_PATHS = [
@@ -13,6 +13,11 @@ const ALLOWED_PATHS = [
   '/api/current-user/update-password',
 ]
 
+/**
+ * 密码过期拦截
+ *
+ * 过期用户仍可登录，但除白名单接口外一律拒绝，前端据此强制跳转改密页。
+ */
 @Injectable()
 export class PasswordExpiredGuard implements CanActivate {
   constructor(private contextService: ContextService) {}

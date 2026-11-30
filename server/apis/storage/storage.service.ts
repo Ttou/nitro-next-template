@@ -1,10 +1,11 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageUploadQueryDto } from '~shared/dtos'
+import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, StorageUploadQueryDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import { createHash } from 'node:crypto'
 import { serialize } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
-import { ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { s3Disk } from '~server/configs'
 import { buildStorageKey } from '~server/constants'
@@ -22,8 +23,22 @@ const IMAGE_MAX_EDGE = 1920
 /** WebP 编码质量 */
 const IMAGE_QUALITY = 82
 
-/** 可压缩的图片类型：GIF / AVIF / HEIC 交给原文件，避免丢失动画或解码失败 */
-const COMPRESSIBLE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+/**
+ * 可压缩的图片类型
+ *
+ * AVIF / HEIC 解码依赖运行时的编解码支持，解码失败时保留原文件；
+ * GIF 可能包含动画，不参与压缩。
+ */
+const COMPRESSIBLE_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/heic',
+])
+
+/** 可在浏览器内联预览的类型 */
+const INLINE_PREVIEW_TYPES = new Set(['application/pdf'])
 
 interface UploadRecord {
   key: string
@@ -32,8 +47,22 @@ interface UploadRecord {
   size: number
   visibility: IStorageVisibilityEnum
   biz: IStorageBizEnum
+  /** 文件内容 SHA-256，压缩后的文件不记录原始哈希 */
+  hash?: string | null
 }
 
+interface UploadSource {
+  key: string
+  contentType: string
+  size: number
+}
+
+/**
+ * 文件记录服务
+ *
+ * 负责文件登记、分页查询、删除、访问地址签发，以及图片压缩与裁剪；
+ * 对象存储的读写委托给 S3 兼容磁盘。
+ */
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name)
@@ -43,9 +72,10 @@ export class StorageService {
     private contextService: ContextService,
   ) {}
 
+  /** 登记已落盘的单文件，按需压缩图片 */
   async upload(file: StoredUpload, dto: StorageUploadQueryDto) {
     const normalized = dto.compress
-      ? await this.compressImage(file, dto)
+      ? await this.compressImage(file, dto.visibility, dto.biz)
       : file
 
     return await this.registerUpload({
@@ -56,6 +86,41 @@ export class StorageService {
       visibility: dto.visibility,
       biz: dto.biz,
     })
+  }
+
+  /**
+   * 查找可秒传的已有文件
+   *
+   * 仅复用同一用户、同可见性、同业务类型的对象，避免跨权限共享对象。
+   */
+  async findReusableFile(params: {
+    hash: string
+    size: number
+    visibility: IStorageVisibilityEnum
+    biz: IStorageBizEnum
+    ownerId: string
+  }) {
+    return await this.em.findOne(SysStorageFileEntity, {
+      hash: { $eq: params.hash },
+      size: { $eq: params.size },
+      visibility: { $eq: params.visibility },
+      biz: { $eq: params.biz },
+      ownerId: { $eq: params.ownerId },
+    }, {
+      orderBy: { createdAt: 'desc' },
+    })
+  }
+
+  /** 文件记录转上传响应 */
+  toUploadResult(record: SysStorageFileEntity) {
+    return {
+      id: record.id,
+      key: record.key,
+      visibility: record.visibility,
+      url: record.visibility === StorageVisibilityEnum.PUBLIC
+        ? s3Disk.url(record.key)
+        : null,
+    }
   }
 
   /**
@@ -72,6 +137,7 @@ export class StorageService {
       contentType: file.contentType,
       size: file.size,
       ownerId: this.contextService.getCurrentUser().id,
+      hash: file.hash ?? null,
     })
     this.contextService.bindCurrentUserToEntity(record, 'create')
 
@@ -83,22 +149,15 @@ export class StorageService {
       throw error
     }
 
-    return {
-      id: record.id,
-      key: record.key,
-      visibility: record.visibility,
-      url: record.visibility === StorageVisibilityEnum.PUBLIC
-        ? s3Disk.url(record.key)
-        : null,
-    }
+    return this.toUploadResult(record)
   }
 
   /**
    * 压缩图片：最长边限制在 1920，需要时等比缩小并统一转 WebP
    *
-   * 压缩后体积未变小则保留原文件，避免小图反而变大。
+   * 压缩后体积未变小则保留原文件，避免小图反而变大；解码失败同样保留原文件。
    */
-  private async compressImage(file: StoredUpload, dto: StorageUploadQueryDto) {
+  async compressImage(file: UploadSource, visibility: IStorageVisibilityEnum, biz: IStorageBizEnum): Promise<UploadSource> {
     if (!COMPRESSIBLE_IMAGE_TYPES.has(file.contentType)) {
       return file
     }
@@ -119,7 +178,7 @@ export class StorageService {
         return file
       }
 
-      const key = buildStorageKey(dto.visibility, dto.biz, generateId(), '.webp')
+      const key = buildStorageKey(visibility, biz, generateId(), '.webp')
       await s3Disk.put(key, compressed, { contentType: 'image/webp' })
       await s3Disk.delete(file.key).catch(() => {})
 
@@ -137,6 +196,7 @@ export class StorageService {
     }
   }
 
+  /** 分页查询文件，附带上传者名称与预览 / 缩略图地址 */
   async findPage(dto: FindStorageFilePageReqDto) {
     const { page, pageSize, ...rest } = dto
 
@@ -183,13 +243,17 @@ export class StorageService {
       page,
       pageSize,
       total,
-      data: data.map(item => ({
-        ...serialize(item),
-        ownerName: ownerNameMap.get(item.ownerId) ?? null,
+      data: await Promise.all(data.map(async (item) => {
+        return {
+          ...serialize(item),
+          ownerName: ownerNameMap.get(item.ownerId) ?? null,
+          url: await this.buildAccessUrl(item).catch(() => null),
+        }
       })),
     }
   }
 
+  /** 删除文件记录与对应对象，对象删除失败由孤儿清理兜底 */
   async remove(dto: RemoveReqDto) {
     const records = await this.em.find(SysStorageFileEntity, {
       id: { $in: dto.ids },
@@ -212,7 +276,8 @@ export class StorageService {
     }
   }
 
-  async getFileUrl(id: string) {
+  /** 获取文件访问地址，公开文件直连，私密文件校验归属后签发临时地址 */
+  async getFileUrl(id: string, download = false) {
     const record = await this.em.findOne(SysStorageFileEntity, {
       id: { $eq: id },
     })
@@ -222,26 +287,121 @@ export class StorageService {
     }
 
     if (record.visibility === StorageVisibilityEnum.PUBLIC) {
-      return {
-        url: s3Disk.url(record.key),
-        expiresIn: null,
+      if (!download) {
+        return {
+          url: s3Disk.url(record.key),
+          expiresIn: null,
+        }
       }
+
+      const url = await s3Disk.signedUrl(record.key, {
+        expiresIn: `${SIGNED_URL_EXPIRES_IN}s`,
+        disposition: 'attachment',
+        filename: record.originalName,
+      })
+
+      return { url, expiresIn: SIGNED_URL_EXPIRES_IN }
     }
 
+    this.assertCanAccess(record)
+
+    const url = await s3Disk.signedUrl(record.key, {
+      expiresIn: `${SIGNED_URL_EXPIRES_IN}s`,
+      disposition: download
+        ? 'attachment'
+        : this.canPreviewInline(record.contentType)
+          ? 'inline'
+          : 'attachment',
+      filename: record.originalName,
+    })
+
+    return { url, expiresIn: SIGNED_URL_EXPIRES_IN }
+  }
+
+  /**
+   * 服务端裁剪图片
+   *
+   * 裁剪结果统一编码为 WebP 并登记为新文件，原文件保留。
+   */
+  async cropImage(id: string, rect: StorageImageCropReqDto) {
+    const record = await this.em.findOne(SysStorageFileEntity, {
+      id: { $eq: id },
+    })
+
+    if (!record) {
+      throw new NotFoundException(ErrorEnum.label(ErrorEnum.STORAGE_FILE_NOT_FOUND_ERROR))
+    }
+
+    this.assertCanAccess(record)
+
+    if (!record.contentType.startsWith('image/')) {
+      throw new BadRequestException('仅支持裁剪图片文件')
+    }
+
+    const source = await s3Disk.getBuffer(record.key)
+    const image = await loadImage(source).catch(() => {
+      throw new BadRequestException('图片解码失败，无法裁剪')
+    })
+
+    if (rect.x + rect.width > image.width || rect.y + rect.height > image.height) {
+      throw new BadRequestException(`裁剪区域超出图片范围（${image.width}×${image.height}）`)
+    }
+
+    const canvas = createCanvas(rect.width, rect.height)
+    canvas.getContext('2d').drawImage(
+      image,
+      rect.x,
+      rect.y,
+      rect.width,
+      rect.height,
+      0,
+      0,
+      rect.width,
+      rect.height,
+    )
+
+    const cropped = canvas.toBuffer('image/webp', IMAGE_QUALITY)
+    const key = buildStorageKey(record.visibility, record.biz, generateId(), '.webp')
+    await s3Disk.put(key, cropped, { contentType: 'image/webp' })
+
+    return await this.registerUpload({
+      key,
+      originalName: record.originalName,
+      contentType: 'image/webp',
+      size: cropped.length,
+      visibility: record.visibility,
+      biz: record.biz,
+      hash: createHash('sha256').update(cropped).digest('hex'),
+    })
+  }
+
+  /** 按可见性生成预览 / 缩略图地址 */
+  private async buildAccessUrl(record: SysStorageFileEntity) {
+    if (record.visibility === StorageVisibilityEnum.PUBLIC) {
+      return s3Disk.url(record.key)
+    }
+
+    return await s3Disk.signedUrl(record.key, {
+      expiresIn: `${SIGNED_URL_EXPIRES_IN}s`,
+      disposition: this.canPreviewInline(record.contentType)
+        ? 'inline'
+        : 'attachment',
+      filename: record.originalName,
+    })
+  }
+
+  /** 图片与 PDF 允许浏览器内联打开，其余类型按附件下载 */
+  private canPreviewInline(contentType: string) {
+    return contentType.startsWith('image/') || INLINE_PREVIEW_TYPES.has(contentType)
+  }
+
+  /** 文件所有者本人或具备文件管理权限的用户可访问 */
+  private assertCanAccess(record: SysStorageFileEntity) {
     const currentUser = this.contextService.getCurrentUser()
     const canManage = currentUser.permissions?.includes(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
 
     if (record.ownerId !== currentUser.id && !canManage) {
       throw new ForbiddenException(ErrorEnum.label(ErrorEnum.FORBIDDEN_ERROR))
     }
-
-    const inline = record.contentType.startsWith('image/') || record.contentType === 'application/pdf'
-    const url = await s3Disk.signedUrl(record.key, {
-      expiresIn: `${SIGNED_URL_EXPIRES_IN}s`,
-      disposition: inline ? 'inline' : 'attachment',
-      filename: record.originalName,
-    })
-
-    return { url, expiresIn: SIGNED_URL_EXPIRES_IN }
   }
 }
