@@ -1,3 +1,7 @@
+/**
+ * 导入任务相关的常量与类型：可导入的业务模块、缓存有效期与分片大小
+ */
+
 /** 支持导入进度的业务模块 */
 export const IMPORT_TASK_MODULES = [
   'config',

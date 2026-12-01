@@ -1,3 +1,6 @@
+/**
+ * 在线用户接口的 DTO：分页查询请求、分页项与分页响应。
+ */
 import type { z } from 'zod'
 import { sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

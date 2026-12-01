@@ -11,6 +11,9 @@ interface UseCreateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 系统用户新增弹窗：根据后端 DTO 生成表单校验规则，提交成功后关闭弹窗并刷新列表。
+ */
 export function useCreate({ pageInstance, columns }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref<CreateSystemUserReqDto>(emptyPayload())
@@ -33,6 +36,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
     createVisible.value = true
   }
 
+  /** 提交新增表单：转换 DTO 后请求创建接口，失败时保留弹窗供用户修改 */
   async function confirmCreate(values: FieldValues) {
     try {
       createConfirmLoading.value = true

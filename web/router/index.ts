@@ -1,3 +1,10 @@
+/**
+ * 路由实例与全局导航守卫
+ *
+ * 这里只注册登录、注册、错误页等静态路由；业务路由在拿到用户菜单后由
+ * `useUserStore.getInfo` 动态生成。守卫负责登录态校验、路由注入与密码过期拦截。
+ */
+
 import { withQuery } from 'ufo'
 import { createRouter, createWebHistory } from 'vue-router'
 import { DefaultLayout } from '~web/layouts'
@@ -62,6 +69,13 @@ const router = createRouter({
   ],
 })
 
+/**
+ * 全局前置守卫
+ *
+ * 已登录：首次进入时拉取用户信息并注册动态路由（返回 `to.fullPath` 重新匹配），
+ * 密码过期时强制停留在修改密码页；未登录：清空残留状态，白名单页面放行，
+ * 其余带 `redirect` 参数跳转登录，登录成功后可回到原地址。
+ */
 router.beforeEach(async (to) => {
   const userStore = useUserStore()
 
@@ -117,6 +131,7 @@ router.beforeEach(async (to) => {
   }
 })
 
+/** 同步浏览器标题：`页面标题 - 应用名`，无页面标题时只显示应用名 */
 router.afterEach((to) => {
   const appTitle = import.meta.env.VITE_APP_TITLE
   const pageTitle = typeof to.meta?.title === 'string'

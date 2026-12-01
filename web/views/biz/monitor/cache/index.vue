@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 缓存监控页：分页浏览缓存键，支持查看缓存值、删除与清空缓存。
+ * 缓存以 key 作为行主键，选中与删除均基于 key 而非 id。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -90,6 +94,7 @@ const pageProps = computed<PlusPageProps>(() => {
         ],
       },
       onSelectionChange: (data: any[]) => {
+        // 缓存没有 id，批量操作统一使用 key 标识
         selectedIds.value = Array.from(data, item => item.key)
       },
     },

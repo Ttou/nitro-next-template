@@ -1,3 +1,6 @@
+/**
+ * 登录日志 Excel 导出表定义。
+ */
 import { z } from 'zod'
 import { defineExcel } from '~nestjs-modules/excel'
 import { lazySchema } from '~shared/utils'

@@ -10,6 +10,9 @@ import { QueueForFeature, QueueForRegister } from './queues.constant'
 import { StorageOrphanProcessor } from './storage-orphan.processor'
 import { StorageOrphanScheduler } from './storage-orphan.scheduler'
 
+/**
+ * 全局队列模块：注册 BullMQ、各队列消费者与 Bull Board 面板
+ */
 export const QueuesModule: DynamicModule = {
   global: true,
   imports: [

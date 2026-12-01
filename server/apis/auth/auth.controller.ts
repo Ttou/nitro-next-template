@@ -1,3 +1,6 @@
+/**
+ * 鉴权接口：登录、自助注册、邮箱激活、密码找回与重置，以及令牌刷新和退出。
+ */
 import type { ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
@@ -9,6 +12,7 @@ import { AuthService } from './auth.service'
 
 @ApiTags('鉴权接口')
 @Controller()
+/** 对外暴露登录态相关接口，具体校验与令牌操作委托给 AuthService */
 export class AuthController {
   constructor(
     private authService: AuthService,

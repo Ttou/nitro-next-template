@@ -7,6 +7,10 @@ import { createSystemMenuReqSchema, findSystemMenuListReqSchema, removeReqSchema
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemMenuService } from './menu.service'
 
+/**
+ * 系统菜单接口：菜单/权限节点的树形维护，
+ * 前端据此渲染路由与按钮级权限
+ */
 @ApiTags('系统菜单接口')
 @ApiBearerAuth()
 @Controller()

@@ -11,6 +11,10 @@ import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 系统配置数据服务：负责参数键值的持久化，
+ * 并在更新/删除时同步清理按 configKey 生成的查询缓存
+ */
 @Injectable()
 export class SystemConfigService {
   constructor(
@@ -19,6 +23,7 @@ export class SystemConfigService {
     private cacheService: CacheService,
   ) {}
 
+  /** 新建配置；configKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemConfigReqDto) {
     const { configKey } = dto
 
@@ -89,6 +94,7 @@ export class SystemConfigService {
     return { page, pageSize, data, total }
   }
 
+  /** 批量软删除非内置配置，并清除这些 configKey 的缓存 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -113,6 +119,7 @@ export class SystemConfigService {
     await this.cacheService.deleteMany(configKeys.map(systemConfigCacheKey))
   }
 
+  /** 按 id + configKey 定位记录后局部更新，并清除该键的缓存 */
   async update(dto: UpdateSystemConfigReqDto) {
     const { id, configKey, ...rest } = dto
 
@@ -141,6 +148,11 @@ export class SystemConfigService {
     await this.cacheService.delete(systemConfigCacheKey(configKey))
   }
 
+  /**
+   * 逐行导入配置，configKey 冲突的行跳过并记录失败明细
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemConfigSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

@@ -17,6 +17,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemDictDataExcel, importSystemDictDataExcel } from './data.excel'
 import { SystemDictDataService } from './data.service'
 
+/**
+ * 字典数据接口：按字典类型维护字典项，
+ * 查询结果按字典类型缓存，写操作后由服务层主动失效
+ */
 @ApiTags('字典数据接口')
 @ApiBearerAuth()
 @Controller()
@@ -146,6 +150,7 @@ export class SystemDictDataController {
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
+    // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件
     const { body } = await this.disk.get(file.key)
 
     try {

@@ -11,6 +11,9 @@ interface UseAssignMenuParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
+/**
+ * 角色分配菜单：弹窗内渲染可勾选的菜单树，打开时并行拉取已授权菜单与完整菜单树。
+ */
 export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
   const assignMenuVisible = ref(false)
   const assignMenuValues = ref<Record<string, any>>({})
@@ -76,6 +79,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
     ],
   }))
 
+  /** 打开弹窗并并行加载已授权与全量菜单；checkStrictly 允许父子独立勾选 */
   async function showAssignMenu(params: any) {
     assignMenuVisible.value = true
     assignMenuConfirmLoading.value = true
@@ -94,6 +98,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
     }
   }
 
+  /** 提交勾选结果：以 checkedKeys 为准，覆盖角色原有菜单授权 */
   async function confirmAssignMenu(values: FieldValues) {
     try {
       assignMenuConfirmLoading.value = true

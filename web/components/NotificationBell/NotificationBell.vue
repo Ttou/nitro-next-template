@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 通知公告铃铛
+ *
+ * 角标展示未读数，点开走马灯列表，点击条目即标记已读并弹窗展示详情（正文先过 DOMPurify）。
+ * 通过 SSE 订阅服务端变更信号，收到后只重新拉取列表，保证多端一致。
+ */
 import type { CurrentUserFindNoticesResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
@@ -45,6 +51,7 @@ function formatTime(value: string) {
   return dayjs(value).format('MM-DD HH:mm')
 }
 
+/** 标记指定条目为已读；只提交未读项，成功后本地同步角标，失败静默忽略 */
 async function markRead(items: NoticeItem[]) {
   const unreadItems = items.filter(item => !item.isRead)
 
@@ -67,6 +74,7 @@ async function markRead(items: NoticeItem[]) {
   catch {}
 }
 
+/** 一键全部已读，成功后把列表项与角标一并置为已读 */
 async function markAllRead() {
   try {
     const res = await Apis.CurrentUser.readNotices({
@@ -83,6 +91,7 @@ async function markAllRead() {
   catch {}
 }
 
+/** 打开详情弹窗前先异步标记已读，不阻塞弹窗展示 */
 function showPreview(item: NoticeItem) {
   void markRead([item])
   current.value = item

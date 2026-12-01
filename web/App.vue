@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 应用根组件
+ *
+ * 挂载 Element Plus 全局配置与页面水印；启动即实例化 setting store，
+ * 让主题、主题色与界面效果在登录页也生效。
+ */
 import { useSettingStore } from '~web/store'
 import { useElementPlusConfig } from './hooks'
 

@@ -1,8 +1,16 @@
+/**
+ * 系统菜单接口的请求 DTO：列表查询、新增与修改。
+ *
+ * 菜单按树形维护，parentId 为空表示顶级菜单。
+ */
 import { z } from 'zod'
 import { enumOf, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { MenuTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
 
+/**
+ * 菜单列表查询请求，不分页，按名称 / 标识 / 可用状态过滤
+ */
 export const findSystemMenuListReqSchema = lazySchema(() => defineSchema(z.object({
   menuName: optionalText().describe('菜单名称'),
   menuKey: optionalText().describe('菜单标识'),
@@ -11,6 +19,9 @@ export const findSystemMenuListReqSchema = lazySchema(() => defineSchema(z.objec
 
 export type FindSystemMenuListReqDto = z.infer<ReturnType<typeof findSystemMenuListReqSchema>>
 
+/**
+ * 新增菜单请求，parentId 为空表示顶级菜单
+ */
 export const createSystemMenuReqSchema = lazySchema(() => defineSchema(z.object({
   parentId: uuid('父菜单ID格式不正确').nullish().transform(value => value ?? undefined).describe('父菜单ID'),
   menuKey: requiredText('菜单标识不能为空').describe('菜单标识'),
@@ -30,6 +41,9 @@ export const createSystemMenuReqSchema = lazySchema(() => defineSchema(z.object(
 
 export type CreateSystemMenuReqDto = z.infer<ReturnType<typeof createSystemMenuReqSchema>>
 
+/**
+ * 修改菜单请求，在新增字段基础上补充主键
+ */
 export const updateSystemMenuReqSchema = lazySchema(() => defineSchema(createSystemMenuReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
 }), { id: 'UpdateSystemMenuReqDto' }))

@@ -42,6 +42,10 @@ import {
   RemoteModule,
 } from './modules'
 
+/**
+ * 应用根模块：装配配置、日志、Redis、ORM、存储等基础设施，
+ * 并以全局提供者形式注册鉴权/限流守卫、校验管道、操作日志拦截器与统一异常过滤器。
+ */
 @Module({
   imports: [
     ConfigModule.forRoot({

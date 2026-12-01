@@ -1,3 +1,6 @@
+/**
+ * 存储接口的 DTO：直传上传、秒传、分片续传、图片裁剪与文件地址换取。
+ */
 import { z } from 'zod'
 import { sysStorageFileEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

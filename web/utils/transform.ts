@@ -1,3 +1,9 @@
+/**
+ * 树形结构与扁平列表的互转工具
+ *
+ * 依赖数据自带的 `id`/`parentId` 字段，返回的是深拷贝，不会修改入参。
+ */
+
 import { cloneDeep } from 'es-toolkit'
 
 /**

@@ -1,3 +1,6 @@
+/**
+ * 服务监控服务，采集操作系统、Node 进程、Redis INFO 与 MySQL 状态指标。
+ */
 import type { Redis } from 'ioredis'
 import type { FindMonitorServerInfoResDto } from '~shared/dtos'
 import { arch, cpus, freemem, hostname, loadavg, platform, release, totalmem, uptime as systemUptime } from 'node:os'
@@ -5,6 +8,7 @@ import { InjectRedis } from '@nestjs-modules/ioredis'
 import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
 
+/** 主机与中间件指标采集 */
 @Injectable()
 export class MonitorServerService {
   constructor(
@@ -12,6 +16,7 @@ export class MonitorServerService {
     @InjectRedis() private redis: Redis,
   ) {}
 
+  /** 聚合 OS、进程、Redis 与 MySQL 指标，内存字段单位均为字节 */
   async info(): Promise<FindMonitorServerInfoResDto> {
     const [redis, mysql] = await Promise.all([
       this.getRedisInfo(),
@@ -48,6 +53,7 @@ export class MonitorServerService {
     }
   }
 
+  /** 解析 Redis `INFO` 的键值行；缓存命中率按 hits / (hits + misses) 计算 */
   private async getRedisInfo() {
     const raw = await this.redis.info()
     const fields = new Map<string, string>()
@@ -84,6 +90,7 @@ export class MonitorServerService {
     }
   }
 
+  /** 一次性查询版本、连接数、查询量与库大小等 MySQL 全局状态 */
   private async getMysqlInfo() {
     const connection = this.em.getConnection()
 

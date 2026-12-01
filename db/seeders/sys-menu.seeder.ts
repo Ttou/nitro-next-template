@@ -3,6 +3,11 @@ import { Seeder } from '@mikro-orm/seeder'
 import { MenuTypeEnum, PermissionEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysMenuEntity } from '../entities/index.ts'
 
+/**
+ * 菜单种子数据：按「目录 → 菜单 → 按钮」三级创建，并汇总到 context.menus。
+ *
+ * 权限标识统一取自 PermissionEnum，保证菜单键与后端接口权限校验一致。
+ */
 class FirstLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     context.dashboardMenu = em.create(SysMenuEntity, {
@@ -77,6 +82,7 @@ class FirstLevelSeeder extends Seeder {
   }
 }
 
+/** 二级菜单：系统管理与系统监控两个目录下的页面菜单 */
 class SecondLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     const { systemMenu, monitorMenu } = context
@@ -351,6 +357,7 @@ class SecondLevelSeeder extends Seeder {
   }
 }
 
+/** 三级按钮：各页面下的操作按钮权限，仅授权用，不在菜单树中展示 */
 class ThirdLevelSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     const {
@@ -1028,6 +1035,7 @@ class ThirdLevelSeeder extends Seeder {
   }
 }
 
+/** 菜单种子入口：先清空 context.menus，再按层级依次创建 */
 export class SysMenuSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     context.menus = []

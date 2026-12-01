@@ -1,5 +1,11 @@
 import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 
+/**
+ * 对象存储相关的常量与工具：上传白名单、对象键生成与识别规则。
+ *
+ * 上传与孤儿清理任务共用同一套键格式，保证新增业务类型后两边规则一致。
+ */
+
 /** 正则元字符转义，枚举值将来带上 `.`、`+` 之类字符时正则不会被破坏 */
 function escapeRegExp(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

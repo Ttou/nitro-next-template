@@ -10,6 +10,9 @@ interface UseDetailParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 缓存详情弹窗：在列表列基础上覆盖 key/ttl 的展示方式，并追加只读 JSON 查看器。
+ */
 export function useDetail({ columns }: UseDetailParams) {
   const detailVisible = ref(false)
   const detailValues = ref<Record<string, any>>({})
@@ -66,6 +69,7 @@ export function useDetail({ columns }: UseDetailParams) {
     ),
   }))
 
+  /** 打开详情并异步按 key 查询缓存值，避免列表接口返回大体积内容 */
   function showDetail(params: any) {
     detailVisible.value = true
     Object.assign(detailValues.value, params)

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 存储文件管理页：分页查看上传文件，支持预览、下载、删除与分片上传。
+ * 私密文件通过后端下发的短期签名地址访问，上传默认使用私密可见性。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElImage, ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
@@ -18,6 +22,7 @@ const { uploading, percent, fileName, uploadedBytes, totalBytes, upload, abort }
 const bizLabelMap = new Map(StorageBizEnum.items.map(item => [item.value, item.label]))
 const visibilityLabelMap = new Map(StorageVisibilityEnum.items.map(item => [item.value, item.label]))
 
+/** 以 1024 为进制逐级换算到 B/KB/MB/GB，非字节单位保留一位小数 */
 function formatSize(size: number) {
   const units = ['B', 'KB', 'MB', 'GB']
   let value = size
@@ -218,6 +223,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期区间转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])
@@ -238,6 +244,7 @@ const pageProps = computed<PlusPageProps>(() => {
   }
 })
 
+/** 预览文件：向后端换取短期可访问地址后在新标签页打开 */
 async function previewFile(id: string) {
   const { url } = await Apis.Storage.getFileUrl({
     pathParams: { id },
@@ -295,6 +302,7 @@ function pickFile() {
 async function handleFileChange(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
+  // 立即清空 input，保证取消后重新选择同一文件仍能触发 change
   input.value = ''
 
   if (!file) {
@@ -303,6 +311,7 @@ async function handleFileChange(event: Event) {
 
   chunkDialogVisible.value = true
 
+  // 上传前先弹进度框，分片失败后可关闭弹窗重新选择同一文件续传
   try {
     await upload(file, {
       visibility: StorageVisibilityEnum.PRIVATE,

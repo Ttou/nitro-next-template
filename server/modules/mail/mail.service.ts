@@ -17,6 +17,9 @@ function isMailType(value: string): value is MailType {
   return value in MAIL_REGISTRY
 }
 
+/**
+ * 业务邮件统一入口：负责查表选模板、落发送日志并投递到队列（测试邮件可同步发送）
+ */
 @Injectable()
 export class MailService {
   constructor(

@@ -1,3 +1,6 @@
+/**
+ * 系统用户接口的 DTO：分页查询、增删改、重置密码、状态切换与导入结果。
+ */
 import { z } from 'zod'
 import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysDeptEntityExcludeRelationSchema, sysPostEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'

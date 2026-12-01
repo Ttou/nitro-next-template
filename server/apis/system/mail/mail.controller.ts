@@ -9,6 +9,10 @@ import { MailLogService, MailService } from '~server/modules/mail'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema, removeReqSchema, sendTestMailReqSchema, sendTestMailResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
+/**
+ * 邮件服务接口：发送测试邮件、查询/删除邮件发送日志，
+ * 以及开发环境下的模板预览
+ */
 @ApiTags('邮件服务接口')
 @ApiBearerAuth()
 @Controller()
@@ -29,6 +33,7 @@ export class SystemMailController {
     default: { limit: 5, ttl: 60_000 },
   })
   @Post('test')
+  /** 限流为每分钟 5 次，避免被当作邮件轰炸入口 */
   async test(@Body({
     schema: sendTestMailReqSchema(),
   }) dto: SendTestMailReqDto,
@@ -73,6 +78,7 @@ export class SystemMailController {
   })
   @Header('content-type', 'text/html; charset=utf-8')
   @Get('preview/:template')
+  /** 非开发环境一律按 404 处理，避免暴露模板内容 */
   async preview(@Param('template') template: string) {
     if (APP_ENV !== AppEnvEnum.DEV) {
       throw new NotFoundException(ErrorEnum.label(ErrorEnum.FORBIDDEN_ERROR))

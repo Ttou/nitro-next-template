@@ -3,6 +3,10 @@ import type { ConfigurableModuleOptionsFactory } from '@nestjs/common'
 import type { z } from 'zod'
 
 /**
+ * 表格模块的配置、文件与列定义类型。
+ */
+
+/**
  * 表格文件配置
  */
 export interface IExcelFileOptions {

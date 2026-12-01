@@ -11,6 +11,9 @@ import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 字典类型服务：维护字典分类，删除时会级联软删除该类型下的全部字典数据
+ */
 @Injectable()
 export class SystemDictTypeService {
   constructor(
@@ -19,6 +22,7 @@ export class SystemDictTypeService {
     private cacheService: CacheService,
   ) {}
 
+  /** 新建字典类型；dictType 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemDictTypeReqDto) {
     const { dictType } = dto
 
@@ -39,6 +43,7 @@ export class SystemDictTypeService {
     await this.em.persist(config).flush()
   }
 
+  /** 仅返回该类型下启用且未删除的字典项，结果会被接口层缓存 */
   async findByKey(dto: FindSystemDictDetailByKeyReqDto) {
     const result = await this.em.findAll(SysDictDataEntity, {
       where: {
@@ -85,6 +90,7 @@ export class SystemDictTypeService {
     return { page, pageSize, data, total }
   }
 
+  /** 删除字典类型并级联软删除其下字典数据，同时清除这些类型的缓存 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -147,6 +153,11 @@ export class SystemDictTypeService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /**
+   * 逐行导入字典类型，dictType 冲突的行跳过
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemDictTypeSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

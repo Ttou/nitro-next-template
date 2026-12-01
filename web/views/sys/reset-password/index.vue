@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 重置密码页：用户通过邮件链接进入，凭 URL 中的 token 设置新密码。
+ */
 import type { FormInstance } from 'element-plus'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
@@ -14,6 +17,7 @@ defineOptions({
 const route = useRoute()
 const router = useRouter()
 
+/** 重置令牌来自邮件链接，后续校验与提交都依赖它 */
 const token = computed(() => typeof route.query.token === 'string'
   ? route.query.token
   : '')
@@ -30,6 +34,7 @@ const rules = zodFormRules(resetPasswordReqSchema(), {
   }),
 })
 
+/** 先确认 token 有效再校验表单，重置成功后回到登录页用新密码登录 */
 async function handleSubmit() {
   if (!token.value) {
     ElMessage.error('重置链接无效，请重新发起找回密码')

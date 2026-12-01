@@ -11,6 +11,9 @@ interface UseUpdateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 系统角色编辑抽屉：回显时把部门对象拍平为 deptIds，提交成功后刷新列表。
+ */
 export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemRoleReqDto>(emptyPayload())
@@ -29,6 +32,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     },
   }))
 
+  /** 打开编辑抽屉并回显：depts 仅保留 id 提交，避免回传完整部门对象 */
   function showUpdate(row: Partial<UpdateSystemRoleReqDto> & { depts?: { id: string }[] }) {
     const { depts = [], ...rest } = row
 

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 更新个人信息抽屉
+ *
+ * 打开时拉取当前资料回填；头像先在裁剪组件里裁成 1:1，再直传公开存储，
+ * 上传与表单提交共用 loading，避免半途关闭导致状态错乱。
+ */
 import type { UploadRawFile } from 'element-plus'
 import type { PlusDrawerFormProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
@@ -15,6 +21,7 @@ defineOptions({
   name: 'UpdateProfile',
 })
 
+/** 头像大小上限 5MB，与服务端上传接口的限制保持一致 */
 const AVATAR_MAX_SIZE = 5 * 1024 * 1024
 
 const visible = ref(false)
@@ -32,6 +39,10 @@ const formRules = zodFormRules(updateCurrentUserProfileReqSchema())
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
 
+/**
+ * 选中头像后先校验大小再交给裁剪框；始终返回 false 阻止 el-upload 自行上传，
+ * 真正上传发生在裁剪回调 `uploadAvatar`。
+ */
 function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => void) {
   if (file.size > AVATAR_MAX_SIZE) {
     ElMessage.error('头像不能超过 5MB')
@@ -44,6 +55,7 @@ function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => v
   return false
 }
 
+/** 直传裁剪后的头像并回填表单字段，仅当服务端返回可访问地址时更新 */
 async function uploadAvatar(file: File) {
   uploading.value = true
 
@@ -125,6 +137,7 @@ const drawerProps = computed<PlusDrawerFormProps>(() => {
   }
 })
 
+/** 打开抽屉并拉取资料回填，加载期间禁用确认按钮 */
 function open() {
   visible.value = true
   confirmLoading.value = true
@@ -144,6 +157,7 @@ function open() {
     })
 }
 
+/** 提交资料：成功后关闭抽屉并提示，但不刷新页头用户信息，需自行重进页面生效 */
 function handleConfirm(values: any) {
   confirmLoading.value = true
 

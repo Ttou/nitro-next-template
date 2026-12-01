@@ -1,3 +1,6 @@
+/**
+ * 在线用户接口：查看当前在线会话与强制下线。
+ */
 import type { FindMonitorOnlinePageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
@@ -10,6 +13,7 @@ import { MonitorOnlineService } from './online.service'
 @ApiTags('在线用户接口')
 @ApiBearerAuth()
 @Controller()
+/** 在线用户管理接口 */
 export class MonitorOnlineController {
   constructor(private monitorOnlineService: MonitorOnlineService) {}
 

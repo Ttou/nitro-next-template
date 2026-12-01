@@ -11,6 +11,9 @@ interface UseCreateParams {
   id: ComputedRef<string>
 }
 
+/**
+ * 角色授权用户：分页选择未授权用户并批量授权，成功后刷新角色列表。
+ */
 export function useCreate({ pageInstance, id }: UseCreateParams) {
   const createVisible = ref(false)
   const createConfirmLoading = ref(false)
@@ -94,6 +97,7 @@ export function useCreate({ pageInstance, id }: UseCreateParams) {
     createVisible.value = true
   }
 
+  /** 提交授权：未选择用户时提示并中断，成功后关闭弹窗并刷新列表 */
   async function confirmCreate() {
     if (createSelectedIds.value.length === 0) {
       ElMessage.error('请选择要授权的用户')

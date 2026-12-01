@@ -1,3 +1,6 @@
+/**
+ * 存储枚举：可见性决定访问方式（公开直连 / 私密签名），业务类型作为对象键的二级前缀。
+ */
 import { Enum } from 'enum-plus'
 
 export const StorageVisibilityEnum = Enum({

@@ -6,6 +6,7 @@ export type ThemeMode = 'auto' | 'dark' | 'light'
 
 export type LayoutMode = 'mixed' | 'side' | 'top'
 
+/** 默认主题色，与 Element Plus 的 `--el-color-primary` 初始值一致 */
 export const DEFAULT_PRIMARY_COLOR = '#409eff'
 
 /** 兼容旧版暗色开关写入的 `theme-appearance` 值 */
@@ -57,16 +58,25 @@ function applyPrimaryColor(color: string) {
 export const useSettingStore = defineStore(
   'setting',
   () => {
+    /** 亮暗模式，`auto` 跟随系统偏好 */
     const themeMode = ref<ThemeMode>(readInitialThemeMode())
+    /** 整体布局：侧边栏 / 顶部 / 混合 */
     const layout = ref<LayoutMode>('side')
+    /** 主题色，写入后由 watchEffect 生成 Element Plus 色阶变量 */
     const primaryColor = ref(DEFAULT_PRIMARY_COLOR)
+    /** 是否显示多标签页 */
     const showTabs = ref(true)
+    /** 是否显示面包屑，默认关闭以节省首屏高度 */
     const showBreadcrumb = ref(false)
+    /** 顶栏是否固定，滚动内容时保持可见 */
     const fixedHeader = ref(false)
+    /** 灰色模式，整站降饱和，常用于哀悼日 */
     const grayMode = ref(false)
+    /** 色弱模式，通过反色滤镜提升可辨识度 */
     const colorWeak = ref(false)
 
     const preferredDark = usePreferredDark()
+    /** 实际生效的暗色状态：手动指定优先，auto 时取系统偏好 */
     const isDark = computed(() => themeMode.value === 'dark' || (themeMode.value === 'auto' && preferredDark.value))
 
     watchEffect(() => {
@@ -85,10 +95,12 @@ export const useSettingStore = defineStore(
           : ''
     })
 
+    /** 在当前明暗之间切换，会把 `auto` 固化为具体模式 */
     function toggleTheme() {
       themeMode.value = isDark.value ? 'light' : 'dark'
     }
 
+    /** 恢复全部外观设置到默认值，不重置业务数据 */
     function resetSettings() {
       themeMode.value = 'light'
       layout.value = 'side'

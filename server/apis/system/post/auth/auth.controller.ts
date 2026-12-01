@@ -7,6 +7,10 @@ import { allocateUserForPostReqSchema, findAllocatedUserPageForPostReqSchema, fi
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemPostAuthService } from './auth.service'
 
+/**
+ * 系统岗位权限接口：维护岗位与用户的多对多分配关系，
+ * 查询时区分已分配 / 未分配用户
+ */
 @ApiTags('系统岗位权限接口')
 @ApiBearerAuth()
 @Controller()

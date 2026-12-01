@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 邮件日志页：查看系统外发邮件记录，支持按条件筛选、删除日志与发送测试邮件。
+ */
 import type { FormInstance } from 'element-plus'
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
@@ -145,6 +148,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期区间转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])
@@ -172,11 +176,13 @@ const testFormRef = ref<FormInstance>()
 const testForm = ref({ to: '' })
 const testRules = zodFormRules(sendTestMailReqSchema())
 
+/** 打开测试弹窗时清空收件人，避免上次输入残留 */
 function showTest() {
   testForm.value = { to: '' }
   testVisible.value = true
 }
 
+/** 校验邮箱格式后发送测试邮件，成功后刷新日志列表以便看到最新记录 */
 async function confirmTest() {
   const valid = await testFormRef.value?.validate().catch(() => false)
 

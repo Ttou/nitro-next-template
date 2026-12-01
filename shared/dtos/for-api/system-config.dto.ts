@@ -1,3 +1,6 @@
+/**
+ * 系统参数接口的 DTO：按 key 查询、分页查询、新增、修改与导入结果。
+ */
 import { z } from 'zod'
 import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysConfigEntitySchema } from '~shared/dtos/for-db'

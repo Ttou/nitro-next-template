@@ -7,6 +7,10 @@ import { allocateUserForRoleReqSchema, findAllocatedUserPageForRoleReqSchema, fi
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleAuthService } from './auth.service'
 
+/**
+ * 系统角色权限接口：维护角色与用户的多对多分配关系，
+ * 查询时区分已分配 / 未分配用户
+ */
 @ApiTags('系统角色权限接口')
 @ApiBearerAuth()
 @Controller()

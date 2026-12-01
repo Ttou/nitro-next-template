@@ -12,6 +12,9 @@ interface UseCreateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 系统角色新增抽屉：默认数据范围为「全部」，提交成功后刷新列表。
+ */
 export function useCreate({ pageInstance, columns }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
@@ -30,6 +33,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
     },
   }))
 
+  /** 打开新增抽屉，并把数据范围预置为「全部」，避免用户漏选导致权限为空 */
   function showCreate() {
     createValues.value = { dataScope: DataScopeEnum.ALL }
     createVisible.value = true

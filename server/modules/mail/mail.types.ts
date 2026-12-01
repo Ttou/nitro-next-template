@@ -4,12 +4,16 @@ import type { MailType } from './mails'
  * 邮件队列任务
  */
 export interface MailQueueData {
+  /** 对应邮件日志记录的主键 */
   logId: string
+  /** 邮件类型，决定使用哪个模板 */
   mailType: MailType
   to: string | string[]
   cc?: string[]
   bcc?: string[]
+  /** 模板渲染语言，不传使用默认语言 */
   locale?: string
+  /** 模板渲染数据 */
   data: unknown
 }
 

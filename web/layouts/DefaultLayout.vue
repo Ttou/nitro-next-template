@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 默认布局
+ *
+ * 基于 plus-layout 组合顶栏、侧边栏、标签页与面包屑，并承载菜单搜索、锁屏、
+ * 刷新/清除缓存等全局操作。keep-alive 的缓存名单在这里统一收集与同步。
+ */
 import type { PlusHeaderProps, PlusSidebarProps } from 'plus-pro-components'
 import type { RouteRecordRaw } from 'vue-router'
 import { Icon } from '@iconify/vue'
@@ -86,6 +92,7 @@ const filteredRoutes = computed(() => filterRoutes(cloneDeep(userStore.routes)))
 const roleText = computed(() => (userStore.user?.roleNames ?? []).join(' / '))
 const deptText = computed(() => (userStore.user?.depts ?? []).map((dept: any) => dept.deptName).join(' / '))
 
+/** 顶栏配置：标题、用户信息与下拉操作（改密、个人中心、锁屏） */
 const headerProps = computed<PlusHeaderProps>(() => {
   return {
     title: appTitle,
@@ -166,6 +173,12 @@ type SidebarProps = PlusSidebarProps & {
   onClickMenuItem: (item: SidebarMenuItem) => void
 }
 
+/**
+ * 侧边栏配置
+ *
+ * 外链菜单不走 SPA 路由，直接在新标签页打开；展开折叠时手动同步一次选中项，
+ * 因为 plus-layout 收起后不会自动刷新菜单高亮。
+ */
 const sidebarProps = computed<SidebarProps>(() => {
   return {
     routes: sidebarRoutes.value,
@@ -191,6 +204,12 @@ const sidebarProps = computed<SidebarProps>(() => {
   }
 })
 
+/**
+ * 生成侧边栏菜单数据
+ *
+ * 递归过滤 `hideInSidebar` 的节点并拼接完整路径；`onlyShowChildren` 的包装路由
+ * 会被替换为其唯一子节点，避免菜单里出现多一层无意义的目录。
+ */
 function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
   return routes
     .filter(v => v.meta?.hideInSidebar !== true)
@@ -260,6 +279,7 @@ const sidebarRoutes = computed(() => layout.value === 'mixed'
   ? mixedSidebarRoutes.value
   : unref(filteredRoutes))
 
+/** 是否渲染侧边栏：顶部布局不渲染，混合布局仅在当前一级菜单存在子菜单时渲染 */
 const hasSidebar = computed(() => {
   if (layout.value === 'top') {
     return false
@@ -395,6 +415,10 @@ function handleQuickCommand(command: 'refresh' | 'clear') {
     .exhaustive()
 }
 
+/**
+ * 锁屏：只在 sessionStorage 打标记，刷新或切走再回来仍需输入密码；
+ * 真正的鉴权在 `unlockScreen` 中由服务端校验。
+ */
 function lockScreen() {
   sessionStorage.setItem(LOCK_SCREEN_KEY, '1')
   lockPassword.value = ''
@@ -402,6 +426,7 @@ function lockScreen() {
   nextTick(() => lockInputRef.value?.focus())
 }
 
+/** 用登录密码向服务端校验以解除锁屏，失败时保持锁定 */
 async function unlockScreen() {
   if (!lockPassword.value) {
     ElMessage.warning('请输入登录密码')

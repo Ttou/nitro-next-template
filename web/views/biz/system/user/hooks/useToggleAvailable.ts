@@ -13,9 +13,13 @@ interface ToggleAvailableParams {
   value: boolean
 }
 
+/**
+ * 系统用户启用/禁用开关：先乐观更新行状态，请求失败时回滚，成功后刷新列表。
+ */
 export function useToggleAvailable({ pageInstance }: UseToggleAvailableParams) {
   const togglingId = ref('')
 
+  /** 切换可用状态，togglingId 用于按行控制开关 loading，避免并发点击 */
   async function toggleAvailable({ row, value }: ToggleAvailableParams) {
     const previous = row.isAvailable
     const next = value ? YesOrNoEnum.YES : YesOrNoEnum.NO

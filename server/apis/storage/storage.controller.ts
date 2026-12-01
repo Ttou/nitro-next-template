@@ -1,3 +1,6 @@
+/**
+ * 存储接口：单文件上传、直传 / 分片上传、文件管理与图片裁剪。
+ */
 import type { StoredUpload } from '@nestjs/storage'
 import type { FindStorageFilePageReqDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageDirectInitReqDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
@@ -37,6 +40,7 @@ function parseUploadQuery(query: unknown): StorageUploadQueryDto {
 @ApiTags('存储接口')
 @ApiBearerAuth()
 @Controller()
+/** 文件存储与访问接口 */
 export class StorageController {
   constructor(
     private storageService: StorageService,

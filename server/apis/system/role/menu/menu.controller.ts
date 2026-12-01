@@ -7,6 +7,10 @@ import { assignMenuForRoleReqSchema, findAssignedMenuForRoleReqSchema } from '~s
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleMenuService } from './menu.service'
 
+/**
+ * 系统角色菜单接口：为角色配置可见菜单/权限项，
+ * 分配时以传入的 menuIds 全量覆盖
+ */
 @ApiTags('系统角色菜单接口')
 @ApiBearerAuth()
 @Controller()

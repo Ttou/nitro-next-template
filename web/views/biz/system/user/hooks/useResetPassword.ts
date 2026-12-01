@@ -10,6 +10,9 @@ interface UseResetPasswordParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
+/**
+ * 系统用户重置密码：独立弹窗只收集新密码，提交成功后刷新列表。
+ */
 export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
   const resetVisible = ref(false)
   const resetValues = ref<Partial<ResetSystemUserPasswordReqDto>>({})

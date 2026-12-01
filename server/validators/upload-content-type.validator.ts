@@ -4,6 +4,7 @@
  */
 import type { Buffer } from 'node:buffer'
 
+/** 类型检测函数：输入文件头字节，返回识别出的 MIME 类型，未识别返回 undefined */
 export type ContentTypeDetector = (bytes: Buffer) => string | undefined
 
 /**
@@ -22,6 +23,7 @@ export function composeContentTypeDetectors(...detectors: ContentTypeDetector[])
   }
 }
 
+/** xlsx 文件的 MIME 类型，用于检测结果返回值 */
 export const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /**

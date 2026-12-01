@@ -3,6 +3,11 @@ import { Seeder } from '@mikro-orm/seeder'
 import { DataScopeEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysRoleEntity } from '../entities/index.ts'
 
+/**
+ * 角色种子数据：内置管理员与普通用户两个角色。
+ *
+ * 菜单授权取自 context.menus，依赖菜单 Seeder 先执行。
+ */
 export class SysRoleSeeder extends Seeder {
   run(em: EntityManager, context: Dictionary) {
     context.adminRole = em.create(SysRoleEntity, {

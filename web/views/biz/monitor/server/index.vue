@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 服务器监控页：展示当前服务节点的系统、进程、Redis 与 MySQL 运行指标。
+ * 数据为手动刷新实时采集，不做轮询。
+ */
 import type { FindMonitorServerInfoResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
@@ -10,6 +14,7 @@ const updatedAt = ref<number>()
 
 const updatedAtText = computed(() => (updatedAt.value ? dayjs(updatedAt.value).format('YYYY-MM-DD HH:mm:ss') : '-'))
 
+/** 按 1024 进制把字节数换算为带单位的可读文本 */
 function formatBytes(bytes?: number) {
   if (bytes == null) {
     return '-'
@@ -27,6 +32,7 @@ function formatBytes(bytes?: number) {
   return `${index === 0 ? value : value.toFixed(1)} ${units[index]}`
 }
 
+/** 把秒数换算为「天/小时/分钟」，不足一天时省略天数 */
 function formatDuration(seconds?: number) {
   if (seconds == null) {
     return '-'
@@ -48,6 +54,7 @@ function formatDuration(seconds?: number) {
   return parts.join(' ')
 }
 
+/** 计算百分比：保留一位小数，并限制不超过 100 */
 function toPercent(used?: number, total?: number) {
   if (!used || !total) {
     return 0
@@ -71,6 +78,7 @@ const redisMemoryPercent = computed(() => {
   return redis && redis.maxMemory > 0 ? toPercent(redis.usedMemory, redis.maxMemory) : 0
 })
 
+/** 拉取服务节点指标，并记录本次成功刷新的时间用于页面展示 */
 async function load() {
   loading.value = true
   try {

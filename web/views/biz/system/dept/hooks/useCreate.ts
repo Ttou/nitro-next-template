@@ -12,6 +12,9 @@ interface UseCreateParams {
   getDeptTree: () => Promise<void>
 }
 
+/**
+ * 系统部门新增抽屉：打开前先拉取部门树作为上级选项，提交成功后刷新列表。
+ */
 export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
@@ -30,6 +33,7 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
     },
   }))
 
+  /** 打开新增抽屉，并等待部门树加载完成再放开确认按钮，避免上级部门下拉为空 */
   async function showCreate() {
     createVisible.value = true
     createConfirmLoading.value = true

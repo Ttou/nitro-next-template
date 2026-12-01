@@ -7,6 +7,10 @@ import { createSystemNoticeReqSchema, findSystemNoticePageReqSchema, findSystemN
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemNoticeService } from './notice.service'
 
+/**
+ * 系统通知公告接口：公告的增删改查，
+ * 写操作会通过 SSE 广播变更信号以驱动客户端刷新
+ */
 @ApiTags('系统通知公告接口')
 @ApiBearerAuth()
 @Controller()

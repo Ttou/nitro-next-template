@@ -12,6 +12,9 @@ interface UseUpdateParams {
   getDeptTree: () => Promise<void>
 }
 
+/**
+ * 系统部门编辑抽屉：回显行数据并在打开时刷新部门树，保证上级部门选项最新。
+ */
 export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
@@ -30,6 +33,7 @@ export function useUpdate({ pageInstance, columns, getDeptTree }: UseUpdateParam
     },
   }))
 
+  /** 打开编辑抽屉并回显，加载部门树期间禁用确认按钮 */
   async function showUpdate(params: Partial<UpdateSystemDeptReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true

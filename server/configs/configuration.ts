@@ -20,6 +20,13 @@ import { CustomOrmLogger } from '~server/customs'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { generateId } from '~shared/utils'
 
+/**
+ * 按 `APP_ENV` 生成全部运行时配置（Nest `registerAs` 命名空间为空字符串，即平铺到根）。
+ *
+ * 开发环境带默认值便于本地启动；生产环境仅返回空对象，依赖外部注入/环境变量补齐，
+ * 密钥缺失等安全相关配置在生产会直接启动失败。
+ */
+
 /** 各环境共用配置 */
 export const sharedConfig: ISharedConfig = match(APP_ENV)
   .returnType<ISharedConfig>()
@@ -141,6 +148,7 @@ export const s3DiskOptions: S3DiskOptions = {
   },
 }
 
+/** 基于 `s3DiskOptions` 构建的默认磁盘实例，供直接上传场景复用 */
 export const s3Disk = new S3Disk(s3DiskOptions)
 
 /**

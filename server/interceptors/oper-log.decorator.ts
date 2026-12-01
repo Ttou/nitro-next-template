@@ -8,6 +8,7 @@ export interface OperLogMetadata {
   businessType: IOperLogBusinessTypeEnum
 }
 
+/** 操作日志元数据的存储键，由拦截器通过 Reflector 读取 */
 export const OPER_LOG_METADATA_KEY = 'OPER_LOG_METADATA_KEY'
 
 /**

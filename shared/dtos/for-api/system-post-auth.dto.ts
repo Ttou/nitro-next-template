@@ -1,3 +1,6 @@
+/**
+ * 岗位授权用户的 DTO：已分配 / 未分配用户分页，以及批量分配与取消分配。
+ */
 import { z } from 'zod'
 import { sysPostEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

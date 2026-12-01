@@ -9,6 +9,9 @@ import { SystemUserModule } from '../user/user.module'
 import { SystemImportTaskController } from './import-task.controller'
 import { ImportTaskService } from './import-task.service'
 
+/**
+ * 导入任务模块：聚合各业务模块的导入服务，对外提供统一的导入进度订阅接口
+ */
 @Module({
   imports: [
     SystemConfigModule,

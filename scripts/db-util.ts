@@ -3,6 +3,9 @@ import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import * as entities from '../db/entities/index.ts'
 
+/**
+ * 脚本侧 MikroORM 连接：固定连接本地开发库，供建表与种子脚本使用。
+ */
 export async function getOrm() {
   return await MikroORM.init({
     driver: MySqlDriver,

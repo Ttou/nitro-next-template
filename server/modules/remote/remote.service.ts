@@ -4,14 +4,21 @@ import { Injectable, Logger } from '@nestjs/common'
 import { InjectAlova } from '~nestjs-modules/alova'
 import { UrlEnum } from '~server/enums'
 
+/** 第三方 IP 归属地接口的响应结构 */
 interface IIpLocationResponse {
   data: {
+    /** 国家 */
     COUNTRY_CN: string
+    /** 省份 */
     PROVINCE_CN: string
+    /** 城市 */
     CITY_CN: string
   }
 }
 
+/**
+ * IP 归属地查询服务：内网地址直接返回固定文案，公网地址调用第三方接口解析
+ */
 @Injectable()
 export class RemoteIpService {
   private readonly logger = new Logger(RemoteIpService.name)
@@ -20,6 +27,9 @@ export class RemoteIpService {
     @InjectAlova() private alova: AlovaInstance,
   ) {}
 
+  /**
+   * 解析 IP 归属地，返回「国家/省份/城市」格式的文案
+   */
   async toLocation(ip: string) {
     if (this.isInternalIP(ip)) {
       return '内网IP'
@@ -41,6 +51,9 @@ export class RemoteIpService {
     }
   }
 
+  /**
+   * 判断是否为内网/回环/链路本地地址（含 IPv6 映射的 IPv4）
+   */
   isInternalIP(ip: string) {
     // 处理IPv6映射的IPv4地址
     if (ip.includes('::ffff:')) {

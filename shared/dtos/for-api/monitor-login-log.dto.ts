@@ -1,3 +1,6 @@
+/**
+ * 登录日志接口的 DTO：分页查询请求与响应。
+ */
 import type { z } from 'zod'
 import { sysLoginLogEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

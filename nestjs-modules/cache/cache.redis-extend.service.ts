@@ -3,6 +3,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common'
 import { destr } from 'destr'
 import { CACHE_REDIS } from './cache.constant'
 
+/**
+ * Redis 扩展服务：提供按 pattern 扫描键、分页浏览键值等原生客户端不便直接完成的能力，
+ * 供缓存管理端等场景使用
+ */
 @Injectable()
 export class CacheRedisExtendService {
   private readonly logger = new Logger(CacheRedisExtendService.name)
@@ -11,6 +15,7 @@ export class CacheRedisExtendService {
     @Inject(CACHE_REDIS) private redisClient: Redis,
   ) {}
 
+  /** 扫描匹配 pattern 的所有键，失败时记录日志并返回空数组 */
   async scan(pattern = '*') {
     try {
       return await this.scanKeys(pattern)
@@ -21,6 +26,7 @@ export class CacheRedisExtendService {
     }
   }
 
+  /** 分页返回键及其值与剩余 TTL，供管理端浏览缓存 */
   async page(pattern = '*', page = 1, pageSize = 50) {
     const allKeys = await this.scanKeys(pattern)
     const startIndex = (page - 1) * pageSize

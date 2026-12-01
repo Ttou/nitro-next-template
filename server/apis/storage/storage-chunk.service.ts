@@ -1,3 +1,6 @@
+/**
+ * 分片上传服务：创建、续传、合并与中止分片任务，分片内容由客户端直传存储。
+ */
 import type { Redis } from 'ioredis'
 import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
@@ -52,6 +55,12 @@ export class StorageChunkService {
     private s3MultipartClient: S3MultipartClient,
   ) {}
 
+  /**
+   * 初始化分片上传
+   *
+   * 内容命中秒传时直接复用已有文件；同指纹会话仍有效时续传并同步已上传分片，
+   * 否则中止旧会话后新建上传任务。
+   */
   async init(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
     const ownerId = this.contextService.getCurrentUser().id
     const fingerprintKey = this.fingerprintKey(ownerId, dto.fingerprint)

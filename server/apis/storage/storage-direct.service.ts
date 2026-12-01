@@ -1,3 +1,6 @@
+/**
+ * 小文件直传服务：下发预签名 PUT 地址，完成后校验对象并登记文件记录。
+ */
 import type { Redis } from 'ioredis'
 import type { StorageDirectInitReqDto, StorageDirectSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'

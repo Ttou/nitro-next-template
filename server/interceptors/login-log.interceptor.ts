@@ -8,6 +8,9 @@ import { throwError } from 'rxjs'
 import { catchError, tap } from 'rxjs/operators'
 import { QueueNameEnum } from '~server/modules/queues'
 
+/**
+ * 登录日志拦截器：把登录接口的 IP、账号、UA 与结果异步写入队列，不阻塞登录响应
+ */
 @Injectable()
 export class LoginLogInterceptor implements NestInterceptor {
   private readonly logger = new Logger(LoginLogInterceptor.name)

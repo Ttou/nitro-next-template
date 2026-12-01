@@ -7,6 +7,9 @@ interface UseRemoveParams {
   selectedIds: Ref<string[]>
 }
 
+/**
+ * 在线用户强退：单条直接移除，批量移除需确认且校验选中项，成功后刷新列表。
+ */
 export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
   function handleRemove(ids: string[]) {
     Apis.MonitorOnline.remove({
@@ -21,6 +24,7 @@ export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
       })
   }
 
+  /** 删除入口：batch 为 true 时先确认选中项，否则直接移除单条 */
   function confirmRemove(ids: string[], batch: boolean = false) {
     if (batch) {
       if (!selectedIds.value.length) {

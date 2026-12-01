@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * 面包屑
+ *
+ * 按 `route.matched` 生成层级，点击可回到上级；首页节点在非首页时补在最前面。
+ */
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -17,6 +22,7 @@ interface BreadcrumbItem {
 const route = useRoute()
 const userStore = useUserStore()
 
+/** 当前路由对应的一串面包屑节点，无标题的中间层会被剔除 */
 const items = computed<BreadcrumbItem[]>(() => {
   const matched = route.matched
     .filter(record => record.meta?.hideInBreadcrumb !== true)

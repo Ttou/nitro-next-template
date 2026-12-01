@@ -12,6 +12,9 @@ interface UseCreateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 字典数据新增抽屉：提交时自动补上当前字典类型 dictType，成功后刷新列表。
+ */
 export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})

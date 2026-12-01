@@ -4,6 +4,10 @@ import { createAlova } from 'alova'
 import { ALOVA_INSTANCE, defaultOptions } from './alova.constant'
 import { ConfigurableModuleClass, MODULE_OPTIONS_TOKEN } from './alova.module-define'
 
+/**
+ * alova 模块：将 createAlova 实例注册为单例并导出，
+ * 通过 forRoot / forRootAsync 传入的配置会覆盖 defaultOptions 中的默认项
+ */
 @Module({
   providers: [
     {

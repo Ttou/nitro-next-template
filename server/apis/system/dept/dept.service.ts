@@ -10,6 +10,10 @@ import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 系统部门数据服务：维护部门树结构，
+ * 删除前校验子部门和使用情况，导入时按部门标识解析上级关系
+ */
 @Injectable()
 export class SystemDeptService {
   constructor(
@@ -17,6 +21,7 @@ export class SystemDeptService {
     private contextService: ContextService,
   ) {}
 
+  /** 新建部门；deptKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemDeptReqDto) {
     const { deptKey } = dto
 
@@ -58,6 +63,7 @@ export class SystemDeptService {
     return result
   }
 
+  /** 导出用列表：额外把 parentId 还原为上级部门标识 parentKey */
   async findExportList(dto: FindSystemDeptListReqDto) {
     const [records, all] = await Promise.all([
       this.findList(dto),
@@ -73,6 +79,9 @@ export class SystemDeptService {
     }))
   }
 
+  /**
+   * 软删除部门，存在子部门或仍被用户/角色引用时拒绝
+   */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -150,6 +159,12 @@ export class SystemDeptService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /**
+   * 逐行导入部门，按 deptKey 去重并按 parentKey 关联上级；
+   * 同一文件内先出现的父级可被后续行直接引用
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemDeptSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

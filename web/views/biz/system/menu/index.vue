@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统菜单管理页：以树形表格维护目录/菜单/按钮，支持新增、编辑与删除。
+ * 列配置按菜单类型动态隐藏字段：按钮类型不显示路由、组件、跳转、图标、缓存等。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import type { IMenuTypeEnum } from '~shared/enums'
 import type { SysMenuEntityExcludeRelationDto } from '~web/apis/globals'
@@ -17,6 +21,7 @@ const tree = ref<SysMenuEntityExcludeRelationDto[]>([])
 /** 目录与按钮不需要配置缓存、外链 */
 const folderOrButtonTypes: IMenuTypeEnum[] = [MenuTypeEnum.FOLDER, MenuTypeEnum.BUTTON]
 
+// 新增/编辑共用列配置，menuType 决定表单字段的可见性
 const columns = computed<PlusColumn[]>(() => [
   {
     label: '上级菜单',
@@ -239,6 +244,7 @@ const pageProps = computed<PlusPageProps>(() => {
             props: (row) => {
               return {
                 type: 'warning',
+                // sys. 前缀为系统内置菜单，禁止删除
                 disabled: row.menuKey.includes('sys.'),
               }
             },
@@ -264,6 +270,7 @@ const pageProps = computed<PlusPageProps>(() => {
       })
       const data = listToTree(list)
 
+      // 菜单以树形一次性返回，无分页
       return { data, total: data.length }
     },
     pagination: false,
@@ -276,6 +283,7 @@ const pageProps = computed<PlusPageProps>(() => {
   }
 })
 
+/** 刷新上级菜单下拉树，增删改打开抽屉前调用 */
 async function getTree() {
   const list = await Apis.SystemMenu.findList({ data: {} })
   tree.value = listToTree(list)

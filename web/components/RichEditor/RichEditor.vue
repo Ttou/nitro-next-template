@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 富文本编辑器
+ *
+ * 基于 wangEditor，`v-model` 直接绑定 HTML 字符串；工具栏隐藏全屏与视频分组，
+ * 内容高度固定 400px，卸载时销毁实例以释放编辑器的 DOM 与事件监听。
+ */
 import type { IDomEditor, IEditorConfig, IToolbarConfig } from '@wangeditor-next/editor'
 import { Editor, Toolbar } from '@wangeditor-next/editor-for-vue'
 import { onBeforeUnmount, shallowRef } from 'vue'
@@ -8,8 +14,10 @@ defineOptions({
   name: 'RichEditor',
 })
 
+/** 编辑器输出的 HTML 内容 */
 const modelValue = defineModel<string>({ default: '' })
 
+/** 编辑器实例仅供工具栏使用，无需深层响应式 */
 const editorRef = shallowRef<IDomEditor>()
 
 const toolbarConfig: Partial<IToolbarConfig> = {

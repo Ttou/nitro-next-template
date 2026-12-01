@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 在线用户监控页：查看当前在线会话，支持单条/批量强制下线。
+ * 系统内置会话（isBuiltin）不允许选中或下线。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -49,6 +53,7 @@ const pageProps = computed<PlusPageProps>(() => {
         label: '序号',
       },
       selectionTableColumnProps: {
+        // 内置会话不可批量下线
         selectable(row) {
           return row.isBuiltin !== YesOrNoEnum.YES
         },
@@ -64,6 +69,7 @@ const pageProps = computed<PlusPageProps>(() => {
             show: hasPermission(PermissionEnum.MONITOR_ONLINE_REMOVE),
             props: row => ({
               type: 'warning',
+              // 内置会话不允许下线
               disabled: row.isBuiltin === YesOrNoEnum.YES,
             }),
             confirm: {

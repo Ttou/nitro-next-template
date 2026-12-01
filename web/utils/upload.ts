@@ -2,6 +2,7 @@ import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import type { StorageDirectInitReqDto, StorageUploadResDto } from '~web/apis/globals'
 import { hashFile } from './hash'
 
+/** 直传参数：存储可见性、业务归属由调用方决定，压缩仅对图片生效 */
 export interface DirectUploadOptions {
   visibility: IStorageVisibilityEnum
   biz: IStorageBizEnum

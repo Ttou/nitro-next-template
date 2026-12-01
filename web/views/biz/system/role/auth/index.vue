@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 角色授权用户页：展示角色下已授权用户，支持添加授权与取消授权。
+ * 角色 id 由角色列表页通过路由 query 传入。
+ */
 import type { PlusPageProps } from 'plus-pro-components'
 import type { FindAllocatedUserPageForRoleReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
@@ -16,6 +20,7 @@ const selectedIds = ref<string[]>([])
 
 const route = useRoute()
 
+/** 当前角色 id，查询已授权用户与添加/取消授权都以此为准 */
 const id = computed(() => route.query.id as string)
 
 const pageProps = computed<PlusPageProps>(() => {
@@ -142,6 +147,7 @@ const pageProps = computed<PlusPageProps>(() => {
 
 const { createVisible, createDialogProps, createPageProps, showCreate, confirmCreate } = useCreate({ pageInstance, id })
 
+/** 取消授权：单条直接提交，批量需校验选中项并二次确认，成功后刷新列表 */
 function confirmRemove(ids: string[], batch: boolean = false) {
   const handler = () => Apis.SystemRoleAuth.unallocateUser({
     data: {

@@ -25,6 +25,7 @@ import { SystemUserService } from '../user/user.service'
 interface ChunkResult {
   success: number
   fail: number
+  /** 失败行信息，row 为该批内的行号 */
   items: ImportFailureRow[]
 }
 
@@ -52,6 +53,10 @@ export class ImportTaskService {
     private readonly systemUserService: SystemUserService,
   ) {}
 
+  /**
+   * 以 SSE 形式推送导入进度：先校验任务归属并一次性消费（删除）任务，
+   * 再按批导入并逐批推送进度，最后推送汇总结果；期间定时发送心跳避免连接超时。
+   */
   stream(taskId: string): Observable<MessageEvent> {
     return new RxObservable<MessageEvent>((subscriber) => {
       const heartbeat = setInterval(() => {
@@ -135,6 +140,7 @@ export class ImportTaskService {
     })
   }
 
+  /** 按模块分发到对应业务服务的导入实现，各实现自行处理行级失败 */
   private async runChunk(module: ImportTaskModule, rows: Record<string, unknown>[]): Promise<ChunkResult> {
     switch (module) {
       case 'config':

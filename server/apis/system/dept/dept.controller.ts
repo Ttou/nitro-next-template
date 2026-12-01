@@ -17,6 +17,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemDeptExcel, importSystemDeptExcel } from './dept.excel'
 import { SystemDeptService } from './dept.service'
 
+/**
+ * 系统部门接口：部门树节点的增删改查，
+ * 以及 Excel 导入导出（导入先解析为任务，由导入任务服务落库）
+ */
 @ApiTags('系统部门接口')
 @ApiBearerAuth()
 @Controller()
@@ -146,6 +150,7 @@ export class SystemDeptController {
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
+    // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件
     const { body } = await this.disk.get(file.key)
 
     try {

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 登录日志页：记录登录请求的 IP、状态、耗时等，支持详情查看、删除、清空与导出。
+ * 查询条件中的用户信息与时间区间需整理成后端扁平入参。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElLink, ElText } from 'element-plus'
@@ -63,6 +67,7 @@ const columns = computed<PlusColumn[]>(() => [
     prop: 'userName',
     minWidth: 150,
     render(value) {
+      // 账号作为链接跳转到用户管理页，并带入账号搜索条件
       return h(
         ElLink,
         {
@@ -147,6 +152,7 @@ const columns = computed<PlusColumn[]>(() => [
   },
 ])
 
+/** 将表单里的用户对象与时间区间拍平为后端可识别的查询参数 */
 function buildParams(params: Record<string, any>) {
   const _params = cloneDeep(params)
 

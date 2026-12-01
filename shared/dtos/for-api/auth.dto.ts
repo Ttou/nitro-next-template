@@ -1,3 +1,6 @@
+/**
+ * 认证接口的请求 / 响应 DTO：登录、注册、邮箱激活、公钥获取与找回 / 重置密码。
+ */
 import { z } from 'zod'
 import { emailText, optionalText, passwordText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'

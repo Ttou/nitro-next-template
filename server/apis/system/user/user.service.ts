@@ -22,6 +22,10 @@ function splitKeys(value?: string) {
     .filter(Boolean)
 }
 
+/**
+ * 系统用户服务：账号的增删改查、角色/部门/岗位关联维护、密码重置与启停用，
+ * 并支持 Excel 批量导入
+ */
 @Injectable()
 export class SystemUserService {
   private readonly logger = new Logger(SystemUserService.name)
@@ -35,6 +39,10 @@ export class SystemUserService {
     private passwordPolicyService: PasswordPolicyService,
   ) {}
 
+  /**
+   * 新建用户：账号与邮箱需唯一，密码 bcrypt 后入库；
+   * 有邮箱时异步投递开户通知，邮件失败仅记日志不影响创建
+   */
   async create(dto: CreateSystemUserReqDto) {
     const { userName, email, roleIds, deptIds, postIds, ...rest } = dto
 
@@ -97,6 +105,7 @@ export class SystemUserService {
     }
   }
 
+  /** 分页查询用户，按当前登录人的数据权限过滤，并支持按部门筛选 */
   async findPage(dto: FindSystemUserPageReqDto) {
     const { page, pageSize, deptId, ...rest } = dto
     const dataScopeFilter = await this.contextService.getUserDataScopeFilter()
@@ -161,6 +170,7 @@ export class SystemUserService {
     return { page, pageSize, data, total }
   }
 
+  /** 批量软删除用户（不做引用校验） */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -179,6 +189,7 @@ export class SystemUserService {
     await this.em.persist(oldRecords).flush()
   }
 
+  /** 更新用户基本信息；roleIds/deptIds/postIds 为全量覆盖，邮箱变更需保证唯一 */
   async update(dto: UpdateSystemUserReqDto) {
     const { id, userName, roleIds, deptIds, postIds, ...rest } = dto
 
@@ -225,6 +236,7 @@ export class SystemUserService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /** 批量解析角色/部门/岗位，自动过滤已软删除的数据 */
   private async resolveRelations(dto: { roleIds: string[], deptIds: string[], postIds: string[] }) {
     const [roles, depts, posts] = await Promise.all([
       this.em.find(SysRoleEntity, {
@@ -316,6 +328,12 @@ export class SystemUserService {
     }
   }
 
+  /**
+   * 逐行导入用户：账号冲突或关联的角色/部门/岗位标识不存在时跳过该行；
+   * 统一使用系统初始密码，性别按字典标签反查字典值
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemUserSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

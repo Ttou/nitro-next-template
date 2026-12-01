@@ -8,6 +8,10 @@ import { ContextService } from '~server/modules/context'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 import { NoticeStreamService } from './notice-stream.service'
 
+/**
+ * 系统通知公告服务：公告写入后向 SSE 通道发布变更信号，
+ * 让订阅端感知刷新（信号不含公告内容）
+ */
 @Injectable()
 export class SystemNoticeService {
   constructor(
@@ -16,6 +20,7 @@ export class SystemNoticeService {
     private noticeStreamService: NoticeStreamService,
   ) {}
 
+  /** 新建公告（默认正常状态），入库后推送 created 信号 */
   async create(dto: CreateSystemNoticeReqDto) {
     const newRecord = this.em.create(SysNoticeEntity, {
       ...dto,
@@ -28,6 +33,7 @@ export class SystemNoticeService {
     await this.noticeStreamService.publish('created')
   }
 
+  /** 分页查询公告，按创建时间倒序 */
   async findPage(dto: FindSystemNoticePageReqDto) {
     const { page, pageSize, ...rest } = dto
 
@@ -66,6 +72,7 @@ export class SystemNoticeService {
     return { page, pageSize, data, total }
   }
 
+  /** 软删除公告并推送 removed 信号 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -88,6 +95,7 @@ export class SystemNoticeService {
     await this.noticeStreamService.publish('removed')
   }
 
+  /** 局部更新公告并推送 updated 信号 */
   async update(dto: UpdateSystemNoticeReqDto) {
     const { id, ...rest } = dto
 

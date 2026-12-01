@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 错误页：按路由 query 中的 status（403/404/500）展示对应图标与文案。
+ */
 import type { IStatus } from './index.define'
 
 import { computed } from 'vue'
@@ -12,6 +15,7 @@ defineOptions({
 const route = useRoute()
 const router = useRouter()
 
+/** 未携带 status 时按 404 处理，避免展示空白页 */
 const status = computed(() => {
   return (route.query.status ?? '404') as IStatus
 })

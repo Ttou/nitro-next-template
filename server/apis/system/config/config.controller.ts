@@ -19,6 +19,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemConfigExcel, importSystemConfigExcel } from './config.excel'
 import { SystemConfigService } from './config.service'
 
+/**
+ * 系统配置接口：参数键值对的增删改查，
+ * 以及 Excel 导入导出（导入仅解析入库到任务存储，后续由导入任务服务落库）
+ */
 @ApiTags('系统配置接口')
 @ApiBearerAuth()
 @Controller()
@@ -51,6 +55,7 @@ export class SystemConfigController {
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
+  /** 结果按 configKey 缓存 1 天，更新/删除配置时服务层会主动清除对应缓存 */
   async findByKey(@Query({
     schema: findSystemConfigByKeyReqSchema(),
   }) dto: FindSystemConfigByKeyReqDto,
@@ -162,6 +167,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.IMPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_IMPORT)
   @Post('importTemplate')
+  /** 上传文件仅暂存到 S3 后解析为任务数据，finally 中销毁流并删除临时文件 */
   async importTemplate(@UploadedFile() file: StoredUpload) {
     const { body } = await this.disk.get(file.key)
 

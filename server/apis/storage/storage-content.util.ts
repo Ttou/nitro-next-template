@@ -1,3 +1,6 @@
+/**
+ * 上传内容类型识别工具：结合客户端声明与文件头，确定对象类型、后缀与校验结果。
+ */
 import { Buffer } from 'node:buffer'
 import { detectContentType } from '@nestjs/storage'
 import { s3Disk } from '~server/configs'

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 通知公告管理页：公告的增删改查、富文本预览与批量删除。
+ * 公告内容使用富文本编辑器，提交前需剔除空标签后校验非空。
+ */
 import type { FieldValues, PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
@@ -169,6 +173,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期区间转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])
@@ -217,6 +222,7 @@ function isRichTextEmpty(html?: string) {
   return !html?.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim()
 }
 
+/** 提交新增：富文本内容为空时拦截，避免保存无正文的公告 */
 async function confirmCreate(values: FieldValues) {
   if (isRichTextEmpty(values.noticeContent as string)) {
     ElMessage.warning('请输入公告内容')
@@ -275,6 +281,7 @@ function showUpdate(row: Record<string, any>) {
   updateVisible.value = true
 }
 
+/** 提交编辑：与新增一致，需校验富文本正文非空 */
 async function confirmUpdate(values: FieldValues) {
   if (isRichTextEmpty(values.noticeContent as string)) {
     ElMessage.warning('请输入公告内容')
@@ -308,6 +315,7 @@ const previewVisible = ref(false)
 const previewNotice = ref<Record<string, any>>(emptyPayload())
 
 function showPreview(row: Record<string, any>) {
+  // 直接复用行数据，正文渲染时再做 XSS 清洗
   previewNotice.value = row
   previewVisible.value = true
 }

@@ -3,8 +3,14 @@ import { Seeder } from '@mikro-orm/seeder'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysConfigEntity } from '../entities/index.ts'
 
+/**
+ * 系统配置种子数据：初始化验证码、自助注册、密码策略等内置配置。
+ *
+ * 初始密码写入 context，供用户 Seeder 复用，避免两处不一致。
+ */
 export class SysConfigSeeder extends Seeder {
   run(em: EntityManager, context: Dictionary) {
+    // 演示环境的默认初始密码，正式部署后应通过配置修改
     const initPassword = '123456'
     context.initPassword = initPassword
 

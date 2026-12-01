@@ -1,3 +1,6 @@
+/**
+ * 缓存监控接口：浏览缓存键、查看键值并删除或清空缓存。
+ */
 import type { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, RemoveMonitorCacheReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
@@ -10,6 +13,7 @@ import { MonitorCacheService } from './cache.service'
 @ApiTags('缓存监控接口')
 @ApiBearerAuth()
 @Controller()
+/** 缓存监控接口 */
 export class MonitorCacheController {
   constructor(
     private monitorCacheService: MonitorCacheService,

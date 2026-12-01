@@ -10,6 +10,9 @@ import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 系统岗位服务：维护岗位数据，删除前校验是否仍被用户引用
+ */
 @Injectable()
 export class SystemPostService {
   constructor(
@@ -17,6 +20,7 @@ export class SystemPostService {
     private contextService: ContextService,
   ) {}
 
+  /** 新建岗位；postKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemPostReqDto) {
     const { postKey } = dto
 
@@ -71,6 +75,7 @@ export class SystemPostService {
     return { page, pageSize, data, total }
   }
 
+  /** 软删除岗位，仍被用户引用时拒绝 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -131,6 +136,11 @@ export class SystemPostService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /**
+   * 逐行导入岗位，postKey 冲突的行跳过
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemPostSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

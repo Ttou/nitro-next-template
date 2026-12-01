@@ -1,3 +1,6 @@
+/**
+ * 字典类型接口的 DTO：分页查询、增删改、按类型查字典项与导入结果。
+ */
 import { z } from 'zod'
 import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysDictDataEntitySchema, sysDictTypeEntitySchema } from '~shared/dtos/for-db'

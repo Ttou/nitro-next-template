@@ -215,6 +215,7 @@ async function readImportStream(
   throw new Error('导入连接已断开，请重试')
 }
 
+/** useImport 的依赖项：页面实例与导入导出接口由调用方提供 */
 interface UseImportParams {
   pageInstance: Ref<PlusPageInstance>
   title: string
@@ -223,6 +224,13 @@ interface UseImportParams {
   onImported?: () => void | Promise<void>
 }
 
+/**
+ * Excel 导入 / 模板下载的通用流程
+ *
+ * 导入本身是异步任务：上传文件拿到 `taskId` 后改用 SSE 读取进度，结束后按失败条数
+ * 展示结果弹窗并支持下载失败明细。成功后自动刷新 plus-page 列表并回调 `onImported`。
+ * 返回值可直接绑定到 plus-page 的工具栏与上传组件。
+ */
 export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi, onImported }: UseImportParams) {
   const userStore = useUserStore()
   const importVisible = ref(false)

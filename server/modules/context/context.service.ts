@@ -12,6 +12,11 @@ import { ClsKeyEnum, ErrorEnum } from '~server/enums'
 import { PasswordPolicyService } from '~server/modules/password'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
+/**
+ * 请求上下文服务：基于 CLS 保存当前请求与登录用户，并提供数据权限、系统开关等查询能力。
+ *
+ * 用户快照在鉴权通过时写入，后续业务直接读取即可，避免每次请求重复查库。
+ */
 @Injectable()
 export class ContextService {
   constructor(
@@ -243,6 +248,9 @@ export class ContextService {
     }
   }
 
+  /**
+   * 按创建/更新场景回填审计字段（createBy / updateBy）为当前用户名
+   */
   bindCurrentUserToEntity<T extends BaseEntity>(entity: T, bindType: 'create' | 'update') {
     match(bindType).with('create', () => {
       entity.createBy = this.getCurrentUser().userName

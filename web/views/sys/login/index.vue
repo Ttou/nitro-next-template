@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 登录页：账号密码登录，按服务端开关动态启用验证码与注册入口。
+ * 同时提供找回密码、重发激活邮件的辅助弹窗。
+ */
 import type { FormInstance } from 'element-plus'
 import type { PlusColumn } from 'plus-pro-components'
 
@@ -31,6 +35,7 @@ const formModel = ref<LoginReqDto>({
   captchaValue: '',
 })
 
+// 登录选项与注册开关由服务端下发，任一接口失败都不影响另一种登录方式
 onMounted(async () => {
   try {
     const options = await Apis.Auth.getLoginOptions()
@@ -107,11 +112,13 @@ const forgotFormRef = ref<FormInstance>()
 const forgotForm = ref({ email: '' })
 const forgotRules = zodFormRules(forgotPasswordReqSchema())
 
+/** 打开找回密码弹窗并清空邮箱，防止残留上次输入 */
 function showForgot() {
   forgotForm.value = { email: '' }
   forgotVisible.value = true
 }
 
+/** 校验邮箱后请求发送重置密码邮件，结果提示文案以后端返回为准 */
 async function confirmForgot() {
   const valid = await forgotFormRef.value?.validate().catch(() => false)
 
@@ -143,11 +150,13 @@ const resendFormRef = ref<FormInstance>()
 const resendForm = ref({ email: '' })
 const resendRules = zodFormRules(resendVerificationReqSchema())
 
+/** 打开重发激活邮件弹窗并清空邮箱 */
 function showResend() {
   resendForm.value = { email: '' }
   resendVisible.value = true
 }
 
+/** 校验邮箱后重新发送激活邮件 */
 async function confirmResend() {
   const valid = await resendFormRef.value?.validate().catch(() => false)
 
@@ -182,6 +191,7 @@ function resolveRedirect(value: unknown) {
     : '/'
 }
 
+/** 登录成功后跳回 redirect 指定的站内地址，失败时保留页面供用户重试 */
 async function handleLogin() {
   loading.value = true
 

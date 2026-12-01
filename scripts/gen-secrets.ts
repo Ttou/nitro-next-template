@@ -18,6 +18,11 @@ const publicKeyPath = resolve(rootDir, PUBLIC_KEY_FILE)
 const privateKeyPath = resolve(rootDir, PRIVATE_KEY_FILE)
 const jwtKeysPath = resolve(rootDir, JWT_KEYS_FILE)
 
+/**
+ * 生成部署所需密钥文件：登录密码加密用的 RSA 密钥对与 JWT 签名密钥。
+ *
+ * 已存在的文件不会被覆盖，重新生成需先手动删除；私钥文件不可提交到公开仓库。
+ */
 async function run() {
   await mkdir(dirname(jwtKeysPath), { recursive: true })
 

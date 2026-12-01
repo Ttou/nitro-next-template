@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 密码过期强制修改页：用户登录后若密码过期会被引导至此，修改成功后强制重新登录。
+ */
 import type { FormInstance } from 'element-plus'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
@@ -22,10 +25,12 @@ const form = ref({
   newPassword: '',
   confirmPassword: '',
 })
+// 传入 model 供 schema 校验新旧密码及两次输入是否一致
 const rules = zodFormRules(updateCurrentUserPasswordReqSchema(), {
   model: () => form.value,
 })
 
+/** 修改密码成功后清除登录态并跳转登录页，确保新密码生效 */
 async function handleSubmit() {
   const valid = await formRef.value?.validate().catch(() => false)
 

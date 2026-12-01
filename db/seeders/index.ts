@@ -10,6 +10,11 @@ import { SysPostSeeder } from './sys-post.seeder.ts'
 import { SysRoleSeeder } from './sys-role.seeder.ts'
 import { SysUserSeeder } from './sys-user.seeder.ts'
 
+/**
+ * 种子数据总入口：按外键依赖顺序依次执行各表 Seeder，由 `pnpm db:seed` 调用。
+ *
+ * 顺序不可随意调整：有外键或 context 依赖的表必须排在引用它的表之前。
+ */
 export class DatabaseSeeders extends Seeder {
   async run(em: EntityManager, _context: Dictionary) {
     // 有关联关系的注意顺序，先创建父表数据，再创建子表数据

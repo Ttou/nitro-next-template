@@ -7,6 +7,9 @@ interface UseCreateParams {
   selectedIds: Ref<string[]>
 }
 
+/**
+ * 字典类型删除：单条直接删除，批量删除需确认且校验选中项，成功后刷新列表。
+ */
 export function useRemove({ pageInstance, selectedIds }: UseCreateParams) {
   function handleRemove(ids: string[]) {
     Apis.SystemDictType.remove({
@@ -21,6 +24,7 @@ export function useRemove({ pageInstance, selectedIds }: UseCreateParams) {
       })
   }
 
+  /** 删除入口：batch 为 true 时先确认选中项，否则直接删除单条 */
   function confirmRemove(ids: string[], batch: boolean = false) {
     if (batch) {
       if (!selectedIds.value.length) {

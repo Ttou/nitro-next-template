@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 字典类型管理页：维护字典类型清单，支持增删改与导入导出。
+ * 点击字典类型可跳转到对应字典数据页；系统内置类型（sys. 前缀）禁止删除。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElLink } from 'element-plus'
@@ -33,6 +37,7 @@ const columns = computed<PlusColumn[]>(() => [
       disabled: unref(updateVisible),
     },
     render(value) {
+      // 字典类型作为入口链接，跳转时携带 dictType 供字典数据页过滤
       return h(ElLink, {
         type: 'primary',
         onClick: () => router.push({
@@ -126,6 +131,7 @@ const pageProps = computed<PlusPageProps>(() => {
             show: hasPermission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
             props: row => ({
               type: 'warning',
+              // sys. 前缀为系统内置字典，业务上不允许删除
               disabled: row.dictType.includes('sys.'),
             }),
             confirm: {
@@ -147,6 +153,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期选择器返回区间数组，转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])

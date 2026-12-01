@@ -1,3 +1,6 @@
+/**
+ * 系统岗位接口的 DTO：分页查询、增删改与导入结果。
+ */
 import { z } from 'zod'
 import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { sysPostEntityExcludeRelationSchema } from '~shared/dtos/for-db'

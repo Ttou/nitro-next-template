@@ -14,6 +14,13 @@ interface IParams {
   onConfirm?: (row: any, index: number, button: ActionBarButtonsRow) => Promise<void> | void
 }
 
+/**
+ * 生成带二次确认的操作栏按钮
+ *
+ * plus-page 没有内置行内确认弹层，这里借 ElPopover 的 virtualRef 挂到按钮上。
+ * 返回的 `props` 每行调用一次，因此每行都有独立的 loading 与弹层实例；
+ * 确认期间按钮 loading，回调抛错时保持页面原有错误处理，仅重置 loading。
+ */
 export function usePopconfirmAction(params?: IParams): IProps {
   return {
     text: params?.text ?? '删除',

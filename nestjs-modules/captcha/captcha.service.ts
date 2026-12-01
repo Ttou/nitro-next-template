@@ -7,6 +7,10 @@ import { generateId, parseMs } from '~shared/utils'
 import { CAPTCHA_REDIS, defaultOptions } from './captcha.constant'
 import { MODULE_OPTIONS_TOKEN } from './captcha.module-define'
 
+/**
+ * 图形验证码服务：生成字符或算式图片并把答案缓存到 Redis，
+ * 校验通过后立即删除缓存，避免同一验证码被重复使用
+ */
 @Injectable()
 export class CaptchaService {
   private options: CaptchaModuleOptions
@@ -18,6 +22,7 @@ export class CaptchaService {
     this.options = Object.assign({}, defaultOptions, this.moduleOptions)
   }
 
+  /** 生成 5 位字符验证码图片，返回 captchaId 与 dataURL，答案按模块配置缓存 */
   async image() {
     const canvas = createCanvas(120, 40)
     const ctx = canvas.getContext('2d')
@@ -70,6 +75,7 @@ export class CaptchaService {
     }
   }
 
+  /** 生成四则运算验证码图片，返回 captchaId 与 dataURL，答案以数字形式缓存 */
   async formula() {
     const canvas = createCanvas(120, 40)
     const ctx = canvas.getContext('2d')
@@ -162,6 +168,10 @@ export class CaptchaService {
     }
   }
 
+  /**
+   * 校验验证码：默认忽略大小写，校验通过后删除缓存；
+   * 不存在或不匹配返回 false
+   */
   async verify(captchaId: string, captchaValue: string | number, caseSensitive = false) {
     const cacheKey = this.getKey(captchaId)
     const cacheCaptchaValue = await this.redisClient.get(cacheKey)
@@ -186,11 +196,13 @@ export class CaptchaService {
     return true
   }
 
+  /** 按模块配置的有效期写入答案 */
   private async save(captchaId: string, captchaValue: string | number) {
     const parsedExpire = parseMs('seconds', this.options.expire!)
     await this.redisClient.setex(this.getKey(captchaId), parsedExpire, captchaValue)
   }
 
+  /** 拼接带前缀的完整缓存键 */
   private getKey(captchaId: string) {
     return [this.options.keyPrefix!, captchaId].join(':')
   }

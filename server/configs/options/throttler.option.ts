@@ -5,6 +5,9 @@ import { getRedisConnectionToken } from '@nestjs-modules/ioredis'
 import { ConfigService } from '@nestjs/config'
 import { RedisThrottlerStorage } from '~server/customs'
 
+/**
+ * 限流模块异步注册参数：把配置中的秒级窗口换算为毫秒，并以 Redis 作为计数存储（多实例共享）
+ */
 export const throttlerModuleAsyncOptions: ThrottlerAsyncOptions = {
   inject: [
     ConfigService,

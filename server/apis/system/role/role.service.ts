@@ -10,6 +10,10 @@ import { ContextService } from '~server/modules/context'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 系统角色服务：维护角色及其数据权限部门范围，
+ * 删除前校验角色是否仍被用户引用
+ */
 @Injectable()
 export class SystemRoleService {
   constructor(
@@ -17,6 +21,7 @@ export class SystemRoleService {
     private contextService: ContextService,
   ) {}
 
+  /** 新建角色；roleKey 已存在（含软删除记录）时抛错，deptIds 会解析为部门实体 */
   async create(dto: CreateSystemRoleReqDto) {
     const { roleKey, deptIds, ...rest } = dto
 
@@ -78,6 +83,7 @@ export class SystemRoleService {
     return { page, pageSize, data, total }
   }
 
+  /** 软删除角色，仍被用户引用时拒绝 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -111,6 +117,7 @@ export class SystemRoleService {
     await this.em.persist(oldRecords).flush()
   }
 
+  /** deptIds 为全量覆盖语义：未包含的部门会从角色数据范围中移除 */
   async update(dto: UpdateSystemRoleReqDto) {
     const { id, roleKey, deptIds, ...rest } = dto
 
@@ -143,6 +150,7 @@ export class SystemRoleService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /** 过滤掉已软删除的部门，避免角色关联到无效数据 */
   private async resolveDepts(deptIds: string[]) {
     return await this.em.find(SysDeptEntity, {
       id: { $in: deptIds },
@@ -150,6 +158,12 @@ export class SystemRoleService {
     })
   }
 
+  /**
+   * 逐行导入角色，roleKey 冲突的行跳过；
+   * 导入数据不含部门，新建角色默认无数据范围部门
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemRoleSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

@@ -6,6 +6,9 @@ import { MailLogService } from './mail-log.service'
 import { MailService } from './mail.service'
 import { ResetPasswordMail, TestMail, UserCreatedMail, VerifyEmailMail } from './mails'
 
+/**
+ * 全局邮件模块：装配底层 Mailer、日志服务与各类业务邮件模板
+ */
 @Global()
 @Module({
   imports: [

@@ -17,6 +17,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemRoleExcel, importSystemRoleExcel } from './role.excel'
 import { SystemRoleService } from './role.service'
 
+/**
+ * 系统角色接口：角色的增删改查与 Excel 导入导出，
+ * 角色可绑定多个部门作为数据权限范围
+ */
 @ApiTags('系统角色接口')
 @ApiBearerAuth()
 @Controller()
@@ -145,6 +149,7 @@ export class SystemRoleController {
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
+    // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件
     const { body } = await this.disk.get(file.key)
 
     try {

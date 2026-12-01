@@ -3,13 +3,21 @@ import type { RegisterQueueOptions } from '@nestjs/bullmq'
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter'
 import { Enum } from 'enum-plus'
 
+/**
+ * 队列名称与默认任务选项：统一在此声明，供消费者、面板与投递方共享
+ */
 export const QueueNameEnum = Enum({
+  /** 登录日志 */
   LOGIN_LOG: 'login_log',
+  /** 邮件发送 */
   MAIL: 'mail',
+  /** 操作日志 */
   OPER_LOG: 'oper_log',
+  /** 存储孤儿文件清理 */
   STORAGE_ORPHAN: 'storage_orphan',
 } as const)
 
+/** 队列注册配置：邮件队列重试次数与失败保留时间更长 */
 export const QueueForRegister: RegisterQueueOptions[] = QueueNameEnum.toList().map(item => ({
   name: item.value,
   defaultJobOptions: item.value === QueueNameEnum.MAIL
@@ -47,6 +55,7 @@ export const QueueForRegister: RegisterQueueOptions[] = QueueNameEnum.toList().m
       },
 }))
 
+/** Bull Board 面板要展示的队列列表 */
 export const QueueForFeature: BullBoardQueueOptions[] = QueueNameEnum.toList().map(item => ({
   name: item.value,
   adapter: BullMQAdapter,

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 消息中心页：分页查看通知公告，按全部/未读/已读筛选，支持查看详情与全部已读。
+ */
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { ElNotification } from 'element-plus'
@@ -34,6 +37,7 @@ const notices = ref<NoticeItem[]>([])
 const detailVisible = ref(false)
 const current = ref<NoticeItem>()
 
+// 未读 tab 的文案会随未读数量变化
 const tabs = computed(() => [
   { label: '全部', name: 'all' },
   { label: `未读${unreadTotal.value > 0
@@ -42,6 +46,7 @@ const tabs = computed(() => [
   { label: '已读', name: 'read' },
 ])
 
+/** 按当前 tab 映射 isRead 条件查询，并同步总数与未读数 */
 async function load() {
   try {
     loading.value = true
@@ -82,6 +87,7 @@ function formatTime(value: string) {
   return dayjs(value).format('YYYY-MM-DD HH:mm')
 }
 
+/** 标记指定通知为已读；在未读 tab 下需重新加载以移除已读项 */
 async function markRead(items: NoticeItem[]) {
   const unreadItems = items.filter(item => !item.isRead)
 
@@ -108,6 +114,7 @@ async function markRead(items: NoticeItem[]) {
   catch {}
 }
 
+/** 打开详情的同时异步标记已读，不阻塞弹窗展示 */
 function openDetail(item: NoticeItem) {
   current.value = item
   detailVisible.value = true
@@ -115,6 +122,7 @@ function openDetail(item: NoticeItem) {
   void markRead([item])
 }
 
+/** 一键全部已读，成功后刷新列表以同步各 tab 的状态 */
 async function markAllRead() {
   try {
     const res = await Apis.CurrentUser.readNotices({

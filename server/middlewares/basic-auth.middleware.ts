@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 
 interface BasicAuthOptions {
+  /** 允许的用户名与明文密码映射，使用常量时间比较 */
   users: Record<string, string>
   /** 未认证时是否返回 WWW-Authenticate 头，触发浏览器登录弹窗 */
   challenge?: boolean

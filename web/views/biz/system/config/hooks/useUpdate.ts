@@ -11,6 +11,9 @@ interface UseUpdateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 系统参数编辑抽屉：回显行数据，提交成功后关闭并刷新列表。
+ */
 export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemConfigReqDto>(emptyPayload())

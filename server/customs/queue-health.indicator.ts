@@ -5,6 +5,9 @@ import { Injectable } from '@nestjs/common'
 import { HealthIndicatorService } from '@nestjs/terminus'
 import { QueueNameEnum } from '~server/modules/queues'
 
+/**
+ * 队列健康探针：以 BullMQ 队列的只读命令判断 Redis 与队列是否可用
+ */
 @Injectable()
 export class QueueHealthIndicator {
   constructor(

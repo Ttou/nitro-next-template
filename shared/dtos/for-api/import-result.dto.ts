@@ -1,3 +1,6 @@
+/**
+ * 导入任务的通用 DTO：失败明细、任务启动结果与导入结果汇总。
+ */
 import { z } from 'zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 

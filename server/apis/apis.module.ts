@@ -1,3 +1,6 @@
+/**
+ * 接口层聚合模块：注册全部业务模块，并通过 RouterModule 统一挂载 `/api`、`/health` 路由前缀。
+ */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
 import { AuthModule } from './auth'
@@ -180,4 +183,5 @@ import {
     ]),
   ],
 })
+/** 汇总鉴权、系统管理、监控与存储等全部接口模块 */
 export class ApisModule {}

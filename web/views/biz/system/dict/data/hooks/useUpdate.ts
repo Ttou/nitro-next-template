@@ -12,6 +12,9 @@ interface UseUpdateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 字典数据编辑抽屉：回显行数据，提交时补上当前字典类型，成功后刷新列表。
+ */
 export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})

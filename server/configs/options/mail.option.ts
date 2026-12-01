@@ -5,6 +5,9 @@ import { ConfigService } from '@nestjs/config'
 import { FileTemplateEngine, LogMailTransport, SmtpTransport } from '@nestjs/mail'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
 
+/**
+ * 邮件模块配置工厂：按环境选择 log/smtp 传输，组装模板引擎与发件人信息
+ */
 @Injectable()
 export class MailOptions implements MailOptionsFactory {
   constructor(private readonly configService: ConfigService) {}

@@ -1,3 +1,6 @@
+/**
+ * 邮件日志接口的 DTO：分页查询与测试邮件发送。
+ */
 import { z } from 'zod'
 import { sysMailLogEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

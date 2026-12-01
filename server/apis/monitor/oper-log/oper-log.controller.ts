@@ -1,3 +1,6 @@
+/**
+ * 操作日志接口：分页查询、查看详情、批量删除、清空与导出 Excel。
+ */
 import type { FindMonitorOperLogDetailReqDto, FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
@@ -12,6 +15,7 @@ import { MonitorOperLogService } from './oper-log.service'
 @ApiTags('操作日志接口')
 @ApiBearerAuth()
 @Controller()
+/** 操作日志查询与导出接口 */
 export class MonitorOperLogController {
   constructor(
     private monitorOperLogService: MonitorOperLogService,

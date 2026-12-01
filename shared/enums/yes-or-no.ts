@@ -1,3 +1,6 @@
+/**
+ * 通用是否枚举：取值为 '0'/'1' 字符串，与数据库中的 enum 列一致。
+ */
 import { Enum } from 'enum-plus'
 
 export const YesOrNoEnum = Enum({

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 操作日志页：记录后台操作模块、请求状态与耗时，支持详情、删除、清空与导出。
+ * 列表只返回摘要字段，详情需按 id 再查询完整记录。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElTag, ElText } from 'element-plus'
@@ -171,6 +175,7 @@ const columns = computed<PlusColumn[]>(() => [
   },
 ])
 
+/** 将操作时间区间拆成后端约定的 beginTime/endTime */
 function buildParams(params: Record<string, any>) {
   const _params = cloneDeep(params)
 
@@ -265,6 +270,7 @@ const detailDialogProps = computed(() => ({
   destroyOnClose: true,
 }))
 
+// 详情弹窗复用列表列配置，把状态/方法/时间等替换为更适合阅读的渲染方式
 const detailFormProps = computed(() => ({
   labelWidth: '120px',
   labelPosition: 'right' as const,
@@ -349,6 +355,7 @@ const detailFormProps = computed(() => ({
   }) as PlusColumn[],
 }))
 
+/** 详情按 id 单独请求，列表数据不含请求参数、错误信息等大字段 */
 async function showDetail(row: Record<string, unknown>) {
   const record = await Apis.MonitorOperLog.findOne({
     data: { id: row.id as string },

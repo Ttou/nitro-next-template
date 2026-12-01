@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 多标签页
+ *
+ * 以 `route.path` 为 key 记录访问过的页面，支持切换、关闭、刷新当前、
+ * 关闭其它/全部；关闭与刷新时同步维护 keep-alive 缓存，避免内存滞留。
+ */
 import type { TabPaneName } from 'element-plus'
 import type { RouteLocationNormalizedLoadedGeneric } from 'vue-router'
 import { Icon } from '@iconify/vue'
@@ -17,6 +23,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const keepAliveStore = useKeepAliveStore()
 
+/** 已打开的标签页，值为路由快照，保证标签标题等不随当前路由变化 */
 const originalTabs = ref<Map<string, RouteLocationNormalizedLoadedGeneric>>(new Map())
 const rendererTabs = computed(() => [
   ...originalTabs.value.values(),
@@ -34,6 +41,10 @@ function handleChangeTab(path: TabPaneName) {
   router.push(path as string)
 }
 
+/**
+ * 关闭标签页并跳到剩余最后一个；关闭最后一页时回到首页，
+ * 若当前已在首页则借 /redirect 强制重新渲染。
+ */
 function handleCloseTab(name: TabPaneName) {
   removeCache(originalTabs.value.get(name as string))
   originalTabs.value.delete(name as string)
@@ -54,6 +65,7 @@ function handleCloseTab(name: TabPaneName) {
   }
 }
 
+/** 标签页右上角的下拉命令：刷新当前 / 关闭其它 / 关闭全部 */
 function handleCommand(command: 'refresh-self' | 'close-other' | 'close-all') {
   match(command)
     .with('refresh-self', () => {
@@ -84,6 +96,7 @@ function handleCommand(command: 'refresh-self' | 'close-other' | 'close-all') {
     .exhaustive()
 }
 
+// 记录每次导航到的页面；/redirect 是刷新中转页，不应生成标签
 watchEffect(() => {
   if (!route.path.includes('/redirect')) {
     originalTabs.value.set(route.path, cloneDeep(route))

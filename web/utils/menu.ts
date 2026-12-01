@@ -5,6 +5,13 @@ import { MenuTypeEnum, YesOrNoEnum } from '~shared/enums'
 import IframeView from '~web/components/IframeView/IframeView.vue'
 import { DefaultLayout } from '~web/layouts'
 
+/**
+ * 将服务端菜单数据转换为 vue-router 路由配置
+ *
+ * 负责三件事：把后端菜单字段映射成 route 的 `meta`/`name`；按「组件路径」懒加载
+ * `views/biz` 下对应页面；处理顶层菜单（包一层布局路由）与外链菜单（iframe 页面）的差异。
+ */
+
 const routeComponents = import.meta.glob(`../views/**/index.{jsx,tsx,vue}`)
 function loadComponent(component: string) {
   return ['vue']
@@ -27,6 +34,12 @@ function createIframePage(name: string, src: string) {
   })
 }
 
+/**
+ * 递归生成路由表
+ *
+ * 页面组件缺失或外链地址无效时只打印警告并跳过该节点，不抛错，避免单个配置错误
+ * 导致整个菜单树加载失败；返回结果可直接交给 `router.addRoute`。
+ */
 export async function createMenus(menus: any[]) {
   const res: any[] = []
 

@@ -7,6 +7,9 @@ import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 
+/**
+ * 系统菜单服务：维护菜单树，删除前校验子菜单与角色引用
+ */
 @Injectable()
 export class SystemMenuService {
   constructor(
@@ -14,6 +17,7 @@ export class SystemMenuService {
     private contextService: ContextService,
   ) {}
 
+  /** 新建菜单；menuKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemMenuReqDto) {
     const { menuKey } = dto
 
@@ -55,6 +59,7 @@ export class SystemMenuService {
     return result
   }
 
+  /** 软删除菜单，存在子菜单或仍被角色引用时拒绝 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 

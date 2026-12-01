@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 自助注册页：账号注册后提示激活邮箱，并支持重新发送激活邮件。
+ * 注册开关关闭时直接展示提示，不允许提交。
+ */
 import type { FormInstance, FormRules } from 'element-plus'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
@@ -27,6 +31,7 @@ const form = ref({
   password: '',
   confirmPassword: '',
 })
+// 在服务端 schema 基础上补充「两次密码一致」的前端校验
 const rules: FormRules = {
   ...zodFormRules(registerReqSchema()),
   confirmPassword: [
@@ -49,6 +54,7 @@ const rules: FormRules = {
   ],
 }
 
+// 查询注册开关；失败时按关闭处理，避免暴露注册表单
 onMounted(async () => {
   try {
     const result = await Apis.Auth.getRegisterOptions()
@@ -60,6 +66,7 @@ onMounted(async () => {
   }
 })
 
+/** 校验表单与密码强度后，加密密码提交注册 */
 async function handleSubmit() {
   const valid = await formRef.value?.validate().catch(() => false)
 
@@ -97,6 +104,7 @@ async function handleSubmit() {
   }
 }
 
+/** 向刚注册的邮箱重发激活邮件 */
 async function handleResend() {
   try {
     resending.value = true

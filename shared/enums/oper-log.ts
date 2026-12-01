@@ -1,3 +1,6 @@
+/**
+ * 操作日志业务类型：数值编码需与数据库 businessType 列保持一致。
+ */
 import { Enum } from 'enum-plus'
 
 export const OperLogBusinessTypeEnum = Enum({

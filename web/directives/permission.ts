@@ -5,6 +5,7 @@ import { useUserStore } from '~web/store'
 
 /** 单个权限标识或权限数组，取值来自 shared/enums/permission.ts 的 PermissionEnum */
 export type PermissionValue = IPermissionEnum | IPermissionEnum[]
+/** 多权限时的匹配策略：`every` 全部拥有，`some` 任一拥有 */
 export type PermissionMode = 'every' | 'some'
 
 /**
@@ -37,6 +38,7 @@ interface PermissionState {
   stop: () => void
 }
 
+/** 保存每个元素上的响应式权限值，供 updated / unmounted 复用与清理 */
 const states = new WeakMap<HTMLElement, PermissionState>()
 
 function resolveMode(arg: string | undefined): PermissionMode {

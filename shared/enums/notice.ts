@@ -1,3 +1,6 @@
+/**
+ * 通知公告枚举：类型区分通知与公告，状态控制是否对用户可见。
+ */
 import { Enum } from 'enum-plus'
 
 export const NoticeTypeEnum = Enum({

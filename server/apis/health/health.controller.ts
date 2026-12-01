@@ -1,3 +1,6 @@
+/**
+ * 健康检查接口，供负载均衡与容器探针探测依赖可用性。
+ */
 import { EntityManager } from '@mikro-orm/core'
 import { Controller, Get } from '@nestjs/common'
 import { ApiExcludeEndpoint } from '@nestjs/swagger'
@@ -11,6 +14,7 @@ import { XltIgnore } from '@xlt-token/nestjs'
 import { HttpHealthIndicator, QueueHealthIndicator, S3HealthIndicator } from '~server/customs'
 import { UrlEnum } from '~server/enums'
 
+/** 聚合数据库、S3、队列、堆内存与外部 IP 解析服务的可用性探测 */
 @Controller()
 export class HealthController {
   constructor(
@@ -23,6 +27,7 @@ export class HealthController {
     private em: EntityManager,
   ) {}
 
+  /** 并发执行各项探测，任一依赖不可用时由 Terminus 返回 503 */
   @ApiExcludeEndpoint()
   @HealthCheck()
   @XltIgnore()
@@ -32,6 +37,7 @@ export class HealthController {
       () => this.checkDatabase(),
       () => this.s3HealthIndicator.pingCheck('s3', { timeout: 5_000 }),
       () => this.queueHealthIndicator.pingCheck('queues'),
+      // 堆内存超过 512MB 即视为异常
       () => this.memoryHealthIndicator.checkHeap('memory', 512 * 1024 * 1024),
       () => this.httpHealthIndicator.pingCheck('ip-parser', UrlEnum.IP_PARSER, { timeout: 8_000 }),
     ])

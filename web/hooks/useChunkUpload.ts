@@ -7,6 +7,7 @@ import { hashFile } from '~web/utils'
 /** 默认分片大小 */
 const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024
 
+/** 分片上传参数，未传时按私有附件处理 */
 export interface ChunkUploadOptions {
   visibility?: IStorageVisibilityEnum
   biz?: IStorageBizEnum

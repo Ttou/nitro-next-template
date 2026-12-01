@@ -6,6 +6,12 @@ import { XLT_PERMISSION_KEY, XLT_ROLE_KEY } from '@xlt-token/core'
 import { NotPermissionException, NotRoleException, StpLogic, StpPermLogic, XLT_TOKEN_CONFIG, XltAbstractLoginGuard } from '@xlt-token/nestjs'
 import { ContextService } from '~server/modules/context'
 
+/**
+ * 全局登录与权限守卫。
+ *
+ * 先由基类完成 token 校验，通过后把用户信息写入请求上下文，再按 `@RequirePermission` /
+ * `@RequireRole` 元数据校验权限与角色；校验失败时抛出对应的权限/角色异常。
+ */
 @Injectable()
 export class XltTokenGuard extends XltAbstractLoginGuard {
   constructor(
@@ -47,12 +53,18 @@ export class XltTokenGuard extends XltAbstractLoginGuard {
     return true
   }
 
+  /**
+   * 鉴权成功后加载用户快照到上下文，供权限校验与后续业务读取
+   */
   protected override async onAuthSuccess(result: AuthResult, _request: unknown) {
     // loginId 在 onAuthSuccess 中按约定非空，显式判空以收窄类型
     if (result.loginId)
       await this.contextService.setCurrentUser(result.loginId)
   }
 
+  /**
+   * 鉴权失败回调，仅打印失败原因以便排查，不改变统一返回的未认证结果
+   */
   protected override async onAuthFail(result: AuthResult, _request: unknown) {
     console.error(result)
   }

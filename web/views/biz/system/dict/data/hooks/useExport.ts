@@ -9,6 +9,9 @@ interface UseExportParams {
   dictType: ComputedRef<string>
 }
 
+/**
+ * 字典数据导出：按当前字典类型与筛选条件请求 blob 并下载。
+ */
 export function useExport({ pageInstance, dictType }: UseExportParams) {
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {

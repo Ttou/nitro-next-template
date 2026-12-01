@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 工作台首页：展示欢迎语、总览统计卡片与最近登录记录，卡片可跳转到对应管理页。
+ */
 import type { FindDashboardSummaryResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
@@ -12,6 +15,7 @@ const userStore = useUserStore()
 const loading = ref(false)
 const summary = ref<FindDashboardSummaryResDto | null>(null)
 
+/** 按当前小时切换问候语，6/12/18 点为分界 */
 const greeting = computed(() => {
   const hour = dayjs().hour()
 
@@ -30,6 +34,7 @@ const greeting = computed(() => {
 const today = dayjs().format('YYYY年MM月DD日')
 const userName = computed(() => userStore.user?.nickName || userStore.user?.userName || '')
 
+// 每个统计卡片对应一个业务列表页，点击后直接跳转
 const statCards = computed(() => [
   { key: 'users', label: '用户总数', value: summary.value?.totals.users, icon: 'ep:user', color: '#409eff', path: '/system/user' },
   { key: 'roles', label: '角色总数', value: summary.value?.totals.roles, icon: 'ep:avatar', color: '#67c23a', path: '/system/role' },
@@ -39,6 +44,7 @@ const statCards = computed(() => [
   { key: 'storageFiles', label: '文件总数', value: summary.value?.totals.storageFiles, icon: 'ep:folder', color: '#00a6a6', path: '/system/storage' },
 ])
 
+/** 加载总览数据，失败时不覆盖旧数据，由请求拦截器统一提示 */
 async function load() {
   loading.value = true
   try {

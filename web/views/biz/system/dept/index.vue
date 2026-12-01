@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统部门管理页：以树形表格展示部门，支持增删改与导入导出。
+ * 部门数据无分页，前端把平铺列表转换为树后交由 plus-page 渲染。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { computed, ref, unref } from 'vue'
@@ -140,6 +144,7 @@ const pageProps = computed<PlusPageProps>(() => {
       const list = await Apis.SystemDept.findList({ data: rest })
       const data = listToTree(list)
 
+      // 树形数据一次性返回，无分页，total 仅作占位
       return { data, total: data.length }
     },
     pagination: false,
@@ -152,6 +157,7 @@ const pageProps = computed<PlusPageProps>(() => {
   }
 })
 
+/** 拉取部门列表并转成树，供上级部门选择器与导入后刷新使用 */
 async function getDeptTree() {
   const list = await Apis.SystemDept.findList({ data: { } })
   deptTree.value = listToTree(list)

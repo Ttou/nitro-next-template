@@ -1,3 +1,6 @@
+/**
+ * 当前用户服务：个人信息读写、通知已读状态维护与密码修改。
+ */
 import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
 import { serialize, wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -9,6 +12,7 @@ import { ContextService } from '~server/modules/context'
 import { PasswordPolicyService } from '~server/modules/password'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 
+/** 当前用户自助服务 */
 @Injectable()
 export class CurrentUserService {
   constructor(
@@ -18,6 +22,7 @@ export class CurrentUserService {
     private em: EntityManager,
   ) {}
 
+  /** 聚合用户、角色菜单与部门信息，附带密码是否已过期的标记 */
   async getInfo() {
     const currentUser = this.contextService.getCurrentUser()
 
@@ -36,6 +41,7 @@ export class CurrentUserService {
     }
   }
 
+  /** 仅返回基础资料，不含角色与部门等关联数据 */
   async getProfile() {
     const currentUser = this.contextService.getCurrentUser()
 
@@ -191,6 +197,7 @@ export class CurrentUserService {
     })
   }
 
+  /** 将 DTO 中的可编辑字段覆盖到当前用户记录后统一 flush */
   async updateProfile(data: UpdateCurrentUserProfileReqDto) {
     const currentUser = this.contextService.getCurrentUser()
 
@@ -207,6 +214,7 @@ export class CurrentUserService {
     await this.em.flush()
   }
 
+  /** 校验旧密码与历史密码复用策略，改密后同步记录密码变更历史 */
   async updatePassword(data: UpdateCurrentUserPasswordReqDto) {
     const currentUser = this.contextService.getCurrentUser()
     const { oldPassword, newPassword } = data
@@ -246,6 +254,7 @@ export class CurrentUserService {
     await this.em.persist(oldRecord).flush()
   }
 
+  /** 仅校验密码是否正确，供锁屏解锁使用，不修改任何数据 */
   async verifyPassword(data: VerifyCurrentUserPasswordReqDto) {
     const currentUser = this.contextService.getCurrentUser()
 

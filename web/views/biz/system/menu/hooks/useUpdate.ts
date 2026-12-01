@@ -12,6 +12,9 @@ interface UseUpdateParams {
   getTree: () => Promise<void>
 }
 
+/**
+ * 系统菜单编辑抽屉：回显行数据并刷新菜单树，提交成功后刷新列表。
+ */
 export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemMenuReqDto>(emptyPayload())
@@ -30,6 +33,7 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
     },
   }))
 
+  /** 打开编辑抽屉并回显，等待菜单树加载完成后再放开确认按钮 */
   async function showUpdate(params: Partial<UpdateSystemMenuReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true

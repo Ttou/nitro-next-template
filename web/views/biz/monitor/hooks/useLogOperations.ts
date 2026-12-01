@@ -16,6 +16,9 @@ interface UseLogOperationsParams {
   buildParams: (params: Record<string, any>) => Record<string, any>
 }
 
+/**
+ * 日志类页面通用操作：删除、清空、导出共用同一套确认与刷新逻辑，通过 apis 注入具体接口。
+ */
 export function useLogOperations({ apis, pageInstance, selectedIds, buildParams }: UseLogOperationsParams) {
   function remove(ids: string[]) {
     apis.remove({
@@ -46,6 +49,7 @@ export function useLogOperations({ apis, pageInstance, selectedIds, buildParams 
       .catch(() => {})
   }
 
+  /** 清空全部日志不可恢复，因此确认文案中明确提示风险 */
   function confirmClear() {
     ElMessageBox.confirm('确定清空全部日志吗？清空后不可恢复', {
       type: 'warning',
@@ -62,6 +66,7 @@ export function useLogOperations({ apis, pageInstance, selectedIds, buildParams 
       .catch(() => {})
   }
 
+  /** 导出前用 buildParams 合并筛选与分页条件，适配不同日志接口的入参差异 */
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {
       type: 'warning',

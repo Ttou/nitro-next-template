@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统角色管理页：角色的增删改查、菜单分配与导入导出。
+ * 数据范围为「自定义」时才显示部门选择；角色标识可点击进入授权页。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElLink } from 'element-plus'
@@ -18,6 +22,7 @@ const router = useRouter()
 
 const deptTreeOptions = ref<any[]>([])
 
+/** 把部门树转换为 tree-select 需要的 value/label 结构 */
 function mapDeptOptions(nodes: any[]): any[] {
   return nodes.map(node => ({
     value: node.id,
@@ -28,12 +33,14 @@ function mapDeptOptions(nodes: any[]): any[] {
   }))
 }
 
+// 部门树仅用于「自定义数据范围」的部门选择，页面初始化时加载一次
 onMounted(async () => {
   const deptList = await Apis.SystemDept.findList({ data: {} })
 
   deptTreeOptions.value = mapDeptOptions(listToTree(deptList))
 })
 
+/** 新增或编辑表单选择「自定义」数据范围时才展示部门字段 */
 const customScopeEditing = computed(() =>
   unref(createValues)?.dataScope === DataScopeEnum.CUSTOM
   || unref(updateValues)?.dataScope === DataScopeEnum.CUSTOM,
@@ -54,6 +61,7 @@ const columns = computed<PlusColumn[]>(() => [
       disabled: unref(updateVisible),
     },
     render(value, data) {
+      // 角色标识作为授权入口，携带角色 id 跳转到授权页
       return h(
         ElLink,
         {
@@ -184,6 +192,7 @@ const pageProps = computed<PlusPageProps>(() => {
             show: hasPermission(PermissionEnum.SYSTEM_ROLE_REMOVE),
             props: row => ({
               type: 'warning',
+              // sys. 前缀为系统内置角色，禁止删除
               disabled: row.roleKey.includes('sys.'),
             }),
             confirm: {
@@ -205,6 +214,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期区间转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])

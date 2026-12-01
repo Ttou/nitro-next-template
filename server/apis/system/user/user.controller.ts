@@ -17,6 +17,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemUserExcel, importSystemUserExcel } from './user.excel'
 import { SystemUserService } from './user.service'
 
+/**
+ * 系统用户接口：用户增删改查、密码重置、启停用，
+ * 以及 Excel 导入导出
+ */
 @ApiTags('系统用户接口')
 @ApiBearerAuth()
 @Controller()

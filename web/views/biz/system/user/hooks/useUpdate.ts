@@ -11,6 +11,9 @@ interface UseUpdateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 系统用户编辑弹窗：回显行数据时把角色、部门、岗位对象拍平为 id 数组，提交成功后刷新列表。
+ */
 export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref<UpdateSystemUserReqDto>(emptyPayload())
@@ -29,6 +32,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     },
   }))
 
+  /** 打开编辑弹窗并回显：关联字段仅保留 id，避免把完整对象提交回后端 */
   function showUpdate(row: FindSystemUserPageResDto['data'][number]) {
     const { roles, depts, posts, ...rest } = row
 

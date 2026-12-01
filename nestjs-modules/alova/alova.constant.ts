@@ -1,8 +1,14 @@
 import type { AlovaGenerics, AlovaOptions } from 'alova'
 import adapterFetch from 'alova/fetch'
 
+/**
+ * alova 模块的注入 token、默认请求配置与响应解析逻辑。
+ */
+
+/** 注入 alova 实例的 DI token */
 export const ALOVA_INSTANCE = Symbol('ALOVA_INSTANCE')
 
+/** 解析响应体：空响应返回 null，非 JSON 内容原样返回文本 */
 async function parseBody(response: Response) {
   const text = await response.text()
 
@@ -18,6 +24,10 @@ async function parseBody(response: Response) {
   }
 }
 
+/**
+ * 统一响应处理：非 2xx 时优先取响应体中的 message 作为错误信息，
+ * 取不到再回落到 statusText 或状态码
+ */
 async function onSuccess(response: Response) {
   const data = await parseBody(response)
 

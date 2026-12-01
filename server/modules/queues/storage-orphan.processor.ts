@@ -14,18 +14,28 @@ import { QueueNameEnum } from './queues.constant'
 const DELETE_BATCH_SIZE = 1000
 /** 数据库分页扫描的页长 */
 const RECORD_PAGE_SIZE = 500
+/** 一天的毫秒数，用于把保留天数换算为时间边界 */
 const DAY_IN_MS = 24 * 60 * 60 * 1000
 
+/** 单次清理的统计结果，dryRun 时全部为预估数量 */
 export interface StorageOrphanSweepResult {
+  /** 是否为只统计不删除的试运行 */
   dryRun: boolean
+  /** 保留天数 */
   retentionDays: number
+  /** 存储侧扫描到的受管对象数 */
   scannedObjects: number
+  /** 数据库侧扫描到的记录数 */
   scannedRecords: number
   /** 键不符合统一格式、不参与对账的记录数 */
   unmanagedRecords: number
+  /** 存储中存在但无记录的对象数 */
   orphanObjects: number
+  /** 有记录但存储中已不存在的记录数 */
   danglingRecords: number
+  /** 实际删除的对象数 */
   deletedObjects: number
+  /** 实际删除的记录数 */
   deletedRecords: number
   /** 超过保留期的分片临时对象数 */
   expiredChunks: number

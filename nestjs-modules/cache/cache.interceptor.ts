@@ -7,6 +7,10 @@ import { CacheKey, CacheTTL } from './cache.decorator'
 // eslint-disable-next-line ts/consistent-type-imports
 import { CacheService } from './cache.service'
 
+/**
+ * 缓存拦截器：读取方法上的 @CacheKey / @CacheTTL，
+ * 命中缓存时直接返回缓存值，未命中则放行并在响应后以 fire-and-forget 方式写回
+ */
 @Injectable()
 export class CacheInterceptor implements NestInterceptor {
   private readonly logger = new Logger(CacheInterceptor.name)

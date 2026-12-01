@@ -7,21 +7,37 @@ import { MenuTypeEnum } from '~shared/enums'
 
 import { createMenus, encryptPassword, listToTree } from '~web/utils'
 
+/**
+ * 当前登录用户状态
+ *
+ * 保存令牌、用户信息、动态路由与按钮权限。`getInfo` 负责把后端菜单转换成路由并注册，
+ * 因此首次进入受保护页面时路由表尚未就绪，需要由导航守卫等待其完成。
+ * 仅令牌与权限持久化，其余状态在刷新后重新拉取，避免使用过期数据。
+ */
 export const useUserStore = defineStore(
   'user',
   () => {
+    /** 用户信息（昵称、头像、部门、角色名等），未登录时为 undefined */
     const user = ref()
+    /** 访问令牌，持久化到 localStorage，供请求拦截器与 SSE 复用 */
     const token = ref('')
+    /** 动态路由表，由菜单生成，登录后注册到 router */
     const routes = ref<RouteRecordRaw[]>([])
+    /** 按钮级权限标识（menuKey），与 v-permission 指令、服务端装饰器同源 */
     const permissions = ref<string[]>([])
+    /** 用户信息是否已拉取并完成路由注册，守卫据此判断是否需要初始化 */
     const infoRequested = ref(false)
+    /** 首页路径，取菜单第一项，供登录跳转与面包屑回首页使用 */
     const homePath = ref<string>('')
+    /** 密码是否已过期，为 true 时守卫会把用户强制导向修改密码页 */
     const passwordExpired = ref(false)
 
+    /** 更新令牌；`storage` 事件监听也通过它同步多标签页 */
     function setToken(value: string) {
       token.value = value
     }
 
+    /** 登录：先用服务端公钥加密密码再提交，成功后写入令牌 */
     async function login(data: LoginReqDto) {
       const result = await Apis.Auth.login({
         data: {
@@ -33,12 +49,19 @@ export const useUserStore = defineStore(
       setToken(result)
     }
 
+    /** 退出登录：先通知服务端作废会话，再清空本地状态 */
     async function logout() {
       await Apis.Auth.logout()
 
       await clear()
     }
 
+    /**
+     * 拉取用户信息并生成路由
+     *
+     * 按菜单类型拆分为路由菜单与按钮权限，附带注册 `/` 首页重定向与 404 兜底。
+     * 返回生成的路由数组，调用方（导航守卫）负责逐条 `addRoute`。
+     */
     async function getInfo() {
       const result = await Apis.CurrentUser.getInfo()
 
@@ -85,6 +108,7 @@ export const useUserStore = defineStore(
       return menus
     }
 
+    /** 清空登录态；已注册到 router 的动态路由不会移除，刷新页面后自然重建 */
     async function clear() {
       token.value = ''
       user.value = undefined

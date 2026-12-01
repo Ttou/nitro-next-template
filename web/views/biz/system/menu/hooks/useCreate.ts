@@ -12,6 +12,9 @@ interface UseCreateParams {
   getTree: () => Promise<void>
 }
 
+/**
+ * 系统菜单新增抽屉：打开前刷新菜单树供上级菜单选择，提交成功后刷新列表。
+ */
 export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref<CreateSystemMenuReqDto>(emptyPayload())
@@ -30,6 +33,7 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
     },
   }))
 
+  /** 打开新增抽屉，并在菜单树加载完成前禁用确认按钮 */
   async function showCreate() {
     createVisible.value = true
     createConfirmLoading.value = true

@@ -24,6 +24,9 @@ function truncateError(error: unknown) {
     : message
 }
 
+/**
+ * 邮件发送日志服务：记录每封邮件的收件人、模板与发送结果，供后台查询与失败排查
+ */
 @Injectable()
 export class MailLogService {
   constructor(private em: EntityManager) {}
@@ -53,10 +56,12 @@ export class MailLogService {
     return log
   }
 
+  /** 渲染完成后回填邮件主题 */
   async setSubject(id: string, subject: string) {
     await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, { subject })
   }
 
+  /** 标记为发送中，并记录第几次尝试 */
   async markSending(id: string, attempts: number) {
     await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
       status: MailStatusEnum.SENDING,
@@ -65,6 +70,7 @@ export class MailLogService {
     })
   }
 
+  /** 标记发送成功，记录服务商返回的消息 ID 与发送时间 */
   async markSent(id: string, result: MailSendResult) {
     await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
       status: MailStatusEnum.SENT,
@@ -76,6 +82,7 @@ export class MailLogService {
     })
   }
 
+  /** 标记发送失败，失败原因会截断后保存 */
   async markFailed(id: string, error: unknown, attempts?: number) {
     await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
       status: MailStatusEnum.FAILED,
@@ -86,6 +93,7 @@ export class MailLogService {
     })
   }
 
+  /** 分页查询邮件日志，支持按收件人、类型、状态与时间范围过滤 */
   async findPage(dto: FindSystemMailLogPageReqDto) {
     const { page, pageSize, ...rest } = dto
 
@@ -121,6 +129,7 @@ export class MailLogService {
     return { page, pageSize, data, total }
   }
 
+  /** 批量删除邮件日志 */
   async remove(dto: RemoveReqDto) {
     await this.em.nativeDelete(SysMailLogEntity, {
       id: { $in: dto.ids },

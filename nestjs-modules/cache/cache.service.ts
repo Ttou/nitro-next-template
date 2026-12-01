@@ -9,6 +9,10 @@ import { MODULE_OPTIONS_TOKEN } from './cache.module-define'
 // eslint-disable-next-line ts/consistent-type-imports
 import { CacheRedisExtendService } from './cache.redis-extend.service'
 
+/**
+ * 缓存服务：封装基于 Redis 的读写，键统一加 keyPrefix 前缀；
+ * 所有操作内部捕获异常并记录日志，失败时返回空值而不向上抛出
+ */
 @Injectable()
 export class CacheService {
   private readonly logger = new Logger(CacheService.name)
@@ -22,6 +26,7 @@ export class CacheService {
     this.options = Object.assign({}, defaultOptions, this.moduleOptions)
   }
 
+  /** 写入缓存：expire 为数字时按毫秒，字符串按 ms 格式解析，缺省走模块配置 */
   async set(key: string, value: number | string, expire?: number | StringValue) {
     try {
       const parsedKey = this.getKey(key)
@@ -36,6 +41,7 @@ export class CacheService {
     }
   }
 
+  /** 读取并反序列化缓存，未命中或读取失败时返回 null */
   async get<T>(key: string) {
     try {
       const parsedKey = this.getKey(key)
@@ -48,6 +54,7 @@ export class CacheService {
     }
   }
 
+  /** 删除单个缓存键 */
   async delete(key: string) {
     try {
       const parsedKey = this.getKey(key)
@@ -58,6 +65,7 @@ export class CacheService {
     }
   }
 
+  /** 批量删除，使用 UNLINK 以非阻塞方式回收内存 */
   async deleteMany(keys: string[]) {
     try {
       if (!Array.isArray(keys) || keys.length === 0) {
@@ -72,6 +80,7 @@ export class CacheService {
     }
   }
 
+  /** 按前缀扫描并清空本模块写入的全部缓存 */
   async clear() {
     try {
       const pattern = this.getKey('*')
@@ -88,6 +97,7 @@ export class CacheService {
     }
   }
 
+  /** 拼接带前缀的完整缓存键 */
   getKey(key: string) {
     return [this.options.keyPrefix!, key].join(':')
   }

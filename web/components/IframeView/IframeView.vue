@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * 外链页面容器
+ *
+ * 用 iframe 承载第三方系统，`title` 取自当前路由元信息，便于无障碍识别。
+ */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 

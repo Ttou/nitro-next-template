@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 账号激活页：读取 URL 中的 token 调用激活接口，并展示加载/成功/失败三态。
+ * 激活失败时允许用户重新发送激活邮件。
+ */
 import type { FormInstance } from 'element-plus'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
@@ -14,6 +18,7 @@ defineOptions({
 const route = useRoute()
 const router = useRouter()
 
+/** 激活令牌来自激活邮件中的链接参数，缺失时无法发起激活 */
 const token = computed(() => typeof route.query.token === 'string'
   ? route.query.token
   : '')
@@ -26,6 +31,7 @@ const resendFormRef = ref<FormInstance>()
 const resendForm = ref({ email: '' })
 const resendRules = zodFormRules(resendVerificationReqSchema())
 
+// 进入页面即校验 token 并调用激活接口，结果统一落到 status/message
 onMounted(async () => {
   if (!token.value) {
     status.value = 'error'
@@ -51,11 +57,13 @@ onMounted(async () => {
   }
 })
 
+/** 打开重发激活邮件弹窗并清空邮箱 */
 function showResend() {
   resendForm.value = { email: '' }
   resendVisible.value = true
 }
 
+/** 校验邮箱后重新发送激活邮件 */
 async function handleResend() {
   const valid = await resendFormRef.value?.validate().catch(() => false)
 

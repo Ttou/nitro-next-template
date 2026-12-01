@@ -7,6 +7,9 @@ interface UseExportParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
+/**
+ * 系统部门导出：按当前筛选条件请求 blob 并触发下载（部门无分页参数）。
+ */
 export function useExport({ pageInstance }: UseExportParams) {
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {

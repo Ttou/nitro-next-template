@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 顶部菜单的单个节点，递归渲染子菜单；无子项或 `flat` 时渲染为可点击项 */
 import type { RouteRecordRaw } from 'vue-router'
 
 defineOptions({

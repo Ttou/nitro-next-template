@@ -10,6 +10,11 @@ import { MailLogService } from '~server/modules/mail/mail-log.service'
 import { MAIL_REGISTRY } from '~server/modules/mail/mails'
 import { QueueNameEnum } from './queues.constant'
 
+/**
+ * 邮件发送消费者：渲染并投递邮件，同步更新发送日志。
+ *
+ * 对不可恢复错误（如 5xx、凭证错误）抛 `UnrecoverableError` 停止重试，其余错误交给 BullMQ 退避重试。
+ */
 @Processor(QueueNameEnum.MAIL, { concurrency: 5 })
 export class MailProcessor extends WorkerHost {
   private readonly logger = new Logger(MailProcessor.name)

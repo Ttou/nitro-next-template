@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** 亮暗主题切换按钮，状态读写 setting store，图标随当前模式变化 */
 import { Icon } from '@iconify/vue'
 import { useSettingStore } from '~web/store'
 

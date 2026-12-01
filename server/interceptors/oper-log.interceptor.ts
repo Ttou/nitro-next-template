@@ -12,7 +12,9 @@ import { ContextService } from '~server/modules/context'
 import { QueueNameEnum } from '~server/modules/queues'
 import { OPER_LOG_METADATA_KEY } from './oper-log.decorator'
 
+/** 命中即视为敏感字段，其值在日志中替换为掩码 */
 const SENSITIVE_KEY_PATTERN = /password|token|secret|credential/i
+/** 请求体序列化后的最大保留长度（字符），超出部分截断 */
 const MAX_PARAM_LENGTH = 2000
 
 /** 请求体脱敏并截断，避免把密码、密钥写入日志 */
@@ -39,6 +41,12 @@ function serializeParams(body: unknown) {
   }
 }
 
+/**
+ * 操作日志拦截器：仅处理标注了 `@OperLog` 的接口，记录操作人、入参与耗时后异步入队。
+ *
+ * 请求体会先脱敏（密码、token 等）并截断，避免敏感信息落库；入队失败只记录错误，
+ * 不影响业务响应。
+ */
 @Injectable()
 export class OperLogInterceptor implements NestInterceptor {
   private readonly logger = new Logger(OperLogInterceptor.name)

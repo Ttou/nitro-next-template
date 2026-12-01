@@ -1,3 +1,6 @@
+/**
+ * 操作日志接口的 DTO：分页查询与详情查询。
+ */
 import { z } from 'zod'
 import { sysOperLogEntitySchema } from '~shared/dtos/for-db'
 import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'

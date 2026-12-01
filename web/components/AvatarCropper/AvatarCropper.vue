@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 头像裁剪弹窗
+ *
+ * 通过 `open(file)` 打开并展示 1:1 裁剪框，确认后输出 WebP 文件；
+ * 预览地址基于 objectURL，关闭或重新打开时会释放，避免内存泄漏。
+ */
 import { ref } from 'vue'
 import { Cropper } from 'vue-advanced-cropper'
 import 'vue-advanced-cropper/dist/style.css'
@@ -8,6 +14,7 @@ defineOptions({
 })
 
 const emit = defineEmits<{
+  /** 裁剪完成，返回可直接上传的头像文件 */
   cropped: [file: File]
 }>()
 
@@ -27,6 +34,7 @@ function release() {
   }
 }
 
+/** 用新文件打开裁剪框，会先释放上一张图片的 objectURL */
 function open(file: File) {
   release()
   imageSrc.value = URL.createObjectURL(file)
@@ -38,6 +46,7 @@ function close() {
   release()
 }
 
+/** 导出裁剪结果；canvas 转 blob 失败时静默关闭，不产出半成品文件 */
 async function confirm() {
   const canvas = cropperRef.value?.getResult().canvas
 

@@ -1,3 +1,6 @@
+/**
+ * 应用入口：创建 Nest 实例、挂载日志与 Basic Auth、按环境生成 OpenAPI 文档并启动。
+ */
 import type { NestNodeApplication } from '@nestjs/platform-node'
 import { NestFactory } from '@nestjs/core'
 import { NodeAdapter } from '@nestjs/platform-node'
@@ -34,6 +37,9 @@ function stripAdditionalProperties<T>(value: T): T {
   ) as T
 }
 
+/**
+ * 初始化应用：装配适配器、日志、Basic Auth 保护路径与开发环境接口文档
+ */
 async function bootstrap() {
   const adpater = new NodeAdapter()
   const app = await NestFactory.create<NestNodeApplication>(

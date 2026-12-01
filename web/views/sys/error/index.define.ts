@@ -1,3 +1,4 @@
+/** 错误页支持的状态码及其展示文案/图标映射 */
 export type IStatus = '403' | '404' | '500'
 
 type IStatusMap = Record<

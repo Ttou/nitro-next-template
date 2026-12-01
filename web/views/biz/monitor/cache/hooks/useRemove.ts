@@ -7,6 +7,9 @@ interface UseRemoveParams {
   selectedIds: Ref<string[]>
 }
 
+/**
+ * 缓存删除与清空：单条/批量删除均需确认，清空会移除全部缓存并在成功后刷新列表。
+ */
 export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
   function handleRemove(keys: string[]) {
     Apis.MonitorCache.remove({
@@ -21,6 +24,7 @@ export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
       })
   }
 
+  /** 删除入口：batch 为 true 时校验并确认选中项，否则直接删除单条 */
   function confirmRemove(ids: string[], batch: boolean = false) {
     if (batch) {
       if (!selectedIds.value.length) {

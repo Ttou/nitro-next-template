@@ -7,6 +7,9 @@ interface UseExportParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
+/**
+ * 系统角色导出：合并当前筛选与分页条件请求 blob 并下载。
+ */
 export function useExport({ pageInstance }: UseExportParams) {
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * 偏好设置抽屉
+ *
+ * 集中调整布局、亮暗模式、主题色与界面效果，所有改动直接写入 setting store 并持久化。
+ * 对外只暴露 `open()`，由布局的顶栏按钮触发。
+ */
 import { storeToRefs } from 'pinia'
 import { ref } from 'vue'
 import { useSettingStore } from '~web/store'
@@ -7,6 +13,7 @@ defineOptions({
   name: 'SettingDrawer',
 })
 
+/** 常用主题色，取自 Element Plus 及主流后台配色；也可通过取色器自定义 */
 const PRESET_COLORS = [
   '#409eff',
   '#1890ff',
@@ -32,6 +39,7 @@ const {
   colorWeak,
 } = storeToRefs(settingStore)
 
+/** 打开抽屉 */
 function open() {
   visible.value = true
 }

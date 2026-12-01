@@ -1,3 +1,8 @@
+/**
+ * 菜单与按钮的权限标识。
+ *
+ * 种子数据写入的 menuKey、前端路由与后端接口鉴权共用同一套常量，修改会影响已有授权数据。
+ */
 import { Enum } from 'enum-plus'
 
 export const PermissionEnum = Enum({

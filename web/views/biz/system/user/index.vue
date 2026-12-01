@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统用户管理页：用户列表、增删改、重置密码、启用禁用与导入导出。
+ * 表单中的部门/岗位/角色选项在页面挂载时一次性加载，用户头像走直传并支持裁剪。
+ */
 import type { UploadRawFile } from 'element-plus'
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
@@ -21,6 +25,7 @@ const userStore = useUserStore()
 const { togglingId, toggleAvailable } = useToggleAvailable({ pageInstance })
 const avatarCropperRef = useTemplateRef<{ open: (file: File) => void }>('avatarCropperRef')
 
+// 保存 plus-form 注入的 onChange，裁剪完成后再回填表单值
 let avatarChangeHandler: ((value: unknown) => void) | undefined
 
 const route = useRoute()
@@ -29,6 +34,7 @@ const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex
 
 /** 头像上传（新增 / 编辑用户表单复用） */
 function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => void) {
+  // 5MB 为头像上限，超过直接拦截，避免裁剪与上传耗时过长
   if (file.size > 5 * 1024 * 1024) {
     ElMessage.error('头像不能超过 5MB')
     return false
@@ -37,9 +43,11 @@ function handleAvatarChange(file: UploadRawFile, onChange: (value: unknown) => v
   avatarChangeHandler = onChange
   avatarCropperRef.value?.open(file)
 
+  // 阻止 el-upload 默认上传，实际由裁剪组件触发 uploadAvatar
   return false
 }
 
+/** 裁剪完成后直传公开存储并开启压缩，成功后将地址回填到表单 */
 async function uploadAvatar(file: File) {
   const res = await uploadDirect(file, {
     visibility: StorageVisibilityEnum.PUBLIC,
@@ -78,6 +86,7 @@ function renderTags(names?: string[]) {
   }, () => name)))
 }
 
+// 角色/岗位下拉数量有限，用较大 pageSize 一次性取全，避免额外分页请求
 onMounted(async () => {
   const [rolePage, postPage, deptList] = await Promise.all([
     Apis.SystemRole.findPage({
@@ -95,6 +104,7 @@ onMounted(async () => {
 })
 
 const columns = computed<PlusColumn[]>(() => [
+  // 账号在编辑态禁用；密码仅在新增时展示
   {
     label: '账号',
     prop: 'userName',
@@ -286,6 +296,7 @@ const columns = computed<PlusColumn[]>(() => [
     render: (value, { row }) => h(ElSwitch, {
       modelValue: value === YesOrNoEnum.YES,
       loading: togglingId.value === row.id,
+      // 无权限或操作自己时禁用，防止把自身账号禁用
       disabled: !hasPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE) || row.id === userStore.user?.id,
       onChange: (next: string | number | boolean) => toggleAvailable({
         row,
@@ -322,6 +333,7 @@ const plusPageProps = computed<PlusPageProps>(() => {
     columns: unref(columns),
     search: {
       showNumber: 3,
+      // 支持从其他页面带 userName 跳转时自动带入搜索条件
       defaultValues: {
         userName: route.query.userName,
       },
@@ -367,6 +379,7 @@ const plusPageProps = computed<PlusPageProps>(() => {
             show: hasPermission(PermissionEnum.SYSTEM_USER_REMOVE),
             props: row => ({
               type: 'warning',
+              // 拥有系统内置角色（sys. 前缀）的用户禁止删除
               disabled: row.roles.some((item: { roleKey: string }) => item.roleKey.includes('sys.')),
             }),
             confirm: {

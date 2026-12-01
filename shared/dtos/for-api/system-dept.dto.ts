@@ -1,3 +1,6 @@
+/**
+ * 系统部门接口的 DTO：列表查询、增删改与导入结果。
+ */
 import { z } from 'zod'
 import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
 import { optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'

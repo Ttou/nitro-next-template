@@ -1,3 +1,6 @@
+/**
+ * 当前用户接口的 DTO：个人信息、密码、角色菜单、通知公告与收件箱。
+ */
 import { z } from 'zod'
 import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
 import { pageReqSchema } from '~shared/dtos/page.dto'

@@ -1,3 +1,6 @@
+/**
+ * 文件记录服务：登记、查询、删除、访问地址签发，以及图片压缩与裁剪。
+ */
 import type { StoredUpload } from '@nestjs/storage'
 import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, StorageUploadQueryDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'

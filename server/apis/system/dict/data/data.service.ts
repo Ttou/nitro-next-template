@@ -11,6 +11,10 @@ import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
 import { createImportFailure, enumValueByLabel } from '~shared/utils'
 
+/**
+ * 字典数据服务：同一字典类型下 dictValue 需唯一，
+ * 所有写操作都会清除对应字典类型的缓存
+ */
 @Injectable()
 export class SystemDictDataService {
   constructor(
@@ -19,6 +23,7 @@ export class SystemDictDataService {
     private cacheService: CacheService,
   ) {}
 
+  /** 新建字典项；同类型下 dictValue 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemDictDataReqDto) {
     const { dictType, dictValue } = dto
 
@@ -66,6 +71,7 @@ export class SystemDictDataService {
     return result
   }
 
+  /** 软删除字典项，并清除这些记录所属字典类型的缓存 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
@@ -120,6 +126,12 @@ export class SystemDictDataService {
     await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
   }
 
+  /**
+   * 逐行导入字典项，同类型下 dictValue 冲突的行跳过；
+   * 结束后统一清除涉及字典类型的缓存
+   *
+   * @returns success 成功条数、fail 失败条数、items 失败行定位信息
+   */
   async importTemplate(data: ImportSystemDictDataSerDto[]) {
     let fail = 0
     const items: ImportFailureRow[] = []

@@ -10,6 +10,9 @@ interface UseDetailParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 登录日志详情弹窗：把状态码、操作时间等列替换为标签/格式化时间展示。
+ */
 export function useDetail({ columns }: UseDetailParams) {
   const detailVisible = ref(false)
   const detailValues = ref<Partial<SysLoginLogEntityDto>>({})

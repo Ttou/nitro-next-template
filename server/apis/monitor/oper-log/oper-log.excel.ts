@@ -1,3 +1,6 @@
+/**
+ * 操作日志 Excel 导出表定义。
+ */
 import { z } from 'zod'
 import { defineExcel } from '~nestjs-modules/excel'
 import { OperLogBusinessTypeEnum } from '~shared/enums'

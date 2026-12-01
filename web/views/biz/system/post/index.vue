@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统岗位管理页：岗位的增删改查与导入导出。
+ * 岗位标识可点击进入授权页，管理该岗位已授权的用户。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElLink } from 'element-plus'
@@ -31,6 +35,7 @@ const columns = computed<PlusColumn[]>(() => [
       disabled: unref(updateVisible),
     },
     render(value, data) {
+      // 岗位标识作为授权入口，携带岗位 id 跳转到授权页
       return h(
         ElLink,
         {
@@ -150,6 +155,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 日期区间需转换为后端约定的 beginTime/endTime
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])

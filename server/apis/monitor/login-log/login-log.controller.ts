@@ -1,3 +1,6 @@
+/**
+ * 登录日志接口：分页查询、批量删除、清空与导出 Excel。
+ */
 import type { FindMonitorLoginLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
@@ -12,6 +15,7 @@ import { MonitorLoginLogService } from './login-log.service'
 @ApiTags('登录日志接口')
 @ApiBearerAuth()
 @Controller()
+/** 登录日志查询与导出接口 */
 export class MonitorLoginLogController {
   constructor(
     private monitorLoginLogService: MonitorLoginLogService,

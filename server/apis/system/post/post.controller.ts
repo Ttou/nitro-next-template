@@ -17,6 +17,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemPostExcel, importSystemPostExcel } from './post.excel'
 import { SystemPostService } from './post.service'
 
+/**
+ * 系统岗位接口：岗位的增删改查、Excel 导入导出，
+ * 导入先解析为任务，再经 SSE 接口分批落库
+ */
 @ApiTags('系统岗位接口')
 @ApiBearerAuth()
 @Controller()
@@ -145,6 +149,7 @@ export class SystemPostController {
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
+    // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件
     const { body } = await this.disk.get(file.key)
 
     try {

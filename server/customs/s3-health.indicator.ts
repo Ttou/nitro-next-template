@@ -3,11 +3,17 @@ import { Injectable } from '@nestjs/common'
 import { S3Disk, StorageDisk } from '@nestjs/storage'
 import { HealthIndicatorService } from '@nestjs/terminus'
 
+/**
+ * S3 健康检查选项
+ */
 export interface S3HealthIndicatorOptions {
   /** 探测超时（毫秒），默认 5 秒。S3Disk 默认不带超时，健康检查必须显式限时 */
   timeout?: number
 }
 
+/**
+ * S3 兼容存储健康探针，验证凭据与桶的可读性
+ */
 @Injectable()
 export class S3HealthIndicator {
   constructor(

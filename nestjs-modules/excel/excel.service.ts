@@ -9,6 +9,10 @@ import { isFunction } from 'es-toolkit'
 import { defaultOptions } from './excel.constant'
 import { MODULE_OPTIONS_TOKEN } from './excel.module-define'
 
+/**
+ * 表格服务：基于 excelts 流式读写 xlsx，
+ * 列顺序、表头与单元格展示均由传入的 zod schema 决定
+ */
 @Injectable()
 export class ExcelService {
   private readonly logger = new Logger(ExcelService.name)
@@ -58,6 +62,7 @@ export class ExcelService {
     return result
   }
 
+  /** 导出为流式响应：数据分批写入 PassThrough，返回 StreamableFile 供 Nest 直接下发 */
   exportFile(definition: IExcelDefinition, data: any[]) {
     const stream = new PassThrough()
     const streamableFileOptions = this.getStreamableFileOptions(definition)
@@ -91,6 +96,7 @@ export class ExcelService {
 
     ws.columns = columns
 
+    // 每 1000 行让出一次事件循环，避免大文件写入长时间阻塞
     const BATCH_SIZE = 1000
     const TOTAL_ROWS = rows.length
 

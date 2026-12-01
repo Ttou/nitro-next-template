@@ -1,3 +1,10 @@
+/**
+ * 密码加密相关工具
+ *
+ * 登录密码在离开浏览器前就用服务端下发的公钥加密，避免明文出现在网络与日志中。
+ */
+
+/** 与服务端对齐的 RSA 参数：OAEP 填充 + SHA-256 摘要 */
 const RSA_OAEP: RsaHashedImportParams = { name: 'RSA-OAEP', hash: 'SHA-256' }
 
 function base64ToBytes(base64: string) {

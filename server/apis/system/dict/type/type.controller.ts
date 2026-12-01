@@ -19,6 +19,10 @@ import { generateId } from '~shared/utils'
 import { exportSystemDictTypeExcel, importSystemDictTypeExcel } from './type.excel'
 import { SystemDictTypeService } from './type.service'
 
+/**
+ * 字典类型接口：维护字典分类，并按字典类型提供可用的字典项查询
+ * （该查询按 dictType 缓存 1 天，写操作后由服务层失效）
+ */
 @ApiTags('字典类型接口')
 @ApiBearerAuth()
 @Controller()
@@ -164,6 +168,7 @@ export class SystemDictTypeController {
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT)
   @Post('importTemplate')
   async importTemplate(@UploadedFile() file: StoredUpload) {
+    // 文件仅暂存到 S3 用于解析，finally 中销毁流并删除临时文件
     const { body } = await this.disk.get(file.key)
 
     try {

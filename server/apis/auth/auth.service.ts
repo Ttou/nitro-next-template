@@ -1,3 +1,6 @@
+/**
+ * 鉴权核心服务：登录风控、令牌签发与刷新、注册与邮箱激活、密码找回与重置。
+ */
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/configs'
 import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
@@ -55,6 +58,7 @@ const EMAIL_VERIFY_EXPIRES_HOURS = 24
 /** 自助注册用户的默认角色标识 */
 const DEFAULT_USER_ROLE_KEY = 'sys.role.user'
 
+/** 承载账号登录风控与令牌生命周期管理 */
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name)
@@ -71,6 +75,12 @@ export class AuthService {
     @InjectRedis() private redis: Redis,
   ) {}
 
+  /**
+   * 账号登录
+   *
+   * 先校验账号锁定与 IP 频率，按配置校验图形验证码；密码校验失败会计入失败次数，
+   * 达到阈值后锁定账号或封禁 IP，登录成功后签发令牌并清除失败计数。
+   */
   async login(dto: LoginReqDto) {
     const { captchaId, captchaValue, userName } = dto
     const ip = this.getClientIp()
@@ -136,6 +146,7 @@ export class AuthService {
     return result.accessToken
   }
 
+  /** 返回是否启用图形验证码，供前端决定是否渲染验证码输入框 */
   async getLoginOptions(): Promise<AuthLoginOptionsResDto> {
     return {
       captchaEnabled: await this.contextService.isCaptchaEnabled(),
@@ -155,12 +166,14 @@ export class AuthService {
     }
   }
 
+  /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
   async logout() {
     const ctx = this.contextService.createHttpContext()
     const token = await this.stp.getTokenValue(ctx)
     await this.stp.logout(token!)
   }
 
+  /** 返回自助注册开关，前端据此决定是否展示注册入口 */
   async getRegisterOptions() {
     return {
       enabled: await this.contextService.isRegisterEnabled(),

@@ -11,6 +11,9 @@ interface UseCreateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+/**
+ * 字典类型新增抽屉：提交成功后关闭并刷新列表。
+ */
 export function useCreate({ pageInstance, columns }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})

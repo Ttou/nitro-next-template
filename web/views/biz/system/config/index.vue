@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 系统参数管理页：提供列表查询、增删改、导入导出能力。
+ * 内置参数（isBuiltin）不可删除、不可批量选中；创建时间区间查询会拆分为 beginTime/endTime。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -96,6 +100,7 @@ const pageProps = computed<PlusPageProps>(() => {
   return {
     columns: unref(columns),
     search: {
+      // 搜索区默认展示前 3 项，其余条件折叠
       showNumber: 3,
     },
     defaultPageInfo: {
@@ -110,6 +115,7 @@ const pageProps = computed<PlusPageProps>(() => {
         label: '序号',
       },
       selectionTableColumnProps: {
+        // 内置参数不允许批量操作
         selectable(row) {
           return row.isBuiltin !== YesOrNoEnum.YES
         },
@@ -155,6 +161,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async (params) => {
       const _params = cloneDeep(params)
 
+      // 后端只接受 beginTime/endTime，这里把日期选择器的区间拆开并删除原字段
       if (_params.createdAt) {
         Reflect.set(_params, 'beginTime', _params.createdAt[0])
         Reflect.set(_params, 'endTime', _params.createdAt[1])

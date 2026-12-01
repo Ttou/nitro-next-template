@@ -3,6 +3,11 @@ import { Seeder } from '@mikro-orm/seeder'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysDictDataEntity } from '../entities/index.ts'
 
+/**
+ * 字典数据种子：初始化性别字典项。
+ *
+ * dictType 取自 context.sexDictType，需保证字典类型 Seeder 先执行。
+ */
 export class SysDictDataSeeder extends Seeder {
   run(em: EntityManager, context: Dictionary) {
     context.sexMaleDictData = em.create(SysDictDataEntity, {

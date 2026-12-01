@@ -1,3 +1,6 @@
+/**
+ * S3 分片直传客户端：实现 SigV4 签名，并封装分片的创建、列举、合并与中止。
+ */
 import type { S3Credentials } from '@nestjs/storage'
 import { Buffer } from 'node:buffer'
 import { createHash, createHmac } from 'node:crypto'

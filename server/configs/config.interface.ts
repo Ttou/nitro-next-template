@@ -14,6 +14,11 @@ import type { CaptchaModuleOptions } from '~nestjs-modules/captcha'
 import type { ExcelModuleOptions } from '~nestjs-modules/excel'
 import type { HashModuleOptions } from '~nestjs-modules/hash'
 
+/**
+ * 应用配置的类型定义集合。
+ *
+ * 这里只描述各配置块的结构，具体取值在 `configuration.ts` 中按环境生成。
+ */
 export interface ISharedConfig {
   appName: string
   /** /health 与 /bull-ui 的 Basic Auth 凭证；未配置时 /bull-ui 拒绝所有访问 */
@@ -29,7 +34,9 @@ export interface ISharedConfig {
 }
 
 export interface IAuthConfig {
+  /** 登录密码加密用的 RSA 公钥（PEM），下发给前端加密明文密码 */
   publicKey: string
+  /** 与公钥配对的 RSA 私钥（PEM），仅服务端持有用于解密 */
   privateKey: string
 }
 
@@ -80,6 +87,9 @@ export interface IMailConfig {
   smtp?: SmtpTransportOptions
 }
 
+/**
+ * 全局配置总表，键名为 Nest 配置命名空间（与 `configuration.ts` 的返回值一一对应）
+ */
 export interface IConfig {
   'auth': IAuthConfig
   'alova': AlovaModuleOptions

@@ -1,3 +1,6 @@
+/**
+ * 当前登录用户的个人信息、通知公告与密码维护接口。
+ */
 import type { MessageEvent } from '@nestjs/common'
 import type { Observable } from 'rxjs'
 import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
@@ -12,6 +15,7 @@ import { CurrentUserService } from './current-user.service'
 @ApiTags('当前用户接口')
 @ApiBearerAuth()
 @Controller()
+/** 当前用户自助服务接口，用户身份一律取自登录态而非请求参数 */
 export class CurrentUserController {
   constructor(
     private currentUserService: CurrentUserService,
@@ -74,6 +78,7 @@ export class CurrentUserController {
     return await this.currentUserService.readNotices(dto)
   }
 
+  /** SSE 长连接，持续推送当前用户的通知事件；不参与 OpenAPI 文档生成 */
   @ApiExcludeEndpoint()
   @Sse('notice-stream')
   noticeStream(): Observable<MessageEvent> {

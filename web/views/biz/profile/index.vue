@@ -1,4 +1,7 @@
 <script setup lang="ts">
+/**
+ * 个人中心页：展示当前登录用户资料，并提供编辑资料、修改密码与刷新入口。
+ */
 import { Icon } from '@iconify/vue'
 import { ElAvatar } from 'element-plus'
 import { onMounted, ref, useTemplateRef } from 'vue'
@@ -15,6 +18,7 @@ const profile = ref<Record<string, any>>({})
 const updateProfileRef = useTemplateRef<{ open: () => void }>('updateProfileRef')
 const updatePasswordRef = useTemplateRef<{ open: () => void }>('updatePasswordRef')
 
+/** 拉取当前用户资料；编辑资料/修改密码成功后也会调用以同步展示 */
 async function loadProfile() {
   loading.value = true
 

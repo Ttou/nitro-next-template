@@ -14,8 +14,11 @@ export interface PasswordPolicy {
   expireDays: number
 }
 
+/** 未配置历史次数时的默认保留条数 */
 const DEFAULT_HISTORY_COUNT = 5
+/** 未配置有效期时的默认值，0 表示永不过期 */
 const DEFAULT_EXPIRE_DAYS = 0
+/** 一天的毫秒数，用于有效期换算 */
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** 解析非负整数配置，非法值回退默认 */
@@ -27,6 +30,9 @@ function toNonNegativeInt(value: string | undefined, fallback: number) {
     : fallback
 }
 
+/**
+ * 密码策略服务：统一读取历史复用次数与有效期配置，并提供过期判断、复用校验与变更记录
+ */
 @Injectable()
 export class PasswordPolicyService {
   constructor(

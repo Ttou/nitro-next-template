@@ -1,5 +1,8 @@
 import { Enum } from 'enum-plus'
 
+/**
+ * 业务错误码枚举：`value` 为对外错误标识，`label` 为可直接展示给用户的中文提示
+ */
 export const ErrorEnum = Enum({
   INTERNAL_SERVER_ERROR: { value: 'InternalServerError', label: '服务器错误' },
   USER_NOT_FOUND_ERROR: { value: 'UserNotFoundError', label: '用户不存在' },

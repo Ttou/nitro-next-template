@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 字典数据管理页：展示指定字典类型下的数据项，支持增删改与导入导出。
+ * 字典类型由字典类型页通过路由 query 传入，列表无分页。
+ */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -15,6 +19,7 @@ const selectedIds = ref<string[]>([])
 
 const route = useRoute()
 
+/** 当前字典类型，来自字典类型列表页的跳转参数，查询与新增/编辑都依赖它 */
 const dictType = computed(() => route.query.dictType as string)
 
 const columns = computed<PlusColumn[]>(() => [
@@ -134,6 +139,7 @@ const pageProps = computed<PlusPageProps>(() => {
     request: async ({ page, pageSize, ...params }) => {
       const _params = cloneDeep(params)
 
+      // 字典数据接口不感知路由上下文，需显式带上 dictType 限定查询范围
       Reflect.set(_params, 'dictType', unref(dictType))
 
       const data = await Apis.SystemDictData.findList({
