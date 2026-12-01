@@ -1,8 +1,10 @@
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemUserSerDto } from './user.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
 import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
@@ -37,6 +39,7 @@ export class SystemUserService {
     private stp: StpLogic,
     private mailService: MailService,
     private passwordPolicyService: PasswordPolicyService,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /**
@@ -282,11 +285,30 @@ export class SystemUserService {
     const oldPasswordHash = oldRecord.password
     const hashedPassword = await this.hashService.bcryptCrypto(password)
 
-    wrap(oldRecord).assign({ password: hashedPassword })
-    await this.passwordPolicyService.recordPasswordChange(oldRecord, oldPasswordHash)
-    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
+    await this.transactionHost.withTransaction(async () => {
+      const em = this.transactionHost.tx
+      const record = await em.findOne(SysUserEntity, {
+        $and: [
+          {
+            id: { $eq: id },
+          },
+          {
+            isDelete: { $eq: YesOrNoEnum.NO },
+          },
+        ],
+      })
 
-    await this.em.persist(oldRecord).flush()
+      if (!record) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+      }
+
+      wrap(record).assign({ password: hashedPassword })
+      this.contextService.bindCurrentUserToEntity(record, 'update')
+      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
+
+      await em.persist(record).flush()
+    })
 
     if (this.contextService.getCurrentUser().id !== id) {
       await this.stp.logoutByLoginId(id)
@@ -392,28 +414,40 @@ export class SystemUserService {
         },
         { cache: true },
       )
-      const newRecord = this.em.create(
-        SysUserEntity,
-        {
-          userName: item.userName,
-          nickName: item.nickName,
-          phone: item.phone,
-          email: item.email,
-          sex: sexDict?.dictValue,
-          remark: item.remark,
-          password,
-          passwordUpdatedAt: new Date(),
-          isDelete: YesOrNoEnum.NO,
-          isAvailable: YesOrNoEnum.YES,
-          roles: roleKeys.map(key => roleMap.get(key)).filter((role): role is SysRoleEntity => role !== undefined),
-          depts: deptKeys.map(key => deptMap.get(key)).filter((dept): dept is SysDeptEntity => dept !== undefined),
-          posts: postKeys.map(key => postMap.get(key)).filter((post): post is SysPostEntity => post !== undefined),
-        },
-      )
-      this.em.persist(newRecord)
+      try {
+        // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
+        await this.transactionHost.withTransaction(async () => {
+          const em = this.transactionHost.tx
+          const newRecord = em.create(
+            SysUserEntity,
+            {
+              userName: item.userName,
+              nickName: item.nickName,
+              phone: item.phone,
+              email: item.email,
+              sex: sexDict?.dictValue,
+              remark: item.remark,
+              password,
+              passwordUpdatedAt: new Date(),
+              isDelete: YesOrNoEnum.NO,
+              isAvailable: YesOrNoEnum.YES,
+              // 关联实体用事务内 EM 的引用，避免跨 EntityManager 挂载
+              roles: roleKeys.map(key => em.getReference(SysRoleEntity, roleMap.get(key)!.id)),
+              depts: deptKeys.map(key => em.getReference(SysDeptEntity, deptMap.get(key)!.id)),
+              posts: postKeys.map(key => em.getReference(SysPostEntity, postMap.get(key)!.id)),
+            },
+          )
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
+        })
+      }
+      catch (error) {
+        items.push(createImportFailure(index, error instanceof Error
+          ? error.message
+          : '写入失败', item))
+        fail++
+      }
     }
-
-    await this.em.flush()
 
     return {
       success: data.length - fail,

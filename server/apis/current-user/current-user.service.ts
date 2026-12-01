@@ -1,9 +1,11 @@
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 /**
  * 当前用户服务：个人信息读写、通知已读状态维护与密码修改。
  */
 import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
 import { serialize, wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysNoticeEntity, SysNoticeReadEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
@@ -20,6 +22,7 @@ export class CurrentUserService {
     private contextService: ContextService,
     private passwordPolicyService: PasswordPolicyService,
     private em: EntityManager,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 聚合用户、角色菜单与部门信息，附带密码是否已过期的标记 */
@@ -248,10 +251,22 @@ export class CurrentUserService {
     const oldPasswordHash = oldRecord.password
     const password = await this.hashService.bcryptCrypto(newPassword)
 
-    wrap(oldRecord).assign({ password })
-    await this.passwordPolicyService.recordPasswordChange(oldRecord, oldPasswordHash)
+    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
+    await this.transactionHost.withTransaction(async () => {
+      const em = this.transactionHost.tx
+      const record = await em.findOne(SysUserEntity, {
+        id: { $eq: oldRecord.id },
+      })
 
-    await this.em.persist(oldRecord).flush()
+      if (!record) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+      }
+
+      wrap(record).assign({ password })
+      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
+
+      await em.persist(record).flush()
+    })
   }
 
   /** 仅校验密码是否正确，供锁屏解锁使用，不修改任何数据 */

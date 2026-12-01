@@ -1,8 +1,10 @@
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemPostSerDto } from './post.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysPostEntity, SysUserEntity } from '~db/entities'
 import { ErrorEnum } from '~server/enums'
@@ -18,6 +20,7 @@ export class SystemPostService {
   constructor(
     private em: EntityManager,
     private contextService: ContextService,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建岗位；postKey 已存在（含软删除记录）时抛错 */
@@ -156,17 +159,27 @@ export class SystemPostService {
         continue
       }
 
-      const newRecord = this.em.create(SysPostEntity, {
-        postKey: item.postKey,
-        postName: item.postName,
-        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-        remark: item.remark,
-      })
-      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-      this.em.persist(newRecord)
+      try {
+        // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
+        await this.transactionHost.withTransaction(async () => {
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysPostEntity, {
+            postKey: item.postKey,
+            postName: item.postName,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
+        })
+      }
+      catch (error) {
+        items.push(createImportFailure(index, error instanceof Error
+          ? error.message
+          : '写入失败', item))
+        fail++
+      }
     }
-
-    await this.em.flush()
 
     return { success: data.length - fail, fail, items }
   }

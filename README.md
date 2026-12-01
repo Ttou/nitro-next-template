@@ -462,6 +462,7 @@ cd .server && node --env-file .env.deploy index.mjs
 ### 其他约定
 
 - 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
+- 单次 `flush()` 由 MikroORM 隐式事务保证原子性；跨多次写入或混用 `nativeDelete` 的场景使用 `@nestjs-cls/transactional`：注入 `TransactionHost<TransactionalAdapterMikroOrm>`，用 `txHost.withTransaction()` 开启事务、在回调内通过 `txHost.tx` 取事务内 EntityManager。适配器位于 `server/customs/transactional-adapter-mikro-orm.ts`，在 `configs/options/cls.option.ts` 注册。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。

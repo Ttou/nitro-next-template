@@ -1,5 +1,5 @@
 import type { SysUserEntity } from '~db/entities'
-import { EntityManager } from '@mikro-orm/mysql'
+import { EntityManager } from '@mikro-orm/core'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysConfigEntity, SysPasswordHistoryEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
@@ -98,17 +98,26 @@ export class PasswordPolicyService {
     }
   }
 
-  /** 记录旧密码并更新密码更新时间，调用方负责最终 flush */
-  async recordPasswordChange(user: Pick<SysUserEntity, 'id' | 'passwordUpdatedAt'>, oldPasswordHash: string) {
+  /**
+   * 记录旧密码并更新密码更新时间
+   *
+   * 使用调用方传入的 EntityManager：密码历史裁剪、新历史写入与用户密码更新必须在同一事务内，
+   * 失败时一起回滚，避免历史已被清理但密码未生效。
+   */
+  async recordPasswordChange(
+    em: EntityManager,
+    user: Pick<SysUserEntity, 'id' | 'passwordUpdatedAt'>,
+    oldPasswordHash: string,
+  ) {
     const { historyCount } = await this.getPolicy()
 
     if (historyCount <= 0) {
-      await this.em.nativeDelete(SysPasswordHistoryEntity, {
+      await em.nativeDelete(SysPasswordHistoryEntity, {
         userId: { $eq: user.id },
       })
     }
     else {
-      const histories = await this.em.find(SysPasswordHistoryEntity, {
+      const histories = await em.find(SysPasswordHistoryEntity, {
         userId: { $eq: user.id },
       }, {
         orderBy: { createdAt: 'desc', id: 'desc' },
@@ -117,14 +126,14 @@ export class PasswordPolicyService {
       const overflow = histories.slice(historyCount - 1)
 
       if (overflow.length > 0) {
-        await this.em.nativeDelete(SysPasswordHistoryEntity, {
+        await em.nativeDelete(SysPasswordHistoryEntity, {
           id: {
             $in: overflow.map(history => history.id),
           },
         })
       }
 
-      this.em.persist(this.em.create(SysPasswordHistoryEntity, {
+      em.persist(em.create(SysPasswordHistoryEntity, {
         userId: user.id,
         passwordHash: oldPasswordHash,
       }))

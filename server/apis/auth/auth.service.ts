@@ -3,10 +3,12 @@
  */
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/configs'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { InjectRedis } from '@nestjs-modules/ioredis'
 import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
@@ -73,6 +75,7 @@ export class AuthService {
     private mailService: MailService,
     private passwordPolicyService: PasswordPolicyService,
     @InjectRedis() private redis: Redis,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /**
@@ -381,11 +384,26 @@ export class AuthService {
     await this.passwordPolicyService.assertNotReused(user, dto.newPassword)
 
     const oldPasswordHash = user.password
+    const password = await this.hashService.bcryptCrypto(dto.newPassword)
 
-    user.password = await this.hashService.bcryptCrypto(dto.newPassword)
-    await this.passwordPolicyService.recordPasswordChange(user, oldPasswordHash)
+    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
+    await this.transactionHost.withTransaction(async () => {
+      const em = this.transactionHost.tx
+      const record = await em.findOne(SysUserEntity, {
+        id: { $eq: loginId },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      })
 
-    await this.em.persist(user).flush()
+      if (!record) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+      }
+
+      record.password = password
+      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
+
+      await em.persist(record).flush()
+    })
+
     // 密码已变更，登出该账号全部设备的在线会话
     await this.stp.logoutByLoginId(loginId)
 

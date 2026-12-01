@@ -1,8 +1,10 @@
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, RemoveReqDto, UpdateSystemConfigReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemConfigSerDto } from './config.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysConfigEntity } from '~db/entities'
 import { CacheService } from '~nestjs-modules/cache'
@@ -21,6 +23,7 @@ export class SystemConfigService {
     private em: EntityManager,
     private contextService: ContextService,
     private cacheService: CacheService,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建配置；configKey 已存在（含软删除记录）时抛错 */
@@ -168,19 +171,29 @@ export class SystemConfigService {
         continue
       }
 
-      const newRecord = this.em.create(SysConfigEntity, {
-        configName: item.configName,
-        configKey: item.configKey,
-        configValue: item.configValue,
-        isBuiltin: YesOrNoEnum.NO,
-        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-        remark: item.remark,
-      })
-      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-      this.em.persist(newRecord)
+      try {
+        // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
+        await this.transactionHost.withTransaction(async () => {
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysConfigEntity, {
+            configName: item.configName,
+            configKey: item.configKey,
+            configValue: item.configValue,
+            isBuiltin: YesOrNoEnum.NO,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
+        })
+      }
+      catch (error) {
+        items.push(createImportFailure(index, error instanceof Error
+          ? error.message
+          : '写入失败', item))
+        fail++
+      }
     }
-
-    await this.em.flush()
 
     return { success: data.length - fail, fail, items }
   }

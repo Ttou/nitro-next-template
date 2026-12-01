@@ -1,8 +1,10 @@
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDictDataSerDto } from './data.excel'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
+import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysDictDataEntity } from '~db/entities'
 import { CacheService } from '~nestjs-modules/cache'
@@ -21,6 +23,7 @@ export class SystemDictDataService {
     private em: EntityManager,
     private contextService: ContextService,
     private cacheService: CacheService,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建字典项；同类型下 dictValue 已存在（含软删除记录）时抛错 */
@@ -149,19 +152,30 @@ export class SystemDictDataService {
         continue
       }
 
-      const newRecord = this.em.create(SysDictDataEntity, {
-        dictLabel: item.dictLabel,
-        dictValue: item.dictValue,
-        dictType: item.dictType,
-        isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-        remark: item.remark,
-      })
-      this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-      this.em.persist(newRecord)
-      dictTypes.add(item.dictType)
+      try {
+        // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
+        await this.transactionHost.withTransaction(async () => {
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysDictDataEntity, {
+            dictLabel: item.dictLabel,
+            dictValue: item.dictValue,
+            dictType: item.dictType,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
+        })
+        dictTypes.add(item.dictType)
+      }
+      catch (error) {
+        items.push(createImportFailure(index, error instanceof Error
+          ? error.message
+          : '写入失败', item))
+        fail++
+      }
     }
 
-    await this.em.flush()
     await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
 
     return { success: data.length - fail, fail, items }
