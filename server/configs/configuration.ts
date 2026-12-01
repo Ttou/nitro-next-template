@@ -6,7 +6,6 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cwd, env } from 'node:process'
 import { ExpressAdapter } from '@bull-board/express'
-import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
@@ -354,7 +353,6 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       .returnType<IConfig['mikro-orm']>()
       .with(AppEnvEnum.DEV, () => ({
         driver: MySqlDriver,
-        metadataProvider: ReflectMetadataProvider,
         host: '127.0.0.1',
         port: 3306,
         user: 'root',

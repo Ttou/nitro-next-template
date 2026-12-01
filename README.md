@@ -78,9 +78,9 @@ flowchart LR
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
 - **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用实体类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
-- **`db/`** — MikroORM 实体（`defineEntity`）与 Seeder，供服务端和 `scripts/*` 共用。
+- **`db/`** — MikroORM 实体（`defineEntity`）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
 - **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`，通过 `registerAsync` 注入配置，全局注册。
-- **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库初始化与种子数据。
+- **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
 ### 一次请求的完整链路
 
@@ -294,15 +294,13 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置 |
 | CI | 无 `.github`，提交后没有任何自动校验 |
 | 校验脚本 | `package.json` 只有 dev / build / gen:* / db:*，缺 `lint` / `typecheck` / `test` |
-| 数据库迁移 | `scripts/db-init.ts` 是 `dropDb: true` + `schema.refresh()`，破坏性重建；没有版本化 migration，上线后改表缺少安全路径 |
 | 应用镜像 | 无 Dockerfile；`docker-compose.yml` 只起 MySQL / Redis / RustFS 三个依赖 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
 
-1. **版本化 migration**：上线后改表没有安全路径，是唯一会阻断迭代的问题，优先补。
-2. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
-3. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
+1. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
+2. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
 
 ---
 
@@ -356,10 +354,35 @@ pnpm dev
 | `pnpm build:server` | 构建服务端到 `.server/` |
 | `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
 | `pnpm gen:secrets` | 生成 RSA 密钥对与 JWT keys（已存在则跳过） |
-| `pnpm db:init` | 重建数据库结构（`dropDb`，会清数据） |
+| `pnpm db:init` | 删除数据库后按迁移文件重建全部表（会清数据） |
+| `pnpm db:migrate` | 应用全部待执行迁移（目标库不存在时自动创建） |
+| `pnpm db:migrate:create` | 按实体变更生成新的迁移文件到 `db/migrations/` |
+| `pnpm db:migrate:status` | 查看已执行 / 待执行迁移 |
+| `pnpm db:migrate:down` | 回滚最近一批迁移（初始迁移没有 down，不可回滚） |
 | `pnpm db:seed` | 写入种子数据 |
 
 > 开发服务默认监听 `3000`（`NITRO_PORT`），与 `alova.config.ts` 里的地址一致；改过端口时需同步修改该配置。
+
+### 数据库迁移
+
+结构变更以 `db/migrations/` 下的版本化迁移文件为准：`db:init` 与 `db:migrate` 都按迁移执行，不再直接对比实体建表。
+
+```bash
+# 1. 修改或新增实体后生成迁移，人工检查生成的 SQL
+pnpm db:migrate:create
+
+# 2. 应用到本地库
+pnpm db:migrate
+
+# 3. 查看状态 / 回滚最近一批
+pnpm db:migrate:status
+pnpm db:migrate:down
+```
+
+- 迁移文件与 schema 快照 `db/migrations/.snapshot-nitro_template.json` 需一并提交，`db:migrate:create` 依据快照计算增量。
+- 执行目标默认 `127.0.0.1:3306/nitro_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对生产库执行 `pnpm db:migrate` 即可。
+- 初始迁移只有 `up`（生成器不为初始建表提供 `down`），所以 `db:migrate:down` 无法回滚到空库；需要重置时用 `pnpm db:init`。
+- 引入迁移前就存在的旧库没有迁移记录，直接执行会因表已存在而失败：本地用 `pnpm db:init` 重建，线上需先按初始迁移手工建表或补齐 `mikro_orm_migrations` 记录。
 
 ---
 
@@ -441,7 +464,7 @@ cd .server && node --env-file .env.deploy index.mjs
 - 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
-- 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需同步迁移数据库 `sys_storage_file.biz` 的 enum 列（或重新执行 `pnpm db:init`）。
+- 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
 - 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。

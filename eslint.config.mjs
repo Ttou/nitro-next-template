@@ -3,6 +3,10 @@ import antfu from '@antfu/eslint-config'
 export default antfu(
   {},
   {
+    // MikroORM 生成的迁移文件遵循其生成器格式（分号、缩进），重新生成会覆盖，交由生成器负责
+    ignores: ['db/migrations/**'],
+  },
+  {
     // alova 生成的文件自带 `/* eslint-disable */`，不去约束其注释写法
     files: ['web/apis/**'],
     rules: {

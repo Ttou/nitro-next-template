@@ -8,8 +8,12 @@
     "build:server": "cross-env APP_ENV=prod nitro build",
     "gen:apis": "alova gen -f",
     "gen:secrets": "jiti scripts/gen-secrets",
-    "db:init": "node --import=@poppinss/ts-exec scripts/db-init.ts",
-    "db:seed": "node --import=@poppinss/ts-exec scripts/db-seed.ts"
+    "db:init": "jiti scripts/db-init.ts",
+    "db:migrate": "jiti scripts/db-migrate.ts up",
+    "db:migrate:create": "jiti scripts/db-migrate.ts create",
+    "db:migrate:down": "jiti scripts/db-migrate.ts down",
+    "db:migrate:status": "jiti scripts/db-migrate.ts status",
+    "db:seed": "jiti scripts/db-seed.ts"
   },
   "dependencies": {
     "@bull-board/api": "9.14.0",
@@ -20,7 +24,6 @@
     "@iconify-json/ep": "1.2.4",
     "@iconify/vue": "5.0.5",
     "@mikro-orm/core": "7.2.13",
-    "@mikro-orm/decorators": "7.2.13",
     "@mikro-orm/mysql": "7.2.13",
     "@mikro-orm/nestjs": "7.1.0",
     "@napi-rs/canvas": "1.2.1",
@@ -80,9 +83,9 @@
   "devDependencies": {
     "@alova/wormhole": "^1.5.2",
     "@antfu/eslint-config": "^10.0.0",
+    "@mikro-orm/migrations": "7.2.13",
     "@mikro-orm/seeder": "^7.2.13",
     "@oxc-project/runtime": "^0.160.0",
-    "@poppinss/ts-exec": "^1.5.2",
     "@types/ejs": "^3.1.5",
     "@types/ms": "^2.1.0",
     "@types/multer": "^2.3.0",
