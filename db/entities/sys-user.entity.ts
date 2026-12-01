@@ -22,7 +22,7 @@ const SysUserEntitySchema = defineEntity({
     password: p.string(),
     /** 最近一次修改密码的时间，为空时按创建时间计算有效期 */
     passwordUpdatedAt: p.datetime().nullable(),
-    email: p.string().nullable(),
+    email: p.string().nullable().unique(),
     phone: p.string().nullable(),
     sex: p.string().nullable(),
     avatar: p.string().nullable(),

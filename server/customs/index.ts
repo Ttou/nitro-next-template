@@ -1,3 +1,4 @@
+export * from './database-error'
 export * from './http-health.indicator'
 export * from './orm-logger'
 export * from './queue-health.indicator'

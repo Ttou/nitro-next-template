@@ -1,6 +1,7 @@
 import type { ArgumentsHost, ExceptionFilter } from '@nestjs/common'
 import { Catch, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import { HttpAdapterHost } from '@nestjs/core'
+import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 
 /**
@@ -25,10 +26,20 @@ export class DefaultFilter implements ExceptionFilter {
   async catch(exception: unknown, host: ArgumentsHost) {
     const { httpAdapter } = this.httpAdapterHost
     const ctx = host.switchToHttp()
-    const status = this.getStatus(exception)
 
-    // @ts-ignore
-    this.logger.error(exception)
+    // 唯一索引冲突由并发写入触发，属于可预期的业务错误，转成 400 并返回业务提示
+    const uniqueMessage = getUniqueConstraintMessage(exception)
+    const status = uniqueMessage
+      ? HttpStatus.BAD_REQUEST
+      : this.getStatus(exception)
+
+    if (uniqueMessage) {
+      this.logger.warn(uniqueMessage)
+    }
+    else {
+      // @ts-ignore
+      this.logger.error(exception)
+    }
 
     // 当 HttpException 携带结构化响应体时（如 @nestjs/terminus 的健康检查结果），
     // 直接返回该响应体，避免被统一包装为 { status, message } 而丢失健康检查详情。
@@ -40,7 +51,7 @@ export class DefaultFilter implements ExceptionFilter {
       ? response
       : {
           status,
-          message: this.getMessage(exception),
+          message: uniqueMessage ?? this.getMessage(exception),
         }
 
     httpAdapter.reply(ctx.getResponse(), body, status)

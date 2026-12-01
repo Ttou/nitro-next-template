@@ -9,6 +9,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
 import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
+import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { MailService } from '~server/modules/mail'
@@ -442,9 +443,13 @@ export class SystemUserService {
         })
       }
       catch (error) {
-        items.push(createImportFailure(index, error instanceof Error
-          ? error.message
-          : '写入失败', item))
+        items.push(createImportFailure(
+          index,
+          getUniqueConstraintMessage(error) ?? (error instanceof Error
+            ? error.message
+            : '写入失败'),
+          item,
+        ))
         fail++
       }
     }

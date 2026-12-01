@@ -12,7 +12,7 @@ const SysDictTypeEntitySchema = defineEntity({
   properties: {
     dictName: p.string(),
     /** 字典类型键，字典数据与业务代码通过它引用该字典 */
-    dictType: p.string(),
+    dictType: p.string().unique(),
     isAvailable: p.enum(YesOrNoEnumValues),
     isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
     remark: p.string().nullable(),

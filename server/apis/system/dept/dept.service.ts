@@ -7,6 +7,7 @@ import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
+import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
@@ -221,9 +222,13 @@ export class SystemDeptService {
         })
       }
       catch (error) {
-        items.push(createImportFailure(index, error instanceof Error
-          ? error.message
-          : '写入失败', item))
+        items.push(createImportFailure(
+          index,
+          getUniqueConstraintMessage(error) ?? (error instanceof Error
+            ? error.message
+            : '写入失败'),
+          item,
+        ))
         fail++
       }
     }
