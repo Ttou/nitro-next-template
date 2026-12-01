@@ -98,7 +98,8 @@ const headerProps = computed<PlusHeaderProps>(() => {
     title: appTitle,
     fixed: fixedHeader.value,
     userInfo: {
-      username: userStore.user?.nickName ?? userStore.user.userName,
+      // 退出登录会清空 user，此时布局可能仍会重算一次，需全程可选链
+      username: userStore.user?.nickName ?? userStore.user?.userName ?? '',
       avatar: userStore.user?.avatar ?? undefined,
     },
     dropdownList: [

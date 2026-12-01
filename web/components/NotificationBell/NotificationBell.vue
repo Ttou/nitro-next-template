@@ -173,7 +173,7 @@ useNoticeStream({ onNotice: load })
         </div>
       </el-scrollbar>
       <div class="notification__footer">
-        <el-link type="primary" :underline="false" @click="goInbox">
+        <el-link type="primary" underline="never" @click="goInbox">
           查看全部
         </el-link>
       </div>

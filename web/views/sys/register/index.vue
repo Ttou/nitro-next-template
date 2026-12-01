@@ -190,7 +190,7 @@ async function handleResend() {
             注册
           </el-button>
           <div class="form-links">
-            <el-link type="primary" :underline="false" @click="router.replace('/login')">
+            <el-link type="primary" underline="never" @click="router.replace('/login')">
               已有账号？去登录
             </el-link>
           </div>

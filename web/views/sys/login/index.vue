@@ -244,14 +244,14 @@ async function handleEnter() {
             </el-button>
             <div class="form-links">
               <div class="form-links__left">
-                <el-link v-if="registerEnabled" type="primary" :underline="false" @click="router.push('/register')">
+                <el-link v-if="registerEnabled" type="primary" underline="never" @click="router.push('/register')">
                   注册账号
                 </el-link>
-                <el-link v-if="registerEnabled" type="primary" :underline="false" @click="showResend">
+                <el-link v-if="registerEnabled" type="primary" underline="never" @click="showResend">
                   重发激活邮件
                 </el-link>
               </div>
-              <el-link type="primary" :underline="false" @click="showForgot">
+              <el-link type="primary" underline="never" @click="showForgot">
                 忘记密码？
               </el-link>
             </div>
