@@ -1,0 +1,21 @@
+# 依赖与产物
+node_modules
+.server
+.web
+uploads
+logs
+*.log
+
+# 版本库与编辑器
+.git
+.github
+.vscode
+.idea
+.DS_Store
+.trae-html-share-packages
+
+# 密钥不进镜像，运行时挂载到 /app/secrets
+resource/secrets
+
+# 本地覆盖与容器编排文件不参与构建
+docker-compose*.yml

@@ -30,6 +30,8 @@ export interface ISharedConfig {
     host: string
     port: number
     db: number
+    /** 生产环境 Redis 密码，未设置时不鉴权 */
+    password?: string
   }
 }
 

@@ -42,9 +42,16 @@ export const sharedConfig: ISharedConfig = match(APP_ENV)
     },
   }))
   .with(AppEnvEnum.PROD, () => ({
+    appName: env.APP_NAME || 'nitro_template',
     basicAuth: env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
       ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
       : undefined,
+    redis: {
+      host: env.REDIS_HOST || '127.0.0.1',
+      port: Number(env.REDIS_PORT) || 6379,
+      db: Number(env.REDIS_DB) || 0,
+      password: env.REDIS_PASSWORD || undefined,
+    },
   } as ISharedConfig))
   .run()
 
@@ -345,7 +352,12 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
           ...redis,
         },
       }))
-      .with(AppEnvEnum.PROD, () => ({} as IConfig['redis']))
+      .with(AppEnvEnum.PROD, () => ({
+        type: 'single',
+        options: {
+          ...redis,
+        },
+      }))
       .run(),
     'rate-limit': createRateLimitConfig(),
     'mail': createMailConfig(),
@@ -362,7 +374,16 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         entities: Object.values(entities),
         loggerFactory: options => new CustomOrmLogger(options),
       }))
-      .with(AppEnvEnum.PROD, () => ({}))
+      .with(AppEnvEnum.PROD, () => ({
+        driver: MySqlDriver,
+        host: env.DB_HOST || '127.0.0.1',
+        port: Number(env.DB_PORT) || 3306,
+        user: env.DB_USER || 'root',
+        password: env.DB_PASSWORD ?? 'root',
+        dbName: env.DB_NAME || 'nitro_template',
+        entities: Object.values(entities),
+        loggerFactory: options => new CustomOrmLogger(options),
+      }))
       .run(),
     'storage': {
       default: 's3',
@@ -405,7 +426,32 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
           ),
         },
       }))
-      .with(AppEnvEnum.PROD, () => ({}))
+      .with(AppEnvEnum.PROD, () => ({
+        config: {
+          timeout: '7d',
+          lifecycle: {
+            expiration: {
+              mode: 'fixed',
+              ttl: '7d',
+            },
+            refresh: {
+              enabled: true,
+              ttl: '30d',
+              rotate: false,
+              replayDetection: 'off',
+            },
+          },
+        },
+        strategy: {
+          useValue: new JwtStrategy(
+            createJwtStrategyConfig({
+              activeKid: '2026-08',
+              keys: readJwtKeys(),
+              issuer: 'xlt-token',
+            }),
+          ),
+        },
+      }))
       .run(),
     'cache': match(APP_ENV)
       .returnType<IConfig['cache']>()
@@ -413,7 +459,10 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         keyPrefix: [appName, 'cache'].join(':'),
         expire: '15m',
       }))
-      .with(AppEnvEnum.PROD, () => ({}))
+      .with(AppEnvEnum.PROD, () => ({
+        keyPrefix: [appName, 'cache'].join(':'),
+        expire: '15m',
+      }))
       .run(),
     'captcha': match(APP_ENV)
       .returnType<IConfig['captcha']>()
@@ -421,7 +470,10 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         keyPrefix: [appName, 'captcha'].join(':'),
         expire: '3m',
       }))
-      .with(AppEnvEnum.PROD, () => ({}))
+      .with(AppEnvEnum.PROD, () => ({
+        keyPrefix: [appName, 'captcha'].join(':'),
+        expire: '3m',
+      }))
       .run(),
     'excel': match(APP_ENV)
       .returnType<IConfig['excel']>()
@@ -446,7 +498,12 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
           ...redis,
         },
       }))
-      .with(AppEnvEnum.PROD, () => ({} as IConfig['bull']))
+      .with(AppEnvEnum.PROD, () => ({
+        prefix: [appName, 'bull'].join(':'),
+        connection: {
+          ...redis,
+        },
+      }))
       .run(),
     'bull-board': match(APP_ENV)
       .returnType<IConfig['bull-board']>()

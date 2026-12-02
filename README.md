@@ -294,7 +294,6 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置 |
 | CI | 无 `.github`，提交后没有任何自动校验 |
 | 校验脚本 | `package.json` 只有 dev / build / gen:* / db:*，缺 `lint` / `typecheck` / `test` |
-| 应用镜像 | 无 Dockerfile；`docker-compose.yml` 只起 MySQL / Redis / RustFS 三个依赖 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
@@ -418,6 +417,33 @@ cd .server && node --env-file .env.deploy index.mjs
 3. 生产配置来自 `resource/.env.deploy`（`APP_ENV=prod`、`NITRO_PORT` 等），`ConfigModule` 显式忽略 `.env` 文件，因此不要在 `.env` 里期待服务端配置生效。
 4. 换存储只需改 `S3_*` 环境变量（endpoint / bucket / 凭证 / publicUrl），代码无需改动。
 
+### 容器镜像
+
+`Dockerfile` 提供两个运行目标，`docker-compose.yml` 中的应用服务挂在 `app` profile 下，不影响默认只起基础设施的用法：
+
+| 目标 | 内容 | 说明 |
+| --- | --- | --- |
+| `server` | `.server/` 产物 + Node 24 | 提供 `/api`、`/health`、`/bull-ui`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
+| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/health`、`/openapi-json`、`/bull-ui` 反代到 `server`（SSE 已关闭缓冲） |
+
+```bash
+# 1. 生成密钥（构建时跳过，运行时挂载进容器）
+pnpm gen:secrets
+
+# 2. 启动基础设施并初始化数据库
+docker compose up -d mysql redis rustfs
+pnpm db:migrate
+pnpm db:seed
+
+# 3. 构建并启动应用：前端 http://localhost:8080，接口 http://localhost:3000
+docker compose --profile app up -d --build
+```
+
+- 首次使用前需在 RustFS 控制台（`http://localhost:9001`）创建 `nitro-template` 桶，并为直传配置 CORS。
+- 预签名上传地址由 `S3_ENDPOINT` 生成，浏览器与容器都必须能访问；本地默认 `http://host.docker.internal:9000` 仅容器可达，需要直传时请把 `S3_ENDPOINT` / `S3_PUBLIC_URL` 都改成宿主机局域网地址（如 `http://192.168.1.10:9000`）。
+- 数据库 / Redis / SMTP 通过 `DB_*`、`REDIS_*`、`MAIL_*` 环境变量注入；未配置 SMTP 时 Compose 默认 `MAIL_TRANSPORT=log`，生产请改为 `smtp` 并补齐凭证。
+- `docker-compose.override.yml` 固定使用本机已有镜像且 `pull_policy: never`，在新机器上首次启动前请先删除该文件。
+
 ### 环境变量
 
 | 变量 | 说明 |
@@ -426,6 +452,9 @@ cd .server && node --env-file .env.deploy index.mjs
 | `NITRO_PORT` | 服务监听端口（默认 3000） |
 | `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/health`、`/bull-ui` 的 Basic Auth 凭证；`/bull-ui` 未配置时拒绝所有访问 |
+| `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | 生产环境 MySQL 连接，缺省 `127.0.0.1:3306` / `root` / `nitro_template` |
+| `REDIS_HOST` / `REDIS_PORT` / `REDIS_DB` / `REDIS_PASSWORD` | 生产环境 Redis 连接，缺省 `127.0.0.1:6379` / `0` / 无密码 |
+| `APP_NAME` | 缓存、验证码、队列的键前缀，默认 `nitro_template` |
 | `AUTH_RSA_PUBLIC_KEY` / `AUTH_RSA_PRIVATE_KEY` | 可选，PEM **文件路径**；不配则读 `resource/secrets/`（prod 为 `secrets/`） |
 | `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | S3 兼容存储地址与桶 |
 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 存储凭证 |
