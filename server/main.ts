@@ -64,7 +64,9 @@ async function bootstrap() {
   // #region Basic Auth 保护路径
   const { user, pass } = sharedConfig.basicAuth ?? {}
   const auth = basicAuth({
-    users: user && pass ? { [user]: pass } : {},
+    users: user && pass
+      ? { [user]: pass }
+      : {},
     challenge: true,
   })
 

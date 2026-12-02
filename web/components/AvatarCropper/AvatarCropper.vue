@@ -107,10 +107,10 @@ defineExpose({ open })
 
 <style scoped>
 .avatar-cropper {
-  height: 360px;
   overflow: hidden;
-  background: var(--el-fill-color-lighter);
+  height: 360px;
   border-radius: 8px;
+  background: var(--el-fill-color-lighter);
 }
 
 .avatar-cropper :deep(.vue-advanced-cropper) {

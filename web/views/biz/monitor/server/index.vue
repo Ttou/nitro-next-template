@@ -12,7 +12,9 @@ const loading = ref(false)
 const info = ref<FindMonitorServerInfoResDto | null>(null)
 const updatedAt = ref<number>()
 
-const updatedAtText = computed(() => (updatedAt.value ? dayjs(updatedAt.value).format('YYYY-MM-DD HH:mm:ss') : '-'))
+const updatedAtText = computed(() => (updatedAt.value
+  ? dayjs(updatedAt.value).format('YYYY-MM-DD HH:mm:ss')
+  : '-'))
 
 /** 按 1024 进制把字节数换算为带单位的可读文本 */
 function formatBytes(bytes?: number) {
@@ -29,7 +31,9 @@ function formatBytes(bytes?: number) {
     index++
   }
 
-  return `${index === 0 ? value : value.toFixed(1)} ${units[index]}`
+  return `${index === 0
+    ? value
+    : value.toFixed(1)} ${units[index]}`
 }
 
 /** 把秒数换算为「天/小时/分钟」，不足一天时省略天数 */
@@ -65,17 +69,23 @@ function toPercent(used?: number, total?: number) {
 
 const memoryPercent = computed(() => {
   const os = info.value?.os
-  return os ? toPercent(os.totalMemory - os.freeMemory, os.totalMemory) : 0
+  return os
+    ? toPercent(os.totalMemory - os.freeMemory, os.totalMemory)
+    : 0
 })
 
 const heapPercent = computed(() => {
   const memory = info.value?.process.memoryUsage
-  return memory ? toPercent(memory.heapUsed, memory.heapTotal) : 0
+  return memory
+    ? toPercent(memory.heapUsed, memory.heapTotal)
+    : 0
 })
 
 const redisMemoryPercent = computed(() => {
   const redis = info.value?.redis
-  return redis && redis.maxMemory > 0 ? toPercent(redis.usedMemory, redis.maxMemory) : 0
+  return redis && redis.maxMemory > 0
+    ? toPercent(redis.usedMemory, redis.maxMemory)
+    : 0
 })
 
 /** 拉取服务节点指标，并记录本次成功刷新的时间用于页面展示 */
@@ -84,7 +94,8 @@ async function load() {
   try {
     info.value = await Apis.MonitorServer.info()
     updatedAt.value = Date.now()
-  } finally {
+  }
+  finally {
     loading.value = false
   }
 }
@@ -118,14 +129,24 @@ onMounted(load)
             </div>
           </template>
           <el-descriptions :column="1">
-            <el-descriptions-item label="主机名">{{ info.os.hostname }}</el-descriptions-item>
-            <el-descriptions-item label="操作系统">{{ info.os.platform }} {{ info.os.release }}</el-descriptions-item>
-            <el-descriptions-item label="CPU 架构">{{ info.os.arch }}</el-descriptions-item>
-            <el-descriptions-item label="CPU 核心数">{{ info.os.cpuCount }} 核</el-descriptions-item>
+            <el-descriptions-item label="主机名">
+              {{ info.os.hostname }}
+            </el-descriptions-item>
+            <el-descriptions-item label="操作系统">
+              {{ info.os.platform }} {{ info.os.release }}
+            </el-descriptions-item>
+            <el-descriptions-item label="CPU 架构">
+              {{ info.os.arch }}
+            </el-descriptions-item>
+            <el-descriptions-item label="CPU 核心数">
+              {{ info.os.cpuCount }} 核
+            </el-descriptions-item>
             <el-descriptions-item label="平均负载">
               {{ info.os.loadAvg.map(v => v.toFixed(2)).join(' / ') }}
             </el-descriptions-item>
-            <el-descriptions-item label="运行时长">{{ formatDuration(info.os.uptime) }}</el-descriptions-item>
+            <el-descriptions-item label="运行时长">
+              {{ formatDuration(info.os.uptime) }}
+            </el-descriptions-item>
             <el-descriptions-item label="物理内存">
               {{ formatBytes(info.os.totalMemory) }}
             </el-descriptions-item>
@@ -147,9 +168,15 @@ onMounted(load)
             </div>
           </template>
           <el-descriptions :column="1">
-            <el-descriptions-item label="进程号">{{ info.process.pid }}</el-descriptions-item>
-            <el-descriptions-item label="Node 版本">{{ info.process.nodeVersion }}</el-descriptions-item>
-            <el-descriptions-item label="运行时长">{{ formatDuration(info.process.uptime) }}</el-descriptions-item>
+            <el-descriptions-item label="进程号">
+              {{ info.process.pid }}
+            </el-descriptions-item>
+            <el-descriptions-item label="Node 版本">
+              {{ info.process.nodeVersion }}
+            </el-descriptions-item>
+            <el-descriptions-item label="运行时长">
+              {{ formatDuration(info.process.uptime) }}
+            </el-descriptions-item>
             <el-descriptions-item label="常驻内存">
               {{ formatBytes(info.process.memoryUsage.rss) }}
             </el-descriptions-item>
@@ -179,10 +206,18 @@ onMounted(load)
             </div>
           </template>
           <el-descriptions :column="1">
-            <el-descriptions-item label="版本">{{ info.redis.version }}</el-descriptions-item>
-            <el-descriptions-item label="模式 / 角色">{{ info.redis.mode }} / {{ info.redis.role }}</el-descriptions-item>
-            <el-descriptions-item label="运行时长">{{ formatDuration(info.redis.uptime) }}</el-descriptions-item>
-            <el-descriptions-item label="已连接客户端">{{ info.redis.connectedClients }}</el-descriptions-item>
+            <el-descriptions-item label="版本">
+              {{ info.redis.version }}
+            </el-descriptions-item>
+            <el-descriptions-item label="模式 / 角色">
+              {{ info.redis.mode }} / {{ info.redis.role }}
+            </el-descriptions-item>
+            <el-descriptions-item label="运行时长">
+              {{ formatDuration(info.redis.uptime) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="已连接客户端">
+              {{ info.redis.connectedClients }}
+            </el-descriptions-item>
             <el-descriptions-item label="已用内存">
               <div v-if="info.redis.maxMemory > 0" class="progress-item">
                 <el-progress :percentage="redisMemoryPercent" :stroke-width="8" :show-text="false" />
@@ -190,10 +225,18 @@ onMounted(load)
               </div>
               <span v-else>{{ formatBytes(info.redis.usedMemory) }}（峰值 {{ formatBytes(info.redis.usedMemoryPeak) }}）</span>
             </el-descriptions-item>
-            <el-descriptions-item label="键数量">{{ info.redis.keys.toLocaleString() }}</el-descriptions-item>
-            <el-descriptions-item label="每秒操作数">{{ info.redis.opsPerSec.toLocaleString() }}</el-descriptions-item>
-            <el-descriptions-item label="累计命令数">{{ info.redis.totalCommands.toLocaleString() }}</el-descriptions-item>
-            <el-descriptions-item label="命中率">{{ (info.redis.hitRate * 100).toFixed(1) }}%</el-descriptions-item>
+            <el-descriptions-item label="键数量">
+              {{ info.redis.keys.toLocaleString() }}
+            </el-descriptions-item>
+            <el-descriptions-item label="每秒操作数">
+              {{ info.redis.opsPerSec.toLocaleString() }}
+            </el-descriptions-item>
+            <el-descriptions-item label="累计命令数">
+              {{ info.redis.totalCommands.toLocaleString() }}
+            </el-descriptions-item>
+            <el-descriptions-item label="命中率">
+              {{ (info.redis.hitRate * 100).toFixed(1) }}%
+            </el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
@@ -206,16 +249,30 @@ onMounted(load)
             </div>
           </template>
           <el-descriptions :column="1">
-            <el-descriptions-item label="版本">{{ info.mysql.version }}</el-descriptions-item>
-            <el-descriptions-item label="运行时长">{{ formatDuration(info.mysql.uptime) }}</el-descriptions-item>
+            <el-descriptions-item label="版本">
+              {{ info.mysql.version }}
+            </el-descriptions-item>
+            <el-descriptions-item label="运行时长">
+              {{ formatDuration(info.mysql.uptime) }}
+            </el-descriptions-item>
             <el-descriptions-item label="当前连接">
               {{ info.mysql.threadsConnected }} / {{ info.mysql.maxConnections }}
             </el-descriptions-item>
-            <el-descriptions-item label="活动线程">{{ info.mysql.threadsRunning }}</el-descriptions-item>
-            <el-descriptions-item label="累计查询数">{{ info.mysql.queries.toLocaleString() }}</el-descriptions-item>
-            <el-descriptions-item label="慢查询数">{{ info.mysql.slowQueries.toLocaleString() }}</el-descriptions-item>
-            <el-descriptions-item label="缓冲池大小">{{ formatBytes(info.mysql.bufferPoolSize) }}</el-descriptions-item>
-            <el-descriptions-item label="数据大小">{{ formatBytes(info.mysql.databaseSize) }}</el-descriptions-item>
+            <el-descriptions-item label="活动线程">
+              {{ info.mysql.threadsRunning }}
+            </el-descriptions-item>
+            <el-descriptions-item label="累计查询数">
+              {{ info.mysql.queries.toLocaleString() }}
+            </el-descriptions-item>
+            <el-descriptions-item label="慢查询数">
+              {{ info.mysql.slowQueries.toLocaleString() }}
+            </el-descriptions-item>
+            <el-descriptions-item label="缓冲池大小">
+              {{ formatBytes(info.mysql.bufferPoolSize) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="数据大小">
+              {{ formatBytes(info.mysql.databaseSize) }}
+            </el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
@@ -232,10 +289,10 @@ onMounted(load)
 
 .toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .hint {
@@ -244,8 +301,8 @@ onMounted(load)
 
 .actions {
   display: flex;
-  align-items: center;
   gap: 16px;
+  align-items: center;
 }
 
 .updated-at {
@@ -258,8 +315,8 @@ onMounted(load)
 
 .card-header {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
   font-weight: 600;
 }
 

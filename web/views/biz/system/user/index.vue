@@ -535,14 +535,14 @@ const { importVisible, importValues, importDialogProps, importFormProps, importT
 }
 
 .user-avatar-uploader :deep(.el-upload) {
+  cursor: pointer;
+
   display: flex;
   align-items: center;
   justify-content: center;
 
   width: 80px;
   height: 80px;
-  cursor: pointer;
-
   border: 1px dashed var(--el-border-color);
   border-radius: 50%;
 

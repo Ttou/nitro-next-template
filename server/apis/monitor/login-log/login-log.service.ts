@@ -50,7 +50,9 @@ export class MonitorLoginLogService {
 
   /** 按 ID 批量物理删除登录日志 */
   async remove(dto: RemoveReqDto) {
-    await this.em.nativeDelete(SysLoginLogEntity, { id: { $in: dto.ids } })
+    await this.em.nativeDelete(SysLoginLogEntity, {
+      id: { $in: dto.ids },
+    })
   }
 
   /** 清空全部登录日志 */

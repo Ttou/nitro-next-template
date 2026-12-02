@@ -634,10 +634,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .header-left {
   display: flex;
-  align-items: center;
   gap: 16px;
-  height: 100%;
+  align-items: center;
+
   min-width: 0;
+  height: 100%;
 }
 
 .header-left__title {
@@ -649,22 +650,24 @@ onBeforeUnmount(() => {
 
 .header-left__menu {
   flex: 1;
-  height: 100%;
   min-width: 0;
+  height: 100%;
 }
 
 .header-actions {
   display: flex;
-  align-items: center;
   gap: 4px;
+  align-items: center;
   margin-right: 12px;
 }
 
 .header-actions__identity {
   display: flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
+
   margin-right: 8px;
+
   font-size: 12px;
   color: var(--el-text-color-secondary);
   white-space: nowrap;
@@ -687,11 +690,13 @@ onBeforeUnmount(() => {
 }
 
 .search-dialog__item {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 12px;
   cursor: pointer;
+
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+
+  padding: 10px 12px;
   border-radius: 6px;
 }
 
@@ -709,6 +714,7 @@ onBeforeUnmount(() => {
   flex: 1;
   flex-direction: column;
   gap: 2px;
+
   min-width: 0;
 }
 
@@ -717,6 +723,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
+
   font-size: 14px;
 }
 
@@ -738,6 +745,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+
   width: 100%;
   height: 100%;
 }
@@ -747,6 +755,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   align-items: center;
+
   width: 320px;
 }
 
@@ -775,8 +784,8 @@ onBeforeUnmount(() => {
 /* 锁屏对话框通过 teleport 挂载到 body，需使用全局样式覆盖 Element Plus 默认内边距与头部 */
 .lock-dialog.el-dialog,
 .lock-dialog .el-dialog {
-  padding: 0;
   overflow: hidden;
+  padding: 0;
 }
 
 .lock-dialog .el-dialog__header {
@@ -787,6 +796,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+
   height: 100vh;
   padding: 0;
 }

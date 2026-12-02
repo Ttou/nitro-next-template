@@ -167,14 +167,17 @@ async function handleResend() {
 
   width: 100%;
   height: 100%;
+
   background: var(--el-bg-color-page);
 
   .card {
     width: 440px;
     padding: 40px 32px;
-    text-align: center;
-    background: var(--el-bg-color);
     border-radius: 8px;
+
+    text-align: center;
+
+    background: var(--el-bg-color);
 
     .card-icon {
       font-size: 56px;

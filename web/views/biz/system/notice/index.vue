@@ -429,15 +429,18 @@ function confirmRemove(ids: string[]) {
 }
 
 .notice-preview__content {
+  overflow: auto;
+
   min-height: 120px;
   max-height: 420px;
   padding: 16px;
-  overflow: auto;
+  border-radius: 6px;
+
   font-size: 14px;
   line-height: 1.8;
-  word-break: break-word;
+  overflow-wrap: break-word;
+
   background: var(--el-fill-color-lighter);
-  border-radius: 6px;
 }
 
 .notice-preview__content :deep(img) {

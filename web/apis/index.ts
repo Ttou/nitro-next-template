@@ -76,7 +76,9 @@ function refreshToken() {
       }
 
       const text = (await response.text()).trim()
-      const token = text.startsWith('"') ? JSON.parse(text) : text
+      const token = text.startsWith('"')
+        ? JSON.parse(text)
+        : text
 
       if (!token) {
         return null

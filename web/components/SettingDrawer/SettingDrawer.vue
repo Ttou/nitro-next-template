@@ -176,9 +176,10 @@ defineExpose({
 }
 
 .setting-drawer__color {
+  cursor: pointer;
+
   width: 22px;
   height: 22px;
-  cursor: pointer;
   border: 2px solid transparent;
   border-radius: 4px;
 }
@@ -191,7 +192,9 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   padding: 8px 0;
+
   font-size: 13px;
   color: var(--el-text-color-regular);
 }

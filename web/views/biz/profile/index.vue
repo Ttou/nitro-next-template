@@ -107,6 +107,7 @@ onMounted(loadProfile)
   display: flex;
   gap: 24px;
   align-items: center;
+
   padding-bottom: 24px;
   border-bottom: 1px solid var(--el-border-color-lighter);
 

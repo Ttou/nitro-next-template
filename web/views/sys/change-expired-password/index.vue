@@ -99,13 +99,14 @@ async function handleSubmit() {
 
   width: 100%;
   height: 100%;
+
   background: var(--el-bg-color-page);
 
   .form {
     width: 440px;
     padding: 32px;
-    background: var(--el-bg-color);
     border-radius: 8px;
+    background: var(--el-bg-color);
 
     .form-header {
       font-size: 56px;
@@ -114,7 +115,7 @@ async function handleSubmit() {
     }
 
     .form-title {
-      margin: 8px 0 8px;
+      margin: 8px 0;
       font-size: 20px;
       font-weight: 600;
       text-align: center;

@@ -73,13 +73,16 @@ export async function createMenus(menus: any[]) {
 
       // 顶层页面菜单（如仪表盘）：布局路由内嵌一个空路径子路由渲染页面
       if (menu.menuType === MenuTypeEnum.MENU && (isFrame ? frameUrl : menu.component)) {
+        const loader = isFrame
+          ? undefined
+          : loadComponent(menu.component)
         const component = isFrame
           ? createIframePage(temp.name, frameUrl!)
-          : loadComponent(menu.component)
+          : loader
 
         if (component) {
-          if (!isFrame) {
-            const module: any = await component()
+          if (loader) {
+            const module: any = await loader()
 
             module.default.name = temp.name
           }

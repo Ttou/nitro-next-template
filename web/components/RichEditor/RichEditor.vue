@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
 }
 
 .rich-editor__content {
-  height: 400px;
   overflow: hidden;
+  height: 400px;
 }
 </style>

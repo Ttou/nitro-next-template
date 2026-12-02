@@ -36,12 +36,54 @@ const userName = computed(() => userStore.user?.nickName || userStore.user?.user
 
 // 每个统计卡片对应一个业务列表页，点击后直接跳转
 const statCards = computed(() => [
-  { key: 'users', label: '用户总数', value: summary.value?.totals.users, icon: 'ep:user', color: '#409eff', path: '/system/user' },
-  { key: 'roles', label: '角色总数', value: summary.value?.totals.roles, icon: 'ep:avatar', color: '#67c23a', path: '/system/role' },
-  { key: 'onlineUsers', label: '在线用户', value: summary.value?.totals.onlineUsers, icon: 'ep:connection', color: '#e6a23c', path: '/monitor/online' },
-  { key: 'todayLogins', label: '今日登录', value: summary.value?.totals.todayLogins, icon: 'ep:key', color: '#f56c6c', path: '/monitor/login-log' },
-  { key: 'todayOpers', label: '今日操作', value: summary.value?.totals.todayOpers, icon: 'ep:document', color: '#909399', path: '/monitor/oper-log' },
-  { key: 'storageFiles', label: '文件总数', value: summary.value?.totals.storageFiles, icon: 'ep:folder', color: '#00a6a6', path: '/system/storage' },
+  {
+    key: 'users',
+    label: '用户总数',
+    value: summary.value?.totals.users,
+    icon: 'ep:user',
+    color: '#409eff',
+    path: '/system/user',
+  },
+  {
+    key: 'roles',
+    label: '角色总数',
+    value: summary.value?.totals.roles,
+    icon: 'ep:avatar',
+    color: '#67c23a',
+    path: '/system/role',
+  },
+  {
+    key: 'onlineUsers',
+    label: '在线用户',
+    value: summary.value?.totals.onlineUsers,
+    icon: 'ep:connection',
+    color: '#e6a23c',
+    path: '/monitor/online',
+  },
+  {
+    key: 'todayLogins',
+    label: '今日登录',
+    value: summary.value?.totals.todayLogins,
+    icon: 'ep:key',
+    color: '#f56c6c',
+    path: '/monitor/login-log',
+  },
+  {
+    key: 'todayOpers',
+    label: '今日操作',
+    value: summary.value?.totals.todayOpers,
+    icon: 'ep:document',
+    color: '#909399',
+    path: '/monitor/oper-log',
+  },
+  {
+    key: 'storageFiles',
+    label: '文件总数',
+    value: summary.value?.totals.storageFiles,
+    icon: 'ep:folder',
+    color: '#00a6a6',
+    path: '/system/storage',
+  },
 ])
 
 /** 加载总览数据，失败时不覆盖旧数据，由请求拦截器统一提示 */
@@ -49,7 +91,8 @@ async function load() {
   loading.value = true
   try {
     summary.value = await Apis.Dashboard.summary()
-  } finally {
+  }
+  finally {
     loading.value = false
   }
 }
@@ -62,8 +105,12 @@ onMounted(load)
     <el-card shadow="never" class="welcome-card">
       <div class="welcome">
         <div>
-          <div class="greeting">{{ greeting }}，{{ userName }}</div>
-          <div class="date">{{ today }}，欢迎回来</div>
+          <div class="greeting">
+            {{ greeting }}，{{ userName }}
+          </div>
+          <div class="date">
+            {{ today }}，欢迎回来
+          </div>
         </div>
         <div class="welcome-stats">
           <div class="welcome-stat">
@@ -89,8 +136,12 @@ onMounted(load)
               <Icon :icon="card.icon" />
             </div>
             <div>
-              <div class="stat-value">{{ card.value ?? '-' }}</div>
-              <div class="stat-label">{{ card.label }}</div>
+              <div class="stat-value">
+                {{ card.value ?? '-' }}
+              </div>
+              <div class="stat-label">
+                {{ card.label }}
+              </div>
             </div>
           </div>
         </el-card>
@@ -139,10 +190,10 @@ onMounted(load)
 
 .welcome {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .greeting {
@@ -163,13 +214,13 @@ onMounted(load)
 .welcome-stat {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 4px;
+  align-items: center;
 }
 
 .welcome-stat span {
-  color: var(--el-text-color-secondary);
   font-size: 13px;
+  color: var(--el-text-color-secondary);
 }
 
 .welcome-stat strong {
@@ -181,8 +232,8 @@ onMounted(load)
 }
 
 .stat-card {
-  margin-bottom: 16px;
   cursor: pointer;
+  margin-bottom: 16px;
   transition: transform 0.2s;
 }
 
@@ -192,19 +243,21 @@ onMounted(load)
 
 .stat-inner {
   display: flex;
-  align-items: center;
   gap: 12px;
+  align-items: center;
 }
 
 .stat-icon {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
+
   width: 44px;
   height: 44px;
   border-radius: 8px;
+
   font-size: 22px;
-  flex-shrink: 0;
 }
 
 .stat-value {
@@ -214,8 +267,8 @@ onMounted(load)
 }
 
 .stat-label {
-  color: var(--el-text-color-secondary);
   font-size: 13px;
+  color: var(--el-text-color-secondary);
 }
 
 .card-header {

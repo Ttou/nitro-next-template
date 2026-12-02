@@ -3,9 +3,10 @@
  */
 import type { Redis } from 'ioredis'
 import type { FindMonitorServerInfoResDto } from '~shared/dtos'
-import { arch, cpus, freemem, hostname, loadavg, platform, release, totalmem, uptime as systemUptime } from 'node:os'
-import { InjectRedis } from '@nestjs-modules/ioredis'
+import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as systemUptime, totalmem } from 'node:os'
+import process from 'node:process'
 import { EntityManager } from '@mikro-orm/mysql'
+import { InjectRedis } from '@nestjs-modules/ioredis'
 import { Injectable } from '@nestjs/common'
 
 /** 主机与中间件指标采集 */
@@ -86,7 +87,9 @@ export class MonitorServerService {
       keys: await this.redis.dbsize(),
       opsPerSec: num('instantaneous_ops_per_sec'),
       totalCommands: num('total_commands_processed'),
-      hitRate: hits + misses > 0 ? hits / (hits + misses) : 0,
+      hitRate: hits + misses > 0
+        ? hits / (hits + misses)
+        : 0,
     }
   }
 
@@ -96,13 +99,19 @@ export class MonitorServerService {
 
     const [versionRows, variableRows, statusRows, sizeRows] = await Promise.all([
       connection.execute<{ version: string }[]>('SELECT VERSION() AS version'),
-      connection.execute<{ Variable_name: string, Value: string }[]>("SHOW GLOBAL VARIABLES WHERE Variable_name IN ('max_connections', 'innodb_buffer_pool_size')"),
-      connection.execute<{ Variable_name: string, Value: string }[]>("SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime', 'Threads_connected', 'Threads_running', 'Queries', 'Slow_queries')"),
+      connection.execute<{ Variable_name: string, Value: string }[]>('SHOW GLOBAL VARIABLES WHERE Variable_name IN (\'max_connections\', \'innodb_buffer_pool_size\')'),
+      connection.execute<{ Variable_name: string, Value: string }[]>('SHOW GLOBAL STATUS WHERE Variable_name IN (\'Uptime\', \'Threads_connected\', \'Threads_running\', \'Queries\', \'Slow_queries\')'),
       connection.execute<{ bytes: string }[]>('SELECT COALESCE(SUM(data_length + index_length), 0) AS bytes FROM information_schema.tables WHERE table_schema = DATABASE()'),
     ])
 
-    const variables = new Map(variableRows.map(row => [row.Variable_name.toLowerCase(), row.Value]))
-    const status = new Map(statusRows.map(row => [row.Variable_name.toLowerCase(), row.Value]))
+    const variables = new Map(variableRows.map(row => [
+      row.Variable_name.toLowerCase(),
+      row.Value,
+    ]))
+    const status = new Map(statusRows.map(row => [
+      row.Variable_name.toLowerCase(),
+      row.Value,
+    ]))
     const stat = (key: string) => Number(status.get(key) ?? 0)
 
     return {

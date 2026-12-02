@@ -202,20 +202,21 @@ async function handleResend() {
 
 <style scoped>
 .view {
+  overflow: auto;
   display: flex;
   align-items: center;
   justify-content: center;
 
   width: 100%;
   height: 100%;
+
   background: var(--el-bg-color-page);
-  overflow: auto;
 
   .form {
     width: 440px;
     padding: 32px;
-    background: var(--el-bg-color);
     border-radius: 8px;
+    background: var(--el-bg-color);
 
     .form-header {
       font-size: 56px;

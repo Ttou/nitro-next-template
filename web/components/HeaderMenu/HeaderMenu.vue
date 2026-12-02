@@ -51,7 +51,7 @@ function handleSelect(path: string) {
 <style scoped>
 .header-menu {
   height: 100%;
-  background: transparent;
   border-bottom: none;
+  background: transparent;
 }
 </style>

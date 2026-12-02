@@ -220,10 +220,12 @@ useNoticeStream({ onNotice: load })
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   padding-bottom: 8px;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+
   font-size: 14px;
   font-weight: 600;
-  border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
 .notification__empty {
@@ -234,8 +236,8 @@ useNoticeStream({ onNotice: load })
 }
 
 .notification__item {
-  padding: 10px 8px;
   cursor: pointer;
+  padding: 10px 8px;
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
 
@@ -247,42 +249,47 @@ useNoticeStream({ onNotice: load })
   background: var(--el-fill-color-light);
 }
 
-.notification__item--read .notification__title {
-  color: var(--el-text-color-secondary);
-}
-
 .notification__title {
+  overflow: hidden;
   display: flex;
   gap: 6px;
   align-items: center;
-  overflow: hidden;
+
   font-size: 13px;
   color: var(--el-text-color-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.notification__item--read .notification__title {
+  color: var(--el-text-color-secondary);
+}
+
 .notification__dot {
   flex: none;
+
   width: 6px;
   height: 6px;
-  background: var(--el-color-primary);
   border-radius: 50%;
+
+  background: var(--el-color-primary);
 }
 
 .notification__meta {
   display: flex;
   gap: 8px;
   align-items: center;
+
   margin-top: 6px;
+
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
 
 .notification__footer {
   padding-top: 8px;
-  text-align: center;
   border-top: 1px solid var(--el-border-color-lighter);
+  text-align: center;
 }
 
 .notification__preview-meta {
@@ -299,15 +306,18 @@ useNoticeStream({ onNotice: load })
 }
 
 .notification__preview-content {
+  overflow: auto;
+
   min-height: 120px;
   max-height: 400px;
   padding: 16px;
-  overflow: auto;
+  border-radius: 6px;
+
   font-size: 14px;
   line-height: 1.8;
-  word-break: break-word;
+  overflow-wrap: break-word;
+
   background: var(--el-fill-color-lighter);
-  border-radius: 6px;
 }
 
 .notification__preview-content :deep(img) {

@@ -1,10 +1,10 @@
 /**
  * 仪表盘统计服务，汇总各业务实体数量与最近登录记录。
  */
-import dayjs from 'dayjs'
 import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
 import { StpLogic } from '@xlt-token/core'
+import dayjs from 'dayjs'
 import { SysDeptEntity, SysLoginLogEntity, SysOperLogEntity, SysPostEntity, SysRoleEntity, SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -30,8 +30,12 @@ export class DashboardService {
       this.em.count(SysPostEntity),
       this.em.count(SysStorageFileEntity),
       this.stp.getOnlineCount(),
-      this.em.count(SysLoginLogEntity, { operateTime: { $gte: startOfToday } }),
-      this.em.count(SysOperLogEntity, { operateTime: { $gte: startOfToday } }),
+      this.em.count(SysLoginLogEntity, {
+        operateTime: { $gte: startOfToday },
+      }),
+      this.em.count(SysOperLogEntity, {
+        operateTime: { $gte: startOfToday },
+      }),
       this.em.find(SysLoginLogEntity, {}, {
         orderBy: { operateTime: 'desc' },
         limit: 8,

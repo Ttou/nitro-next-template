@@ -84,7 +84,7 @@ async function downloadFailures(res: ImportRes, title: string) {
 
   const buffer = await workbook.xlsx.writeBuffer()
 
-  download(new Blob([buffer], {
+  download(new Blob([buffer as BlobPart], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   }), `${title}-失败明细.xlsx`)
 }

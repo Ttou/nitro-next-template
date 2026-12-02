@@ -401,8 +401,10 @@ async function cancelUpload() {
 }
 
 .chunk-upload__name {
-  margin-bottom: 12px;
   overflow: hidden;
+
+  margin-bottom: 12px;
+
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;

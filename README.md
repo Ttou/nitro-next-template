@@ -291,14 +291,13 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状与依据 |
 | --- | --- |
-| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置 |
+| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置，因此暂无 `test` 脚本 |
 | CI | 无 `.github`，提交后没有任何自动校验 |
-| 校验脚本 | `package.json` 只有 dev / build / gen:* / db:*，缺 `lint` / `typecheck` / `test` |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
 
-1. **lint / typecheck / test 脚本 + CI**：成本低，先建立回归防线，后续改造才有保障。
+1. **测试 + CI**：`lint` / `typecheck` 已就绪，补上测试框架后接入流水线，建立完整回归防线。
 2. **定时任务管理**：队列与调度器已具备，只需补 CRUD 与执行日志。
 
 ---
@@ -349,6 +348,9 @@ pnpm dev
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm dev` | 以 `APP_ENV=dev` 启动 Vite + Nest |
+| `pnpm lint` | ESLint 检查全仓 + Stylelint 检查 `web/` 样式 |
+| `pnpm lint:fix` | ESLint 与 Stylelint 自动修复 |
+| `pnpm typecheck` | 按项目引用执行 TypeScript 类型检查（前端 + 服务端） |
 | `pnpm build:web` | 构建前端到 `.web/` |
 | `pnpm build:server` | 构建服务端到 `.server/` |
 | `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
@@ -500,4 +502,4 @@ docker compose --profile app up -d --build
 - 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
-- 提交前跑 ESLint：`npx eslint .`。
+- 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

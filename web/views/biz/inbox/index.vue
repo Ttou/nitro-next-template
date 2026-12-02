@@ -247,6 +247,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   padding-bottom: 16px;
   border-bottom: 1px solid var(--el-border-color-lighter);
 
@@ -271,17 +272,46 @@ onMounted(load)
 }
 
 .inbox__item {
+  cursor: pointer;
+
   display: flex;
   gap: 16px;
   align-items: center;
   justify-content: space-between;
+
   padding: 16px 8px;
-  cursor: pointer;
   border-bottom: 1px solid var(--el-border-color-lighter);
+
   transition: background-color 0.2s;
 
   &:hover {
     background: var(--el-fill-color-light);
+  }
+
+  .inbox__item-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .inbox__item-title {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  .inbox__item-preview {
+    overflow: hidden;
+
+    margin-top: 6px;
+
+    font-size: 12px;
+    color: var(--el-text-color-regular);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   &--read {
@@ -294,34 +324,12 @@ onMounted(load)
     }
   }
 
-  .inbox__item-main {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .inbox__item-title {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--el-text-color-primary);
-  }
-
-  .inbox__item-preview {
-    margin-top: 6px;
-    overflow: hidden;
-    font-size: 12px;
-    color: var(--el-text-color-regular);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .inbox__item-meta {
     display: flex;
     flex: none;
     gap: 12px;
     align-items: center;
+
     font-size: 12px;
     color: var(--el-text-color-secondary);
   }
@@ -329,10 +337,12 @@ onMounted(load)
 
 .inbox__dot {
   flex: none;
+
   width: 6px;
   height: 6px;
-  background: var(--el-color-primary);
   border-radius: 50%;
+
+  background: var(--el-color-primary);
 }
 
 .inbox__pagination {
@@ -344,21 +354,26 @@ onMounted(load)
   display: flex;
   gap: 12px;
   align-items: center;
+
   margin-bottom: 16px;
+
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
 
 .inbox__detail-content {
+  overflow: auto;
+
   min-height: 120px;
   max-height: 420px;
   padding: 16px;
-  overflow: auto;
+  border-radius: 6px;
+
   font-size: 14px;
   line-height: 1.8;
-  word-break: break-word;
+  overflow-wrap: break-word;
+
   background: var(--el-fill-color-lighter);
-  border-radius: 6px;
 }
 
 .inbox__detail-content :deep(img) {
