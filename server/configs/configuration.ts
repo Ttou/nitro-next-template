@@ -22,7 +22,6 @@ import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
-import { generateId } from '~shared/utils'
 
 /**
  * 按 `APP_ENV` 生成全部运行时配置（Nest `registerAs` 命名空间为空字符串，即平铺到根）。
@@ -299,7 +298,6 @@ function accessLogSerializers() {
   return {
     req(req: IncomingMessage) {
       return {
-        id: (req as IncomingMessage & { id?: string }).id,
         method: req.method,
         url: req.url,
         headers: pickAccessLogHeaders(req.headers),
@@ -333,6 +331,8 @@ const LOG_REDACT_OPTIONS = {
 function sharedPinoHttpOptions() {
   return {
     messageKey: 'msg',
+    // pino-http 没有关闭请求 id 的开关，返回空串避免默认生成自增 id
+    genReqId: () => '',
     timestamp: pino.stdTimeFunctions.epochTime,
     formatters: {
       level: (label: string) => ({ level: label }),
@@ -378,7 +378,7 @@ function createPrettyStream() {
       const errorStack = (log.error as { stack?: string } | undefined)?.stack
 
       // 访问日志的 msg 统一为固定短语（便于 OO 聚合），控制台用结构化字段还原请求行
-      const request = log.req as { id?: string, method?: string, url?: string } | undefined
+      const request = log.req as { method?: string, url?: string } | undefined
       const response = log.res as { statusCode?: number } | undefined
       const httpSummary = responseTime && request?.method
         ? `${request.method} - ${request.url} - ${response?.statusCode}`
@@ -390,9 +390,6 @@ function createPrettyStream() {
           : undefined,
         log.context
           ? colors.gray(`[${log.context}]`)
-          : undefined,
-        request?.id
-          ? colors.gray(`[${request.id}]`)
           : undefined,
         log.namespace
           ? colors.gray(`[${log.namespace}]`)
@@ -451,8 +448,6 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
           mount: true,
           saveReq: true,
           saveRes: true,
-          generateId: true,
-          idGenerator: req => (req.id = generateId()),
         },
       }))
       .with(AppEnvEnum.PROD, () => ({}) as IConfig['cls'])
