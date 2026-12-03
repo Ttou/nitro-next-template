@@ -39,6 +39,14 @@ function getRegistry() {
 const COMPONENT_ID_PATTERN = /^[A-Z][\w.-]*$/i
 
 /**
+ * 是否处于开发态
+ *
+ * 不做 vite 的 `ImportMeta` 类型增强（服务端 program 没有加载 vite/client），
+ * 生产构建下 `import.meta.env` 被替换为 `undefined`，按非开发态处理
+ */
+const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true
+
+/**
  * 定义并注册 schema
  *
  * 统一收口三件事：
@@ -73,7 +81,12 @@ export function defineSchema<T extends z.ZodType>(schema: T, meta: SchemaMeta): 
   const map = getRegistry()
   const registered = map.get(id)
   if (registered && registered !== schema) {
-    throw new Error(`[defineSchema] 组件名 "${id}" 已被注册，请保证全局唯一`)
+    // 开发期 HMR 只重新求值被改动的模块，本模块未必失效，注册表里留着旧实例，
+    // 于是同一定义会再次注册：这是热更新的正常现象，静默覆盖为最新实例即可。
+    // 生产构建不存在重复求值，同名即真实的组件名冲突。
+    if (!isDev) {
+      throw new Error(`[defineSchema] 组件名 "${id}" 已被注册，请保证全局唯一`)
+    }
   }
 
   const defined = schema.meta({ ...rest, id })
