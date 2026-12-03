@@ -1,7 +1,9 @@
-import type { SysUserEntity } from '~db/entities'
-import { EntityManager } from '@mikro-orm/core'
+import type { Database } from '~db/database'
+import type { SysUser } from '~db/schema'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysConfigEntity, SysPasswordHistoryEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, desc, eq, inArray } from 'drizzle-orm'
+import { sysConfig, sysPasswordHistory } from '~db/schema'
 import { HashService } from '~nestjs-modules/hash'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
@@ -36,18 +38,22 @@ function toNonNegativeInt(value: string | undefined, fallback: number) {
 @Injectable()
 export class PasswordPolicyService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private hashService: HashService,
   ) {}
 
   /** 读取密码历史与有效期配置 */
   async getPolicy(): Promise<PasswordPolicy> {
-    const configs = await this.em.find(SysConfigEntity, {
-      configKey: {
-        $in: ['sys.password.historyCount', 'sys.password.expireDays'],
-      },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const configs = await this.db
+      .select({
+        configKey: sysConfig.configKey,
+        configValue: sysConfig.configValue,
+      })
+      .from(sysConfig)
+      .where(and(
+        inArray(sysConfig.configKey, ['sys.password.historyCount', 'sys.password.expireDays']),
+        eq(sysConfig.isDelete, YesOrNoEnum.NO),
+      ))
     const configMap = new Map(configs.map(config => [config.configKey, config.configValue]))
 
     return {
@@ -57,7 +63,7 @@ export class PasswordPolicyService {
   }
 
   /** 密码是否已超过有效期 */
-  async isPasswordExpired(user: Pick<SysUserEntity, 'createdAt' | 'passwordUpdatedAt'>) {
+  async isPasswordExpired(user: Pick<SysUser, 'createdAt' | 'passwordUpdatedAt'>) {
     const { expireDays } = await this.getPolicy()
 
     if (expireDays <= 0) {
@@ -71,17 +77,17 @@ export class PasswordPolicyService {
   }
 
   /** 新密码不能与当前密码或最近 N 次历史密码相同 */
-  async assertNotReused(user: Pick<SysUserEntity, 'id' | 'password'>, newPassword: string) {
+  async assertNotReused(user: Pick<SysUser, 'id' | 'password'>, newPassword: string) {
     const { historyCount } = await this.getPolicy()
     const hashes = [user.password]
 
     if (historyCount > 0) {
-      const histories = await this.em.find(SysPasswordHistoryEntity, {
-        userId: { $eq: user.id },
-      }, {
-        orderBy: { createdAt: 'desc', id: 'desc' },
-        limit: historyCount,
-      })
+      const histories = await this.db
+        .select({ passwordHash: sysPasswordHistory.passwordHash })
+        .from(sysPasswordHistory)
+        .where(eq(sysPasswordHistory.userId, user.id))
+        .orderBy(desc(sysPasswordHistory.createdAt), desc(sysPasswordHistory.id))
+        .limit(historyCount)
 
       hashes.push(...histories.map(history => history.passwordHash))
     }
@@ -99,46 +105,40 @@ export class PasswordPolicyService {
   }
 
   /**
-   * 记录旧密码并更新密码更新时间
+   * 记录旧密码并裁剪历史
    *
-   * 使用调用方传入的 EntityManager：密码历史裁剪、新历史写入与用户密码更新必须在同一事务内，
+   * 使用调用方传入的数据库句柄：密码历史裁剪、新历史写入与用户密码更新必须在同一事务内，
    * 失败时一起回滚，避免历史已被清理但密码未生效。
    */
-  async recordPasswordChange(
-    em: EntityManager,
-    user: Pick<SysUserEntity, 'id' | 'passwordUpdatedAt'>,
-    oldPasswordHash: string,
-  ) {
+  async recordPasswordChange(db: Database, userId: string, oldPasswordHash: string) {
     const { historyCount } = await this.getPolicy()
 
     if (historyCount <= 0) {
-      await em.nativeDelete(SysPasswordHistoryEntity, {
-        userId: { $eq: user.id },
-      })
+      await db
+        .delete(sysPasswordHistory)
+        .where(eq(sysPasswordHistory.userId, userId))
+      return
     }
-    else {
-      const histories = await em.find(SysPasswordHistoryEntity, {
-        userId: { $eq: user.id },
-      }, {
-        orderBy: { createdAt: 'desc', id: 'desc' },
-      })
-      // 旧密码即将插入为最新一条，只保留最近 historyCount - 1 条旧记录
-      const overflow = histories.slice(historyCount - 1)
 
-      if (overflow.length > 0) {
-        await em.nativeDelete(SysPasswordHistoryEntity, {
-          id: {
-            $in: overflow.map(history => history.id),
-          },
-        })
-      }
+    const histories = await db
+      .select({ id: sysPasswordHistory.id })
+      .from(sysPasswordHistory)
+      .where(eq(sysPasswordHistory.userId, userId))
+      .orderBy(desc(sysPasswordHistory.createdAt), desc(sysPasswordHistory.id))
+    // 旧密码即将插入为最新一条，只保留最近 historyCount - 1 条旧记录
+    const overflow = histories.slice(historyCount - 1)
 
-      em.persist(em.create(SysPasswordHistoryEntity, {
-        userId: user.id,
+    if (overflow.length > 0) {
+      await db
+        .delete(sysPasswordHistory)
+        .where(inArray(sysPasswordHistory.id, overflow.map(history => history.id)))
+    }
+
+    await db
+      .insert(sysPasswordHistory)
+      .values({
+        userId,
         passwordHash: oldPasswordHash,
-      }))
-    }
-
-    user.passwordUpdatedAt = new Date()
+      })
   }
 }

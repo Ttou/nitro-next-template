@@ -1,4 +1,4 @@
-import type { SysUserEntity } from '~db/entities/sys-user.entity'
+import type { SysUser } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
@@ -21,7 +21,7 @@ export const sysUserEntityExcludeRelationSchema = lazySchema(() => ((baseEntityS
   isEmailVerified: enumField(YesOrNoEnumValues).describe('邮箱是否已验证'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-})) satisfies EntityDtoSchema<SysUserEntity>))
+})) satisfies EntityDtoSchema<SysUser>))
 
 export type SysUserEntityExcludeRelationDto = z.infer<ReturnType<typeof sysUserEntityExcludeRelationSchema>>
 

@@ -1,4 +1,4 @@
-import type { SysStorageFileEntity } from '~db/entities/sys-storage-file.entity'
+import type { SysStorageFile } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
@@ -17,6 +17,6 @@ export const sysStorageFileEntitySchema = lazySchema(() => ((defineSchema(baseEn
   size: z.number().int().describe('文件大小（字节）'),
   ownerId: z.string().describe('上传者 ID'),
   hash: z.string().nullish().describe('文件内容 SHA-256，用于秒传'),
-}), { id: 'SysStorageFileEntityDto' })) satisfies EntityDtoSchema<SysStorageFileEntity>))
+}), { id: 'SysStorageFileEntityDto' })) satisfies EntityDtoSchema<SysStorageFile>))
 
 export type SysStorageFileEntityDto = z.infer<ReturnType<typeof sysStorageFileEntitySchema>>

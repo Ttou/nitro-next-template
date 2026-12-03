@@ -1,4 +1,4 @@
-import type { SysDeptEntity } from '~db/entities/sys-dept.entity'
+import type { SysDept } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
@@ -15,6 +15,6 @@ export const sysDeptEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysDeptEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysDeptEntity>))
+}), { id: 'SysDeptEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysDept>))
 
 export type SysDeptEntityExcludeRelationDto = z.infer<ReturnType<typeof sysDeptEntityExcludeRelationSchema>>

@@ -1,16 +1,17 @@
 /**
  * 健康检查接口，供负载均衡与容器探针探测依赖可用性。
  */
-import { EntityManager } from '@mikro-orm/core'
+import type { Database } from '~db/database'
 import { Controller, Get } from '@nestjs/common'
+import { InjectDrizzle } from '@nestjs/drizzle'
 import { ApiExcludeEndpoint } from '@nestjs/swagger'
 import {
   HealthCheck,
   HealthCheckService,
   MemoryHealthIndicator,
-  MikroOrmHealthIndicator,
 } from '@nestjs/terminus'
 import { XltIgnore } from '@xlt-token/nestjs'
+import { sql } from 'drizzle-orm'
 import { HttpHealthIndicator, QueueHealthIndicator, S3HealthIndicator } from '~server/customs'
 import { UrlEnum } from '~server/enums'
 
@@ -20,11 +21,10 @@ export class HealthController {
   constructor(
     private health: HealthCheckService,
     private memoryHealthIndicator: MemoryHealthIndicator,
-    private mikroOrmHealthIndicator: MikroOrmHealthIndicator,
     private httpHealthIndicator: HttpHealthIndicator,
     private s3HealthIndicator: S3HealthIndicator,
     private queueHealthIndicator: QueueHealthIndicator,
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
   ) {}
 
   /** 并发执行各项探测，任一依赖不可用时由 Terminus 返回 503 */
@@ -44,11 +44,10 @@ export class HealthController {
   }
 
   private async checkDatabase() {
-    // MikroORM v7 默认惰性连接，健康探测前需先确保连接已建立
-    const connection = this.em.getConnection()
+    await this.db.execute(sql`select 1`)
 
-    await connection.ensureConnection()
-
-    return this.mikroOrmHealthIndicator.pingCheck('database', { connection })
+    return {
+      database: { status: 'up' as const },
+    }
   }
 }

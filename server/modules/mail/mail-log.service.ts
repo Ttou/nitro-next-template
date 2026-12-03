@@ -1,10 +1,13 @@
 import type { MailSendResult } from '@nestjs/mail'
+import type { Database } from '~db/database'
 import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import type { EnqueueMailInput } from './mail.types'
-import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
-import { SysMailLogEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { sysMailLog } from '~db/schema'
 import { MailStatusEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
 
 /** 收件人可能是单个地址或地址数组，日志里统一用逗号分隔 */
 function joinAddress(value: string | string[]) {
@@ -29,110 +32,135 @@ function truncateError(error: unknown) {
  */
 @Injectable()
 export class MailLogService {
-  constructor(private em: EntityManager) {}
+  constructor(
+    @InjectDrizzle() private db: Database,
+  ) {}
 
   /** 入队前先落一条待发送日志，记录收件人与模板 */
   async createQueued(input: EnqueueMailInput, template: string) {
-    const em = this.em.fork()
-    const log = em.create(SysMailLogEntity, {
-      mailType: input.mailType,
-      toAddress: joinAddress(input.to),
-      ccAddress: input.cc?.length
-        ? input.cc.join(',')
-        : null,
-      bccAddress: input.bcc?.length
-        ? input.bcc.join(',')
-        : null,
-      subject: null,
-      template,
-      status: MailStatusEnum.QUEUED,
-      attempts: 0,
-      bizType: input.bizType ?? null,
-      bizId: input.bizId ?? null,
-    })
+    const id = generateId()
 
-    await em.persist(log).flush()
+    await this.db
+      .insert(sysMailLog)
+      .values({
+        id,
+        mailType: input.mailType,
+        toAddress: joinAddress(input.to),
+        ccAddress: input.cc?.length
+          ? input.cc.join(',')
+          : null,
+        bccAddress: input.bcc?.length
+          ? input.bcc.join(',')
+          : null,
+        subject: null,
+        template,
+        status: MailStatusEnum.QUEUED,
+        attempts: 0,
+        bizType: input.bizType ?? null,
+        bizId: input.bizId ?? null,
+      })
 
-    return log
+    return { id }
   }
 
   /** 渲染完成后回填邮件主题 */
   async setSubject(id: string, subject: string) {
-    await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, { subject })
+    await this.db
+      .update(sysMailLog)
+      .set({ subject })
+      .where(eq(sysMailLog.id, id))
   }
 
   /** 标记为发送中，并记录第几次尝试 */
   async markSending(id: string, attempts: number) {
-    await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
-      status: MailStatusEnum.SENDING,
-      attempts,
-      errorMsg: null,
-    })
+    await this.db
+      .update(sysMailLog)
+      .set({
+        status: MailStatusEnum.SENDING,
+        attempts,
+        errorMsg: null,
+      })
+      .where(eq(sysMailLog.id, id))
   }
 
   /** 标记发送成功，记录服务商返回的消息 ID 与发送时间 */
   async markSent(id: string, result: MailSendResult) {
-    await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
-      status: MailStatusEnum.SENT,
-      attempts: result.attempts,
-      messageId: result.messageId,
-      providerMessageId: result.providerMessageId ?? null,
-      sentAt: new Date(),
-      errorMsg: null,
-    })
+    await this.db
+      .update(sysMailLog)
+      .set({
+        status: MailStatusEnum.SENT,
+        attempts: result.attempts,
+        messageId: result.messageId,
+        providerMessageId: result.providerMessageId ?? null,
+        sentAt: new Date(),
+        errorMsg: null,
+      })
+      .where(eq(sysMailLog.id, id))
   }
 
   /** 标记发送失败，失败原因会截断后保存 */
   async markFailed(id: string, error: unknown, attempts?: number) {
-    await this.em.fork().nativeUpdate(SysMailLogEntity, { id }, {
-      status: MailStatusEnum.FAILED,
-      errorMsg: truncateError(error),
-      ...(attempts === undefined
-        ? {}
-        : { attempts }),
-    })
+    await this.db
+      .update(sysMailLog)
+      .set({
+        status: MailStatusEnum.FAILED,
+        errorMsg: truncateError(error),
+        ...(attempts === undefined
+          ? {}
+          : { attempts }),
+      })
+      .where(eq(sysMailLog.id, id))
   }
 
   /** 分页查询邮件日志，支持按收件人、类型、状态与时间范围过滤 */
   async findPage(dto: FindSystemMailLogPageReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const [data, total] = await this.em.findAndCount(SysMailLogEntity, {
-      $and: [
-        {
-          toAddress: rest.toAddress
-            ? { $like: `%${rest.toAddress}%` }
-            : {},
-        },
-        {
-          mailType: rest.mailType
-            ? { $eq: rest.mailType }
-            : {},
-        },
-        {
-          status: rest.status
-            ? { $eq: rest.status }
-            : {},
-        },
-        {
-          createdAt: rest.beginTime
-            ? { $gte: rest.beginTime, $lte: rest.endTime }
-            : {},
-        },
-      ],
-    }, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: { createdAt: 'desc' },
-    })
+    const where = and(
+      rest.toAddress
+        ? like(sysMailLog.toAddress, `%${rest.toAddress}%`)
+        : undefined,
+      rest.mailType
+        ? eq(sysMailLog.mailType, rest.mailType)
+        : undefined,
+      rest.status
+        ? eq(sysMailLog.status, rest.status)
+        : undefined,
+      rest.beginTime
+        ? and(gte(sysMailLog.createdAt, new Date(rest.beginTime)), rest.endTime
+            ? lte(sysMailLog.createdAt, new Date(rest.endTime))
+            : undefined)
+        : undefined,
+    )
 
-    return { page, pageSize, data, total }
+    const [data, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(sysMailLog)
+        .where(where)
+        .orderBy(desc(sysMailLog.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysMailLog)
+        .where(where),
+    ])
+
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
   }
 
   /** 批量删除邮件日志 */
   async remove(dto: RemoveReqDto) {
-    await this.em.nativeDelete(SysMailLogEntity, {
-      id: { $in: dto.ids },
-    })
+    await this.db
+      .delete(sysMailLog)
+      .where(inArray(sysMailLog.id, dto.ids))
   }
 }

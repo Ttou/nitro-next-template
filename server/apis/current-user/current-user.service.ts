@@ -1,13 +1,15 @@
-import type { TransactionalAdapterMikroOrm } from '~server/customs'
+import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
+import type { Database } from '~db/database'
 /**
  * 当前用户服务：个人信息读写、通知已读状态维护与密码修改。
  */
 import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
-import { serialize, wrap } from '@mikro-orm/core'
-import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysNoticeEntity, SysNoticeReadEntity, SysUserEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, desc, eq, inArray, like, notInArray } from 'drizzle-orm'
+import { omit } from 'es-toolkit'
+import { sysNotice, sysNoticeRead, sysUser } from '~db/schema'
 import { HashService } from '~nestjs-modules/hash'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
@@ -21,25 +23,27 @@ export class CurrentUserService {
     private hashService: HashService,
     private contextService: ContextService,
     private passwordPolicyService: PasswordPolicyService,
-    private em: EntityManager,
-    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
+    @InjectDrizzle() private db: Database,
+    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
   ) {}
 
   /** 聚合用户、角色菜单与部门信息，附带密码是否已过期的标记 */
   async getInfo() {
     const currentUser = this.contextService.getCurrentUser()
 
-    const userInfo = await this.em.findOne(SysUserEntity, {
-      userName: { $eq: currentUser.userName },
-    }, {
-      populate: ['roles.menus', 'depts'],
-      exclude: ['password'],
+    const userInfo = await this.db.query.sysUser.findFirst({
+      where: { userName: currentUser.userName },
+      columns: { password: false },
+      with: {
+        roles: {
+          with: { menus: true },
+        },
+        depts: true,
+      },
     })
 
     return {
-      ...serialize(userInfo!, {
-        populate: ['roles.menus', 'depts'],
-      }),
+      ...userInfo,
       passwordExpired: this.contextService.getCurrentUser().passwordExpired,
     }
   }
@@ -48,33 +52,47 @@ export class CurrentUserService {
   async getProfile() {
     const currentUser = this.contextService.getCurrentUser()
 
-    const userProfile = await this.em.findOne(SysUserEntity, {
-      id: { $eq: currentUser.id },
-    }, {
-      exclude: ['password'],
-    })
+    const [userProfile] = await this.db
+      .select()
+      .from(sysUser)
+      .where(eq(sysUser.id, currentUser.id))
+      .limit(1)
 
     return userProfile
+      ? omit(userProfile, ['password'])
+      : undefined
   }
 
   /** 已发布的通知公告，供头部通知角标与列表使用 */
   async findNotices() {
     const userId = this.getCurrentUserId()
-    const [notices, total] = await this.em.findAndCount(SysNoticeEntity, {
-      status: { $eq: NoticeStatusEnum.NORMAL },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    }, {
-      limit: 10,
-      orderBy: { createdAt: 'desc' },
-    })
+    const published = and(
+      eq(sysNotice.status, NoticeStatusEnum.NORMAL),
+      eq(sysNotice.isDelete, YesOrNoEnum.NO),
+    )
+
+    const [notices, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(sysNotice)
+        .where(published)
+        .orderBy(desc(sysNotice.createdAt))
+        .limit(10),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysNotice)
+        .where(published),
+    ])
     const readIds = await this.getReadNoticeIds(userId)
     const unreadTotal = await this.countUnread(userId, readIds)
 
     return {
-      total,
+      total: totalRow?.value ?? 0,
       unreadTotal,
       data: notices.map(notice => ({
-        ...serialize(notice),
+        ...notice,
         isRead: readIds.has(notice.id),
       })),
     }
@@ -86,50 +104,46 @@ export class CurrentUserService {
     const { page, pageSize, noticeTitle, noticeType, isRead } = dto
     const readIds = await this.getReadNoticeIds(userId)
 
-    const [notices, total] = await this.em.findAndCount(SysNoticeEntity, {
-      $and: [
-        {
-          status: { $eq: NoticeStatusEnum.NORMAL },
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
-        {
-          noticeTitle: noticeTitle
-            ? { $like: `%${noticeTitle}%` }
-            : {},
-        },
-        {
-          noticeType: noticeType
-            ? { $eq: noticeType }
-            : {},
-        },
-        isRead === true
-          ? {
-              id: {
-                $in: [...readIds],
-              },
-            }
-          : isRead === false && readIds.size > 0
-            ? {
-                id: {
-                  $nin: [...readIds],
-                },
-              }
-            : {},
-      ],
-    }, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: { createdAt: 'desc' },
-    })
+    const where = and(
+      eq(sysNotice.status, NoticeStatusEnum.NORMAL),
+      eq(sysNotice.isDelete, YesOrNoEnum.NO),
+      noticeTitle
+        ? like(sysNotice.noticeTitle, `%${noticeTitle}%`)
+        : undefined,
+      noticeType
+        ? eq(sysNotice.noticeType, noticeType)
+        : undefined,
+      isRead === true
+        ? inArray(sysNotice.id, [...readIds])
+        : isRead === false && readIds.size > 0
+          ? notInArray(sysNotice.id, [...readIds])
+          : undefined,
+    )
+
+    const [notices, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(sysNotice)
+        .where(where)
+        .orderBy(desc(sysNotice.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysNotice)
+        .where(where),
+    ])
     const unreadTotal = await this.countUnread(userId, readIds)
 
     return {
       page,
       pageSize,
-      total,
+      total: totalRow?.value ?? 0,
       unreadTotal,
       data: notices.map(notice => ({
-        ...serialize(notice),
+        ...notice,
         isRead: readIds.has(notice.id),
       })),
     }
@@ -138,29 +152,26 @@ export class CurrentUserService {
   /** 标记通知已读；all 为 true 时标记全部已发布公告 */
   async readNotices(dto: ReadCurrentUserNoticesReqDto) {
     const userId = this.getCurrentUserId()
-    const notices = await this.em.find(SysNoticeEntity, {
-      $and: [
-        {
-          status: { $eq: NoticeStatusEnum.NORMAL },
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
+    const notices = await this.db
+      .select({ id: sysNotice.id })
+      .from(sysNotice)
+      .where(and(
+        eq(sysNotice.status, NoticeStatusEnum.NORMAL),
+        eq(sysNotice.isDelete, YesOrNoEnum.NO),
         dto.all
-          ? {}
-          : {
-              id: { $in: dto.ids },
-            },
-      ],
-    }, {
-      fields: ['id'],
-    })
+          ? undefined
+          : inArray(sysNotice.id, dto.ids),
+      ))
     const readIds = await this.getReadNoticeIds(userId)
     const missing = notices.filter(notice => !readIds.has(notice.id))
 
     if (missing.length > 0) {
-      await this.em.persist(missing.map(notice => this.em.create(SysNoticeReadEntity, {
-        userId,
-        noticeId: notice.id,
-      }))).flush()
+      await this.db
+        .insert(sysNoticeRead)
+        .values(missing.map(notice => ({
+          userId,
+          noticeId: notice.id,
+        })))
     }
 
     return {
@@ -174,11 +185,10 @@ export class CurrentUserService {
 
   /** 当前用户已读的公告 ID 集合 */
   private async getReadNoticeIds(userId: string) {
-    const records = await this.em.find(SysNoticeReadEntity, {
-      userId: { $eq: userId },
-    }, {
-      fields: ['noticeId'],
-    })
+    const records = await this.db
+      .select({ noticeId: sysNoticeRead.noticeId })
+      .from(sysNoticeRead)
+      .where(eq(sysNoticeRead.userId, userId))
 
     return new Set(records.map(record => record.noticeId))
   }
@@ -187,34 +197,40 @@ export class CurrentUserService {
   private async countUnread(userId: string, readIds?: Set<string>) {
     const ids = readIds ?? await this.getReadNoticeIds(userId)
 
-    return this.em.count(SysNoticeEntity, {
-      status: { $eq: NoticeStatusEnum.NORMAL },
-      isDelete: { $eq: YesOrNoEnum.NO },
-      ...(ids.size > 0
-        ? {
-            id: {
-              $nin: [...ids],
-            },
-          }
-        : {}),
-    })
+    const [row] = await this.db
+      .select({
+        value: count(),
+      })
+      .from(sysNotice)
+      .where(and(
+        eq(sysNotice.status, NoticeStatusEnum.NORMAL),
+        eq(sysNotice.isDelete, YesOrNoEnum.NO),
+        ids.size > 0
+          ? notInArray(sysNotice.id, [...ids])
+          : undefined,
+      ))
+
+    return row?.value ?? 0
   }
 
-  /** 将 DTO 中的可编辑字段覆盖到当前用户记录后统一 flush */
+  /** 将 DTO 中的可编辑字段覆盖到当前用户记录 */
   async updateProfile(data: UpdateCurrentUserProfileReqDto) {
     const currentUser = this.contextService.getCurrentUser()
 
-    const oldRecord = await this.em.findOne(SysUserEntity, {
-      id: { $eq: currentUser.id },
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysUser.id })
+      .from(sysUser)
+      .where(eq(sysUser.id, currentUser.id))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
-    wrap(oldRecord).assign({ ...data })
-
-    await this.em.flush()
+    await this.db
+      .update(sysUser)
+      .set({ ...data })
+      .where(eq(sysUser.id, currentUser.id))
   }
 
   /** 校验旧密码与历史密码复用策略，改密后同步记录密码变更历史 */
@@ -222,16 +238,14 @@ export class CurrentUserService {
     const currentUser = this.contextService.getCurrentUser()
     const { oldPassword, newPassword } = data
 
-    const oldRecord = await this.em.findOne(SysUserEntity, {
-      $and: [
-        {
-          id: { $eq: currentUser.id },
-        },
-        {
-          userName: { $eq: currentUser.userName },
-        },
-      ],
-    })
+    const [oldRecord] = await this.db
+      .select()
+      .from(sysUser)
+      .where(and(
+        eq(sysUser.id, currentUser.id),
+        eq(sysUser.userName, currentUser.userName),
+      ))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
@@ -253,19 +267,17 @@ export class CurrentUserService {
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
     await this.transactionHost.withTransaction(async () => {
-      const em = this.transactionHost.tx
-      const record = await em.findOne(SysUserEntity, {
-        id: { $eq: oldRecord.id },
-      })
+      const tx = this.transactionHost.tx
 
-      if (!record) {
-        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
-      }
+      await tx
+        .update(sysUser)
+        .set({
+          password,
+          passwordUpdatedAt: new Date(),
+        })
+        .where(eq(sysUser.id, oldRecord.id))
 
-      wrap(record).assign({ password })
-      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
-
-      await em.persist(record).flush()
+      await this.passwordPolicyService.recordPasswordChange(tx, oldRecord.id, oldPasswordHash)
     })
   }
 
@@ -273,9 +285,11 @@ export class CurrentUserService {
   async verifyPassword(data: VerifyCurrentUserPasswordReqDto) {
     const currentUser = this.contextService.getCurrentUser()
 
-    const oldRecord = await this.em.findOne(SysUserEntity, {
-      id: { $eq: currentUser.id },
-    })
+    const [oldRecord] = await this.db
+      .select({ password: sysUser.password })
+      .from(sysUser)
+      .where(eq(sysUser.id, currentUser.id))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))

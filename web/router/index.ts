@@ -56,6 +56,33 @@ const router = createRouter({
       },
     },
     {
+      // 个人中心与消息中心是登录后的公共页面，不参与菜单配置
+      path: '/profile',
+      component: DefaultLayout,
+      children: [
+        {
+          path: '',
+          component: () => import('~web/views/biz/profile/index.vue'),
+          meta: {
+            title: '个人中心',
+          },
+        },
+      ],
+    },
+    {
+      path: '/inbox',
+      component: DefaultLayout,
+      children: [
+        {
+          path: '',
+          component: () => import('~web/views/biz/inbox/index.vue'),
+          meta: {
+            title: '消息中心',
+          },
+        },
+      ],
+    },
+    {
       path: '/redirect',
       component: DefaultLayout,
       redirect: '/redirect/',

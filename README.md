@@ -25,7 +25,7 @@
 | --- | --- |
 | 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
 | 运行时 / 构建 | Nitro 3 + Rolldown（服务端打包为 `index.mjs`） |
-| ORM | MikroORM 7（`defineEntity` schema 风格）、MySQL 8 |
+| ORM | Drizzle ORM 1.0（`drizzle-kit` 管理 schema 与迁移）、MySQL 8 |
 | 数据校验 | Zod 4 + `StandardSchemaValidationPipe`，`zod-openapi` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
@@ -80,8 +80,8 @@ flowchart LR
 
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
 - **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
-- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用实体类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
-- **`db/`** — MikroORM 实体（`defineEntity`）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
+- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
+- **`db/`** — Drizzle schema（`schema/`）、关系定义（`relations.ts`）、drizzle-kit 版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
 - **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`，通过 `registerAsync` 注入配置，全局注册。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
@@ -93,7 +93,7 @@ flowchart LR
 2. Alova 拦截器注入 `Authorization: Bearer <token>`，丢弃空查询参数。
 3. 请求命中 `/api/system/user/findPage`，`XltTokenGuard` 校验 token 并把当前用户写入 CLS，再校验 `@XltCheckPermission` 声明的按钮权限。
 4. `StandardSchemaValidationPipe` 用 Zod schema 校验入参，失败抛 `BadRequestException`（取第一条错误信息）。
-5. Service 通过 MikroORM 查询，`ContextService` 提供当前用户与审计字段填充。
+5. Service 通过 Drizzle 查询，`ContextService` 提供当前用户与审计字段填充。
 6. `DefaultFilter` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
 
 ---
@@ -172,7 +172,7 @@ shared/dtos/*.ts (zod)
    └─> 前端表单规则：zodFormRules(xxxReqSchema()) 生成 element-plus rules
 ```
 
-`lazySchema()` 延迟构造避免循环依赖，`defineSchema` 负责注册组件名。实体对应的 schema 放在 `shared/dtos/for-db`，用 `satisfies EntityDtoSchema<Entity>` 保证字段与实体一致；接口出入参放在 `shared/dtos/for-api`。
+`lazySchema()` 延迟构造避免循环依赖，`defineSchema` 负责注册组件名。实体对应的 schema 放在 `shared/dtos/for-db`，用 `satisfies EntityDtoSchema<Entity>` 保证字段与 Drizzle schema 一致；接口出入参放在 `shared/dtos/for-api`。
 
 前端表单不再手写 `rules`，统一用 `web/utils/zod.ts` 的 `zodFormRules()` 消费同一份请求 DTO：逐字段生成 blur/change 规则，空值按 `undefined` 校验（可选字段清空不误报、必填字段仍提示「不能为空」）；传入 `model` 可执行 DTO 上的跨字段 `refine`（如两次密码一致），`extra` 用于追加 DTO 之外的表单字段规则。
 
@@ -361,34 +361,32 @@ pnpm dev
 | `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
 | `pnpm gen:secrets` | 生成 RSA 密钥对与 JWT keys（已存在则跳过） |
 | `pnpm db:init` | 删除数据库后按迁移文件重建全部表（会清数据） |
-| `pnpm db:migrate` | 应用全部待执行迁移（目标库不存在时自动创建） |
-| `pnpm db:migrate:create` | 按实体变更生成新的迁移文件到 `db/migrations/` |
-| `pnpm db:migrate:status` | 查看已执行 / 待执行迁移 |
-| `pnpm db:migrate:down` | 回滚最近一批迁移（初始迁移没有 down，不可回滚） |
+| `pnpm db:migrate` | 应用全部待执行迁移（目标库需已存在） |
+| `pnpm db:generate` | 按 schema 变更生成新的迁移文件到 `db/migrations/` |
+| `pnpm db:push` | 直接把 schema 同步到库（仅本地开发，不生成迁移文件） |
 | `pnpm db:seed` | 写入种子数据 |
 
 > 开发服务默认监听 `3000`（`NITRO_PORT`），与 `alova.config.ts` 里的地址一致；改过端口时需同步修改该配置。
 
 ### 数据库迁移
 
-结构变更以 `db/migrations/` 下的版本化迁移文件为准：`db:init` 与 `db:migrate` 都按迁移执行，不再直接对比实体建表。
+结构变更以 `db/schema/` 下的 Drizzle schema 为准，`db/migrations/` 保存 drizzle-kit 生成的版本化迁移（每个迁移一个目录，含 `migration.sql` 与 `snapshot.json`）。
 
 ```bash
-# 1. 修改或新增实体后生成迁移，人工检查生成的 SQL
-pnpm db:migrate:create
+# 1. 修改 schema 后生成迁移，人工检查生成的 SQL
+pnpm db:generate
 
 # 2. 应用到本地库
 pnpm db:migrate
 
-# 3. 查看状态 / 回滚最近一批
-pnpm db:migrate:status
-pnpm db:migrate:down
+# 本地快速对齐结构（不生成迁移文件）
+pnpm db:push
 ```
 
-- 迁移文件与 schema 快照 `db/migrations/.snapshot-nitro_template.json` 需一并提交，`db:migrate:create` 依据快照计算增量。
-- 执行目标默认 `127.0.0.1:3306/nitro_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对生产库执行 `pnpm db:migrate` 即可。
-- 初始迁移只有 `up`（生成器不为初始建表提供 `down`），所以 `db:migrate:down` 无法回滚到空库；需要重置时用 `pnpm db:init`。
-- 引入迁移前就存在的旧库没有迁移记录，直接执行会因表已存在而失败：本地用 `pnpm db:init` 重建，线上需先按初始迁移手工建表或补齐 `mikro_orm_migrations` 记录。
+- 迁移目录与快照需一并提交，`db:generate` 依据最新快照计算增量。
+- 执行目标默认 `127.0.0.1:3306/nitro_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对已有生产库执行 `pnpm db:migrate` 即可。
+- drizzle-kit 不提供回滚命令；需要重置本地结构时用 `pnpm db:init`。
+- 迁移前就存在的旧库没有迁移记录，直接执行会因表已存在而失败：本地用 `pnpm db:init` 重建，线上需先按初始迁移手工建表或补齐 `__drizzle_migrations` 记录。
 
 ---
 
@@ -502,14 +500,14 @@ docker compose --profile app up -d --build
 
 ### 其他约定
 
-- 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
-- 单次 `flush()` 由 MikroORM 隐式事务保证原子性；跨多次写入或混用 `nativeDelete` 的场景使用 `@nestjs-cls/transactional`：注入 `TransactionHost<TransactionalAdapterMikroOrm>`，用 `txHost.withTransaction()` 开启事务、在回调内通过 `txHost.tx` 取事务内 EntityManager。适配器位于 `server/customs/transactional-adapter-mikro-orm.ts`，在 `configs/options/cls.option.ts` 注册。
-- 业务唯一键（账号、邮箱、角色/岗位/部门/配置/菜单标识、字典类型、同类型下的字典值）同时依赖预检与数据库唯一索引：预检负责给出友好提示，并发写入由唯一索引兜底，`DefaultFilter` 会把唯一冲突转换成 400 业务错误。新增唯一键时需在实体声明 `unique()` / `uniques` 并生成迁移。
+- 数据库主键统一 UUID v7（`db/schema/base.ts` 的 `id` 默认值），审计字段 `createBy/createdAt/updateBy/updatedAt` 由列默认值（`$defaultFn` / `$onUpdate`）与 `ContextService` 填充。
+- Drizzle 的写入不会自动包事务：多步写入用 `this.db.transaction(async (tx) => ...)`，或注入 `TransactionHost<TransactionalAdapterDrizzleOrm<Database>>` 后用 `withTransaction()` 开启、在回调内通过 `transactionHost.tx` 取事务句柄。适配器在 `configs/options/cls.option.ts` 注册。
+- 业务唯一键（账号、邮箱、角色/岗位/部门/配置/菜单标识、字典类型、同类型下的字典值）同时依赖预检与数据库唯一索引：预检负责给出友好提示，并发写入由唯一索引兜底，`DefaultFilter` 会把唯一冲突转换成 400 业务错误。新增唯一键时需在 schema 声明唯一索引并生成迁移。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
-- 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
+- 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改 schema 并执行 `pnpm db:generate` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
 - 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
-- `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
+- `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`drizzle-orm`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

@@ -1,18 +1,23 @@
 import type { ClsModuleAsyncOptions } from 'nestjs-cls'
+import type { Database } from '~db/database'
 import type { IConfig } from '../config.interface'
 import { ClsPluginTransactional } from '@nestjs-cls/transactional'
+import { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
 import { ConfigService } from '@nestjs/config'
-import { TransactionalAdapterMikroOrm } from '~server/customs'
+import { DrizzleModule, getDrizzleToken } from '@nestjs/drizzle'
 
 /**
- * AsyncLocalStorage（CLS）模块的异步注册参数，开发环境挂载请求上下文并生成请求 ID；
- * 同时注册事务插件，供业务通过 `TransactionHost` / `@Transactional()` 控制 MikroORM 事务边界
+ * AsyncLocalStorage（CLS）模块的异步注册参数，开发环境挂载请求上下文；
+ * 同时注册事务插件，供业务通过 `TransactionHost` / `@Transactional()` 传播 Drizzle 事务
  */
 export const clsModuleAsyncOptions: ClsModuleAsyncOptions = {
   global: true,
   plugins: [
     new ClsPluginTransactional({
-      adapter: new TransactionalAdapterMikroOrm(),
+      imports: [DrizzleModule],
+      adapter: new TransactionalAdapterDrizzleOrm<Database>({
+        drizzleInstanceToken: getDrizzleToken(),
+      }),
     }),
   ],
   useFactory: (configService: ConfigService) => {

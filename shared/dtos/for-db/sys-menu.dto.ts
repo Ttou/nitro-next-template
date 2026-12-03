@@ -1,4 +1,4 @@
-import type { SysMenuEntity } from '~db/entities/sys-menu.entity'
+import type { SysMenu } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { MenuTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
@@ -24,6 +24,6 @@ export const sysMenuEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   isFrame: enumField(YesOrNoEnumValues).nullish().describe('是否内嵌'),
   isVisible: enumField(YesOrNoEnumValues).nullish().describe('是否显示'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysMenuEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysMenuEntity>))
+}), { id: 'SysMenuEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysMenu>))
 
 export type SysMenuEntityExcludeRelationDto = z.infer<ReturnType<typeof sysMenuEntityExcludeRelationSchema>>

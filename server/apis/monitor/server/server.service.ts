@@ -2,18 +2,20 @@
  * 服务监控服务，采集操作系统、Node 进程、Redis INFO 与 MySQL 状态指标。
  */
 import type { Redis } from 'ioredis'
+import type { Database } from '~db/database'
 import type { FindMonitorServerInfoResDto } from '~shared/dtos'
 import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as systemUptime, totalmem } from 'node:os'
 import process from 'node:process'
-import { EntityManager } from '@mikro-orm/mysql'
 import { InjectRedis } from '@nestjs-modules/ioredis'
 import { Injectable } from '@nestjs/common'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { sql } from 'drizzle-orm'
 
 /** 主机与中间件指标采集 */
 @Injectable()
 export class MonitorServerService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     @InjectRedis() private redis: Redis,
   ) {}
 
@@ -95,13 +97,11 @@ export class MonitorServerService {
 
   /** 一次性查询版本、连接数、查询量与库大小等 MySQL 全局状态 */
   private async getMysqlInfo() {
-    const connection = this.em.getConnection()
-
     const [versionRows, variableRows, statusRows, sizeRows] = await Promise.all([
-      connection.execute<{ version: string }[]>('SELECT VERSION() AS version'),
-      connection.execute<{ Variable_name: string, Value: string }[]>('SHOW GLOBAL VARIABLES WHERE Variable_name IN (\'max_connections\', \'innodb_buffer_pool_size\')'),
-      connection.execute<{ Variable_name: string, Value: string }[]>('SHOW GLOBAL STATUS WHERE Variable_name IN (\'Uptime\', \'Threads_connected\', \'Threads_running\', \'Queries\', \'Slow_queries\')'),
-      connection.execute<{ bytes: string }[]>('SELECT COALESCE(SUM(data_length + index_length), 0) AS bytes FROM information_schema.tables WHERE table_schema = DATABASE()'),
+      this.db.execute<{ version: string }>(sql`SELECT VERSION() AS version`, 'objects'),
+      this.db.execute<{ Variable_name: string, Value: string }>(sql`SHOW GLOBAL VARIABLES WHERE Variable_name IN ('max_connections', 'innodb_buffer_pool_size')`, 'objects'),
+      this.db.execute<{ Variable_name: string, Value: string }>(sql`SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime', 'Threads_connected', 'Threads_running', 'Queries', 'Slow_queries')`, 'objects'),
+      this.db.execute<{ bytes: string }>(sql`SELECT COALESCE(SUM(data_length + index_length), 0) AS bytes FROM information_schema.tables WHERE table_schema = DATABASE()`, 'objects'),
     ])
 
     const variables = new Map(variableRows.map(row => [

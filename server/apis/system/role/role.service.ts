@@ -1,17 +1,18 @@
-import type { TransactionalAdapterMikroOrm } from '~server/customs'
+import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
+import type { Database } from '~db/database'
 import type { CreateSystemRoleReqDto, FindSystemRolePageReqDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemRoleSerDto } from './role.excel'
-import { wrap } from '@mikro-orm/core'
-import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { relRoleDept, relUserRole, sysDept, sysRole, sysUser } from '~db/schema'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
-import { createImportFailure, enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel, generateId } from '~shared/utils'
 
 /**
  * 系统角色服务：维护角色及其数据权限部门范围，
@@ -20,146 +21,214 @@ import { createImportFailure, enumValueByLabel } from '~shared/utils'
 @Injectable()
 export class SystemRoleService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private contextService: ContextService,
-    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
+    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
   ) {}
 
-  /** 新建角色；roleKey 已存在（含软删除记录）时抛错，deptIds 会解析为部门实体 */
+  /** 新建角色；roleKey 已存在（含软删除记录）时抛错，deptIds 会解析为部门关联 */
   async create(dto: CreateSystemRoleReqDto) {
     const { roleKey, deptIds, ...rest } = dto
 
-    const oldRecord = await this.em.findOne(SysRoleEntity, {
-      roleKey: { $eq: roleKey },
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysRole.id })
+      .from(sysRole)
+      .where(eq(sysRole.roleKey, roleKey))
+      .limit(1)
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_EXIST_ERROR))
     }
 
     const depts = await this.resolveDepts(deptIds)
-    const config = this.em.create(SysRoleEntity, {
-      ...rest,
-      roleKey,
-      depts,
-      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-    })
-    this.contextService.bindCurrentUserToEntity(config, 'create')
+    const createBy = this.contextService.getCurrentUser().userName
 
-    await this.em.persist(config).flush()
+    await this.db.transaction(async (tx) => {
+      const id = generateId()
+      await tx
+        .insert(sysRole)
+        .values({
+          ...rest,
+          id,
+          roleKey,
+          isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+          createBy,
+        })
+
+      if (depts.length > 0) {
+        await tx
+          .insert(relRoleDept)
+          .values(depts.map(dept => ({ roleId: id, deptId: dept.id })))
+      }
+    })
   }
 
   async findPage(dto: FindSystemRolePageReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const [data, total] = await this.em.findAndCount(SysRoleEntity, {
-      $and: [
-        {
-          roleName: rest.roleName
-            ? { $like: `%${rest.roleName}%` }
-            : {},
+    const [data, [totalRow]] = await Promise.all([
+      this.db.query.sysRole.findMany({
+        where: {
+          AND: [
+            rest.roleName
+              ? {
+                  roleName: { like: `%${rest.roleName}%` },
+                }
+              : {},
+            rest.roleKey
+              ? {
+                  roleKey: { like: `%${rest.roleKey}%` },
+                }
+              : {},
+            rest.isAvailable
+              ? {
+                  isAvailable: { eq: rest.isAvailable },
+                }
+              : {},
+            rest.beginTime
+              ? {
+                  createdAt: {
+                    gte: new Date(rest.beginTime),
+                    ...(rest.endTime
+                      ? {
+                          lte: new Date(rest.endTime),
+                        }
+                      : {}),
+                  },
+                }
+              : {},
+            { isDelete: YesOrNoEnum.NO },
+          ],
         },
-        {
-          roleKey: rest.roleKey
-            ? { $like: `%${rest.roleKey}%` }
-            : {},
-        },
-        {
-          isAvailable: rest.isAvailable
-            ? { $eq: rest.isAvailable }
-            : {},
-        },
-        {
-          createdAt: rest.beginTime
-            ? { $gte: rest.beginTime, $lte: rest.endTime }
-            : {},
-        },
-        {
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
-      ],
-    }, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      populate: ['depts'],
-    })
+        with: { depts: true },
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+      }),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysRole)
+        .where(and(
+          rest.roleName
+            ? like(sysRole.roleName, `%${rest.roleName}%`)
+            : undefined,
+          rest.roleKey
+            ? like(sysRole.roleKey, `%${rest.roleKey}%`)
+            : undefined,
+          rest.isAvailable
+            ? eq(sysRole.isAvailable, rest.isAvailable)
+            : undefined,
+          rest.beginTime
+            ? and(gte(sysRole.createdAt, new Date(rest.beginTime)), rest.endTime
+                ? lte(sysRole.createdAt, new Date(rest.endTime))
+                : undefined)
+            : undefined,
+          eq(sysRole.isDelete, YesOrNoEnum.NO),
+        )),
+    ])
 
-    return { page, pageSize, data, total }
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
   }
 
   /** 软删除角色，仍被用户引用时拒绝 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.em.find(SysRoleEntity, {
-      id: { $in: ids },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const oldRecords = await this.db
+      .select({ id: sysRole.id })
+      .from(sysRole)
+      .where(and(
+        inArray(sysRole.id, ids),
+        eq(sysRole.isDelete, YesOrNoEnum.NO),
+      ))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    const userCount = await this.em.count(SysUserEntity, {
-      roles: {
-        id: {
-          $in: oldRecords.map(item => item.id),
-        },
-      },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const [userRow] = await this.db
+      .select({
+        value: count(),
+      })
+      .from(sysUser)
+      .where(and(
+        eq(sysUser.isDelete, YesOrNoEnum.NO),
+        inArray(sysUser.id, this.db
+          .select({ userId: relUserRole.userId })
+          .from(relUserRole)
+          .where(inArray(relUserRole.roleId, oldRecords.map(item => item.id)))),
+      ))
 
-    if (userCount > 0) {
+    if ((userRow?.value ?? 0) > 0) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_IN_USE_ERROR))
     }
 
-    oldRecords.forEach((item) => {
-      item.isDelete = YesOrNoEnum.YES
-      this.contextService.bindCurrentUserToEntity(item, 'update')
-    })
-
-    await this.em.persist(oldRecords).flush()
+    await this.db
+      .update(sysRole)
+      .set({
+        isDelete: YesOrNoEnum.YES,
+        updateBy: this.contextService.getCurrentUser().userName,
+      })
+      .where(inArray(sysRole.id, oldRecords.map(item => item.id)))
   }
 
   /** deptIds 为全量覆盖语义：未包含的部门会从角色数据范围中移除 */
   async update(dto: UpdateSystemRoleReqDto) {
     const { id, roleKey, deptIds, ...rest } = dto
 
-    const oldRecord = await this.em.findOne(SysRoleEntity, {
-      $and: [
-        {
-          id: { $eq: id },
-        },
-        {
-          roleKey: { $eq: roleKey },
-        },
-        {
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
-      ],
-    }, {
-      populate: ['depts'],
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysRole.id })
+      .from(sysRole)
+      .where(and(
+        eq(sysRole.id, id),
+        eq(sysRole.roleKey, roleKey),
+        eq(sysRole.isDelete, YesOrNoEnum.NO),
+      ))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_NOT_FOUND_ERROR))
     }
 
     const depts = await this.resolveDepts(deptIds)
+    const updateBy = this.contextService.getCurrentUser().userName
 
-    wrap(oldRecord).assign(rest)
-    oldRecord.depts.set(depts)
-    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(sysRole)
+        .set({
+          ...rest,
+          updateBy,
+        })
+        .where(eq(sysRole.id, id))
 
-    await this.em.persist(oldRecord).flush()
+      await tx
+        .delete(relRoleDept)
+        .where(eq(relRoleDept.roleId, id))
+
+      if (depts.length > 0) {
+        await tx
+          .insert(relRoleDept)
+          .values(depts.map(dept => ({ roleId: id, deptId: dept.id })))
+      }
+    })
   }
 
   /** 过滤掉已软删除的部门，避免角色关联到无效数据 */
   private async resolveDepts(deptIds: string[]) {
-    return await this.em.find(SysDeptEntity, {
-      id: { $in: deptIds },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    return await this.db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(and(
+        inArray(sysDept.id, deptIds),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
   }
 
   /**
@@ -173,9 +242,11 @@ export class SystemRoleService {
     const items: ImportFailureRow[] = []
 
     for (const [index, item] of data.entries()) {
-      const oldRecord = await this.em.findOne(SysRoleEntity, {
-        roleKey: { $eq: item.roleKey },
-      })
+      const [oldRecord] = await this.db
+        .select({ id: sysRole.id })
+        .from(sysRole)
+        .where(eq(sysRole.roleKey, item.roleKey))
+        .limit(1)
 
       if (oldRecord) {
         items.push(createImportFailure(index, '角色标识已存在', item))
@@ -186,17 +257,16 @@ export class SystemRoleService {
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
         await this.transactionHost.withTransaction(async () => {
-          const em = this.transactionHost.tx
-          const newRecord = em.create(SysRoleEntity, {
-            roleKey: item.roleKey,
-            roleName: item.roleName,
-            dataScope: enumValueByLabel(DataScopeEnum, item.dataScope) ?? DataScopeEnum.ALL,
-            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-            remark: item.remark,
-            depts: [],
-          })
-          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-          await em.persist(newRecord).flush()
+          await this.transactionHost.tx
+            .insert(sysRole)
+            .values({
+              roleKey: item.roleKey,
+              roleName: item.roleName,
+              dataScope: enumValueByLabel(DataScopeEnum, item.dataScope) ?? DataScopeEnum.ALL,
+              isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+              remark: item.remark,
+              createBy: this.contextService.getCurrentUser().userName,
+            })
         })
       }
       catch (error) {

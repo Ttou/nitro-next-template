@@ -1,9 +1,8 @@
-import { MySqlDriver } from '@mikro-orm/mysql'
-import { MikroOrmModule } from '@mikro-orm/nestjs'
 import { getRedisConnectionToken, RedisModule } from '@nestjs-modules/ioredis'
 import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
+import { DrizzleModule } from '@nestjs/drizzle'
 import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { XltTokenModule } from '@xlt-token/nestjs'
@@ -21,10 +20,10 @@ import {
   CaptchaModuleOptions,
   clsModuleAsyncOptions,
   configuration,
+  DrizzleModuleOptions,
   ExcelModuleOptions,
   HashModuleOptions,
   loggerModuleAsyncOptions,
-  MikroOrmModuleOptions,
   RedisModuleOptions,
   StorageModuleOptions,
   throttlerModuleAsyncOptions,
@@ -67,9 +66,8 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       useClass: AlovaModuleOptions,
       inject: [ConfigService],
     }),
-    MikroOrmModule.forRootAsync({
-      driver: MySqlDriver,
-      useClass: MikroOrmModuleOptions,
+    DrizzleModule.forRootAsync({
+      useClass: DrizzleModuleOptions,
       inject: [ConfigService],
     }),
     StorageModule.forRootAsync({

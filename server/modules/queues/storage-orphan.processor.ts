@@ -1,11 +1,13 @@
 import type { Job } from 'bullmq'
+import type { Database } from '~db/database'
 import type { IConfig } from '~server/configs'
-import { EntityManager } from '@mikro-orm/mysql'
 import { Processor, WorkerHost } from '@nestjs/bullmq'
 import { Logger } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { asc, inArray } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { SysStorageFileEntity } from '~db/entities'
+import { sysStorageFile } from '~db/schema'
 import { s3Disk } from '~server/configs'
 import { CHUNK_TEMP_PREFIX, isManagedStorageKey } from '~server/constants'
 import { QueueNameEnum } from './queues.constant'
@@ -58,7 +60,7 @@ export class StorageOrphanProcessor extends WorkerHost {
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly em: EntityManager,
+    @InjectDrizzle() private readonly db: Database,
   ) {
     super()
   }
@@ -97,19 +99,22 @@ export class StorageOrphanProcessor extends WorkerHost {
     // #endregion
 
     // #region 数据库侧分页扫描，只保留 key 集合与候选 id，避免整表进内存
-    const em = this.em.fork()
     const recordKeys = new Set<string>()
     const danglingIds: string[] = []
     let scannedRecords = 0
     let unmanagedRecords = 0
 
     for (let offset = 0; ; offset += RECORD_PAGE_SIZE) {
-      const records = await em.find(SysStorageFileEntity, {}, {
-        fields: ['id', 'key', 'createdAt'],
-        limit: RECORD_PAGE_SIZE,
-        offset,
-        orderBy: { createdAt: 'ASC' },
-      })
+      const records = await this.db
+        .select({
+          id: sysStorageFile.id,
+          key: sysStorageFile.key,
+          createdAt: sysStorageFile.createdAt,
+        })
+        .from(sysStorageFile)
+        .orderBy(asc(sysStorageFile.createdAt))
+        .limit(RECORD_PAGE_SIZE)
+        .offset(offset)
 
       if (records.length === 0) {
         break
@@ -185,9 +190,10 @@ export class StorageOrphanProcessor extends WorkerHost {
     }
 
     for (const ids of chunk(danglingIds, DELETE_BATCH_SIZE)) {
-      result.deletedRecords += await em.nativeDelete(SysStorageFileEntity, {
-        id: { $in: ids },
-      })
+      const [deleted] = await this.db
+        .delete(sysStorageFile)
+        .where(inArray(sysStorageFile.id, ids))
+      result.deletedRecords += deleted.affectedRows
     }
 
     this.logger.log(`清理完成：${JSON.stringify(result)}`)

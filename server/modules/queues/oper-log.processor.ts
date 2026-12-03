@@ -1,9 +1,10 @@
 import type { Job } from 'bullmq'
+import type { Database } from '~db/database'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
-import { EntityManager } from '@mikro-orm/mysql'
 import { Processor, WorkerHost } from '@nestjs/bullmq'
 import { Logger } from '@nestjs/common'
-import { SysOperLogEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { sysOperLog } from '~db/schema'
 import { RemoteIpService } from '~server/modules/remote'
 import { QueueNameEnum } from './queues.constant'
 
@@ -44,15 +45,14 @@ export class OperLogProcessor extends WorkerHost {
 
   constructor(
     private readonly remoteIpService: RemoteIpService,
-    private readonly em: EntityManager,
+    @InjectDrizzle() private readonly db: Database,
   ) {
     super()
   }
 
   async process(job: Job<OperLogQueueData>) {
-    const { operIp, ...rest } = job.data
-    // 注入的是全局 EM，worker 常驻需按 job fork，避免身份映射无限增长
-    const em = this.em.fork()
+    // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
+    const { operIp, operateTime, ...rest } = job.data
 
     let location: string
     try {
@@ -65,13 +65,14 @@ export class OperLogProcessor extends WorkerHost {
     }
 
     try {
-      const operLog = em.create(SysOperLogEntity, {
-        ...rest,
-        operIp,
-        location,
-      })
-
-      await em.persist(operLog).flush()
+      await this.db
+        .insert(sysOperLog)
+        .values({
+          ...rest,
+          operIp,
+          location,
+          operateTime: new Date(operateTime),
+        })
     }
     catch (error) {
       // 交给 BullMQ 重试，最终失败的任务留在 failed 集合便于排查

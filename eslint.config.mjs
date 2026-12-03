@@ -3,7 +3,7 @@ import antfu from '@antfu/eslint-config'
 export default antfu(
   {},
   {
-    // MikroORM 生成的迁移文件遵循其生成器格式（分号、缩进），重新生成会覆盖，交由生成器负责
+    // drizzle-kit 生成的迁移文件遵循其生成器格式（分号、缩进），重新生成会覆盖，交由生成器负责
     ignores: ['db/migrations/**'],
   },
   {
@@ -36,7 +36,8 @@ export default antfu(
             },
             {
               group: [
-                '@mikro-orm/*',
+                'drizzle-orm',
+                'drizzle-orm/*',
                 '@nestjs/*',
                 'nestjs-*',
                 'bullmq',

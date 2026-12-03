@@ -1,4 +1,4 @@
-import type { SysLoginLogEntity } from '~db/entities/sys-login-log.entity'
+import type { SysLoginLog } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { flattenObject, toCamelCaseKeys } from 'es-toolkit'
 import { UAParser } from 'ua-parser-js'
@@ -49,6 +49,6 @@ export const sysLoginLogEntitySchema = lazySchema(() => ((defineSchema(z.object(
   errorMsg: z.string().nullish().describe('错误信息'),
   operateTime: dateTimeField('操作时间'),
   costTime: z.number().describe('耗时'),
-}), { id: 'SysLoginLogEntityDto' })) satisfies EntityDtoSchema<SysLoginLogEntity>))
+}), { id: 'SysLoginLogEntityDto' })) satisfies EntityDtoSchema<SysLoginLog>))
 
 export type SysLoginLogEntityDto = z.infer<ReturnType<typeof sysLoginLogEntitySchema>>

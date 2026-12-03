@@ -1,4 +1,4 @@
-import type { SysNoticeEntity } from '~db/entities/sys-notice.entity'
+import type { SysNotice } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { NoticeStatusEnumValues, NoticeTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
@@ -15,6 +15,6 @@ export const sysNoticeEntitySchema = lazySchema(() => ((defineSchema(baseEntityS
   status: enumField(NoticeStatusEnumValues).describe('状态'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysNoticeEntityDto' })) satisfies EntityDtoSchema<SysNoticeEntity>))
+}), { id: 'SysNoticeEntityDto' })) satisfies EntityDtoSchema<SysNotice>))
 
 export type SysNoticeEntityDto = z.infer<ReturnType<typeof sysNoticeEntitySchema>>

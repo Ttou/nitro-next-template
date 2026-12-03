@@ -16,7 +16,7 @@ import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, NotificationBell, SettingDrawer, UpdatePassword, UpdateProfile } from '~web/components'
+import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, NotificationBell, SettingDrawer, UpdatePassword } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 
 interface SearchMenuItem {
@@ -51,7 +51,6 @@ const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
-const updateProfileRef = useTemplateRef('updateProfileRef')
 const settingDrawerRef = useTemplateRef('settingDrawerRef')
 const searchInputRef = useTemplateRef<FocusableInstance>('searchInputRef')
 const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
@@ -149,7 +148,7 @@ const headerProps = computed<PlusHeaderProps>(() => {
           lockScreen()
         })
         .with('profile', () => {
-          updateProfileRef.value?.open()
+          router.push('/profile')
         })
         .with('password', () => {
           updatePasswordRef.value?.open()
@@ -524,7 +523,6 @@ onBeforeUnmount(() => {
           </el-button>
         </el-tooltip>
         <UpdatePassword ref="updatePasswordRef" />
-        <UpdateProfile ref="updateProfileRef" />
       </div>
     </template>
     <template #layout-extra>

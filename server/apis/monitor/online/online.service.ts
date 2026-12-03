@@ -1,17 +1,20 @@
+import type { Database } from '~db/database'
 /**
  * 在线用户服务，登录态数据取自 xlt-token 的会话存储。
  */
 import type { FindMonitorOnlinePageReqDto, RemoveReqDto } from '~shared/dtos'
-import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
+import { InjectDrizzle } from '@nestjs/drizzle'
 import { StpLogic } from '@xlt-token/core'
-import { SysUserEntity } from '~db/entities'
+import { and, inArray, like } from 'drizzle-orm'
+import { omit } from 'es-toolkit'
+import { sysUser } from '~db/schema'
 
 /** 在线用户查询与强制下线 */
 @Injectable()
 export class MonitorOnlineService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private stp: StpLogic,
   ) {}
 
@@ -20,23 +23,23 @@ export class MonitorOnlineService {
     const { page, pageSize, ...rest } = dto
     const ids = await this.stp.getOnlineLoginIds({ page: page - 1, pageSize })
 
-    const result = await this.em.findAll(SysUserEntity, {
-      where: {
-        id: { $in: ids },
-        userName: rest.userName
-          ? { $like: `%${rest.userName}%` }
-          : {},
-        nickName: rest.nickName
-          ? { $like: `%${rest.nickName}%` }
-          : {},
-      },
-      exclude: ['password'],
-    })
+    const result = await this.db
+      .select()
+      .from(sysUser)
+      .where(and(
+        inArray(sysUser.id, ids),
+        rest.userName
+          ? like(sysUser.userName, `%${rest.userName}%`)
+          : undefined,
+        rest.nickName
+          ? like(sysUser.nickName, `%${rest.nickName}%`)
+          : undefined,
+      ))
 
     return {
       page,
       pageSize,
-      data: result,
+      data: result.map(item => omit(item, ['password'])),
       total: result.length,
     }
   }

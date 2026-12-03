@@ -1,17 +1,18 @@
-import type { TransactionalAdapterMikroOrm } from '~server/customs'
+import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
+import type { Database } from '~db/database'
 import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, UpdateSystemDeptReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDeptSerDto } from './dept.excel'
-import { wrap } from '@mikro-orm/core'
-import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysDeptEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, eq, inArray, like } from 'drizzle-orm'
+import { relRoleDept, relUserDept, sysDept, sysRole, sysUser } from '~db/schema'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { YesOrNoEnum } from '~shared/enums'
-import { createImportFailure, enumValueByLabel } from '~shared/utils'
+import { createImportFailure, enumValueByLabel, generateId } from '~shared/utils'
 
 /**
  * 系统部门数据服务：维护部门树结构，
@@ -20,58 +21,61 @@ import { createImportFailure, enumValueByLabel } from '~shared/utils'
 @Injectable()
 export class SystemDeptService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private contextService: ContextService,
-    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
+    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
   ) {}
 
   /** 新建部门；deptKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemDeptReqDto) {
     const { deptKey } = dto
 
-    const oldRecord = await this.em.findOne(SysDeptEntity, {
-      deptKey: { $eq: deptKey },
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(eq(sysDept.deptKey, deptKey))
+      .limit(1)
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_EXIST_ERROR))
     }
 
-    const newRecord = this.em.create(SysDeptEntity, {
-      ...dto,
-      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-    })
-    this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-
-    await this.em.persist(newRecord).flush()
+    await this.db
+      .insert(sysDept)
+      .values({
+        ...dto,
+        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+        createBy: this.contextService.getCurrentUser().userName,
+      })
   }
 
   async findList(dto: FindSystemDeptListReqDto) {
     const { deptName, deptKey, isAvailable } = dto
 
-    const result = await this.em.findAll(SysDeptEntity, {
-      where: {
-        deptName: deptName
-          ? { $like: `%${deptName}%` }
-          : {},
-        deptKey: deptKey
-          ? { $like: `%${deptKey}%` }
-          : {},
-        isAvailable: isAvailable
-          ? { $eq: isAvailable }
-          : {},
-        isDelete: { $eq: YesOrNoEnum.NO },
-      },
-    })
-
-    return result
+    return await this.db
+      .select()
+      .from(sysDept)
+      .where(and(
+        deptName
+          ? like(sysDept.deptName, `%${deptName}%`)
+          : undefined,
+        deptKey
+          ? like(sysDept.deptKey, `%${deptKey}%`)
+          : undefined,
+        isAvailable
+          ? eq(sysDept.isAvailable, isAvailable)
+          : undefined,
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
   }
 
   /** 导出用列表：额外把 parentId 还原为上级部门标识 parentKey */
   async findExportList(dto: FindSystemDeptListReqDto) {
     const [records, all] = await Promise.all([
       this.findList(dto),
-      this.em.find(SysDeptEntity, {}),
+      this.db
+        .select({ id: sysDept.id, deptKey: sysDept.deptKey })
+        .from(sysDept),
     ])
     const keyMap = new Map(all.map(item => [item.id, item.deptKey]))
 
@@ -89,10 +93,13 @@ export class SystemDeptService {
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.em.find(SysDeptEntity, {
-      id: { $in: ids },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const oldRecords = await this.db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(and(
+        inArray(sysDept.id, ids),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
 
     if (oldRecords.length === 0) {
       return
@@ -100,67 +107,84 @@ export class SystemDeptService {
 
     const deptIds = oldRecords.map(item => item.id)
 
-    const childCount = await this.em.count(SysDeptEntity, {
-      parentId: { $in: deptIds },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const [childRow] = await this.db
+      .select({
+        value: count(),
+      })
+      .from(sysDept)
+      .where(and(
+        inArray(sysDept.parentId, deptIds),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
 
-    if (childCount > 0) {
+    if ((childRow?.value ?? 0) > 0) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_HAS_CHILDREN_ERROR))
     }
 
-    const [userCount, roleCount] = await Promise.all([
-      this.em.count(SysUserEntity, {
-        depts: {
-          id: { $in: deptIds },
-        },
-        isDelete: { $eq: YesOrNoEnum.NO },
-      }),
-      this.em.count(SysRoleEntity, {
-        depts: {
-          id: { $in: deptIds },
-        },
-        isDelete: { $eq: YesOrNoEnum.NO },
-      }),
+    const [[userRow], [roleRow]] = await Promise.all([
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysUser)
+        .where(and(
+          eq(sysUser.isDelete, YesOrNoEnum.NO),
+          inArray(sysUser.id, this.db
+            .select({ userId: relUserDept.userId })
+            .from(relUserDept)
+            .where(inArray(relUserDept.deptId, deptIds))),
+        )),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysRole)
+        .where(and(
+          eq(sysRole.isDelete, YesOrNoEnum.NO),
+          inArray(sysRole.id, this.db
+            .select({ roleId: relRoleDept.roleId })
+            .from(relRoleDept)
+            .where(inArray(relRoleDept.deptId, deptIds))),
+        )),
     ])
 
-    if (userCount > 0 || roleCount > 0) {
+    if ((userRow?.value ?? 0) > 0 || (roleRow?.value ?? 0) > 0) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_IN_USE_ERROR))
     }
 
-    oldRecords.forEach((item) => {
-      item.isDelete = YesOrNoEnum.YES
-      this.contextService.bindCurrentUserToEntity(item, 'update')
-    })
-
-    await this.em.persist(oldRecords).flush()
+    await this.db
+      .update(sysDept)
+      .set({
+        isDelete: YesOrNoEnum.YES,
+        updateBy: this.contextService.getCurrentUser().userName,
+      })
+      .where(inArray(sysDept.id, deptIds))
   }
 
   async update(dto: UpdateSystemDeptReqDto) {
     const { id, deptKey, ...rest } = dto
 
-    const oldRecord = await this.em.findOne(SysDeptEntity, {
-      $and: [
-        {
-          id: { $eq: id },
-        },
-        {
-          deptKey: { $eq: deptKey },
-        },
-        {
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
-      ],
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(and(
+        eq(sysDept.id, id),
+        eq(sysDept.deptKey, deptKey),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DEPT_NOT_FOUND_ERROR))
     }
 
-    wrap(oldRecord).assign(rest)
-    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
-
-    await this.em.persist(oldRecord).flush()
+    await this.db
+      .update(sysDept)
+      .set({
+        ...rest,
+        updateBy: this.contextService.getCurrentUser().userName,
+      })
+      .where(eq(sysDept.id, id))
   }
 
   /**
@@ -173,8 +197,9 @@ export class SystemDeptService {
     let fail = 0
     const items: ImportFailureRow[] = []
     // 连同软删除记录一起比对，与 create 的唯一性校验保持一致
-    const allDepts = await this.em.find(SysDeptEntity, {})
-    // 只保留上级引用需要的字段，避免把请求 EM 的实体带进事务内的 EM
+    const allDepts = await this.db
+      .select({ id: sysDept.id, deptKey: sysDept.deptKey, isDelete: sysDept.isDelete })
+      .from(sysDept)
     const deptMap = new Map(allDepts.map(item => [
       item.deptKey,
       { id: item.id, isDelete: item.isDelete },
@@ -204,22 +229,25 @@ export class SystemDeptService {
         continue
       }
 
+      const id = generateId()
+
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
         await this.transactionHost.withTransaction(async () => {
-          const em = this.transactionHost.tx
-          const newRecord = em.create(SysDeptEntity, {
-            deptKey: item.deptKey,
-            deptName: item.deptName,
-            parentId: parent?.id ?? null,
-            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-            remark: item.remark,
-          })
-          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-          await em.persist(newRecord).flush()
-          // 主键在 flush 时生成，写入映射后同文件内后续行才能引用该部门作为上级
-          deptMap.set(newRecord.deptKey, { id: newRecord.id, isDelete: newRecord.isDelete })
+          await this.transactionHost.tx
+            .insert(sysDept)
+            .values({
+              id,
+              deptKey: item.deptKey,
+              deptName: item.deptName,
+              parentId: parent?.id ?? null,
+              isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+              remark: item.remark,
+              createBy: this.contextService.getCurrentUser().userName,
+            })
         })
+        // 主键在插入前生成，写入映射后同文件内后续行才能引用该部门作为上级
+        deptMap.set(item.deptKey, { id, isDelete: YesOrNoEnum.NO })
       }
       catch (error) {
         items.push(createImportFailure(

@@ -2,14 +2,16 @@
  * 文件记录服务：登记、查询、删除、访问地址签发，以及图片压缩与裁剪。
  */
 import type { StoredUpload } from '@nestjs/storage'
+import type { Database } from '~db/database'
+import type { SysStorageFile } from '~db/schema'
 import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, StorageUploadQueryDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { createHash } from 'node:crypto'
-import { serialize } from '@mikro-orm/core'
-import { EntityManager } from '@mikro-orm/mysql'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
-import { SysStorageFileEntity, SysUserEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { sysStorageFile, sysUser } from '~db/schema'
 import { s3Disk } from '~server/configs'
 import { buildStorageKey } from '~server/constants'
 import { ErrorEnum } from '~server/enums'
@@ -71,7 +73,7 @@ export class StorageService {
   private readonly logger = new Logger(StorageService.name)
 
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private contextService: ContextService,
   ) {}
 
@@ -103,19 +105,24 @@ export class StorageService {
     biz: IStorageBizEnum
     ownerId: string
   }) {
-    return await this.em.findOne(SysStorageFileEntity, {
-      hash: { $eq: params.hash },
-      size: { $eq: params.size },
-      visibility: { $eq: params.visibility },
-      biz: { $eq: params.biz },
-      ownerId: { $eq: params.ownerId },
-    }, {
-      orderBy: { createdAt: 'desc' },
-    })
+    const [record] = await this.db
+      .select()
+      .from(sysStorageFile)
+      .where(and(
+        eq(sysStorageFile.hash, params.hash),
+        eq(sysStorageFile.size, params.size),
+        eq(sysStorageFile.visibility, params.visibility),
+        eq(sysStorageFile.biz, params.biz),
+        eq(sysStorageFile.ownerId, params.ownerId),
+      ))
+      .orderBy(desc(sysStorageFile.createdAt))
+      .limit(1)
+
+    return record
   }
 
   /** 文件记录转上传响应 */
-  toUploadResult(record: SysStorageFileEntity) {
+  toUploadResult(record: Pick<SysStorageFile, 'id' | 'key' | 'visibility'>) {
     return {
       id: record.id,
       key: record.key,
@@ -132,7 +139,8 @@ export class StorageService {
    * 单文件上传与分片合并共用；数据库写入失败时回收对象，避免孤儿文件。
    */
   async registerUpload(file: UploadRecord) {
-    const record = this.em.create(SysStorageFileEntity, {
+    const record = {
+      id: generateId(),
       key: file.key,
       visibility: file.visibility,
       biz: file.biz,
@@ -141,11 +149,11 @@ export class StorageService {
       size: file.size,
       ownerId: this.contextService.getCurrentUser().id,
       hash: file.hash ?? null,
-    })
-    this.contextService.bindCurrentUserToEntity(record, 'create')
+      createBy: this.contextService.getCurrentUser().userName,
+    }
 
     try {
-      await this.em.persist(record).flush()
+      await this.db.insert(sysStorageFile).values(record)
     }
     catch (error) {
       await s3Disk.delete(file.key).catch(() => {})
@@ -203,52 +211,60 @@ export class StorageService {
   async findPage(dto: FindStorageFilePageReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const [data, total] = await this.em.findAndCount(SysStorageFileEntity, {
-      $and: [
-        {
-          originalName: rest.originalName
-            ? { $like: `%${rest.originalName}%` }
-            : {},
-        },
-        {
-          biz: rest.biz
-            ? { $eq: rest.biz }
-            : {},
-        },
-        {
-          visibility: rest.visibility
-            ? { $eq: rest.visibility }
-            : {},
-        },
-        {
-          createdAt: rest.beginTime
-            ? { $gte: rest.beginTime, $lte: rest.endTime }
-            : {},
-        },
-      ],
-    }, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: { createdAt: 'desc' },
-    })
+    const where = and(
+      rest.originalName
+        ? like(sysStorageFile.originalName, `%${rest.originalName}%`)
+        : undefined,
+      rest.biz
+        ? eq(sysStorageFile.biz, rest.biz)
+        : undefined,
+      rest.visibility
+        ? eq(sysStorageFile.visibility, rest.visibility)
+        : undefined,
+      rest.beginTime
+        ? and(gte(sysStorageFile.createdAt, new Date(rest.beginTime)), rest.endTime
+            ? lte(sysStorageFile.createdAt, new Date(rest.endTime))
+            : undefined)
+        : undefined,
+    )
+
+    const [data, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(sysStorageFile)
+        .where(where)
+        .orderBy(desc(sysStorageFile.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysStorageFile)
+        .where(where),
+    ])
 
     const ownerIds = [
       ...new Set(data.map(item => item.ownerId)),
     ]
     const owners = ownerIds.length > 0
-      ? await this.em.find(SysUserEntity, {
-          id: { $in: ownerIds },
-        })
+      ? await this.db
+          .select({
+            id: sysUser.id,
+            userName: sysUser.userName,
+          })
+          .from(sysUser)
+          .where(inArray(sysUser.id, ownerIds))
       : []
     const ownerNameMap = new Map(owners.map(owner => [owner.id, owner.userName]))
 
     return {
       page,
       pageSize,
-      total,
+      total: totalRow?.value ?? 0,
       data: await Promise.all(data.map(async (item) => {
         return {
-          ...serialize(item),
+          ...item,
           ownerName: ownerNameMap.get(item.ownerId) ?? null,
           url: await this.buildAccessUrl(item).catch(() => null),
         }
@@ -258,17 +274,18 @@ export class StorageService {
 
   /** 删除文件记录与对应对象，对象删除失败由孤儿清理兜底 */
   async remove(dto: RemoveReqDto) {
-    const records = await this.em.find(SysStorageFileEntity, {
-      id: { $in: dto.ids },
-    })
+    const records = await this.db
+      .select({ key: sysStorageFile.key })
+      .from(sysStorageFile)
+      .where(inArray(sysStorageFile.id, dto.ids))
 
     if (!records.length) {
       return
     }
 
-    await this.em.nativeDelete(SysStorageFileEntity, {
-      id: { $in: dto.ids },
-    })
+    await this.db
+      .delete(sysStorageFile)
+      .where(inArray(sysStorageFile.id, dto.ids))
 
     try {
       await s3Disk.delete(records.map(record => record.key))
@@ -281,9 +298,11 @@ export class StorageService {
 
   /** 获取文件访问地址，公开文件直连，私密文件校验归属后签发临时地址 */
   async getFileUrl(id: string, download = false) {
-    const record = await this.em.findOne(SysStorageFileEntity, {
-      id: { $eq: id },
-    })
+    const [record] = await this.db
+      .select()
+      .from(sysStorageFile)
+      .where(eq(sysStorageFile.id, id))
+      .limit(1)
 
     if (!record) {
       throw new NotFoundException(ErrorEnum.label(ErrorEnum.STORAGE_FILE_NOT_FOUND_ERROR))
@@ -327,9 +346,11 @@ export class StorageService {
    * 裁剪结果统一编码为 WebP 并登记为新文件，原文件保留。
    */
   async cropImage(id: string, rect: StorageImageCropReqDto) {
-    const record = await this.em.findOne(SysStorageFileEntity, {
-      id: { $eq: id },
-    })
+    const [record] = await this.db
+      .select()
+      .from(sysStorageFile)
+      .where(eq(sysStorageFile.id, id))
+      .limit(1)
 
     if (!record) {
       throw new NotFoundException(ErrorEnum.label(ErrorEnum.STORAGE_FILE_NOT_FOUND_ERROR))
@@ -379,7 +400,7 @@ export class StorageService {
   }
 
   /** 按可见性生成预览 / 缩略图地址 */
-  private async buildAccessUrl(record: SysStorageFileEntity) {
+  private async buildAccessUrl(record: SysStorageFile) {
     if (record.visibility === StorageVisibilityEnum.PUBLIC) {
       return s3Disk.url(record.key)
     }
@@ -399,7 +420,7 @@ export class StorageService {
   }
 
   /** 文件所有者本人或具备文件管理权限的用户可访问 */
-  private assertCanAccess(record: SysStorageFileEntity) {
+  private assertCanAccess(record: SysStorageFile) {
     const currentUser = this.contextService.getCurrentUser()
     const canManage = currentUser.permissions?.includes(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
 

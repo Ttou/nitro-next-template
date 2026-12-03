@@ -1,8 +1,9 @@
 import type { Job } from 'bullmq'
-import { EntityManager } from '@mikro-orm/mysql'
+import type { Database } from '~db/database'
 import { Processor, WorkerHost } from '@nestjs/bullmq'
 import { HttpStatus, Logger } from '@nestjs/common'
-import { SysLoginLogEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { sysLoginLog } from '~db/schema'
 import { RemoteIpService } from '~server/modules/remote'
 import { QueueNameEnum } from './queues.constant'
 
@@ -35,15 +36,14 @@ export class LoginLogProcessor extends WorkerHost {
 
   constructor(
     private readonly remoteIpService: RemoteIpService,
-    private readonly em: EntityManager,
+    @InjectDrizzle() private readonly db: Database,
   ) {
     super()
   }
 
   async process(job: Job<LoginLogQueueData>) {
-    const { ip, ...rest } = job.data
-    // 注入的是全局 EM，worker 常驻需按 job fork，避免身份映射无限增长
-    const em = this.em.fork()
+    // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
+    const { ip, operateTime, ...rest } = job.data
 
     let location: string
     try {
@@ -56,13 +56,14 @@ export class LoginLogProcessor extends WorkerHost {
     }
 
     try {
-      const loginLog = em.create(SysLoginLogEntity, {
-        ...rest,
-        ip,
-        location,
-      })
-
-      await em.persist(loginLog).flush()
+      await this.db
+        .insert(sysLoginLog)
+        .values({
+          ...rest,
+          ip,
+          location,
+          operateTime: new Date(operateTime),
+        })
     }
     catch (error) {
       // 交给 BullMQ 重试，最终失败的任务留在 failed 集合便于排查

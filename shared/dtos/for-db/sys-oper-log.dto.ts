@@ -1,4 +1,4 @@
-import type { SysOperLogEntity } from '~db/entities/sys-oper-log.entity'
+import type { SysOperLog } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { enumOf } from '~shared/dtos/zod'
@@ -23,6 +23,6 @@ export const sysOperLogEntitySchema = lazySchema(() => ((defineSchema(z.object({
   errorMsg: z.string().nullish().describe('错误信息'),
   operateTime: dateTimeField('操作时间'),
   costTime: z.number().describe('耗时'),
-}), { id: 'SysOperLogEntityDto' })) satisfies EntityDtoSchema<SysOperLogEntity>))
+}), { id: 'SysOperLogEntityDto' })) satisfies EntityDtoSchema<SysOperLog>))
 
 export type SysOperLogEntityDto = z.infer<ReturnType<typeof sysOperLogEntitySchema>>

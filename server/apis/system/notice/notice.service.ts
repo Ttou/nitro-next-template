@@ -1,8 +1,9 @@
+import type { Database } from '~db/database'
 import type { CreateSystemNoticeReqDto, FindSystemNoticePageReqDto, RemoveReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
-import { wrap } from '@mikro-orm/core'
-import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysNoticeEntity } from '~db/entities'
+import { InjectDrizzle } from '@nestjs/drizzle'
+import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { sysNotice } from '~db/schema'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
@@ -15,20 +16,20 @@ import { NoticeStreamService } from './notice-stream.service'
 @Injectable()
 export class SystemNoticeService {
   constructor(
-    private em: EntityManager,
+    @InjectDrizzle() private db: Database,
     private contextService: ContextService,
     private noticeStreamService: NoticeStreamService,
   ) {}
 
   /** 新建公告（默认正常状态），入库后推送 created 信号 */
   async create(dto: CreateSystemNoticeReqDto) {
-    const newRecord = this.em.create(SysNoticeEntity, {
-      ...dto,
-      status: dto.status ?? NoticeStatusEnum.NORMAL,
-    })
-    this.contextService.bindCurrentUserToEntity(newRecord, 'create')
-
-    await this.em.persist(newRecord).flush()
+    await this.db
+      .insert(sysNotice)
+      .values({
+        ...dto,
+        status: dto.status ?? NoticeStatusEnum.NORMAL,
+        createBy: this.contextService.getCurrentUser().userName,
+      })
 
     await this.noticeStreamService.publish('created')
   }
@@ -36,61 +37,71 @@ export class SystemNoticeService {
   /** 分页查询公告，按创建时间倒序 */
   async findPage(dto: FindSystemNoticePageReqDto) {
     const { page, pageSize, ...rest } = dto
+    const where = and(
+      rest.noticeTitle
+        ? like(sysNotice.noticeTitle, `%${rest.noticeTitle}%`)
+        : undefined,
+      rest.noticeType
+        ? eq(sysNotice.noticeType, rest.noticeType)
+        : undefined,
+      rest.status
+        ? eq(sysNotice.status, rest.status)
+        : undefined,
+      rest.beginTime
+        ? and(gte(sysNotice.createdAt, new Date(rest.beginTime)), rest.endTime
+            ? lte(sysNotice.createdAt, new Date(rest.endTime))
+            : undefined)
+        : undefined,
+      eq(sysNotice.isDelete, YesOrNoEnum.NO),
+    )
 
-    const [data, total] = await this.em.findAndCount(SysNoticeEntity, {
-      $and: [
-        {
-          noticeTitle: rest.noticeTitle
-            ? { $like: `%${rest.noticeTitle}%` }
-            : {},
-        },
-        {
-          noticeType: rest.noticeType
-            ? { $eq: rest.noticeType }
-            : {},
-        },
-        {
-          status: rest.status
-            ? { $eq: rest.status }
-            : {},
-        },
-        {
-          createdAt: rest.beginTime
-            ? { $gte: rest.beginTime, $lte: rest.endTime }
-            : {},
-        },
-        {
-          isDelete: { $eq: YesOrNoEnum.NO },
-        },
-      ],
-    }, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: { createdAt: 'desc' },
-    })
+    const [data, [totalRow]] = await Promise.all([
+      this.db
+        .select()
+        .from(sysNotice)
+        .where(where)
+        .orderBy(desc(sysNotice.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      this.db
+        .select({
+          value: count(),
+        })
+        .from(sysNotice)
+        .where(where),
+    ])
 
-    return { page, pageSize, data, total }
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
   }
 
   /** 软删除公告并推送 removed 信号 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.em.find(SysNoticeEntity, {
-      id: { $in: ids },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const oldRecords = await this.db
+      .select({ id: sysNotice.id })
+      .from(sysNotice)
+      .where(and(
+        inArray(sysNotice.id, ids),
+        eq(sysNotice.isDelete, YesOrNoEnum.NO),
+      ))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    oldRecords.forEach((item) => {
-      item.isDelete = YesOrNoEnum.YES
-      this.contextService.bindCurrentUserToEntity(item, 'update')
-    })
-
-    await this.em.persist(oldRecords).flush()
+    await this.db
+      .update(sysNotice)
+      .set({
+        isDelete: YesOrNoEnum.YES,
+        updateBy: this.contextService.getCurrentUser().userName,
+      })
+      .where(inArray(sysNotice.id, oldRecords.map(item => item.id)))
 
     await this.noticeStreamService.publish('removed')
   }
@@ -99,19 +110,26 @@ export class SystemNoticeService {
   async update(dto: UpdateSystemNoticeReqDto) {
     const { id, ...rest } = dto
 
-    const oldRecord = await this.em.findOne(SysNoticeEntity, {
-      id: { $eq: id },
-      isDelete: { $eq: YesOrNoEnum.NO },
-    })
+    const [oldRecord] = await this.db
+      .select({ id: sysNotice.id })
+      .from(sysNotice)
+      .where(and(
+        eq(sysNotice.id, id),
+        eq(sysNotice.isDelete, YesOrNoEnum.NO),
+      ))
+      .limit(1)
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.NOTICE_NOT_FOUND_ERROR))
     }
 
-    wrap(oldRecord).assign(rest)
-    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
-
-    await this.em.persist(oldRecord).flush()
+    await this.db
+      .update(sysNotice)
+      .set({
+        ...rest,
+        updateBy: this.contextService.getCurrentUser().userName,
+      })
+      .where(eq(sysNotice.id, id))
 
     await this.noticeStreamService.publish('updated')
   }

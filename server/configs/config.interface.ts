@@ -1,5 +1,4 @@
 import type { BullBoardModuleOptions } from '@bull-board/nestjs'
-import type { MikroOrmModuleOptions } from '@mikro-orm/nestjs'
 import type { RedisModuleOptions } from '@nestjs-modules/ioredis'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
@@ -90,6 +89,21 @@ export interface IMailConfig {
 }
 
 /**
+ * 数据库连接配置
+ */
+export interface IDrizzleConfig {
+  connection: {
+    host: string
+    port: number
+    user: string
+    password: string
+    database: string
+  }
+  /** 开发环境打印 SQL */
+  debug: boolean
+}
+
+/**
  * 全局配置总表，键名为 Nest 配置命名空间（与 `configuration.ts` 的返回值一一对应）
  */
 export interface IConfig {
@@ -100,11 +114,11 @@ export interface IConfig {
   'cache': CacheModuleOptions
   'captcha': CaptchaModuleOptions
   'cls': ClsModuleFactoryOptions
+  'drizzle': IDrizzleConfig
   'excel': ExcelModuleOptions
   'hash': HashModuleOptions
   'logger': LoggerModuleOptions
   'mail': IMailConfig
-  'mikro-orm': MikroOrmModuleOptions
   'redis': RedisModuleOptions
   'rate-limit': IRateLimitConfig
   'storage': StorageModuleOptions
