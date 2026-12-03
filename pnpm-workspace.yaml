@@ -49,6 +49,7 @@ minimumReleaseAgeExclude:
   - '@mikro-orm/sql@7.2.13'
   - element-plus@2.14.9
   - eslint@10.16.0
+  - '@opentelemetry/context-async-hooks@3.1.2'
 
 trustPolicy: no-downgrade
 shellEmulator: true

@@ -40,7 +40,7 @@ function stripAdditionalProperties<T>(value: T): T {
 /**
  * 初始化应用：装配适配器、日志、Basic Auth 保护路径与开发环境接口文档
  */
-async function bootstrap() {
+export async function bootstrap() {
   const adpater = new NodeAdapter()
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
@@ -121,5 +121,3 @@ async function bootstrap() {
 
   return instance
 }
-
-export default await bootstrap()

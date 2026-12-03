@@ -26,6 +26,7 @@ import {
   SystemRoleModule,
   SystemUserModule,
 } from './system'
+import { TelemetryModule } from './telemetry'
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import {
     MonitorOperLogModule,
     MonitorServerModule,
     StorageModule,
+    TelemetryModule,
     SystemConfigModule,
     SystemDeptModule,
     SystemDictTypeModule,
@@ -103,6 +105,10 @@ import {
           {
             path: 'storage',
             module: StorageModule,
+          },
+          {
+            path: 'telemetry',
+            module: TelemetryModule,
           },
           {
             path: 'system',

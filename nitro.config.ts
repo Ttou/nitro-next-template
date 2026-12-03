@@ -90,7 +90,7 @@ export default defineConfig({
     serverEntry: false,
     routes: {
       '/:path(api|bull-ui|openapi-json|health)/**': {
-        handler: './server/main.ts',
+        handler: './server/entry.ts',
         format: 'node',
       },
     },
@@ -100,7 +100,7 @@ export default defineConfig({
     noPublicDir: true,
     renderer: false,
     serverEntry: {
-      handler: './server/main.ts',
+      handler: './server/entry.ts',
       format: 'node',
     },
     traceDeps: ['reflect-metadata', 'tslib'],

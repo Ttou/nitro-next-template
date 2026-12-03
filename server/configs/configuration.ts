@@ -1,22 +1,27 @@
 import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
+import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
 import type { IAuthConfig, IConfig, ISharedConfig } from './config.interface'
 import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { cwd, env } from 'node:process'
+import { cwd, env, stdout } from 'node:process'
 import { ExpressAdapter } from '@bull-board/express'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
+import { trace } from '@opentelemetry/api'
 import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
-import { nativeLoggerOptions } from 'nestjs-pino'
+import pino from 'pino'
 import pinoPretty from 'pino-pretty'
 import { match, P } from 'ts-pattern'
 import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
 import { CustomOrmLogger } from '~server/customs'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
+import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
+import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
+import { telemetryConfig } from '~server/telemetry/telemetry.config'
 import { generateId } from '~shared/utils'
 
 /**
@@ -252,6 +257,188 @@ function createMailConfig(): IConfig['mail'] {
   }
 }
 
+/**
+ * 把当前 OTel span 上下文注入每条日志，便于在 OpenObserve 中按 trace_id 关联链路。
+ * 无活跃 span 时返回空对象，不改变原日志结构。
+ */
+function traceContextMixin(): Record<string, string> {
+  const span = trace.getActiveSpan()
+  if (!span) {
+    return {}
+  }
+  const { traceId, spanId } = span.spanContext()
+  return {
+    trace_id: traceId,
+    span_id: spanId,
+  }
+}
+
+/** 访问日志在 span 结束后才写，mixin 取不到活动 span，改读拦截器提前挂到请求上的上下文 */
+function requestTraceProps(req: unknown): Record<string, string> {
+  const ctx = getRequestTraceContext(req)
+  return ctx
+    ? { trace_id: ctx.traceId, span_id: ctx.spanId }
+    : {}
+}
+
+/** 访问日志保留的请求头白名单，其余头（sec-ch-ua、accept-encoding 等）没有排障价值 */
+const ACCESS_LOG_HEADERS = ['user-agent', 'content-type', 'referer'] as const
+
+function pickAccessLogHeaders(headers: IncomingHttpHeaders): Record<string, string | string[]> {
+  return Object.fromEntries(
+    ACCESS_LOG_HEADERS.flatMap(name => headers[name] === undefined
+      ? []
+      : [
+          [name, headers[name]],
+        ]),
+  )
+}
+
+/** 访问日志只保留排障必需字段，避免整包请求头与路由内部参数入库 */
+function accessLogSerializers() {
+  return {
+    req(req: IncomingMessage) {
+      return {
+        id: (req as IncomingMessage & { id?: string }).id,
+        method: req.method,
+        url: req.url,
+        headers: pickAccessLogHeaders(req.headers),
+      }
+    },
+    res(res: ServerResponse) {
+      return { statusCode: res.statusCode }
+    },
+  }
+}
+
+/** 日志脱敏：凭证与常见密码/令牌字段统一替换 */
+const LOG_REDACT_OPTIONS = {
+  paths: [
+    'password',
+    '*.password',
+    'token',
+    '*.token',
+    'accessToken',
+    '*.accessToken',
+    'refreshToken',
+    '*.refreshToken',
+  ],
+  censor: '[REDACTED]',
+}
+
+/**
+ * dev 与 prod 共用的 pino-http 配置：字段名、级别、时间戳与访问日志内容保持一致，
+ * 仅输出目标（pretty / stdout）按环境区分。
+ */
+function sharedPinoHttpOptions() {
+  return {
+    messageKey: 'msg',
+    timestamp: pino.stdTimeFunctions.epochTime,
+    formatters: {
+      level: (label: string) => ({ level: label }),
+    },
+    serializers: accessLogSerializers(),
+    redact: LOG_REDACT_OPTIONS,
+    mixin: traceContextMixin,
+    customProps: requestTraceProps,
+    customSuccessMessage() {
+      return 'request completed'
+    },
+    customErrorMessage() {
+      return 'request errored'
+    },
+  }
+}
+
+/** 不写访问日志的路径：面板、探活、接口文档与前端遥测上报 */
+const LOGGER_EXCLUDE = [
+  '/bull-*splat',
+  '/health',
+  '/openapi-*splat',
+  '/api/telemetry/*splat',
+]
+
+/** 开发环境控制台输出，保留原有的请求耗时/上下文着色 */
+function createPrettyStream() {
+  return pinoPretty({
+    hideObject: true,
+    translateTime: 'SYS:yyyy-mm-dd HH:MM:ss.l',
+    messageFormat(log, messageKey, _levelLabel, { colors }) {
+      /**
+       * 响应时间
+       * @description 请求会记录响应时间
+       */
+      const responseTime = log.responseTime !== undefined
+        ? colors.yellow(`[${log.responseTime}ms]`)
+        : undefined
+      // NativeLogger 把异常序列化到 log.error，pino-http 请求错误挂在 log.err
+      const errorObj = (log.error as { stack?: string } | undefined)
+        ?? (log.err as { stack?: string } | undefined)
+      // 仅 NativeLogger 的异常打印堆栈；pino-http customErrorMessage 不打印堆栈
+      const errorStack = (log.error as { stack?: string } | undefined)?.stack
+
+      // 访问日志的 msg 统一为固定短语（便于 OO 聚合），控制台用结构化字段还原请求行
+      const request = log.req as { id?: string, method?: string, url?: string } | undefined
+      const response = log.res as { statusCode?: number } | undefined
+      const httpSummary = responseTime && request?.method
+        ? `${request.method} - ${request.url} - ${response?.statusCode}`
+        : undefined
+
+      const message = [
+        responseTime
+          ? colors.gray(`[HttpLogging]`)
+          : undefined,
+        log.context
+          ? colors.gray(`[${log.context}]`)
+          : undefined,
+        request?.id
+          ? colors.gray(`[${request.id}]`)
+          : undefined,
+        log.namespace
+          ? colors.gray(`[${log.namespace}]`)
+          : undefined, // ORM 日志命名空间
+        httpSummary ?? log[messageKey],
+        responseTime,
+      ]
+        .filter(Boolean)
+        .join(' ')
+
+      // 错误日志（含 pino-http customErrorMessage）的消息与堆栈使用 ERROR 级别颜色（红色）
+      if (errorObj) {
+        if (errorStack) {
+          return `${colors.red(message)}\n${colors.red(errorStack)}`
+        }
+        return colors.red(message)
+      }
+      return message
+    },
+  })
+}
+
+/**
+ * 按目标组合日志输出：控制台始终保留；启用遥测时追加 OpenObserve JSON 流。
+ * 两个目标都接收原始 JSON，pretty 只影响控制台可读性。
+ */
+function createLogStream(pretty: boolean) {
+  const streams: pino.StreamEntry[] = [
+    {
+      level: 'trace',
+      stream: pretty
+        ? createPrettyStream()
+        : stdout,
+    },
+  ]
+
+  if (telemetryConfig.enabled) {
+    streams.push({
+      level: 'trace',
+      stream: createOpenObserveLogStream(),
+    })
+  }
+
+  return pino.multistream(streams)
+}
+
 export const configuration = registerAs<IConfig>('', (): IConfig => {
   const { appName, redis } = sharedConfig
 
@@ -274,74 +461,24 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       .returnType<IConfig['logger']>()
       .with(AppEnvEnum.DEV, () => ({
         pinoHttp: {
-          stream: pinoPretty({
-            hideObject: true,
-            translateTime: 'SYS:yyyy-mm-dd HH:MM:ss.l',
-            messageFormat(log, messageKey, levelLabel, { colors }) {
-              /**
-               * 响应时间
-               * @description 请求会记录响应时间
-               */
-              const responseTime = log.responseTime !== undefined
-                ? colors.yellow(`[${log.responseTime}ms]`)
-                : undefined
-              // NativeLogger 把异常序列化到 log.error，pino-http 请求错误挂在 log.err
-              const errorObj = (log.error as { stack?: string } | undefined)
-                ?? (log.err as { stack?: string } | undefined)
-              // 仅 NativeLogger 的异常打印堆栈；pino-http customErrorMessage 不打印堆栈
-              const errorStack = (log.error as { stack?: string } | undefined)?.stack
-
-              // pino-http 的 req.id 由 serializer 注入，未声明在日志对象类型上
-              const requestId = (log.req as { id?: string } | undefined)?.id
-
-              const message = [
-                responseTime
-                  ? colors.gray(`[HttpLogging]`)
-                  : undefined,
-                log.context
-                  ? colors.gray(`[${log.context}]`)
-                  : undefined,
-                requestId
-                  ? colors.gray(`[${requestId}]`)
-                  : undefined,
-                log.namespace
-                  ? colors.gray(`[${log.namespace}]`)
-                  : undefined, // ORM 日志命名空间
-                log[messageKey],
-                responseTime,
-              ]
-                .filter(Boolean)
-                .join(' ')
-
-              // 错误日志（含 pino-http customErrorMessage）的消息与堆栈使用 ERROR 级别颜色（红色）
-              if (errorObj) {
-                if (errorStack) {
-                  return `${colors.red(message)}\n${colors.red(errorStack)}`
-                }
-                return colors.red(message)
-              }
-              return message
-            },
-          }),
-          customSuccessMessage(req, res, _responseTime) {
-            return `${req.method} - ${req.url} - ${res.statusCode}`
-          },
-          customErrorMessage(req, res, _err) {
-            return `${req.method} - ${req.url} - ${res.statusCode}`
-          },
+          ...sharedPinoHttpOptions(),
+          stream: createLogStream(true),
         },
-        exclude: [
-          '/bull-*splat',
-          '/health',
-          '/openapi-*splat',
-        ],
+        exclude: LOGGER_EXCLUDE,
         nativeLogger: {
           // 让对象形式的附加参数展开到日志根字段，例如 ORM 日志的 namespace
           flattenParams: true,
         },
       }))
       .with(AppEnvEnum.PROD, () => ({
-        pinoHttp: nativeLoggerOptions,
+        pinoHttp: {
+          ...sharedPinoHttpOptions(),
+          stream: createLogStream(false),
+        },
+        exclude: LOGGER_EXCLUDE,
+        nativeLogger: {
+          flattenParams: true,
+        },
       }))
       .run(),
     'redis': match(APP_ENV)

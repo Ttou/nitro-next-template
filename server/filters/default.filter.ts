@@ -36,9 +36,12 @@ export class DefaultFilter implements ExceptionFilter {
     if (uniqueMessage) {
       this.logger.warn(uniqueMessage)
     }
-    else {
-      // @ts-ignore
+    else if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(exception)
+    }
+    else {
+      // 4xx 是可预期的业务结果（未登录、参数错误等），只记消息，不占 error 面板
+      this.logger.warn(this.getMessage(exception))
     }
 
     // 当 HttpException 携带结构化响应体时（如 @nestjs/terminus 的健康检查结果），

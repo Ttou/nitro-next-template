@@ -41,6 +41,7 @@ import {
   QueuesModule,
   RemoteModule,
 } from './modules'
+import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
 
 /**
  * 应用根模块：装配配置、日志、Redis、ORM、存储等基础设施，
@@ -128,6 +129,11 @@ import {
       useFactory: () => new StandardSchemaValidationPipe({
         exceptionFactory: issues => new BadRequestException(issues[0]?.message),
       }),
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      // 最外层拦截器：建立请求 span 并记录 RED 指标
+      useClass: HttpTelemetryInterceptor,
     },
     {
       provide: APP_INTERCEPTOR,

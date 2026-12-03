@@ -37,6 +37,24 @@ services:
       timeout: 3s
       retries: 20
 
+  # 自建 OpenObserve：日志/指标/链路统一存储，保留 7 天
+  openobserve:
+    image: openobserve/openobserve:latest
+    container_name: nitro-openobserve
+    restart: unless-stopped
+    environment:
+      ZO_ROOT_USER_EMAIL: ${OPENOBSERVE_ROOT_EMAIL:-admin@example.com}
+      ZO_ROOT_USER_PASSWORD: ${OPENOBSERVE_ROOT_PASSWORD:-Complexpass#123}
+      ZO_DATA_DIR: /data
+      # 压缩后数据保留天数（全局默认，最低 3 天）
+      ZO_COMPACT_ENABLED: 'true'
+      ZO_COMPACT_DATA_RETENTION_DAYS: '7'
+      ZO_TELEMETRY: 'false'
+    ports:
+      - '5080:5080'
+    volumes:
+      - openobserve-data:/data
+
   rustfs:
     image: rustfs/rustfs:1.0.7
     container_name: nitro-rustfs
@@ -86,6 +104,12 @@ services:
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
       BASIC_AUTH_USER: admin
       BASIC_AUTH_PASS: '123456'
+      # 遥测：容器内直连 OpenObserve，凭证与上方服务保持一致
+      TELEMETRY_ENABLED: 'true'
+      OPENOBSERVE_ENDPOINT: http://openobserve:5080
+      OPENOBSERVE_ORG: default
+      OPENOBSERVE_USER: ${OPENOBSERVE_ROOT_EMAIL:-admin@example.com}
+      OPENOBSERVE_PASSWORD: ${OPENOBSERVE_ROOT_PASSWORD:-Complexpass#123}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     volumes:
@@ -99,6 +123,8 @@ services:
       redis:
         condition: service_healthy
       rustfs:
+        condition: service_started
+      openobserve:
         condition: service_started
 
   web:
@@ -119,3 +145,4 @@ volumes:
   redis-data:
   rustfs-data:
   rustfs-logs:
+  openobserve-data:

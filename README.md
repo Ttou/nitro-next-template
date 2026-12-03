@@ -469,6 +469,8 @@ docker compose --profile app up -d --build
 | `STORAGE_CLEANUP_RETENTION_DAYS` | 只处理早于该天数的孤儿，默认 `7` |
 | `STORAGE_CLEANUP_DRY_RUN` | 默认 `true`（只统计不删除）；确认日志无误后设为 `false` |
 | `VITE_APP_TITLE` | 前端页面标题（`.env`，构建期注入） |
+| `VITE_TELEMETRY_ENABLED` | 前端是否上报遥测（`.env`，构建期注入），默认 `true`；数据经 `/api/telemetry` 同源代理写入 OpenObserve |
+| `VITE_TELEMETRY_SAMPLE_RATIO` | 前端 trace 根采样比例 0~1，默认 `1` |
 
 ---
 

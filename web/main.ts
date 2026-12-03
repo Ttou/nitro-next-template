@@ -17,6 +17,9 @@ import { setupDirectives } from './directives'
 import { useIcons } from './hooks/useIcons'
 import { router } from './router'
 import { store } from './store'
+import { setupTelemetry } from './telemetry'
+
+setupTelemetry()
 
 const app = createApp(App)
 
