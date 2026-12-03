@@ -31,12 +31,12 @@
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
-| 日志 | pino + pino-http + pino-pretty，CLS 串联请求 ID |
+| 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
 | 其他 | nestjs-cls（请求上下文）、nestjs-pino、Terminus 健康检查、@nestjs/throttler、excelts、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
-pnpm + Node 24、TypeScript 6、ESLint（`@antfu/eslint-config`）、Stylelint、Alova Wormhole（接口代码生成）、Docker Compose（MySQL / Redis / RustFS）。
+pnpm + Node 24、TypeScript 6、ESLint（`@antfu/eslint-config`）、Stylelint、Alova Wormhole（接口代码生成）、Docker Compose（MySQL / Redis / RustFS / OpenObserve）。
 
 ---
 
@@ -61,6 +61,7 @@ flowchart LR
     MYSQL[("MySQL 8")]
     REDIS[("Redis 7")]
     S3[("RustFS / S3")]
+    OO[("OpenObserve")]
   end
 
   V --> VD
@@ -68,9 +69,11 @@ flowchart LR
   NE --> MYSQL
   NE --> REDIS
   NE --> S3
+  NE -->|"logs / traces / metrics"| OO
   SRV --> MYSQL
   SRV --> REDIS
   SRV --> S3
+  SRV -->|"logs / traces / metrics"| OO
 ```
 
 ### 分层说明
@@ -142,7 +145,7 @@ flowchart LR
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
 ├── resource/                   # 部署资源（.env.deploy、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
-├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS
+├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS / OpenObserve
 ├── nitro.config.ts             # 服务端构建与部署文件复制
 ├── vite.config.ts              # 前端构建与 dev 期 nitro 挂载
 └── alova.config.ts             # OpenAPI → 前端接口代码生成
@@ -204,7 +207,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - `getCurrentUser()` / `setCurrentUser()`
 - `bindCurrentUserToEntity(entity, 'create' | 'update')` 自动填充审计字段
 - `createHttpContext()` 适配 xlt-token 的 `HttpContext`
-- 开发环境自动生成请求 ID，pino 日志统一携带
+- 不再生成请求 ID，日志与链路统一通过 OTel `trace_id` / `span_id` 关联
 
 ### 5. 异步任务与监控
 
@@ -214,6 +217,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 健康检查 `/health` 覆盖 MySQL、S3 存储（服务可达 / 凭据 / 目标桶）、BullMQ 队列、堆内存、外部 IP 解析服务；本地磁盘水位不再纳入，避免与对象存储的实际容量混淆。
 - 队列检查对注入的 `login_log` 队列执行一次只读 `getJobCounts`，调用成功即视为队列与 Redis 可用；不设积压 / 失败数阈值。
+- 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
 
@@ -285,7 +289,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播），客户端收到后重新拉取列表。
 - 文件能力：小文件单文件直传与分片直传均走预签名地址，应用只负责创建 / 合并 / 中止任务与登记；秒传按同用户内容哈希复用，跨用户不共享对象。AVIF / HEIC 压缩取决于运行时解码支持，失败时保留原文件；图片裁剪同时提供浏览器端（头像）与服务端接口。
-- 无错误上报链路（如 Sentry）：服务端只落 pino 日志，前端无全局错误上报。
+- 未接入 Sentry 等第三方错误上报：服务端与前端错误统一写入自建 OpenObserve，暂无外部告警通道。
 
 ### 工程化缺口
 
@@ -308,7 +312,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - Node.js **24**（见 `.node-version`）
 - pnpm
-- Docker（用于本地 MySQL / Redis / RustFS）
+- Docker（用于本地 MySQL / Redis / RustFS / OpenObserve）
 
 ### 启动步骤
 
@@ -316,7 +320,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 # 1. 安装依赖
 pnpm install
 
-# 2. 启动基础设施（MySQL 3306 / Redis 6379 / RustFS 9000、9001）
+# 2. 启动基础设施（MySQL 3306 / Redis 6379 / RustFS 9000、9001 / OpenObserve 5080）
 docker compose up -d
 
 # 3. 生成登录加密与 JWT 密钥（写入 resource/secrets/）
@@ -342,6 +346,7 @@ pnpm dev
 | `http://localhost:3000/bull-ui` | 队列面板（Basic Auth，默认 `admin / 123456`） |
 | `http://localhost:3000/health` | 健康检查 |
 | `http://localhost:9001` | RustFS 控制台 |
+| `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |
 
 ### 常用脚本
 
@@ -433,7 +438,7 @@ cd .server && node --env-file .env.deploy index.mjs
 pnpm gen:secrets
 
 # 2. 启动基础设施并初始化数据库
-docker compose up -d mysql redis rustfs
+docker compose up -d mysql redis rustfs openobserve
 pnpm db:migrate
 pnpm db:seed
 
@@ -468,6 +473,9 @@ docker compose --profile app up -d --build
 | `STORAGE_CLEANUP_EVERY` | 执行间隔，`vercel/ms` 格式，默认 `1d` |
 | `STORAGE_CLEANUP_RETENTION_DAYS` | 只处理早于该天数的孤儿，默认 `7` |
 | `STORAGE_CLEANUP_DRY_RUN` | 默认 `true`（只统计不删除）；确认日志无误后设为 `false` |
+| `TELEMETRY_ENABLED` | 是否上报遥测，默认 `true`；设为 `false` 时不创建 tracer / meter 与日志流 |
+| `OPENOBSERVE_ENDPOINT` / `OPENOBSERVE_ORG` / `OPENOBSERVE_USER` / `OPENOBSERVE_PASSWORD` | OpenObserve 地址、组织与 Basic Auth 凭证，默认本机 `5080` / `default` / `admin@example.com`；容器内地址改为 `http://openobserve:5080` |
+| `OTEL_SERVICE_NAME` / `OTEL_TRACES_SAMPLE_RATIO` | 服务名与根 span 采样比例（0~1，默认 `1`） |
 | `VITE_APP_TITLE` | 前端页面标题（`.env`，构建期注入） |
 | `VITE_TELEMETRY_ENABLED` | 前端是否上报遥测（`.env`，构建期注入），默认 `true`；数据经 `/api/telemetry` 同源代理写入 OpenObserve |
 | `VITE_TELEMETRY_SAMPLE_RATIO` | 前端 trace 根采样比例 0~1，默认 `1` |
