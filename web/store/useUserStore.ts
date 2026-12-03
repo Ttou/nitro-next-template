@@ -1,11 +1,18 @@
 import type { RouteRecordRaw } from 'vue-router'
-import type { LoginReqDto } from '~web/apis/globals'
+import type { CurrentUserGetInfoResDto, LoginReqDto } from '~web/apis/globals'
 import { uniqBy } from 'es-toolkit'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { MenuTypeEnum } from '~shared/enums'
 
 import { createMenus, encryptPassword, listToTree } from '~web/utils'
+
+/**
+ * 当前登录用户信息
+ *
+ * 接口返回的账号档案（去掉角色关联，部门直接取 `depts`），角色名用于头部署名展示
+ */
+export type CurrentUserInfo = Omit<CurrentUserGetInfoResDto, 'roles'> & { roleNames: string[] }
 
 /**
  * 当前登录用户状态
@@ -18,7 +25,7 @@ export const useUserStore = defineStore(
   'user',
   () => {
     /** 用户信息（昵称、头像、部门、角色名等），未登录时为 undefined */
-    const user = ref()
+    const user = ref<CurrentUserInfo>()
     /** 访问令牌，持久化到 localStorage，供请求拦截器与 SSE 复用 */
     const token = ref('')
     /** 动态路由表，由菜单生成，登录后注册到 router */

@@ -89,7 +89,7 @@ watch(() => route.name, (name) => {
 const filteredRoutes = computed(() => filterRoutes(cloneDeep(userStore.routes)))
 
 const roleText = computed(() => (userStore.user?.roleNames ?? []).join(' / '))
-const deptText = computed(() => (userStore.user?.depts ?? []).map((dept: any) => dept.deptName).join(' / '))
+const deptText = computed(() => (userStore.user?.depts ?? []).map(dept => dept.deptName).join(' / '))
 
 /** 顶栏配置：标题、用户信息与下拉操作（改密、个人中心、锁屏） */
 const headerProps = computed<PlusHeaderProps>(() => {
