@@ -3,7 +3,6 @@
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
-import { CurrentUserModule } from './current-user'
 import { StorageModule } from './storage'
 import {
   SystemConfigModule,
@@ -19,7 +18,6 @@ import {
 
 @Module({
   imports: [
-    CurrentUserModule,
     StorageModule,
     SystemConfigModule,
     SystemDeptModule,
@@ -35,10 +33,6 @@ import {
       {
         path: 'api',
         children: [
-          {
-            path: 'current-user',
-            module: CurrentUserModule,
-          },
           {
             path: 'storage',
             module: StorageModule,
