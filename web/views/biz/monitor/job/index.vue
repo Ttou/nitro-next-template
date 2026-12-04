@@ -51,7 +51,6 @@ const columns = computed<PlusColumn[]>(() => [
     prop: 'cronExpression',
     hideInSearch: true,
     colProps: { span: 24 },
-    formItemProps: { class: 'cron-form-item' },
     renderField: (value, onChange) => h(CronElementPlus, {
       'modelValue': typeof value === 'string'
         ? value
@@ -281,21 +280,3 @@ onMounted(() => {
     />
   </div>
 </template>
-
-<style>
-/* 抽屉内容会被 teleport，Cron 行改用全局类让标签置于上方并独占整行 */
-.cron-form-item {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.cron-form-item .el-form-item__label {
-  width: auto !important;
-  padding: 0 0 8px;
-}
-
-.cron-form-item .el-form-item__content {
-  width: 100%;
-  margin-left: 0 !important;
-}
-</style>
