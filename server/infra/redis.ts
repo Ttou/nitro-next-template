@@ -1,5 +1,6 @@
 import { Redis } from 'ioredis'
 import { getConfig } from './config'
+import { logger } from './logger'
 
 const { redis } = getConfig()
 
@@ -9,4 +10,19 @@ export const redisClient = new Redis({
   port: redis.port,
   db: redis.db,
   password: redis.password,
+})
+
+/** 断线重试期间只提示一次，避免重连日志刷屏 */
+let connectionErrorLogged = false
+
+redisClient.on('error', (error: Error) => {
+  if (connectionErrorLogged) {
+    return
+  }
+  connectionErrorLogged = true
+  logger.warn({ err: error }, '[redis] 连接异常，正在自动重试')
+})
+
+redisClient.on('ready', () => {
+  connectionErrorLogged = false
 })
