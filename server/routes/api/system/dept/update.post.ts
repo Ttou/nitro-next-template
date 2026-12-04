@@ -1,0 +1,65 @@
+import { and, eq } from 'drizzle-orm'
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { sysDept } from '~db/schema'
+import { db } from '~server/compat/db'
+import { ErrorEnum } from '~server/enums'
+import { requireCurrentUser } from '~server/runtime/context'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { updateSystemDeptReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+
+/** 更新部门基础信息，定位条件包含 deptKey */
+export default defineValidatedHandler({
+  validate: {
+    body: updateSystemDeptReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.SYSTEM_DEPT_UPDATE),
+    operLog({
+      title: '部门管理',
+      businessType: OperLogBusinessTypeEnum.UPDATE,
+      method: 'SystemDeptController_update',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'SystemDeptController_update',
+      tags: ['SystemDept'],
+      summary: '更新部门',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { id, deptKey, ...rest } = await event.req.json()
+    const [oldRecord] = await db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(and(
+        eq(sysDept.id, id),
+        eq(sysDept.deptKey, deptKey),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
+      .limit(1)
+
+    if (!oldRecord) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.DEPT_NOT_FOUND_ERROR),
+      })
+    }
+
+    await db
+      .update(sysDept)
+      .set({
+        ...rest,
+        updateBy: requireCurrentUser().userName,
+      })
+      .where(eq(sysDept.id, id))
+  },
+})
