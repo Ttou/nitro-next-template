@@ -1,6 +1,5 @@
 import { serverFetch } from 'nitro/app'
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { APP_ENV, AppEnvEnum } from '~server/enums'
 
 interface OpenAPIOperation {
   operationId?: string
@@ -48,7 +47,8 @@ async function fetchDocument(path: string) {
 
 /** dev 专用的接口文档：过滤无契约的文件路由后输出 */
 export default defineHandler(async () => {
-  if (APP_ENV !== AppEnvEnum.DEV) {
+  // 文档模块只在开发态加载（见 nitro.config.ts 的 $development），生产直接 404
+  if (!import.meta.dev) {
     throw new HTTPError({
       status: 404,
       message: 'Not Found',

@@ -1,29 +1,10 @@
 import type { Plugin } from 'rolldown'
 import { copyFile, cp, mkdir, rm, stat } from 'node:fs/promises'
 import { isAbsolute, dirname as pathDirname, resolve } from 'node:path'
-import process from 'node:process'
 import { defineConfig } from 'nitro'
 import openAPISchemas from 'nitro-openapi-schemas'
 
 const dirname = import.meta.dirname
-
-/** 接口文档只在开发态生成：生产不暴露文档 */
-const isDev = process.env.APP_ENV === 'dev'
-
-/** dev 专属的接口文档模块配置 */
-const docsConfig = isDev
-  ? {
-      modules: [openAPISchemas],
-      openAPISchemas: {
-        info: {
-          title: 'Nitro Template',
-          description: 'Nitro 模板接口文档',
-          version: '1.0',
-        },
-        scalar: false,
-      },
-    }
-  : {}
 
 /** 源路径（相对项目根），或 [源路径, 目标路径（相对 .server）] */
 type DeployPath = string | [source: string, target: string]
@@ -94,8 +75,6 @@ function copyDeployFiles(paths: DeployPath[]): Plugin {
 
 export default defineConfig({
   serverDir: './server',
-  // h3 文件路由的 OpenAPI 由 validate/meta 生成，输出到 /_openapi.json
-  ...docsConfig,
   alias: {
     '~db': resolve(dirname, 'db'),
     '~server': resolve(dirname, 'server'),
@@ -109,6 +88,17 @@ export default defineConfig({
   errorHandler: './server/error.ts',
   $development: {
     serverEntry: false,
+    // 接口文档只在开发态生成：h3 文件路由的 OpenAPI 由 validate/meta 推导，输出到 /_openapi.json；
+    // 生产不需要该模块，也不会暴露文档
+    modules: [openAPISchemas],
+    openAPISchemas: {
+      info: {
+        title: 'Nitro Template',
+        description: 'Nitro 模板接口文档',
+        version: '1.0',
+      },
+      scalar: false,
+    },
   },
   $production: {
     // 前端静态资源由 build:web 独立产出，服务端构建不再打包
