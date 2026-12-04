@@ -3,6 +3,7 @@ import { seedSysConfig } from './sys-config.seeder.ts'
 import { seedSysDept } from './sys-dept.seeder.ts'
 import { seedSysDictData } from './sys-dict-data.seeder.ts'
 import { seedSysDictType } from './sys-dict-type.seeder.ts'
+import { seedSysJob } from './sys-job.seeder.ts'
 import { seedSysMenu } from './sys-menu.seeder.ts'
 import { seedSysPost } from './sys-post.seeder.ts'
 import { seedSysRole } from './sys-role.seeder.ts'
@@ -17,6 +18,7 @@ export async function seedDatabase(db: Database) {
   const { initPassword } = await seedSysConfig(db)
   const { sexDictType } = await seedSysDictType(db)
   const { sexMaleDictData } = await seedSysDictData(db, sexDictType.dictType)
+  await seedSysJob(db)
   const { menus } = await seedSysMenu(db)
   await seedSysPost(db)
   const { adminRole } = await seedSysRole(db, menus)

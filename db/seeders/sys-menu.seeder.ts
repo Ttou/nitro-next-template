@@ -323,6 +323,32 @@ function secondLevel(context: MenuSeedContext) {
     isVisible: YesOrNoEnum.YES,
     parentId: monitorMenu.id,
   })
+  context.monitorJobMenu = createMenu({
+    menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB),
+    menuKey: PermissionEnum.MONITOR_JOB,
+    menuType: MenuTypeEnum.MENU,
+    orderNum: 6,
+    path: 'job',
+    component: 'monitor/job',
+    isAvailable: YesOrNoEnum.YES,
+    isCache: YesOrNoEnum.NO,
+    isFrame: YesOrNoEnum.NO,
+    isVisible: YesOrNoEnum.YES,
+    parentId: monitorMenu.id,
+  })
+  context.monitorJobLogMenu = createMenu({
+    menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG),
+    menuKey: PermissionEnum.MONITOR_JOB_LOG,
+    menuType: MenuTypeEnum.MENU,
+    orderNum: 7,
+    path: 'job-log',
+    component: 'monitor/job-log',
+    isAvailable: YesOrNoEnum.YES,
+    isCache: YesOrNoEnum.NO,
+    isFrame: YesOrNoEnum.NO,
+    isVisible: YesOrNoEnum.YES,
+    parentId: monitorMenu.id,
+  })
 
   context.menus.push(
     context.systemUserMenu,
@@ -344,6 +370,8 @@ function secondLevel(context: MenuSeedContext) {
     context.monitorOperLogMenu,
     context.monitorCacheMenu,
     context.monitorServerMenu,
+    context.monitorJobMenu,
+    context.monitorJobLogMenu,
   )
 }
 
@@ -368,6 +396,8 @@ function thirdLevel(context: MenuSeedContext) {
     monitorLoginLogMenu,
     monitorOperLogMenu,
     monitorCacheMenu,
+    monitorJobMenu,
+    monitorJobLogMenu,
   } = context
 
   context.menus.push(
@@ -1018,6 +1048,78 @@ function thirdLevel(context: MenuSeedContext) {
       orderNum: 4,
       isAvailable: YesOrNoEnum.YES,
       parentId: monitorCacheMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_FIND_PAGE),
+      menuKey: PermissionEnum.MONITOR_JOB_FIND_PAGE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 1,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_CREATE),
+      menuKey: PermissionEnum.MONITOR_JOB_CREATE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 2,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_UPDATE),
+      menuKey: PermissionEnum.MONITOR_JOB_UPDATE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 3,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_REMOVE),
+      menuKey: PermissionEnum.MONITOR_JOB_REMOVE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 4,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE),
+      menuKey: PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 5,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_RUN),
+      menuKey: PermissionEnum.MONITOR_JOB_RUN,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 6,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE),
+      menuKey: PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 1,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobLogMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_REMOVE),
+      menuKey: PermissionEnum.MONITOR_JOB_LOG_REMOVE,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 2,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobLogMenu.id,
+    }),
+    createMenu({
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_JOB_LOG_CLEAR),
+      menuKey: PermissionEnum.MONITOR_JOB_LOG_CLEAR,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum: 3,
+      isAvailable: YesOrNoEnum.YES,
+      parentId: monitorJobLogMenu.id,
     }),
 
   )

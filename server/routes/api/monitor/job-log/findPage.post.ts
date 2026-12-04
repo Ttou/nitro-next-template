@@ -1,0 +1,54 @@
+import { count, desc } from 'drizzle-orm'
+import { defineValidatedHandler } from 'nitro/h3'
+import { sysJobLog } from '~db/schema'
+import { db } from '~server/infra/db'
+import { permission } from '~server/modules/auth/guards'
+import { buildJobLogCondition } from '~server/modules/job/list-query'
+import { openAPIResponses } from '~server/openapi/schema'
+import { findMonitorJobLogPageReqSchema, findMonitorJobLogPageResSchema } from '~shared/dtos'
+import { PermissionEnum } from '~shared/enums'
+
+/** 分页查询定时任务执行日志 */
+export default defineValidatedHandler({
+  validate: {
+    body: findMonitorJobLogPageReqSchema(),
+  },
+  middleware: [
+    permission(PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'MonitorJobLog_findPage',
+      tags: ['MonitorJobLog'],
+      summary: '分页查询调度日志',
+      responses: openAPIResponses(findMonitorJobLogPageResSchema()),
+    },
+  },
+  async handler(event) {
+    const { page, pageSize, ...rest } = await event.req.json()
+    const where = buildJobLogCondition(rest)
+
+    const [data, [totalRow]] = await Promise.all([
+      db
+        .select()
+        .from(sysJobLog)
+        .where(where)
+        .orderBy(desc(sysJobLog.startedAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize),
+      db
+        .select({
+          value: count(),
+        })
+        .from(sysJobLog)
+        .where(where),
+    ])
+
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
+  },
+})

@@ -1,5 +1,5 @@
 import type { JobsOptions } from 'bullmq'
-import type { IOperLogBusinessTypeEnum } from '~shared/enums'
+import type { IJobTriggerTypeEnum, IOperLogBusinessTypeEnum } from '~shared/enums'
 import { Enum } from 'enum-plus'
 
 /**
@@ -12,8 +12,8 @@ export const QueueNameEnum = Enum({
   MAIL: 'mail',
   /** 操作日志 */
   OPER_LOG: 'oper_log',
-  /** 存储孤儿文件清理 */
-  STORAGE_ORPHAN: 'storage_orphan',
+  /** 定时任务 */
+  JOB: 'scheduled_job',
 } as const)
 
 export interface QueueRegisterOptions {
@@ -21,19 +21,15 @@ export interface QueueRegisterOptions {
   defaultJobOptions?: JobsOptions
 }
 
-/** 队列注册配置：邮件队列重试次数与失败保留时间更长 */
+/** 队列注册配置：邮件队列重试次数与失败保留时间更长，定时任务不重试 */
 export const QueueForRegister: QueueRegisterOptions[] = QueueNameEnum.toList().map(item => ({
   name: item.value,
-  defaultJobOptions: item.value === QueueNameEnum.MAIL
+  defaultJobOptions: item.value === QueueNameEnum.JOB
     ? {
-        // 邮件走外部 SMTP，失败后多给几次退避重试
-        attempts: 5,
-        backoff: {
-          type: 'exponential',
-          delay: 5000,
-        },
+        // 执行记录落库，失败不自动重试，避免同一任务重复产生副作用
+        attempts: 1,
         removeOnComplete: {
-          age: 2 * 24 * 60 * 60,
+          age: 24 * 60 * 60,
           count: 1000,
         },
         removeOnFail: {
@@ -41,22 +37,39 @@ export const QueueForRegister: QueueRegisterOptions[] = QueueNameEnum.toList().m
           count: 1000,
         },
       }
-    : {
-        attempts: 3,
-        backoff: {
-          type: 'exponential',
-          delay: 1000,
-        },
-        removeOnComplete: {
+    : item.value === QueueNameEnum.MAIL
+      ? {
+          // 邮件走外部 SMTP，失败后多给几次退避重试
+          attempts: 5,
+          backoff: {
+            type: 'exponential',
+            delay: 5000,
+          },
+          removeOnComplete: {
+            age: 2 * 24 * 60 * 60,
+            count: 1000,
+          },
+          removeOnFail: {
+            age: 7 * 24 * 60 * 60,
+            count: 1000,
+          },
+        }
+      : {
+          attempts: 3,
+          backoff: {
+            type: 'exponential',
+            delay: 1000,
+          },
+          removeOnComplete: {
           // KeepJobs.age 单位为秒
-          age: 2 * 24 * 60 * 60,
-          count: 100,
+            age: 2 * 24 * 60 * 60,
+            count: 100,
+          },
+          removeOnFail: {
+            age: 5 * 24 * 60 * 60,
+            count: 100,
+          },
         },
-        removeOnFail: {
-          age: 5 * 24 * 60 * 60,
-          count: 100,
-        },
-      },
 }))
 
 /** 登录日志队列任务数据 */
@@ -75,6 +88,16 @@ export interface LoginLogQueueData {
   status: number
   /** 失败原因 */
   errorMsg?: string
+}
+
+/** 定时任务队列任务数据 */
+export interface JobQueueData {
+  /** sys_job 主键 */
+  jobId: string
+  /** 自动调度或手动触发 */
+  triggerType: IJobTriggerTypeEnum
+  /** 手动触发人用户名 */
+  triggerBy?: string
 }
 
 /** 操作日志队列任务数据 */

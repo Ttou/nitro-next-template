@@ -63,11 +63,8 @@ const storageS3Schema = z.object({
   secretAccessKey: z.string().min(1).default('rustfsadmin'),
 })
 
-/** 孤儿文件清理任务配置，默认关闭且只统计不删除 */
+/** 孤儿文件清理任务配置：调度由 sys_job 管理，这里只保留执行参数 */
 const storageCleanupSchema = z.object({
-  enabled: z.boolean().default(false),
-  /** 执行间隔，vercel/ms 格式 */
-  every: z.string().min(1).default('1d'),
   retentionDays: z.number().int().min(0).default(7),
   dryRun: z.boolean().default(true),
 })
@@ -174,8 +171,6 @@ const ENV_OVERRIDES: EnvOverride[] = [
   { env: 'S3_ACCESS_KEY', path: 'storage.s3.accessKeyId' },
   { env: 'S3_SECRET_KEY', path: 'storage.s3.secretAccessKey' },
 
-  { env: 'STORAGE_CLEANUP_ENABLED', path: 'storage-cleanup.enabled', parse: asBoolean },
-  { env: 'STORAGE_CLEANUP_EVERY', path: 'storage-cleanup.every' },
   { env: 'STORAGE_CLEANUP_RETENTION_DAYS', path: 'storage-cleanup.retentionDays', parse: asNumber },
   { env: 'STORAGE_CLEANUP_DRY_RUN', path: 'storage-cleanup.dryRun', parse: asBooleanUnlessFalse },
 ]

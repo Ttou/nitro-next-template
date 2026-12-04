@@ -7,9 +7,15 @@ export default defineConfig({
       output: 'web/apis',
       global: 'Apis',
       globalHost: 'globalThis',
-      // 没有 operationId 的文件路由（SSE、遥测上报、SPA 兜底）不参与生成
+      // 没有 operationId 的文件路由（SSE、遥测上报、SPA 兜底）不参与生成。
+      // wormhole 会先补一个 general.api 兜底名，因此还要按 URL 排除。
       handleApi: (apiDescriptor) => {
-        if (!apiDescriptor.operationId) {
+        const internal = apiDescriptor.url === '/api/current-user/notice-stream'
+          || apiDescriptor.url === '/api/system/import-task/stream'
+          || apiDescriptor.url.startsWith('/api/telemetry/')
+          || apiDescriptor.url.includes('{*')
+
+        if (internal || !apiDescriptor.operationId) {
           return null
         }
 

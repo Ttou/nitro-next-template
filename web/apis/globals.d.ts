@@ -250,6 +250,140 @@ export interface RemoveMonitorCacheReqDto {
    */
   keys: string[];
 }
+export interface FindMonitorJobLogPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string | null;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string | null;
+  /**
+   * 执行方式
+   */
+  triggerType?: ('auto' | 'manual') | null;
+  /**
+   * 执行状态
+   */
+  status?: ('success' | 'fail') | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface RemoveReqDto {
+  /**
+   * 主键数组
+   */
+  ids: string[];
+}
+export interface CreateMonitorJobReqDto {
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: ('0' | '1') | null;
+  /**
+   * 备注
+   */
+  remark?: string | null;
+}
+export interface FindMonitorJobPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string | null;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string | null;
+  /**
+   * 是否启用
+   */
+  isAvailable?: ('0' | '1') | null;
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface RunMonitorJobReqDto {
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface UpdateMonitorJobAvailableReqDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+}
+export interface UpdateMonitorJobReqDto {
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: ('0' | '1') | null;
+  /**
+   * 备注
+   */
+  remark?: string | null;
+  /**
+   * ID
+   */
+  id: string;
+}
 export interface FindMonitorLoginLogPageReqDto {
   /**
    * 页码
@@ -275,12 +409,6 @@ export interface FindMonitorLoginLogPageReqDto {
    * 结束时间
    */
   endTime?: string | null;
-}
-export interface RemoveReqDto {
-  /**
-   * 主键数组
-   */
-  ids: string[];
 }
 export interface FindMonitorOnlinePageReqDto {
   /**
@@ -2121,6 +2249,142 @@ export interface FindMonitorCachePageResDto {
    */
   data: FindMonitorCachePageItemResDto[];
 }
+export interface SysJobLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 任务ID
+   */
+  jobId: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * 执行方式
+   */
+  triggerType: 'auto' | 'manual';
+  /**
+   * 执行状态
+   */
+  status: 'success' | 'fail';
+  /**
+   * 执行结果
+   */
+  message?: string | null;
+  /**
+   * 失败信息
+   */
+  errorMsg?: string | null;
+  /**
+   * 触发人
+   */
+  triggerBy?: string | null;
+  /**
+   * 开始时间
+   */
+  startedAt: string;
+  /**
+   * 结束时间
+   */
+  endedAt?: string | null;
+  /**
+   * 耗时（毫秒）
+   */
+  costTime: number;
+}
+export interface FindMonitorJobLogPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobLogEntityDto[];
+}
+export interface SysJobEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+  /**
+   * 下次执行时间
+   */
+  nextRunAt?: string | null;
+}
+export interface FindMonitorJobPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobEntityDto[];
+}
 export interface UserAgentSerDto {
   /**
    * 浏览器名称
@@ -2196,10 +2460,6 @@ export interface SysLoginLogEntityDto {
    * 用户代理解析
    */
   userAgentParsed: UserAgentSerDto;
-  /**
-   * 密钥
-   */
-  token: string;
   /**
    * 请求状态
    */
@@ -4413,6 +4673,419 @@ declare global {
         config: Config
       ): Alova2Method<null, 'MonitorCache.remove', Config>;
     };
+    MonitorJobLog: {
+      /**
+       * ---
+       *
+       * [DELETE] 清空调度日志
+       *
+       * **path:** /api/monitor/job-log/clear
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      clear<Config extends Alova2MethodConfig<null>>(
+        config?: Config
+      ): Alova2Method<null, 'MonitorJobLog.clear', Config>;
+      /**
+       * ---
+       *
+       * [POST] 分页查询调度日志
+       *
+       * **path:** /api/monitor/job-log/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 任务名称
+       *   jobName?: string | null
+       *   // 任务处理器
+       *   jobKey?: string | null
+       *   // 执行方式
+       *   triggerType?: ('auto' | 'manual') | null
+       *   // 执行状态
+       *   status?: ('success' | 'fail') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 任务ID
+       *     jobId: string
+       *     // 任务名称
+       *     jobName: string
+       *     // 任务处理器
+       *     jobKey: string
+       *     // 执行方式
+       *     triggerType: 'auto' | 'manual'
+       *     // 执行状态
+       *     status: 'success' | 'fail'
+       *     // 执行结果
+       *     message?: string | null
+       *     // 失败信息
+       *     errorMsg?: string | null
+       *     // 触发人
+       *     triggerBy?: string | null
+       *     // 开始时间
+       *     startedAt: string
+       *     // 结束时间
+       *     endedAt?: string | null
+       *     // 耗时（毫秒）
+       *     costTime: number
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobLogPageResDto> & {
+          data: FindMonitorJobLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除调度日志
+       *
+       * **path:** /api/monitor/job-log/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJobLog.remove', Config>;
+    };
+    MonitorJob: {
+      /**
+       * ---
+       *
+       * [POST] 创建定时任务
+       *
+       * **path:** /api/monitor/job/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 任务名称
+       *   jobName: string
+       *   // 任务处理器
+       *   jobKey: string
+       *   // Cron 表达式
+       *   cronExpression: string
+       *   // 是否启用
+       *   isAvailable?: ('0' | '1') | null
+       *   // 备注
+       *   remark?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 分页查询定时任务
+       *
+       * **path:** /api/monitor/job/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 任务名称
+       *   jobName?: string | null
+       *   // 任务处理器
+       *   jobKey?: string | null
+       *   // 是否启用
+       *   isAvailable?: ('0' | '1') | null
+       *   // 开始时间
+       *   beginTime?: string | null
+       *   // 结束时间
+       *   endTime?: string | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 任务名称
+       *     jobName: string
+       *     // 任务处理器
+       *     jobKey: string
+       *     // Cron 表达式
+       *     cronExpression: string
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *     // 下次执行时间
+       *     nextRunAt?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobPageResDto> & {
+          data: FindMonitorJobPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询定时任务处理器选项
+       *
+       * **path:** /api/monitor/job/findTaskOptions
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 任务处理器
+       *   jobKey: string
+       *   // 任务名称
+       *   jobName: string
+       * }>
+       * ```
+       */
+      findTaskOptions<Config extends Alova2MethodConfig<FindMonitorJobTaskOptionsResDto[]>>(
+        config?: Config
+      ): Alova2Method<FindMonitorJobTaskOptionsResDto[], 'MonitorJob.findTaskOptions', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除定时任务
+       *
+       * **path:** /api/monitor/job/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.remove', Config>;
+      /**
+       * ---
+       *
+       * [POST] 手动执行定时任务
+       *
+       * **path:** /api/monitor/job/run
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      run<
+        Config extends Alova2MethodConfig<null> & {
+          data: RunMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.run', Config>;
+      /**
+       * ---
+       *
+       * [POST] 启用或停用定时任务
+       *
+       * **path:** /api/monitor/job/toggleAvailable
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobAvailableReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.toggleAvailable', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新定时任务
+       *
+       * **path:** /api/monitor/job/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 任务名称
+       *   jobName: string
+       *   // 任务处理器
+       *   jobKey: string
+       *   // Cron 表达式
+       *   cronExpression: string
+       *   // 是否启用
+       *   isAvailable?: ('0' | '1') | null
+       *   // 备注
+       *   remark?: string | null
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.update', Config>;
+    };
     MonitorLoginLog: {
       /**
        * ---
@@ -4551,8 +5224,6 @@ declare global {
        *       // 操作系统版本
        *       osVersion?: string
        *     }
-       *     // 密钥
-       *     token: string
        *     // 请求状态
        *     status: number
        *     // 错误信息

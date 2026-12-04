@@ -1,16 +1,13 @@
 /**
- * 孤儿文件清理：双向比对存储与数据库，支持 dryRun 与保留期，由 bullmq 定时触发。
+ * 孤儿文件清理：双向比对存储与数据库，支持 dryRun 与保留期，由定时任务模块调度。
  */
-import type { Job } from 'bullmq'
-import { Worker } from 'bullmq'
 import { asc, inArray } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
-import { isManagedStorageKey, QueueNameEnum, STORAGE_TEMP_PREFIX } from '~server/constants'
+import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/constants'
 import { getConfig } from '~server/infra/config'
 import { db } from '~server/infra/db'
 import { createLogger } from '~server/infra/logger'
-import { bullConnection, bullPrefix } from '~server/infra/queues'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
 
 const logger = createLogger('storage-orphan')
@@ -56,14 +53,8 @@ export interface StorageOrphanSweepResult {
  *
  * 两类都只处理早于保留期的数据，给「上传完成但业务还没落引用」留缓冲。
  */
-export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult | undefined> {
-  const { enabled, retentionDays, dryRun } = getConfig()['storage-cleanup']
-
-  // 支持手动触发，未启用定时任务时也要守住
-  if (!enabled) {
-    logger.warn('孤儿文件清理未启用（STORAGE_CLEANUP_ENABLED），跳过本次执行')
-    return
-  }
+export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult> {
+  const { retentionDays, dryRun } = getConfig()['storage-cleanup']
 
   const cutoff = new Date(Date.now() - retentionDays * DAY_IN_MS)
 
@@ -191,20 +182,4 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult | 
   logger.info(`清理完成：${JSON.stringify(result)}`)
 
   return result
-}
-
-export function startStorageOrphanWorker() {
-  const worker = new Worker(QueueNameEnum.STORAGE_ORPHAN, async (_job: Job) => {
-    return await sweepStorageOrphans()
-  }, {
-    prefix: bullPrefix,
-    connection: bullConnection,
-    concurrency: 1,
-  })
-
-  worker.on('failed', (job, error) => {
-    logger.error(`任务失败 job=${job?.id ?? '-'}: ${error.message}`)
-  })
-
-  return worker
 }

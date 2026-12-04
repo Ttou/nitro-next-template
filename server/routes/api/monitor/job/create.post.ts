@@ -1,0 +1,69 @@
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { sysJob } from '~db/schema'
+import { ErrorEnum } from '~server/constants/enums'
+import { db } from '~server/infra/db'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { permission } from '~server/modules/auth/guards'
+import { assertValidCron } from '~server/modules/job/cron'
+import { scheduleJob } from '~server/modules/job/scheduler'
+import { findJobTask } from '~server/modules/job/tasks'
+import { operLog } from '~server/modules/log/oper-log'
+import { openAPIResponses } from '~server/openapi/schema'
+import { createMonitorJobReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
+
+/** 新建定时任务；任务处理器必须已注册，同一处理器可配置多条调度 */
+export default defineValidatedHandler({
+  validate: {
+    body: createMonitorJobReqSchema(),
+  },
+  middleware: [
+    permission(PermissionEnum.MONITOR_JOB_CREATE),
+    operLog({
+      title: '定时任务',
+      businessType: OperLogBusinessTypeEnum.INSERT,
+      method: 'MonitorJobController_create',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'MonitorJob_create',
+      tags: ['MonitorJob'],
+      summary: '创建定时任务',
+      responses: openAPIResponses(),
+    },
+  },
+  async handler(event) {
+    const dto = await event.req.json()
+
+    if (!findJobTask(dto.jobKey)) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.JOB_TASK_NOT_FOUND_ERROR),
+      })
+    }
+
+    assertValidCron(dto.cronExpression)
+
+    const id = generateId()
+    const isAvailable = dto.isAvailable ?? YesOrNoEnum.YES
+
+    await db
+      .insert(sysJob)
+      .values({
+        ...dto,
+        id,
+        isAvailable,
+        createBy: requireCurrentUser().userName,
+      })
+
+    if (isAvailable === YesOrNoEnum.YES) {
+      await scheduleJob({
+        id,
+        jobKey: dto.jobKey,
+        cronExpression: dto.cronExpression,
+      })
+    }
+  },
+})

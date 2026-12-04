@@ -25,7 +25,5 @@ storage:
     bucket: nitro-template
     region: us-east-1
 storage-cleanup:
-  enabled: false
-  every: 1d
   retentionDays: 7
   dryRun: true

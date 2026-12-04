@@ -140,7 +140,7 @@ server/
 - passwordExpired：`requireLogin()` 内校验，沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
 - permission：不依赖 route 元数据（Nitro 文件路由的 `defineRouteMeta` 在运行时不生效），改为在 handler 定义里用 h3 原生 `middleware` 声明：`middleware: [permission('system:user:list')]`。`permission(code)` 是十余行的 h3 middleware 工厂（从 ALS 取用户、比对权限码/角色，失败抛 403），不是路由定义包装器；无权限要求的公开接口不写该项；
 - 日志：操作日志为全局后置中间件（`try { return await next() } finally {}` 记录状态与耗时），对 `/password|token|secret|credential/i` 掩码、截断 2000；登录日志读取 `userName` 与 UA，入队不阻塞响应；
-- 队列：`login_log`、`mail`、`oper_log`、`storage_orphan` 使用 bullmq 原生 Worker，注册队列实例供 h3 侧投递。
+- 队列：`login_log`、`mail`、`oper_log`、`scheduled_job` 使用 bullmq 原生 Worker，注册队列实例供 h3 侧投递。
 
 ### 4.6 遥测（自研中间件）
 
@@ -220,7 +220,7 @@ API 映射：
 
 - SSE：`createEventStream(event)`，25s `pushComment('keep-alive')` 心跳，Redis 订阅 → `push({ data })`；帧格式（`data:` + 空行）与现有前端 `useNoticeStream` / `useImport` 一致；
 - 上传：单文件 20MB、导入 10MB、xlsx 头校验在 `receiveUpload` 内执行，错误码与现状一致；
-- 队列：无面板，仅保留 Worker 与投递；孤儿清理定时任务沿用 `storage_orphan`。
+- 队列：无面板，仅保留 Worker 与投递；定时任务由 BullMQ Job Scheduler 驱动，孤儿清理作为内置任务注册，支持管理端增删改查与手动执行。
 
 ### 4.12 配置（c12 读取根目录 YAML）
 
