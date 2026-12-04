@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { buildAllocatedUserCondition } from '~server/runtime/user-query'
 import { findAllocatedUserPageForRoleReqSchema, findAllocatedUserPageForRoleResSchema } from '~shared/dtos'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRoleAuth_findAllocatedUserPage',
       tags: ['SystemRoleAuth'],
       summary: '查询角色已分配用户分页',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findAllocatedUserPageForRoleResSchema()),
-        },
-      },
+      responses: openAPIResponses(findAllocatedUserPageForRoleResSchema()),
     },
   },
   async handler(event) {

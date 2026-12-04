@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { db } from '~server/compat/db'
 import { systemDictCacheKey } from '~server/enums'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { getAppCache, setAppCache } from '~server/runtime/cache'
 import { requireLogin } from '~server/runtime/guards'
 import { findSystemDictDetailByKeyReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
@@ -37,12 +37,7 @@ export default defineValidatedHandler({
           schema: { type: 'string' },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(z.array(sysDictDataEntitySchema())),
-        },
-      },
+      responses: openAPIResponses(z.array(sysDictDataEntitySchema())),
     },
   },
   async handler(event) {

@@ -3,7 +3,7 @@ import { and, count, eq, gte, like, lte, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemRolePageReqSchema, findSystemRolePageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRole_findPage',
       tags: ['SystemRole'],
       summary: '查询系统角色分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemRolePageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemRolePageResSchema()),
     },
   },
   async handler(event) {

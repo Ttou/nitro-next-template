@@ -1,6 +1,7 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
 import { getXltInstance } from '~server/compat/auth'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { createXltHttpContext } from '~server/runtime/http-context'
 
@@ -14,16 +15,7 @@ export default defineHandler({
       operationId: 'Auth_refresh',
       tags: ['Auth'],
       summary: '刷新登录令牌',
-      responses: {
-        200: {
-          description: '请求成功，返回新令牌',
-          content: {
-            'application/json': {
-              schema: { type: 'string' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回新令牌' }),
     },
   },
   async handler(event) {

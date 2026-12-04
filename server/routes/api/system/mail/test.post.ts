@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { sendTestMail } from '~server/runtime/mail-service'
 import { operLog } from '~server/runtime/oper-log'
@@ -25,12 +25,7 @@ export default defineValidatedHandler({
       operationId: 'SystemMail_test',
       tags: ['SystemMail'],
       summary: '发送测试邮件',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(sendTestMailResSchema()),
-        },
-      },
+      responses: openAPIResponses(sendTestMailResSchema()),
     },
   },
   async handler(event) {

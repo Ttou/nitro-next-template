@@ -2,7 +2,7 @@ import { and, count, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemPostPageReqSchema, findSystemPostPageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -21,12 +21,7 @@ export default defineValidatedHandler({
       operationId: 'SystemPost_findPage',
       tags: ['SystemPost'],
       summary: '查询岗位分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemPostPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemPostPageResSchema()),
     },
   },
   async handler(event) {

@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { cacheKey, findCachePage } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
@@ -19,12 +19,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorCache_findPage',
       tags: ['MonitorCache'],
       summary: '查询缓存列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorCachePageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorCachePageResSchema()),
     },
   },
   async handler(event) {

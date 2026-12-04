@@ -1,5 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { exportSystemUserExcel } from '~server/lib/excel-definitions/user.excel'
+import { openAPIResponses } from '~server/openapi/schema'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -26,16 +27,7 @@ export default defineValidatedHandler({
       operationId: 'SystemUser_export',
       tags: ['SystemUser'],
       summary: '导出系统用户',
-      responses: {
-        200: {
-          description: '请求成功',
-          content: {
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
-              schema: { type: 'string', format: 'binary' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     },
   },
   async handler(event) {

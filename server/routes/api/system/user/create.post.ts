@@ -5,6 +5,7 @@ import { db } from '~server/compat/db'
 import { bcryptCrypto } from '~server/compat/hash'
 import { logger } from '~server/compat/logger'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { getPublicUrl } from '~server/runtime/mail'
@@ -33,11 +34,7 @@ export default defineValidatedHandler({
       operationId: 'SystemUser_create',
       tags: ['SystemUser'],
       summary: '创建系统用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

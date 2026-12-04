@@ -5,6 +5,7 @@ import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { bcryptCrypto } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -35,11 +36,7 @@ export default defineValidatedHandler({
       operationId: 'SystemUser_resetPassword',
       tags: ['SystemUser'],
       summary: '重置系统用户密码',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

@@ -1,5 +1,6 @@
 import { defineHandler } from 'nitro/h3'
 import { importSystemPostExcel } from '~server/lib/excel-definitions/post.excel'
+import { openAPIResponses } from '~server/openapi/schema'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { PermissionEnum } from '~shared/enums'
@@ -15,16 +16,7 @@ export default defineHandler({
       operationId: 'SystemPost_exportTemplate',
       tags: ['SystemPost'],
       summary: '导出系统岗位导入模板',
-      responses: {
-        200: {
-          description: '请求成功',
-          content: {
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
-              schema: { type: 'string', format: 'binary' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     },
   },
   async handler(event) {

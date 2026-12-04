@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -18,12 +18,7 @@ export default defineValidatedHandler({
       operationId: 'Auth_verifyEmail',
       tags: ['Auth'],
       summary: '激活邮箱',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(verifyEmailResSchema()),
-        },
-      },
+      responses: openAPIResponses(verifyEmailResSchema()),
     },
   },
   async handler(event) {

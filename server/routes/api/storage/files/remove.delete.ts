@@ -1,4 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { removeStorageFiles } from '~server/runtime/storage'
@@ -24,11 +25,7 @@ export default defineValidatedHandler({
       operationId: 'Storage_remove',
       tags: ['Storage'],
       summary: '删除存储文件',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

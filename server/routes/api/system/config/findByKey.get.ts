@@ -1,6 +1,6 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/enums'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { getSysConfigRow } from '~server/runtime/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
@@ -28,12 +28,7 @@ export default defineValidatedHandler({
           schema: { type: 'string' },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(sysConfigEntitySchema()),
-        },
-      },
+      responses: openAPIResponses(sysConfigEntitySchema()),
     },
   },
   async handler(event) {

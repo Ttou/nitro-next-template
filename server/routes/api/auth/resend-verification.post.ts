@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { allowMailSend, sendVerifyEmail } from '~server/runtime/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -17,12 +17,7 @@ export default defineValidatedHandler({
       operationId: 'Auth_resendVerification',
       tags: ['Auth'],
       summary: '重发激活邮件',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(resendVerificationResSchema()),
-        },
-      },
+      responses: openAPIResponses(resendVerificationResSchema()),
     },
   },
   async handler(event) {

@@ -1,5 +1,5 @@
 import { defineValidatedHandler, getRouterParam, HTTPError } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { cropStorageImage } from '~server/runtime/storage'
@@ -38,12 +38,7 @@ export default defineValidatedHandler({
           },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(storageUploadResSchema()),
-        },
-      },
+      responses: openAPIResponses(storageUploadResSchema()),
     },
   },
   async handler(event) {

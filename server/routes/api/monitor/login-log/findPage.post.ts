@@ -2,7 +2,7 @@ import { and, count, desc, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorLoginLogPageReqSchema, findMonitorLoginLogPageResSchema, parseUserAgent } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -21,12 +21,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorLoginLog_findPage',
       tags: ['MonitorLoginLog'],
       summary: '分页查询登录日志',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorLoginLogPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorLoginLogPageResSchema()),
     },
   },
   async handler(event) {

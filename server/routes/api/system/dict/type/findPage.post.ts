@@ -2,7 +2,7 @@ import { and, count, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -21,12 +21,7 @@ export default defineValidatedHandler({
       operationId: 'SystemDictType_findPage',
       tags: ['SystemDictType'],
       summary: '查询字典类型分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemDictTypePageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemDictTypePageResSchema()),
     },
   },
   async handler(event) {

@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -27,11 +28,7 @@ export default defineValidatedHandler({
       operationId: 'SystemUser_remove',
       tags: ['SystemUser'],
       summary: '删除系统用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

@@ -3,6 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData, sysDictType } from '~db/schema'
 import { db } from '~server/compat/db'
 import { systemDictCacheKey } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { deleteAppCache } from '~server/runtime/cache'
 import { requireCurrentUser } from '~server/runtime/context'
 import { permission, requireLogin } from '~server/runtime/guards'
@@ -29,11 +30,7 @@ export default defineValidatedHandler({
       operationId: 'SystemDictType_remove',
       tags: ['SystemDictType'],
       summary: '删除字典类型',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

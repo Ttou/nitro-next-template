@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { buildAllocatedUserCondition } from '~server/runtime/user-query'
 import { findAllocatedUserPageForPostReqSchema, findAllocatedUserPageForPostResSchema } from '~shared/dtos'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'SystemPostAuth_findAllocatedUserPage',
       tags: ['SystemPostAuth'],
       summary: '查询岗位已分配用户分页',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findAllocatedUserPageForPostResSchema()),
-        },
-      },
+      responses: openAPIResponses(findAllocatedUserPageForPostResSchema()),
     },
   },
   async handler(event) {

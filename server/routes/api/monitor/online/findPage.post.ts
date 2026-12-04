@@ -4,7 +4,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorOnlinePageReqSchema, findMonitorOnlinePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -23,12 +23,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorOnline_findPage',
       tags: ['MonitorOnline'],
       summary: '分页查询在线用户',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorOnlinePageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorOnlinePageResSchema()),
     },
   },
   async handler(event) {

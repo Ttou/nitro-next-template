@@ -1,4 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { removeMailLogs } from '~server/runtime/mail-log'
 import { operLog } from '~server/runtime/oper-log'
@@ -24,11 +25,7 @@ export default defineValidatedHandler({
       operationId: 'SystemMail_remove',
       tags: ['SystemMail'],
       summary: '删除邮件日志',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

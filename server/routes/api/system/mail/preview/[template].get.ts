@@ -1,5 +1,6 @@
 import { defineHandler, getRouterParam, HTTPError, setResponseHeader } from 'nitro/h3'
 import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { previewMail } from '~server/runtime/mail-service'
 
@@ -21,16 +22,7 @@ export default defineHandler({
           schema: { type: 'string' },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          content: {
-            'text/html': {
-              schema: { type: 'string' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string' }, { contentType: 'text/html' }),
     },
   },
   async handler(event) {

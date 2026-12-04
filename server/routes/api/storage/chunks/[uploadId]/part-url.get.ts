@@ -1,5 +1,5 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { getChunkPartUrl } from '~server/runtime/storage-chunk'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
@@ -43,12 +43,7 @@ export default defineValidatedHandler({
           },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(storageChunkPartUrlResSchema()),
-        },
-      },
+      responses: openAPIResponses(storageChunkPartUrlResSchema()),
     },
   },
   async handler(event) {

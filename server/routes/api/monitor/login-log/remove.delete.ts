@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { removeReqSchema } from '~shared/dtos'
@@ -26,11 +27,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorLoginLog_remove',
       tags: ['MonitorLoginLog'],
       summary: '删除登录日志',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

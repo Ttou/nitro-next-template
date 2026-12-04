@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { initDirectUpload } from '~server/runtime/storage-direct'
 import { storageDirectInitReqSchema, storageDirectSessionResSchema } from '~shared/dtos'
@@ -17,12 +17,7 @@ export default defineValidatedHandler({
       operationId: 'Storage_directInit',
       tags: ['Storage'],
       summary: '初始化小文件直传',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(storageDirectSessionResSchema()),
-        },
-      },
+      responses: openAPIResponses(storageDirectSessionResSchema()),
     },
   },
   async handler(event) {

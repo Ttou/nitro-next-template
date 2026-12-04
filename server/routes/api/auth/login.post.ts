@@ -5,6 +5,7 @@ import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { verifyBcrypt } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { assertIpNotBlocked, assertNotLocked, clearFailure, decryptPassword, getClientIp, isCaptchaEnabled, recordFailure, verifyCaptcha } from '~server/runtime/auth'
 import { loginLog } from '~server/runtime/login-log'
 import { loginReqSchema } from '~shared/dtos'
@@ -28,16 +29,7 @@ export default defineValidatedHandler({
       operationId: 'Auth_login',
       tags: ['Auth'],
       summary: '登录',
-      responses: {
-        200: {
-          description: '请求成功，返回登录令牌',
-          content: {
-            'application/json': {
-              schema: { type: 'string' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回登录令牌' }),
     },
   },
   async handler(event) {

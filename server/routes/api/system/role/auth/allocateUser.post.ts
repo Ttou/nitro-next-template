@@ -3,6 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { allocateUserForRoleReqSchema } from '~shared/dtos'
@@ -27,11 +28,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRoleAuth_allocateUser',
       tags: ['SystemRoleAuth'],
       summary: '为角色分配用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

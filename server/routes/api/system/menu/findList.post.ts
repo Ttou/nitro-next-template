@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysMenu } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemMenuListReqSchema, sysMenuEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'SystemMenu_findList',
       tags: ['SystemMenu'],
       summary: '查询菜单列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(z.array(sysMenuEntityExcludeRelationSchema())),
-        },
-      },
+      responses: openAPIResponses(z.array(sysMenuEntityExcludeRelationSchema())),
     },
   },
   async handler(event) {

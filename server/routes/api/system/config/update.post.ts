@@ -3,6 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { deleteAppCache } from '~server/runtime/cache'
 import { requireCurrentUser } from '~server/runtime/context'
 import { permission, requireLogin } from '~server/runtime/guards'
@@ -29,11 +30,7 @@ export default defineValidatedHandler({
       operationId: 'SystemConfig_update',
       tags: ['SystemConfig'],
       summary: '更新系统配置',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

@@ -1,4 +1,5 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { abortDirectUpload } from '~server/runtime/storage-direct'
 import { storageChunkIdReqSchema } from '~shared/dtos'
@@ -27,11 +28,7 @@ export default defineHandler({
           },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

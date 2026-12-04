@@ -1,5 +1,6 @@
 import { defineHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/compat/auth'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { createXltHttpContext } from '~server/runtime/http-context'
 
@@ -13,11 +14,7 @@ export default defineHandler({
       operationId: 'Auth_logout',
       tags: ['Auth'],
       summary: '退出',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

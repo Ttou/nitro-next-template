@@ -3,6 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysMenu } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -28,11 +29,7 @@ export default defineValidatedHandler({
       operationId: 'SystemMenu_create',
       tags: ['SystemMenu'],
       summary: '创建菜单',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

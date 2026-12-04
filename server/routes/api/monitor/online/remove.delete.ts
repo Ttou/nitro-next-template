@@ -1,5 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/compat/auth'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { removeReqSchema } from '~shared/dtos'
@@ -24,11 +25,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorOnline_remove',
       tags: ['MonitorOnline'],
       summary: '删除在线用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

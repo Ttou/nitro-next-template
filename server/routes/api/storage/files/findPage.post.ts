@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findStorageFilePage } from '~server/runtime/storage'
 import { findStorageFilePageReqSchema, findStorageFilePageResSchema } from '~shared/dtos'
@@ -19,12 +19,7 @@ export default defineValidatedHandler({
       operationId: 'Storage_findPage',
       tags: ['Storage'],
       summary: '查询存储文件分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findStorageFilePageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findStorageFilePageResSchema()),
     },
   },
   async handler(event) {

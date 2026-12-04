@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { logger } from '~server/compat/logger'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { allowMailSend } from '~server/runtime/auth'
 import { getPublicUrl } from '~server/runtime/mail'
 import { enqueueMail } from '~server/runtime/mail-service'
@@ -31,12 +31,7 @@ export default defineValidatedHandler({
       operationId: 'Auth_forgotPassword',
       tags: ['Auth'],
       summary: '忘记密码',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(forgotPasswordResSchema()),
-        },
-      },
+      responses: openAPIResponses(forgotPasswordResSchema()),
     },
   },
   async handler(event) {

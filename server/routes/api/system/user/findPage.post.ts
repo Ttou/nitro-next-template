@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findUsersPage } from '~server/runtime/user-query'
 import { findSystemUserPageReqSchema, findSystemUserPageResSchema } from '~shared/dtos'
@@ -19,12 +19,7 @@ export default defineValidatedHandler({
       operationId: 'SystemUser_findPage',
       tags: ['SystemUser'],
       summary: '查询系统用户分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemUserPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemUserPageResSchema()),
     },
   },
   async handler(event) {

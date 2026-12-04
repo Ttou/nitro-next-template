@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMailLogPage } from '~server/runtime/mail-log'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
@@ -19,12 +19,7 @@ export default defineValidatedHandler({
       operationId: 'SystemMail_findPage',
       tags: ['SystemMail'],
       summary: '分页查询邮件日志',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemMailLogPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemMailLogPageResSchema()),
     },
   },
   async handler(event) {

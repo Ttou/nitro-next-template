@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { db } from '~server/compat/db'
 import { redisClient } from '~server/compat/redis'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -93,12 +93,7 @@ export default defineHandler({
       operationId: 'MonitorServer_info',
       tags: ['MonitorServer'],
       summary: '查询服务器运行状态',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorServerInfoResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorServerInfoResSchema()),
     },
   },
   async handler() {

@@ -1,4 +1,5 @@
 import { defineHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/openapi/schema'
 import { clearCache } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -20,11 +21,7 @@ export default defineHandler({
       operationId: 'MonitorCache_clear',
       tags: ['MonitorCache'],
       summary: '清空缓存',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler() {

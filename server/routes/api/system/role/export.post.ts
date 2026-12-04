@@ -3,6 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { db } from '~server/compat/db'
 import { exportSystemRoleExcel } from '~server/lib/excel-definitions/role.excel'
+import { openAPIResponses } from '~server/openapi/schema'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -28,16 +29,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRole_export',
       tags: ['SystemRole'],
       summary: '导出系统角色',
-      responses: {
-        200: {
-          description: '请求成功',
-          content: {
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
-              schema: { type: 'string', format: 'binary' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     },
   },
   async handler(event) {

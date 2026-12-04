@@ -1,5 +1,6 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { getAppCache } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorCacheByKeyReqSchema } from '~shared/dtos'
@@ -29,16 +30,7 @@ export default defineValidatedHandler({
           schema: { type: 'string' },
         },
       ],
-      responses: {
-        200: {
-          description: '请求成功',
-          content: {
-            'application/json': {
-              schema: { type: 'object' },
-            },
-          },
-        },
-      },
+      responses: openAPIResponses({ type: 'object' }),
     },
   },
   async handler(event) {

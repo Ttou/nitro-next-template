@@ -2,7 +2,7 @@ import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -21,12 +21,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorOperLog_findPage',
       tags: ['MonitorOperLog'],
       summary: '分页查询操作日志',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorOperLogPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorOperLogPageResSchema()),
     },
   },
   async handler(event) {

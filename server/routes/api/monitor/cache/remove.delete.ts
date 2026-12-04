@@ -1,4 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/openapi/schema'
 import { deleteAppCache } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
@@ -24,11 +25,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorCache_remove',
       tags: ['MonitorCache'],
       summary: '删除缓存',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

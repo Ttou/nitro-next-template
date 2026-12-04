@@ -4,6 +4,7 @@ import { sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { verifyBcrypt } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { requireLogin } from '~server/runtime/guards'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
@@ -21,11 +22,7 @@ export default defineValidatedHandler({
       operationId: 'CurrentUser_verifyPassword',
       tags: ['CurrentUser'],
       summary: '校验当前用户密码（锁屏解锁）',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

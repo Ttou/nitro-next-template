@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIValidatedSchema } from '~server/openapi/schema'
+import { openAPIResponses, openAPIValidatedSchema } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { unallocateUserForRoleReqSchema } from '~shared/dtos'
@@ -28,11 +28,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRoleAuth_unallocateUser',
       tags: ['SystemRoleAuth'],
       summary: '为角色取消分配用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

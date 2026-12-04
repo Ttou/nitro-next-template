@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { relRoleMenu, sysRole } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findAssignedMenuForRoleReqSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -23,12 +23,7 @@ export default defineValidatedHandler({
       operationId: 'SystemRoleMenu_assigned',
       tags: ['SystemRoleMenu'],
       summary: '查询角色已分配菜单',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(z.array(z.string())),
-        },
-      },
+      responses: openAPIResponses(z.array(z.string())),
     },
   },
   async handler(event) {

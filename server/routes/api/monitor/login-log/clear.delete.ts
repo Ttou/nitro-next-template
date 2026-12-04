@@ -1,6 +1,7 @@
 import { defineHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -21,11 +22,7 @@ export default defineHandler({
       operationId: 'MonitorLoginLog_clear',
       tags: ['MonitorLoginLog'],
       summary: '清空登录日志',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler() {

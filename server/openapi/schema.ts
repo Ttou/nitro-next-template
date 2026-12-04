@@ -83,3 +83,48 @@ export function openAPIResponseSchema(schema: unknown) {
 export function openAPIValidatedSchema<S extends z.ZodType>(schema: S): S {
   return openAPIResponseSchema(schema) as unknown as S
 }
+
+/** 是否为带 `~standard` 的 Zod / Standard Schema */
+function isStandardSchema(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && '~standard' in value
+}
+
+/**
+ * 构造成功响应定义
+ *
+ * 统一三种形态，省掉每个路由手写 `responses: { 200: { description, schema } }`：
+ * - 传 Zod DTO → 交给 `openAPIResponseSchema` 转换（支持 `Date` 与 `override`）
+ * - 传普通对象 → 视为 JSON Schema 直接写入 `content`（Zod 表达不了的场景，如文件流）
+ * - 不传 → 仅声明 200 无返回体
+ */
+export function openAPIResponses(
+  body?: unknown,
+  options: {
+    /** 响应内容类型，默认 `application/json` */
+    contentType?: string
+    /** 响应描述，默认「请求成功」 */
+    description?: string
+  } = {},
+) {
+  const { contentType = 'application/json', description = '请求成功' } = options
+
+  if (!body) {
+    return {
+      200: { description },
+    }
+  }
+
+  return {
+    200: isStandardSchema(body)
+      ? {
+          description,
+          schema: openAPIResponseSchema(body),
+        }
+      : {
+          description,
+          content: {
+            [contentType]: { schema: body },
+          },
+        },
+  }
+}

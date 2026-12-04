@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'MonitorOperLog_findOne',
       tags: ['MonitorOperLog'],
       summary: '查询操作日志详情',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findMonitorOperLogDetailResSchema()),
-        },
-      },
+      responses: openAPIResponses(findMonitorOperLogDetailResSchema()),
     },
   },
   async handler(event) {

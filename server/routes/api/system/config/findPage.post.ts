@@ -2,7 +2,7 @@ import { and, count, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemConfigPageReqSchema, findSystemConfigPageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -21,12 +21,7 @@ export default defineValidatedHandler({
       operationId: 'SystemConfig_findPage',
       tags: ['SystemConfig'],
       summary: '查询系统配置分页列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(findSystemConfigPageResSchema()),
-        },
-      },
+      responses: openAPIResponses(findSystemConfigPageResSchema()),
     },
   },
   async handler(event) {

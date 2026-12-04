@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { defineHandler } from 'nitro/h3'
 import { importSystemPostExcel } from '~server/lib/excel-definitions/post.excel'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { getExcelHeaders, readExcelRows } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
@@ -45,12 +45,7 @@ export default defineHandler({
           },
         },
       },
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(importTaskStartResSchema()),
-        },
-      },
+      responses: openAPIResponses(importTaskStartResSchema()),
     },
   },
   async handler(event) {

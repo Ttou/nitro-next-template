@@ -2,7 +2,7 @@ import { createCanvas } from '@napi-rs/canvas'
 import { defineHandler } from 'nitro/h3'
 import { getConfig } from '~server/compat/config'
 import { redisClient } from '~server/compat/redis'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { captchaImageResSchema } from '~shared/dtos'
 import { generateId } from '~shared/utils'
 
@@ -57,12 +57,7 @@ export default defineHandler({
       operationId: 'Captcha_image',
       tags: ['Captcha'],
       summary: '图形验证码',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(captchaImageResSchema()),
-        },
-      },
+      responses: openAPIResponses(captchaImageResSchema()),
     },
   },
   async handler() {

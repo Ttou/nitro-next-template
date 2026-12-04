@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { db } from '~server/compat/db'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findSystemDictDataListReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -22,12 +22,7 @@ export default defineValidatedHandler({
       operationId: 'SystemDictData_findList',
       tags: ['SystemDictData'],
       summary: '查询字典数据列表',
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(z.array(sysDictDataEntitySchema())),
-        },
-      },
+      responses: openAPIResponses(z.array(sysDictDataEntitySchema())),
     },
   },
   async handler(event) {

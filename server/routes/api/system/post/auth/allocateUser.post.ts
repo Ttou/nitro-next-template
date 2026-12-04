@@ -3,6 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserPost, sysPost, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponses } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { allocateUserForPostReqSchema } from '~shared/dtos'
@@ -27,11 +28,7 @@ export default defineValidatedHandler({
       operationId: 'SystemPostAuth_allocateUser',
       tags: ['SystemPostAuth'],
       summary: '为岗位分配用户',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {

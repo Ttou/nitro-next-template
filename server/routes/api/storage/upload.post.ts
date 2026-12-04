@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { deleteObjects, putObject } from '~server/lib/s3'
-import { openAPIResponseSchema } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { uploadStoredFile } from '~server/runtime/storage'
@@ -94,12 +94,7 @@ export default defineValidatedHandler({
           },
         },
       },
-      responses: {
-        200: {
-          description: '请求成功',
-          schema: openAPIResponseSchema(storageUploadResSchema()),
-        },
-      },
+      responses: openAPIResponses(storageUploadResSchema()),
     },
   },
   async handler(event) {

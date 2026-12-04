@@ -1,6 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponses } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { publishNoticeChange } from '~server/runtime/notice-stream'
@@ -27,11 +28,7 @@ export default defineValidatedHandler({
       operationId: 'SystemNotice_create',
       tags: ['SystemNotice'],
       summary: '创建通知公告',
-      responses: {
-        200: {
-          description: '请求成功',
-        },
-      },
+      responses: openAPIResponses(),
     },
   },
   async handler(event) {
