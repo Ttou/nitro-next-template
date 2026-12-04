@@ -12,11 +12,15 @@ interface UseCreateParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
+// Cron 编辑器需要一个可解析的初始值，默认每天凌晨 3 点，与内置任务保持一致
+const DEFAULT_CRON_EXPRESSION = '0 0 3 * * *'
+
 /** 定时任务新增抽屉：默认启用，提交成功后关闭并刷新列表 */
 export function useCreate({ pageInstance, columns }: UseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref<CreateMonitorJobReqDto>({
     ...emptyPayload<CreateMonitorJobReqDto>(),
+    cronExpression: DEFAULT_CRON_EXPRESSION,
     isAvailable: YesOrNoEnum.YES,
   })
   const createConfirmLoading = ref(false)
@@ -37,6 +41,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
   function showCreate() {
     createValues.value = {
       ...emptyPayload<CreateMonitorJobReqDto>(),
+      cronExpression: DEFAULT_CRON_EXPRESSION,
       isAvailable: YesOrNoEnum.YES,
     }
     createVisible.value = true

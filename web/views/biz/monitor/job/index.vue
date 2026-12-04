@@ -5,6 +5,7 @@
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
+import { CronElementPlus } from '@vue-js-cron/element-plus'
 import { ElSwitch } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, onMounted, ref, unref } from 'vue'
@@ -14,6 +15,7 @@ import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
 import { useCreate, useRemove, useRun, useTaskOptions, useToggleAvailable, useUpdate } from './hooks'
+import '@vue-js-cron/element-plus/dist/element-plus.css'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
@@ -48,9 +50,26 @@ const columns = computed<PlusColumn[]>(() => [
     label: 'Cron 表达式',
     prop: 'cronExpression',
     hideInSearch: true,
-    fieldProps: {
-      placeholder: '如 0 0 3 * * *（秒 分 时 日 月 周）',
-    },
+    colProps: { span: 24 },
+    formItemProps: { class: 'cron-form-item' },
+    renderField: (value, onChange) => h(CronElementPlus, {
+      'modelValue': typeof value === 'string'
+        ? value
+        : '',
+      'format': { inherit: 'crontab', seconds: true },
+      'locale': 'zh',
+      'cols': {
+        second: 6,
+        minute: 6,
+        hour: 4,
+        day: 7,
+      },
+      'buttonProps': {
+        plain: true,
+        size: 'small',
+      },
+      'onUpdate:modelValue': onChange,
+    }),
     tableColumnProps: {
       align: 'center',
       showOverflowTooltip: true,
@@ -263,3 +282,21 @@ onMounted(() => {
     />
   </div>
 </template>
+
+<style>
+/* 抽屉内容会被 teleport，Cron 行改用全局类让标签置于上方并独占整行 */
+.cron-form-item {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cron-form-item .el-form-item__label {
+  width: auto !important;
+  padding: 0 0 8px;
+}
+
+.cron-form-item .el-form-item__content {
+  width: 100%;
+  margin-left: 0 !important;
+}
+</style>
