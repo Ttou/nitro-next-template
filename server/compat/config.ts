@@ -68,6 +68,53 @@ function envOverrides(): Record<string, unknown> {
     connection.database = dbName
   }
 
+  const mail: Record<string, unknown> = {}
+  const mailTransport = readEnv('MAIL_TRANSPORT')
+  const mailFrom = readEnv('MAIL_FROM')
+  const mailReplyTo = readEnv('MAIL_REPLY_TO')
+  const mailTemplateDir = readEnv('MAIL_TEMPLATE_DIR')
+  const publicUrl = readEnv('APP_PUBLIC_URL')
+  if (mailTransport !== undefined) {
+    mail.transport = mailTransport
+  }
+  if (mailFrom !== undefined) {
+    mail.from = mailFrom
+  }
+  if (mailReplyTo !== undefined) {
+    mail.replyTo = mailReplyTo
+  }
+  if (mailTemplateDir !== undefined) {
+    mail.templateDir = mailTemplateDir
+  }
+  if (publicUrl !== undefined) {
+    mail.publicUrl = publicUrl
+  }
+
+  const smtp: Record<string, unknown> = {}
+  const smtpHost = readEnv('MAIL_HOST')
+  const smtpPort = readEnvNumber('MAIL_PORT')
+  const smtpSecure = readEnv('MAIL_SECURE')
+  const smtpUser = readEnv('MAIL_USER')
+  const smtpPass = readEnv('MAIL_PASS')
+  if (smtpHost !== undefined) {
+    smtp.host = smtpHost
+  }
+  if (smtpPort !== undefined) {
+    smtp.port = smtpPort
+  }
+  if (smtpSecure !== undefined) {
+    smtp.secure = smtpSecure === 'true'
+  }
+  if (smtpUser !== undefined) {
+    smtp.user = smtpUser
+  }
+  if (smtpPass !== undefined) {
+    smtp.pass = smtpPass
+  }
+  if (Object.keys(smtp).length > 0) {
+    mail.smtp = smtp
+  }
+
   return {
     ...(appName !== undefined
       ? { appName }
@@ -79,6 +126,9 @@ function envOverrides(): Record<string, unknown> {
       ? {
           drizzle: { connection },
         }
+      : {}),
+    ...(Object.keys(mail).length > 0
+      ? { mail }
       : {}),
   }
 }

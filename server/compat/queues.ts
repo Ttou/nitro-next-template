@@ -5,7 +5,7 @@ import { getConfig } from './config'
 const { appName, redis } = getConfig()
 
 /** 与 Nest BullModuleOptions 保持一致：同一 `${appName}:bull` 前缀与同一 Redis，双栈期间互相消费 */
-const connection = {
+export const bullConnection = {
   host: redis.host,
   port: redis.port,
   db: redis.db,
@@ -14,14 +14,16 @@ const connection = {
     : {}),
 }
 
+export const bullPrefix = `${appName}:bull`
+
 const defaultJobOptions = new Map(
   QueueForRegister.map(item => [item.name, item.defaultJobOptions]),
 )
 
 function createQueue(name: string) {
   return new Queue(name, {
-    prefix: `${appName}:bull`,
-    connection,
+    prefix: bullPrefix,
+    connection: bullConnection,
     defaultJobOptions: defaultJobOptions.get(name),
   })
 }

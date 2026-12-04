@@ -1,5 +1,4 @@
-import type { Mailable } from '@nestjs/mail'
-import { Injectable } from '@nestjs/common'
+import type { Mailable } from '../mailable'
 
 /** 测试邮件的模板数据 */
 export interface TestMailData {
@@ -7,10 +6,7 @@ export interface TestMailData {
   sentAt: string
 }
 
-/**
- * 邮件服务连通性测试模板
- */
-@Injectable()
+/** 邮件服务连通性测试模板 */
 export class TestMail implements Mailable<TestMailData> {
   render(data: TestMailData) {
     return {

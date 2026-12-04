@@ -1,6 +1,5 @@
 import type { RedisModuleOptions } from '@nestjs-modules/ioredis'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
-import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
 import type { StorageModuleOptions } from '@nestjs/storage'
 import type { XltTokenModuleOptions } from '@xlt-token/nestjs'
 import type { StringValue } from 'ms'
@@ -55,27 +54,6 @@ export interface IStorageCleanupConfig {
  * 全局接口限流配置
  */
 /**
- * 邮件服务配置
- *
- * 开发环境默认用日志传输，不真实发信；生产必须提供完整 SMTP 与站点地址。
- */
-export interface IMailConfig {
-  /** 传输方式：开发用 log，生产用 smtp */
-  transport: 'log' | 'smtp'
-  /** 默认发件人，如 `Nitro Template <no-reply@example.com>` */
-  from: string
-  /** 默认 Reply-To */
-  replyTo?: string
-  /** 站点地址，邮件内的链接以此拼接，避免 Host 头注入 */
-  publicUrl: string
-  /** 模板目录（绝对路径） */
-  templateDir: string
-  /** 内置重试；队列模式下关闭，由 BullMQ 统一重试 */
-  retry: false | MailRetryOptions
-  smtp?: SmtpTransportOptions
-}
-
-/**
  * 数据库连接配置
  */
 export interface IDrizzleConfig {
@@ -104,7 +82,6 @@ export interface IConfig {
   'excel': ExcelModuleOptions
   'hash': HashModuleOptions
   'logger': LoggerModuleOptions
-  'mail': IMailConfig
   'redis': RedisModuleOptions
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig

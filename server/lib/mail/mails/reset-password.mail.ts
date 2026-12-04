@@ -1,5 +1,4 @@
-import type { Mailable } from '@nestjs/mail'
-import { Injectable } from '@nestjs/common'
+import type { Mailable } from '../mailable'
 
 /** 重置密码邮件的模板数据 */
 export interface ResetPasswordMailData {
@@ -11,10 +10,7 @@ export interface ResetPasswordMailData {
   expiresMinutes: number
 }
 
-/**
- * 重置密码邮件模板
- */
-@Injectable()
+/** 重置密码邮件模板 */
 export class ResetPasswordMail implements Mailable<ResetPasswordMailData> {
   render(data: ResetPasswordMailData) {
     return {

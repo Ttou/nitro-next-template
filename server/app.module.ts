@@ -31,7 +31,6 @@ import { DefaultFilter } from './filters'
 import { PasswordExpiredGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
 import {
-  AppMailModule,
   ContextModule,
   PasswordModule,
   QueuesModule,
@@ -93,7 +92,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       useClass: HashModuleOptions,
       inject: [ConfigService],
     }),
-    AppMailModule,
     PasswordModule,
     QueuesModule,
     ContextModule,

@@ -9,10 +9,11 @@ import { getXltInstance } from '~server/compat/auth'
 import { getConfig } from '~server/compat/config'
 import { db } from '~server/compat/db'
 import { logger } from '~server/compat/logger'
-import { enqueueMail, getPublicUrl } from '~server/compat/mail'
 import { redisClient } from '~server/compat/redis'
 import { readSecretFile } from '~server/compat/secrets'
 import { ErrorEnum } from '~server/enums'
+import { getPublicUrl } from '~server/runtime/mail'
+import { enqueueMail } from '~server/runtime/mail-service'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 同账号连续失败次数上限，达到后锁定 */

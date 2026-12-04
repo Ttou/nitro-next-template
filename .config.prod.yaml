@@ -12,3 +12,9 @@ drizzle:
     user: root
     database: nitro_template
   debug: false
+# SMTP 连接信息与站点地址（MAIL_* / APP_PUBLIC_URL）由运行时环境变量注入，
+# 缺失时启动失败，避免静默回退到日志传输。
+mail:
+  transport: smtp
+  from: Nitro Template <no-reply@example.com>
+  templateDir: mail/templates

@@ -13,3 +13,8 @@ drizzle:
     password: root
     database: nitro_template
   debug: true
+mail:
+  transport: log
+  from: Nitro Template <no-reply@example.com>
+  publicUrl: http://localhost:3000
+  templateDir: resource/mail/templates

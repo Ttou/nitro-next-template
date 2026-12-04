@@ -1,5 +1,4 @@
-import type { Mailable } from '@nestjs/mail'
-import { Injectable } from '@nestjs/common'
+import type { Mailable } from '../mailable'
 
 /** 账号创建通知邮件的模板数据 */
 export interface UserCreatedMailData {
@@ -9,10 +8,7 @@ export interface UserCreatedMailData {
   loginUrl: string
 }
 
-/**
- * 账号创建通知邮件模板
- */
-@Injectable()
+/** 账号创建通知邮件模板 */
 export class UserCreatedMail implements Mailable<UserCreatedMailData> {
   render(data: UserCreatedMailData) {
     return {

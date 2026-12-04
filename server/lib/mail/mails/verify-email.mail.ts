@@ -1,5 +1,4 @@
-import type { Mailable } from '@nestjs/mail'
-import { Injectable } from '@nestjs/common'
+import type { Mailable } from '../mailable'
 
 /** 邮箱激活邮件的模板数据 */
 export interface VerifyEmailMailData {
@@ -11,10 +10,7 @@ export interface VerifyEmailMailData {
   expiresHours: number
 }
 
-/**
- * 邮箱激活邮件模板
- */
-@Injectable()
+/** 邮箱激活邮件模板 */
 export class VerifyEmailMail implements Mailable<VerifyEmailMailData> {
   render(data: VerifyEmailMailData) {
     return {
