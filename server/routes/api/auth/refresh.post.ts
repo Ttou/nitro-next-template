@@ -17,6 +17,11 @@ export default defineHandler({
       responses: {
         200: {
           description: '请求成功，返回新令牌',
+          content: {
+            'application/json': {
+              schema: { type: 'string' },
+            },
+          },
         },
       },
     },

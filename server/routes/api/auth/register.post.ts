@@ -4,8 +4,9 @@ import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { bcryptCrypto } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { decryptPassword, isRegisterEnabled, sendVerifyEmail } from '~server/runtime/auth'
-import { registerReqSchema } from '~shared/dtos'
+import { registerReqSchema, registerResSchema } from '~shared/dtos'
 import { passwordText } from '~shared/dtos/zod'
 import { YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -30,6 +31,7 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功',
+          schema: openAPIResponseSchema(registerResSchema()),
         },
       },
     },

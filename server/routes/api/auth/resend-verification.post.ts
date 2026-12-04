@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { allowMailSend, sendVerifyEmail } from '~server/runtime/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -19,7 +20,7 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: resendVerificationResSchema(),
+          schema: openAPIResponseSchema(resendVerificationResSchema()),
         },
       },
     },

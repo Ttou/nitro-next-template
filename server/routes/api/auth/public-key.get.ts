@@ -1,6 +1,7 @@
 import { createPublicKey } from 'node:crypto'
 import { defineHandler } from 'nitro/h3'
 import { readSecretFile } from '~server/compat/secrets'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { authPublicKeyResSchema } from '~shared/dtos'
 
 /** 返回登录密码加密公钥（SPKI DER 的 Base64） */
@@ -13,7 +14,7 @@ export default defineHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: authPublicKeyResSchema(),
+          schema: openAPIResponseSchema(authPublicKeyResSchema()),
         },
       },
     },

@@ -5,6 +5,7 @@ import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { bcryptCrypto } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { assertPasswordNotReused, recordPasswordChange } from '~server/runtime/password-policy'
 import { resetPasswordReqSchema, resetPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -26,7 +27,7 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: resetPasswordResSchema(),
+          schema: openAPIResponseSchema(resetPasswordResSchema()),
         },
       },
     },

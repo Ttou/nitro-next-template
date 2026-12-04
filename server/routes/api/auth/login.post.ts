@@ -31,6 +31,11 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功，返回登录令牌',
+          content: {
+            'application/json': {
+              schema: { type: 'string' },
+            },
+          },
         },
       },
     },

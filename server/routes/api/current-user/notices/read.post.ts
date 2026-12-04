@@ -2,6 +2,7 @@ import { and, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { db } from '~server/compat/db'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { requireLogin } from '~server/runtime/guards'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/runtime/notices'
@@ -23,7 +24,7 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: readCurrentUserNoticesResSchema(),
+          schema: openAPIResponseSchema(readCurrentUserNoticesResSchema()),
         },
       },
     },

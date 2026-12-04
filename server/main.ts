@@ -9,31 +9,7 @@ import { NativeLogger } from 'nestjs-pino'
 import { createSchema } from 'zod-openapi'
 import { AppModule } from './app.module'
 import { APP_ENV, AppEnvEnum } from './enums'
-
-/**
- * 递归去掉 `additionalProperties`
- *
- * zod 的 output 方向会渲染出 `additionalProperties: false`（解析时剥离未知字段），
- * 但接口响应并非封闭结构，保留会与实际返回不符
- */
-function stripAdditionalProperties<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map(item => stripAdditionalProperties(item)) as T
-  }
-
-  if (!value || typeof value !== 'object') {
-    return value
-  }
-
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => key !== 'additionalProperties')
-      .map(([key, item]) => [
-        key,
-        stripAdditionalProperties(item),
-      ]),
-  ) as T
-}
+import { stripAdditionalProperties } from './openapi/schema'
 
 /**
  * 初始化应用：装配适配器、日志与开发环境接口文档
@@ -90,7 +66,7 @@ export async function bootstrap() {
         }
       },
     })
-    SwaggerModule.setup('openapi', app, document, { swaggerUiEnabled: false })
+    SwaggerModule.setup('openapi-legacy', app, document, { swaggerUiEnabled: false })
     // #endregion
   }
 

@@ -1,5 +1,6 @@
 import { defineHandler } from 'nitro/h3'
 import { db } from '~server/compat/db'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { requireLogin } from '~server/runtime/guards'
 import { currentUserGetInfoResSchema } from '~shared/dtos'
@@ -17,7 +18,7 @@ export default defineHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: currentUserGetInfoResSchema(),
+          schema: openAPIResponseSchema(currentUserGetInfoResSchema()),
         },
       },
     },

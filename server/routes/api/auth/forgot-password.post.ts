@@ -5,6 +5,7 @@ import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { logger } from '~server/compat/logger'
 import { enqueueMail, getPublicUrl } from '~server/compat/mail'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { allowMailSend } from '~server/runtime/auth'
 import { forgotPasswordReqSchema, forgotPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -32,7 +33,7 @@ export default defineValidatedHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: forgotPasswordResSchema(),
+          schema: openAPIResponseSchema(forgotPasswordResSchema()),
         },
       },
     },

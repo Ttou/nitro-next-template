@@ -1,4 +1,5 @@
 import { defineHandler } from 'nitro/h3'
+import { openAPIResponseSchema } from '~server/openapi/schema'
 import { isCaptchaEnabled } from '~server/runtime/auth'
 import { authLoginOptionsResSchema } from '~shared/dtos'
 
@@ -12,7 +13,7 @@ export default defineHandler({
       responses: {
         200: {
           description: '请求成功',
-          schema: authLoginOptionsResSchema(),
+          schema: openAPIResponseSchema(authLoginOptionsResSchema()),
         },
       },
     },
