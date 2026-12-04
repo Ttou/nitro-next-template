@@ -1,0 +1,238 @@
+# NestJS → Nitro h3 迁移方案（v4）
+
+- 状态：方案定稿，待实施
+- 分支：`nitro-h3`（基于 `next` 创建）
+- 日期：2026-12-04
+
+## 0. 目标与约束
+
+1. 用 Nitro 3 自带的 h3 替换 NestJS，**最终依赖树中不保留任何 NestJS 相关包**（含 `@nestjs/*`、`nestjs-*`、`@nestjs-cls/*`、`@nestjs-modules/*`、`@bull-board/*`、`@xlt-token/nestjs`）。
+2. 接口契约（路径、方法、参数、响应字段、错误体、状态码）与现有实现保持一致，`pnpm gen:apis` 的 key 集合零 diff。
+3. OpenAPI 文档改用 `nitro-openapi-schemas` 生成；遥测不使用 `nitro-opentelemetry`（其对 Nitro 3 不可用），改为自研插件。
+4. 迁移期间采用**绞杀者模式**：h3 文件路由与遗留 Nest 双栈共存，逐模块切换，可随时回滚。
+5. 不再提供接口限流与 Bull Board 队列面板（本分支已移除，见 §1）。
+
+### 0.1 `nitro-opentelemetry` 不可用的原因（0.10.3 实测）
+
+- 顶层 `import { resolveNitroPath } from "nitropack/kit"`，该包不存在；
+- 运行时插件依赖 Nitro 2 的 `beforeResponse` / `afterResponse` 钩子与 `nitro.h3App.resolve`；
+- 类型增强挂载在 `'nitropack'` 模块上。
+
+结论：自研 `server/plugins/telemetry.ts`（见 §4.6），能力对齐甚至优于原库。
+
+## 1. 本分支已完成的前置动作
+
+- 移除接口限流：`@nestjs/throttler`、`AppThrottlerGuard`、`RedisThrottlerStorage`、`rate-limit` 配置与 4 个 controller 上的 `@Throttle` / `@SkipThrottle`。
+- 移除 Bull Board：`@bull-board/*` 依赖、`/bull-ui` 挂载、Basic Auth 中间件与相关配置、nginx/docker-compose/env/README 引用；BullMQ 队列本身保留。
+- `/bull-ui` 现在 404；队列可观测性改为 OpenObserve 日志 + 业务落库，不再提供 UI。
+
+## 2. 依赖替换总表
+
+| 现依赖 | 替换 | 说明 |
+| --- | --- | --- |
+| `@nestjs/common` `@nestjs/core` `@nestjs/platform-node` | h3 + Nitro 文件路由 | 主体工作；express 随 platform-node 一并消失 |
+| `@nestjs/config` | 自有 env 解析（保留 `server/configs` 形状） | 已有基础 |
+| `@nestjs/swagger` + `zod-openapi` | `nitro-openapi-schemas` | OpenAPI 3.1.0 输出 |
+| `@nestjs/throttler` | **无（已移除）** | 网关层兜底见 §7 |
+| `@nestjs/bullmq` | `bullmq` 原生 `Queue` / `Worker` | 队列名与重试策略复用 `queues.constant.ts` |
+| `@nestjs/drizzle` | drizzle 直连 | `db` 单例 + ALS 事务代理 |
+| `@nestjs-cls` + `@nestjs-cls/transactional*` + `nestjs-cls` | `node:async_hooks` ALS | `ContextService` 读 ALS |
+| `nestjs-pino` | `pino` + response hook | 保留 `trace_id` / `span_id` |
+| `@nestjs-modules/ioredis` | ioredis 单例 | |
+| `@bull-board/*` | **无（已移除）** | |
+| `@xlt-token/nestjs` | `@xlt-token/core` | header-only token，逻辑不变 |
+| `@nestjs/storage` | `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` + `busboy` | 见 §4.10 |
+| `@nestjs/mail` | `nodemailer` + `handlebars` | 见 §4.9 |
+| `rxjs`（仅 SSE 用） | `createEventStream` + async iterable | |
+| `reflect-metadata`、`tslib`、Oxc legacy decorators、`traceDeps` | 删除 | P5 用 `pnpm why` 校验后移除 |
+
+新增依赖共 5 个：`nodemailer`、`handlebars`、`@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner`、`busboy`。
+
+## 3. 目标目录结构
+
+```
+server/
+  plugins/
+    telemetry.ts            # OTel：h3 全局中间件建立 server span（§4.6）
+    legacy.ts               # 懒加载遗留 Nest 实例（绞杀期使用，P5 删除）
+  routes/
+    api/**                  # 文件路由，一个文件一个方法
+    [...].ts                # 遗留兜底 → Nest fetch handler（P5 删除）
+  runtime/
+    route.ts                # defineApiRoute：鉴权/权限/校验/文档元数据
+    error.ts                # httpError + 统一错误响应映射
+    context.ts              # ALS 请求上下文 + Drizzle 事务代理
+    validate.ts             # Standard Schema 校验（body/query/params）
+  compat/
+    db.ts                   # Drizzle 单例（双栈共享）
+    logger.ts               # pino 单例
+    config.ts               # 配置读取
+  lib/
+    s3/{client,presign,multipart,upload}.ts
+    mail/{mailable,renderer,transport,mailer}.ts
+  telemetry/                # 保留：telemetry.ts / 配置 / 日志流
+```
+
+## 4. 关键契约
+
+### 4.1 路由与文档
+
+- `nitro-openapi-schemas@3.0.2` 只扫描文件路由（string handler），跳过 `_` 前缀目录与自身 spec 路由；读取 handler 上的 `validate` 与 `meta.openAPI`。
+- `defineApiRoute({ validate, openAPI, auth, permission }, handler)` 通过 `Object.assign` 把元数据挂到处理函数上，Nitro 不消费这些字段，仅文档插件读取。
+- `operationId` 必须手动设置为 `${Controller}Controller_${action}` 形式，tag 为 controller 去掉 `Controller`，保证 alova 生成的 key 与现状一致（124 个端点 / 24 个 tag）。
+- 一个方法一个文件；SSE、遥测上报、上传等无法被文档插件正确表达的接口，用 `app.h3.on(...)` 在插件中注册，不进入文件路由，从而不出现在文档里。
+
+### 4.2 校验
+
+- body：复用 `event.req.json()` 缓存，Standard Schema 的 `~standard.validate` 校验，失败抛统一 400。
+- query：`Object.fromEntries(event.url.searchParams)` 后交给 zod（`z.coerce`、数组参数 `z.preprocess`），避免 h3 `defineValidatedHandler` 把 query 值全部 String 化导致的类型丢失。
+- params：`getRouterParams(event)` 后按 schema 校验。
+
+### 4.3 错误契约
+
+- 全局 `onError` 单点映射，覆盖 `DefaultFilter` 的三条规则：
+  1. 唯一键冲突 → 400；
+  2. `HttpException` 对象响应原样透传；
+  3. 其余 → `{ status, message }`；
+- 4xx 记 warn、5xx 记 error，与现日志级别一致；
+- 路由层只抛 `httpError(status, message)`，不手写响应体。
+
+### 4.4 请求上下文与事务
+
+- `requestContext` 中间件用 `AsyncLocalStorage` 保存当前用户、请求事件；
+- Drizzle 事务：`db.transaction(cb)` 把 tx client 写入 ALS，`db` 代理在事务内自动切换，替代 `TransactionHost`；
+- 双栈期间 h3 与 Nest **必须共用同一个 Drizzle 实例**（`compat/db.ts`），避免连接池翻倍。
+
+### 4.5 鉴权管道（无流速）
+
+顺序：`token → permission → passwordExpired → validation → oper/login log`。
+
+- token：`@xlt-token/core` 的 `checkLogin`（header-only Bearer），成功后在 ALS 写入当前用户（含角色、权限 `menu.menuKey`、部门、数据范围）；
+- permission：按 route 元数据校验权限码/角色；
+- passwordExpired：沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
+- 日志：操作日志对 `/password|token|secret|credential/i` 掩码、截断 2000；登录日志读取 `userName` 与 UA，入队不阻塞响应；
+- 队列：`login_log`、`mail`、`oper_log`、`storage_orphan` 使用 bullmq 原生 Worker，注册队列实例供 h3 侧投递。
+
+### 4.6 遥测（自研插件）
+
+新增 `server/plugins/telemetry.ts`，复用现有 `server/telemetry/telemetry.ts` 的 TracerProvider/MeterProvider：
+
+```ts
+app.h3?.use(async (event, next) => {
+  if (EXCLUDED.some(p => event.url.pathname.startsWith(p))) return next()
+  const parent = propagator.extract(context.active(), event.req.headers, getter)
+  const span = tracer.startSpan(`${method} ${route}`, { kind: SERVER, attributes }, parent)
+  event.context.otel = { span }
+  try {
+    return await context.with(trace.setSpan(parent, span), () => next())
+  } catch (err) {
+    span.recordException(err); span.setStatus({ code: ERROR }); throw err
+  } finally {
+    // 状态码取 event.res.status，错误分支取 error.status/statusCode ?? 500
+    // span.end() + http.server.requests / http.server.request.duration（属性同现有拦截器）
+  }
+})
+```
+
+- `context.with` 保证 mysql2 / ioredis / undici 等子 span 正确挂到请求 span 下；
+- 路由名取 `event.context.matchedRoute?.route`（h3 在 dispatch 前写入，中间件可见），404 落 `unknown`；
+- W3C `traceparent` 提取保持与现有 `HttpTelemetryInterceptor` 一致；排除 `/openapi`、`/api/telemetry`（已无 `/bull-ui`）；
+- dev 可选开启 `tracingChannel` + `tracingLogger` 打印本地时间线，仅调试用，不进生产。
+
+### 4.7 OpenAPI 双源合并
+
+- dev 的 `/openapi-json` = Nest 旧文档（`SwaggerModule` 仅保留 dev，只覆盖未迁移 controller）+ `nitro-openapi-schemas` 新文档（合并 paths/components）；
+- 迁移某 controller 时同步从 Nest 删除，保证无重名；
+- 全程保持 `pnpm gen:apis` 可用，golden diff 作为 CI gate；
+- 注意输出从 3.0.0 变为 3.1.0，P0 先验证 alova codegen 兼容。
+
+### 4.8 遗留兜底（绞杀期）
+
+- `server/routes/[...].ts` 懒加载 `server/entry.ts` 的 Nest fetch handler，转发未迁移请求并返回其 Response；
+- 已迁移路径由文件路由优先命中，兜底不会遮蔽；
+- 兜底命中打 `legacy_hit` 日志（含 path），用于断言迁移进度；
+- `LEGACY_DISABLED=1` 演练：确认已迁移路径不依赖 Nest。
+
+### 4.9 邮件（nodemailer + handlebars）
+
+- `Mailable<T>` 本地接口，`render(data, { locale, to })` 返回 `{ subject, template, context }`；邮件类去掉 `@Injectable`；
+- 渲染：handlebars 兼容现有 `{{ }}` / `{{{ body }}}` 语法；layout 用 `SafeString` 注入 body；`.txt` 同源；locale 候选顺序 `name.<locale>.html → name.html`；dev 按 mtime 失效编译缓存，prod 永久缓存；
+- 发送：`nodemailer.createTransport`（`log` → `streamTransport` 写 pino；`smtp` → 单例连接池）；`messageId` 用邮件日志 id，头带 `X-Idempotency-Key`；
+- 错误：`MailSendError { permanent }`，`EAUTH` / `EENVELOPE` / SMTP `responseCode >= 500` 标永久，Worker 抛 `UnrecoverableError`；4xx 交给 BullMQ 退避重试；
+- `MailService.enqueue/sendTest/preview` 流程不变，只替换 Mailer 与类型；
+- 验收：改造前用现 Mailer 渲染 4 个模板的 subject/html/text 快照，改造后 diff 为 0。
+
+### 4.10 存储（@aws-sdk/client-s3）
+
+API 映射：
+
+| 现 `S3Disk` API | 替换 |
+| --- | --- |
+| `new S3Disk(opts)` | `new S3Client({ endpoint, region, forcePathStyle: true, credentials })` |
+| `url(key)` | `${S3_PUBLIC_URL}/${encodeKey(key)}` |
+| `signedUrl(key, { expiresIn, disposition, filename })` | `getSignedUrl(GetObjectCommand({ ResponseContentDisposition }), { expiresIn: 300 })` |
+| `getBuffer` / `get(range)` | `GetObjectCommand` → `transformToByteArray()` / `Range` |
+| `put` | `PutObjectCommand` |
+| `delete` | `DeleteObjectsCommand`（1000/批） |
+| `stat` | `HeadObjectCommand`（`NoSuchKey` → 现有 404 分支） |
+| `listAll` | `ListObjectsV2Command` + `ContinuationToken` |
+| 手写 SigV4 分片客户端（474 行） | `CreateMultipartUpload` / `ListParts` / `getSignedUrl(UploadPartCommand)` / `CompleteMultipartUpload` / `AbortMultipartUpload`，删除 `s3-multipart.client.ts` |
+
+- 上传：`busboy` 实现 `receiveUpload(event, { maxSize, allowed, detectors, keyOf })`，替代 `FileInterceptor + uploadToDisk`，覆盖主上传与 7 个导入模板端点；
+- 类型识别：16 字节魔数映射（jpeg/png/gif/webp/avif/heic/pdf）自维护，zip/xlsx 保留现有 PK 头检测；
+- 兼容点：`forcePathStyle` 必开（RustFS/MinIO）；中文文件名 `Content-Disposition` 保持 RFC 5987 编码；前端直传/分片协议零改动。
+
+### 4.11 SSE、上传、队列
+
+- SSE：`createEventStream(event)`，25s `pushComment('keep-alive')` 心跳，Redis 订阅 → `push({ data })`；帧格式（`data:` + 空行）与现有前端 `useNoticeStream` / `useImport` 一致；
+- 上传：单文件 20MB、导入 10MB、xlsx 头校验在 busboy 层执行，错误码与现状一致；
+- 队列：无面板，仅保留 Worker 与投递；孤儿清理定时任务沿用 `storage_orphan`。
+
+## 5. 阶段计划
+
+| 阶段 | 内容 | 出口条件 | 人天 |
+| --- | --- | --- | --- |
+| P0 基线 | golden OpenAPI（Nest 现输出）、`apiDefinitions.ts` 124 key、4 个邮件模板快照、S3 预签名/直传/分片接口基线；验证 alova 对 OpenAPI 3.1 的兼容 | 基线可重放 | 1 |
+| P1 骨架 + libs | h3 入口改造与遗留兜底、ALS、错误映射、compat 层、自研遥测插件、s3/mail 两个 lib；先迁 `current-user/info` 做金样 | 金样接口逐字段一致 | 4–5 |
+| P2 横切管道 | token → permission → passwordExpired → validation → oper/login log；auth + current-user 整组验证 | 401/403/PASSWORD_EXPIRED 与基线一致 | 2.5–3.5 |
+| P3 业务迁移 | 按 tag 分批迁移（每批一个 PR），每批跑 gen:apis diff + 冒烟；上传端点替换为 `receiveUpload` | 已迁移 tag 从 Nest 删除且无 404 | 7–9 |
+| P4 特殊链路 | SSE、孤儿清理、直传/分片联调、邮件 SMTP 联调 | SSE 帧一致；上传/分片/秒传/压缩裁剪通过 | 3–4 |
+| P5 拆除 | 删兜底与 Nest 入口、`@nestjs/*` 及相关依赖、`reflect-metadata`、legacy decorators、`traceDeps`；CI 加 golden 校验 | `LEGACY_PREFIXES` 为空，依赖树无 Nest | 1.5–2 |
+
+合计约 19–24 人天。
+
+## 6. 验收清单
+
+- [ ] `pnpm gen:apis` 零 diff（key 集合、参数、响应字段），OpenAPI 3.1 下 alova 生成正常
+- [ ] 登录 → 权限 → 密码过期 → 校验 → 错误体（400/401/403/404/500）逐条对齐基线
+- [ ] 无 429 限流响应；`/bull-ui` 返回 404；环境变量中无 `BASIC_AUTH_*` / `RATE_LIMIT_*`
+- [ ] 操作日志/登录日志落库字段与掩码一致；队列任务正常消费（无面板）
+- [ ] 上传：20MB 限制、类型伪装拒绝、xlsx 头校验、压缩/裁剪、直传秒传、分片续传/中止、私密文件 5 分钟签名
+- [ ] SSE：心跳与消息帧一致（浏览器实测公告流与导入进度）
+- [ ] 一次请求在 OpenObserve 可见 server span + mysql/redis 子 span，pino 日志带同一 `trace_id`
+- [ ] 双栈期间兜底 `legacy_hit` 与迁移清单一致；`LEGACY_DISABLED=1` 演练通过
+
+## 7. 风险与应对
+
+| 风险 | 应对 |
+| --- | --- |
+| 登录/注册/激活重发/忘记密码/测试邮件失去应用层限流 | 网关层 nginx `limit_req` 兜底；登录保留验证码；写入 README「已知缺口」 |
+| 邮件模板引擎切换的转义差异 | P0 模板快照，改造后 diff 为 0 |
+| OpenAPI 3.1 与 alova codegen 差异 | P0 先验证，必要时对生成器做兼容处理 |
+| S3 错误码/文案与旧实现不一致 | 在 `lib/s3` 内统一映射；直传/分片前端协议零改动并真浏览器回归 |
+| 双栈连接池翻倍 | `compat/db.ts` 单例供两侧共用 |
+| 20MB 内存缓冲的并发压力 | 维持现有上限；必要时改流式 PutObject |
+| SSE 无法经遗留兜底转发 | SSE 直接由 h3 `createEventStream` 处理，不进入兜底 |
+| 队列失去 UI 后的排障效率 | 依赖 OpenObserve 日志与落库；后续可补 BullMQ 指标，不在本次范围 |
+
+## 8. README 待更新（迁移完成后）
+
+- 技术栈表：框架、存储、邮件、队列、鉴权依赖改为新实现；
+- 架构图：dev/prod 路由不再包含 `/bull-ui`，服务端为 h3；
+- 「已知缺口」新增：注册/忘记密码无应用层频控（网关兜底）。
+
+## 9. 回滚策略
+
+- 迁移按 tag 分 PR，任何一批出问题即回滚该 PR；
+- 绞杀期 Nest 入口保持可用，兜底路由确保未迁移路径行为不变；
+- P5 拆除前保留 `next` 分支作为对照基线。
