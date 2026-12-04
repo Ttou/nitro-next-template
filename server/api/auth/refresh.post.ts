@@ -1,6 +1,6 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { getXltInstance } from '~server/infra/xlt'
+import { getXltInstance } from '~server/infra/providers/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/modules/auth/http-context'
 

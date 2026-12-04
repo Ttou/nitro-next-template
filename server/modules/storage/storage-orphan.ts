@@ -5,9 +5,9 @@ import { asc, inArray } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
 import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/constants'
-import { getConfig } from '~server/infra/config'
-import { getDb } from '~server/infra/db'
-import { createLogger } from '~server/infra/logger'
+import { getConfig } from '~server/infra/providers/config'
+import { getDb } from '~server/infra/providers/db'
+import { createLogger } from '~server/lib/logger'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
 
 const logger = createLogger('storage-orphan')

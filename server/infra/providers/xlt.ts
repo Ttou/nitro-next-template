@@ -1,10 +1,10 @@
 import type { StpInterface, XltInstance } from '@xlt-token/core'
-import type { InfraProvider } from './registry'
+import type { InfraProvider } from '~server/lib/provider-registry'
 import { createXltInstance } from '@xlt-token/core'
 import { IORedisStore } from '@xlt-token/store-redis'
+import { resolveInfra } from '~server/lib/provider-registry'
 import { getCurrentUser } from '~server/modules/auth/context'
 import { getRedisClient } from './redis'
-import { resolveInfra } from './registry'
 
 /** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
 const stpInterface: StpInterface = {

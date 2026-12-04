@@ -1,7 +1,7 @@
 import type { Transporter } from 'nodemailer'
 import type { MailMessage } from './mailable'
 import nodemailer from 'nodemailer'
-import { createLogger } from '~server/infra/logger'
+import { createLogger } from '~server/lib/logger'
 import { MailError } from './mailable'
 
 const logger = createLogger('mail')

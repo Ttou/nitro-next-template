@@ -1,5 +1,5 @@
 import type { Mailer } from '~server/lib/mail/mailer'
-import type { InfraProvider } from './registry'
+import type { InfraProvider } from '~server/lib/provider-registry'
 import { isAbsolute, resolve } from 'node:path'
 import { cwd } from 'node:process'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
@@ -7,8 +7,8 @@ import { MailError } from '~server/lib/mail/mailable'
 import { Mailer as MailerImpl } from '~server/lib/mail/mailer'
 import { MailRenderer } from '~server/lib/mail/renderer'
 import { LogMailTransport, SmtpMailTransport } from '~server/lib/mail/transport'
+import { resolveInfra } from '~server/lib/provider-registry'
 import { getConfig } from './config'
-import { resolveInfra } from './registry'
 
 function createTransport() {
   const { mail } = getConfig()

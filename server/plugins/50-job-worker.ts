@@ -1,5 +1,5 @@
 import { definePlugin } from 'nitro'
-import { createLogger } from '~server/infra/logger'
+import { createLogger } from '~server/lib/logger'
 import { syncAllJobSchedulers } from '~server/modules/job/scheduler'
 import { startJobWorker } from '~server/queue/job-worker'
 

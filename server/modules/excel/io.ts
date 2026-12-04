@@ -4,7 +4,7 @@ import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
 import { Column, Stream } from 'documonster/excel'
 import { setResponseHeaders } from 'nitro/h3'
-import { logger } from '~server/infra/logger'
+import { logger } from '~server/lib/logger'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BATCH_SIZE = 1000

@@ -1,7 +1,7 @@
 import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/infra/providers/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildJobLogCondition } from '~server/modules/job/list-query'

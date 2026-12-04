@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/infra/providers/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { currentUserGetInfoResSchema } from '~shared/dtos'

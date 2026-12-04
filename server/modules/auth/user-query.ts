@@ -3,7 +3,7 @@ import type { UserTable } from '~server/modules/auth/data-scope'
 import type { FindSystemUserPageReqDto } from '~shared/dtos'
 import { and, count, eq, inArray, like, notInArray, sql } from 'drizzle-orm'
 import { relUserDept, sysUser } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/infra/providers/db'
 import { getUserDataScopeFilter } from '~server/modules/auth/data-scope'
 import { YesOrNoEnum } from '~shared/enums'
 

@@ -1,10 +1,10 @@
-import type { InfraProvider } from './registry'
+import type { InfraProvider } from '~server/lib/provider-registry'
 import { cwd, env } from 'node:process'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
-import { createLogger } from './logger'
-import { resolveInfra } from './registry'
+import { createLogger } from '~server/lib/logger'
+import { resolveInfra } from '~server/lib/provider-registry'
 
 const logger = createLogger('config')
 

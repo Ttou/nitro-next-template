@@ -1,5 +1,5 @@
 import { definePlugin } from 'nitro'
-import { createLogger } from '~server/infra/logger'
+import { createLogger } from '~server/lib/logger'
 import { startLoginLogWorker } from '~server/queue/login-log-worker'
 
 const logger = createLogger('login-log')

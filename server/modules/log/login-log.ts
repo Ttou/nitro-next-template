@@ -1,9 +1,9 @@
 import type { Middleware } from 'nitro/h3'
 import type { LoginLogQueueData } from '~server/constants'
-import { logger } from '~server/infra/logger'
-import { getLoginLogQueue } from '~server/infra/queues'
+import { getLoginLogQueue } from '~server/infra/providers/queues'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
+import { logger } from '~server/lib/logger'
 
 /**
  * 登录日志中间件：记录 IP、账号、UA 与结果后异步入队，不阻塞登录响应。

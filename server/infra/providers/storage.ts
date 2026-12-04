@@ -1,4 +1,4 @@
-import type { InfraProvider } from './registry'
+import type { InfraProvider } from '~server/lib/provider-registry'
 import { HeadBucketCommand } from '@aws-sdk/client-s3'
 import { getBucket, getS3Client } from '~server/lib/s3/client'
 

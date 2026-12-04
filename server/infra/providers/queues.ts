@@ -1,9 +1,9 @@
-import type { InfraProvider } from './registry'
+import type { InfraProvider } from '~server/lib/provider-registry'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
+import { createLogger } from '~server/lib/logger'
+import { resolveInfra } from '~server/lib/provider-registry'
 import { getConfig } from './config'
-import { createLogger } from './logger'
-import { resolveInfra } from './registry'
 
 const logger = createLogger('queue')
 

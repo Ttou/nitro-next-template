@@ -1,7 +1,7 @@
 import { createPublicKey } from 'node:crypto'
 import { defineHandler } from 'nitro/h3'
-import { readSecretFile } from '~server/infra/secrets'
 import { openAPIResponses } from '~server/lib/openapi'
+import { readSecretFile } from '~server/lib/secrets'
 import { authPublicKeyResSchema } from '~shared/dtos'
 
 /** 返回登录密码加密公钥（SPKI DER 的 Base64） */

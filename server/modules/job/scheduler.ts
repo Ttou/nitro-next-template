@@ -7,9 +7,9 @@ import type { SysJob } from '~db/schema'
 import type { JobQueueData } from '~server/constants'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
-import { getDb } from '~server/infra/db'
-import { createLogger } from '~server/infra/logger'
-import { getJobQueue } from '~server/infra/queues'
+import { getDb } from '~server/infra/providers/db'
+import { getJobQueue } from '~server/infra/providers/queues'
+import { createLogger } from '~server/lib/logger'
 import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
 
 const logger = createLogger('job')

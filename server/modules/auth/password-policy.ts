@@ -4,8 +4,8 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysPasswordHistory } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { getDb } from '~server/infra/db'
-import { verifyBcrypt } from '~server/infra/hash'
+import { getDb } from '~server/infra/providers/db'
+import { verifyBcrypt } from '~server/lib/hash'
 import { getSysConfigValue } from '~server/modules/system/sys-config'
 
 /** 密码策略 */

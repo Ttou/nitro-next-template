@@ -1,7 +1,7 @@
 import type { ImportFailureRow } from '~shared/utils'
 import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { logger } from '~server/infra/logger'
+import { logger } from '~server/lib/logger'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import/import-task'
 import { runImportChunk } from '~server/modules/import/importers'

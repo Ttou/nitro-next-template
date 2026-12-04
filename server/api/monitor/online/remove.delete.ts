@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { getXltInstance } from '~server/infra/xlt'
+import { getXltInstance } from '~server/infra/providers/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'

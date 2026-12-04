@@ -1,7 +1,7 @@
 import { desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/infra/providers/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportMonitorOperLogExcel } from '~server/modules/excel/definitions/oper-log.excel'

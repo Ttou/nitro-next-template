@@ -1,9 +1,9 @@
 import { Buffer } from 'node:buffer'
 import { destr } from 'destr'
 import { IMPORT_TASK_PREFIX } from '~server/constants'
-import { getConfig } from '~server/infra/config'
-import { logger } from '~server/infra/logger'
-import { getRedisClient } from '~server/infra/redis'
+import { getConfig } from '~server/infra/providers/config'
+import { getRedisClient } from '~server/infra/providers/redis'
+import { logger } from '~server/lib/logger'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3'
 import { generateId, parseMs } from '~shared/utils'
 
