@@ -30,7 +30,7 @@
 | 鉴权 | `@xlt-token/core` + `store-redis`（不透明 UUID 令牌、Redis 会话、中间件权限校验） |
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 原生 `Queue` / `Worker` |
 | 文件存储 | `@aws-sdk/client-s3`（本地用 RustFS，可换 MinIO / OSS / S3） |
-| 邮件 | nodemailer + handlebars（SMTP / 日志传输、BullMQ 异步重试与幂等） |
+| 邮件 | nodemailer + EJS（SMTP / 日志传输、BullMQ 异步重试与幂等） |
 | 日志 | pino + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
 | 其他 | `node:async_hooks` ALS（请求上下文）、documonster、hash-wasm、@napi-rs/canvas |
 

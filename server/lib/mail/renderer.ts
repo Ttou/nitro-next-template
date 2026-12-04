@@ -1,8 +1,7 @@
-import type { TemplateDelegate } from 'handlebars'
 import type { MailRenderContext } from './mailable'
 import { readFile, stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
-import Handlebars from 'handlebars'
+import ejs from 'ejs'
 
 /** 字母、数字、`-`、`_`，允许用 `/` 分目录；不允许扩展名与 `..` */
 const TEMPLATE_NAME = /^[\w-]+(?:\/[\w-]+)*$/
@@ -14,36 +13,13 @@ const EXTENSIONS = {
   text: '.txt',
 } as const
 
-/**
- * 与既有邮件实现相同的转义集合；handlebars 默认还会转义 `=` 和反引号，
- * 会让查询串变成 `token&#x3D;...`，与旧模板输出不一致
- */
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  '\'': '&#39;',
-}
-
-Handlebars.Utils.escapeExpression = (value: unknown) => {
-  // SafeString 直接输出，布局注入 body 依赖该行为
-  if (value && typeof (value as { toHTML?: unknown }).toHTML === 'function') {
-    return (value as { toHTML: () => string }).toHTML()
-  }
-  const text = value === null || value === undefined
-    ? ''
-    : String(value)
-  return text.replace(/[&<>"']/g, char => HTML_ESCAPES[char] ?? char)
-}
-
 type TemplateKind = keyof typeof EXTENSIONS
 
 interface CompiledTemplate {
   source: string
   kind: TemplateKind
   mtimeMs: number
-  render: TemplateDelegate
+  render: (data: Record<string, unknown>) => string
 }
 
 export class MailTemplateError extends Error {
@@ -68,8 +44,8 @@ export interface RenderedTemplate {
 }
 
 /**
- * handlebars 模板渲染器，保持既有邮件模板引擎的约定：
- * `name.<locale>.html → name.html` 候选顺序、layout 用 SafeString 注入 `body`、
+ * EJS 模板渲染器，保持既有邮件模板的约定：
+ * `name.<locale>.html → name.html` 候选顺序、layout 输出 `body` 变量、
  * `.txt` 作为纯文本副本、缺少文本布局时只渲染正文
  */
 export class MailRenderer {
@@ -136,11 +112,10 @@ export class MailRenderer {
       throw new MailTemplateError(`布局模板不存在：${this.layout}`)
     }
 
+    // 布局用 `<%- body %>` 原样输出正文，不做二次转义
     return layout.render({
       ...context,
-      body: template.kind === 'html'
-        ? new Handlebars.SafeString(body)
-        : body,
+      body,
     })
   }
 
@@ -202,7 +177,8 @@ export class MailRenderer {
       source,
       kind,
       mtimeMs,
-      render: Handlebars.compile(source),
+      // filename 让 EJS 的 include 与报错按模板目录解析
+      render: ejs.compile(source, { filename: path }),
     }
     this.files.set(file, template)
     return template
