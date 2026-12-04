@@ -347,10 +347,9 @@ function sharedPinoHttpOptions() {
   }
 }
 
-/** 不写访问日志的路径：面板、探活、接口文档与前端遥测上报 */
+/** 不写访问日志的路径：面板、接口文档与前端遥测上报 */
 const LOGGER_EXCLUDE = [
   '/bull-*splat',
-  '/health',
   '/openapi-*splat',
   '/api/telemetry/*splat',
 ]

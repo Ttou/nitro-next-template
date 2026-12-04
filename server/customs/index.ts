@@ -1,7 +1,4 @@
 export * from './database-error'
-export * from './http-health.indicator'
-export * from './queue-health.indicator'
 export * from './redis-throttler.storage'
-export * from './s3-health.indicator'
 export * from './xlt-redis'
 export * from './xlt-stp'

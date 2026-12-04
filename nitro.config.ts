@@ -89,7 +89,7 @@ export default defineConfig({
   $development: {
     serverEntry: false,
     routes: {
-      '/:path(api|bull-ui|openapi-json|health)/**': {
+      '/:path(api|bull-ui|openapi-json)/**': {
         handler: './server/entry.ts',
         format: 'node',
       },

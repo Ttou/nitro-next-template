@@ -70,10 +70,6 @@ export async function bootstrap() {
     challenge: true,
   })
 
-  if (user && pass) {
-    app.use('/health', auth)
-  }
-
   // 面板必须始终挂载鉴权：未配置凭证时 users 为空，所有请求一律 401
   app.use('/bull-ui', auth)
 

@@ -44,8 +44,8 @@ export class DefaultFilter implements ExceptionFilter {
       this.logger.warn(this.getMessage(exception))
     }
 
-    // 当 HttpException 携带结构化响应体时（如 @nestjs/terminus 的健康检查结果），
-    // 直接返回该响应体，避免被统一包装为 { status, message } 而丢失健康检查详情。
+    // 当 HttpException 携带结构化响应体时（如限流、业务错误的对象响应），
+    // 直接返回该响应体，避免被统一包装为 { status, message } 而丢失详情。
     const response = exception instanceof HttpException
       ? exception.getResponse()
       : null

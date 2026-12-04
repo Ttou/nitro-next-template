@@ -1,5 +1,5 @@
 /**
- * 接口层聚合模块：注册全部业务模块，并通过 RouterModule 统一挂载 `/api`、`/health` 路由前缀。
+ * 接口层聚合模块：注册全部业务模块，并通过 RouterModule 统一挂载 `/api` 路由前缀。
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
@@ -7,7 +7,6 @@ import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
-import { HealthModule } from './health'
 import { MonitorCacheModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
@@ -34,7 +33,6 @@ import { TelemetryModule } from './telemetry'
     CaptchaModule,
     CurrentUserModule,
     DashboardModule,
-    HealthModule,
     MonitorCacheModule,
     MonitorOnlineModule,
     MonitorLoginLogModule,
@@ -181,10 +179,6 @@ import { TelemetryModule } from './telemetry'
             ],
           },
         ],
-      },
-      {
-        path: 'health',
-        module: HealthModule,
       },
     ]),
   ],
