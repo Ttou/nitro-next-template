@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: sendTestMailReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_MAIL_TEST),
+    permission(PermissionEnum.MONITOR_MAIL_TEST),
     operLog({
       title: '邮件服务',
       businessType: OperLogBusinessTypeEnum.OTHER,

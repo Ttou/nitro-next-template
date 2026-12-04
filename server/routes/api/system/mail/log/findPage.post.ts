@@ -11,7 +11,7 @@ export default defineValidatedHandler({
     body: findSystemMailLogPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_MAIL_FIND_PAGE),
+    permission(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
   ],
   meta: {
     openAPI: {

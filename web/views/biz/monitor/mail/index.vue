@@ -130,7 +130,7 @@ const pageProps = computed<PlusPageProps>(() => {
           {
             text: '删除',
             code: 'delete',
-            show: hasPermission(PermissionEnum.SYSTEM_MAIL_REMOVE),
+            show: hasPermission(PermissionEnum.MONITOR_MAIL_REMOVE),
             props: { type: 'warning' },
             confirm: {
               message: ({ row }) => `确定删除【${row.toAddress}】的邮件日志吗？`,
@@ -232,7 +232,7 @@ function handleRemove(ids: string[]) {
     <plus-page ref="pageInstance" v-bind="pageProps">
       <template #table-title>
         <el-space>
-          <el-button v-permission="PermissionEnum.SYSTEM_MAIL_TEST" type="primary" @click="showTest">
+          <el-button v-permission="PermissionEnum.MONITOR_MAIL_TEST" type="primary" @click="showTest">
             <template #icon>
               <Icon icon="ep:promotion" />
             </template>

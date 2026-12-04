@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_MAIL_REMOVE),
+    permission(PermissionEnum.MONITOR_MAIL_REMOVE),
     operLog({
       title: '邮件服务',
       businessType: OperLogBusinessTypeEnum.DELETE,
