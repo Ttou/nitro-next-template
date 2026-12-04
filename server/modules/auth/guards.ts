@@ -4,7 +4,7 @@ import { XltMode } from '@xlt-token/core'
 import { uniqBy } from 'es-toolkit'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { requireCurrentUser, runWithRequestContext, setCurrentUser } from './context'
 import { createXltHttpContext } from './http-context'
@@ -89,7 +89,7 @@ async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentU
     return cached
   }
 
-  const user = await db.query.sysUser.findFirst({
+  const user = await getDb().query.sysUser.findFirst({
     where: {
       id: loginId,
     },

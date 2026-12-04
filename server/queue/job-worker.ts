@@ -4,7 +4,7 @@ import { Worker } from 'bullmq'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
 import { writeJobLog } from '~server/modules/job/job-log'
@@ -46,7 +46,7 @@ function formatError(error: unknown) {
 
 /** 执行一条任务并落库执行记录，异常继续抛给 BullMQ 标记失败 */
 async function executeJob(job: Job<JobQueueData>) {
-  const [record] = await db
+  const [record] = await getDb()
     .select({
       id: sysJob.id,
       jobName: sysJob.jobName,

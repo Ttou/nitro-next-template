@@ -1,7 +1,7 @@
 import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildRoleCondition } from '~server/modules/system/list-query'
@@ -31,13 +31,13 @@ export default defineValidatedHandler({
     const buildCondition = buildRoleCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      db.query.sysRole.findMany({
+      getDb().query.sysRole.findMany({
         where: { RAW: buildCondition },
         with: { depts: true },
         limit: pageSize,
         offset: (page - 1) * pageSize,
       }),
-      db
+      getDb()
         .select({
           value: count(),
         })

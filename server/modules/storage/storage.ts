@@ -11,7 +11,7 @@ import { HTTPError } from 'nitro/h3'
 import { sysStorageFile, sysUser } from '~db/schema'
 import { buildStorageKey } from '~server/constants'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { logger } from '~server/infra/logger'
 import { publicObjectUrl, SIGNED_URL_EXPIRES_IN, signedGetUrl } from '~server/lib/s3'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3/object'
@@ -89,7 +89,7 @@ export async function findReusableFile(params: {
   biz: IStorageBizEnum
   ownerId: string
 }) {
-  const [record] = await db
+  const [record] = await getDb()
     .select()
     .from(sysStorageFile)
     .where(and(
@@ -138,7 +138,7 @@ export async function registerUpload(file: UploadRecord) {
   }
 
   try {
-    await db.insert(sysStorageFile).values(record)
+    await getDb().insert(sysStorageFile).values(record)
   }
   catch (error) {
     await deleteObjects(file.key).catch(() => {})
@@ -214,14 +214,14 @@ export async function findStorageFilePage(dto: FindStorageFilePageReqDto) {
   )
 
   const [data, [totalRow]] = await Promise.all([
-    db
+    getDb()
       .select()
       .from(sysStorageFile)
       .where(where)
       .orderBy(desc(sysStorageFile.createdAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
-    db
+    getDb()
       .select({
         value: count(),
       })
@@ -233,7 +233,7 @@ export async function findStorageFilePage(dto: FindStorageFilePageReqDto) {
     ...new Set(data.map(item => item.ownerId)),
   ]
   const owners = ownerIds.length > 0
-    ? await db
+    ? await getDb()
         .select({
           id: sysUser.id,
           userName: sysUser.userName,
@@ -259,7 +259,7 @@ export async function findStorageFilePage(dto: FindStorageFilePageReqDto) {
 
 /** 删除文件记录与对应对象，对象删除失败由孤儿清理兜底 */
 export async function removeStorageFiles(dto: RemoveReqDto) {
-  const records = await db
+  const records = await getDb()
     .select({
       key: sysStorageFile.key,
     })
@@ -270,7 +270,7 @@ export async function removeStorageFiles(dto: RemoveReqDto) {
     return
   }
 
-  await db
+  await getDb()
     .delete(sysStorageFile)
     .where(inArray(sysStorageFile.id, dto.ids))
 
@@ -285,7 +285,7 @@ export async function removeStorageFiles(dto: RemoveReqDto) {
 
 /** 获取文件访问地址，公开文件直连，私密文件校验归属后签发临时地址 */
 export async function getStorageFileUrl(id: string, download = false) {
-  const [record] = await db
+  const [record] = await getDb()
     .select()
     .from(sysStorageFile)
     .where(eq(sysStorageFile.id, id))
@@ -334,7 +334,7 @@ export async function getStorageFileUrl(id: string, download = false) {
  * 裁剪结果统一编码为 WebP 并登记为新文件，原文件保留。
  */
 export async function cropStorageImage(id: string, rect: StorageImageCropReqDto) {
-  const [record] = await db
+  const [record] = await getDb()
     .select()
     .from(sysStorageFile)
     .where(eq(sysStorageFile.id, id))

@@ -1,8 +1,8 @@
 import type { MailSendResult } from '~server/lib/mail/mailable'
 import type { EnqueueMailInput, MailType } from '~server/lib/mail/mails'
-import { mailQueue } from '~server/infra/queues'
+import { getMailQueue } from '~server/infra/queues'
 import { isMailType, MAIL_REGISTRY, MAIL_SAMPLE_DATA } from '~server/lib/mail/mails'
-import { mailer } from './mail'
+import { getMailer } from './mail'
 import { createQueuedLog, markMailLogFailed, markMailLogSent, setMailLogSubject } from './mail-log'
 
 function toArray(value: string | string[]) {
@@ -17,7 +17,7 @@ export async function enqueueMail(input: EnqueueMailInput) {
   const log = await createQueuedLog(input, entry.template)
 
   try {
-    const rendered = await mailer.render(entry.mail, {
+    const rendered = await getMailer().render(entry.mail, {
       data: input.data,
       locale: input.locale,
       to: toArray(input.to),
@@ -25,7 +25,7 @@ export async function enqueueMail(input: EnqueueMailInput) {
 
     await setMailLogSubject(log.id, rendered.subject)
 
-    await mailQueue.add('send', {
+    await getMailQueue().add('send', {
       ...input,
       logId: log.id,
     }, {
@@ -51,11 +51,11 @@ export async function sendTestMail(to: string): Promise<MailSendResult> {
   }, entry.template)
 
   try {
-    const rendered = await mailer.render(entry.mail, { data })
+    const rendered = await getMailer().render(entry.mail, { data })
 
     await setMailLogSubject(log.id, rendered.subject)
 
-    const result = await mailer.send(entry.mail, {
+    const result = await getMailer().send(entry.mail, {
       to,
       data,
       idempotencyKey: log.id,
@@ -83,7 +83,7 @@ export async function previewMail(templateOrType: string) {
   }
 
   const entry = MAIL_REGISTRY[mailType]
-  const message = await mailer.render(entry.mail, {
+  const message = await getMailer().render(entry.mail, {
     data: MAIL_SAMPLE_DATA[mailType],
   })
 

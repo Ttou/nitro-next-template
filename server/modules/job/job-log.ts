@@ -1,6 +1,6 @@
 import type { IJobRunStatusEnum, IJobTriggerTypeEnum } from '~shared/enums'
 import { sysJobLog } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 
 export interface WriteJobLogInput {
   jobId: string
@@ -18,7 +18,7 @@ export interface WriteJobLogInput {
 
 /** 写入一条执行记录，由 Worker 在任务结束后调用 */
 export async function writeJobLog(input: WriteJobLogInput) {
-  await db
+  await getDb()
     .insert(sysJobLog)
     .values(input)
 }

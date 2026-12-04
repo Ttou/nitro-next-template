@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -41,7 +41,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, password } = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select()
       .from(sysUser)
       .where(and(
@@ -64,7 +64,7 @@ export default defineValidatedHandler({
     const updateBy = requireCurrentUser().userName
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx
         .update(sysUser)
         .set({

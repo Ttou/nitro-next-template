@@ -2,7 +2,7 @@ import { and, count, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleDept, relUserDept, sysDept, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await db
+    const oldRecords = await getDb()
       .select({ id: sysDept.id })
       .from(sysDept)
       .where(and(
@@ -47,7 +47,7 @@ export default defineValidatedHandler({
 
     const deptIds = oldRecords.map(item => item.id)
 
-    const [childRow] = await db
+    const [childRow] = await getDb()
       .select({
         value: count(),
       })
@@ -65,26 +65,26 @@ export default defineValidatedHandler({
     }
 
     const [[userRow], [roleRow]] = await Promise.all([
-      db
+      getDb()
         .select({
           value: count(),
         })
         .from(sysUser)
         .where(and(
           eq(sysUser.isDelete, YesOrNoEnum.NO),
-          inArray(sysUser.id, db
+          inArray(sysUser.id, getDb()
             .select({ userId: relUserDept.userId })
             .from(relUserDept)
             .where(inArray(relUserDept.deptId, deptIds))),
         )),
-      db
+      getDb()
         .select({
           value: count(),
         })
         .from(sysRole)
         .where(and(
           eq(sysRole.isDelete, YesOrNoEnum.NO),
-          inArray(sysRole.id, db
+          inArray(sysRole.id, getDb()
             .select({ roleId: relRoleDept.roleId })
             .from(relRoleDept)
             .where(inArray(relRoleDept.deptId, deptIds))),
@@ -98,7 +98,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .update(sysDept)
       .set({
         isDelete: YesOrNoEnum.YES,

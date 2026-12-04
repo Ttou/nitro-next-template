@@ -2,7 +2,7 @@ import { and, inArray, like } from 'drizzle-orm'
 import { omit } from 'es-toolkit'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
@@ -29,7 +29,7 @@ export default defineValidatedHandler({
     const { page, pageSize, ...rest } = await event.req.json()
     const ids = await getXltInstance().stpLogic.getOnlineLoginIds({ page: page - 1, pageSize })
 
-    const result = await db
+    const result = await getDb()
       .select()
       .from(sysUser)
       .where(and(

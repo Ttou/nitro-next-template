@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
@@ -32,7 +32,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const [user] = await db
+    const [user] = await getDb()
       .select({ id: sysUser.id, isEmailVerified: sysUser.isEmailVerified })
       .from(sysUser)
       .where(and(
@@ -49,7 +49,7 @@ export default defineValidatedHandler({
     }
 
     if (user.isEmailVerified !== YesOrNoEnum.YES) {
-      await db
+      await getDb()
         .update(sysUser)
         .set({ isEmailVerified: YesOrNoEnum.YES })
         .where(eq(sysUser.id, user.id))

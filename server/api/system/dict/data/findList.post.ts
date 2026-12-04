@@ -2,7 +2,7 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findSystemDictDataListReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
@@ -27,7 +27,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { dictType, dictLabel, isAvailable } = await event.req.json()
 
-    return await db
+    return await getDb()
       .select()
       .from(sysDictData)
       .where(and(

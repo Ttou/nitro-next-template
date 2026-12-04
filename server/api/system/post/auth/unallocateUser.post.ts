@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, ids } = await event.req.json()
 
-    await db
+    await getDb()
       .delete(relUserPost)
       .where(and(
         eq(relUserPost.postId, id),

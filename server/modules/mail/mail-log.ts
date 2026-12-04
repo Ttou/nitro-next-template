@@ -3,7 +3,7 @@ import type { EnqueueMailInput } from '~server/lib/mail/mails'
 import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
 import { sysMailLog } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { MailStatusEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 
@@ -29,7 +29,7 @@ function truncateError(error: unknown) {
 export async function createQueuedLog(input: EnqueueMailInput, template: string) {
   const id = generateId()
 
-  await db
+  await getDb()
     .insert(sysMailLog)
     .values({
       id,
@@ -54,7 +54,7 @@ export async function createQueuedLog(input: EnqueueMailInput, template: string)
 
 /** 渲染完成后回填邮件主题 */
 export async function setMailLogSubject(id: string, subject: string) {
-  await db
+  await getDb()
     .update(sysMailLog)
     .set({ subject })
     .where(eq(sysMailLog.id, id))
@@ -62,7 +62,7 @@ export async function setMailLogSubject(id: string, subject: string) {
 
 /** 标记为发送中，并记录第几次尝试 */
 export async function markMailLogSending(id: string, attempts: number) {
-  await db
+  await getDb()
     .update(sysMailLog)
     .set({
       status: MailStatusEnum.SENDING,
@@ -74,7 +74,7 @@ export async function markMailLogSending(id: string, attempts: number) {
 
 /** 标记发送成功，记录服务商返回的消息 ID 与发送时间 */
 export async function markMailLogSent(id: string, result: MailSendResult) {
-  await db
+  await getDb()
     .update(sysMailLog)
     .set({
       status: MailStatusEnum.SENT,
@@ -89,7 +89,7 @@ export async function markMailLogSent(id: string, result: MailSendResult) {
 
 /** 标记发送失败，失败原因会截断后保存 */
 export async function markMailLogFailed(id: string, error: unknown, attempts?: number) {
-  await db
+  await getDb()
     .update(sysMailLog)
     .set({
       status: MailStatusEnum.FAILED,
@@ -123,14 +123,14 @@ export async function findMailLogPage(dto: FindSystemMailLogPageReqDto) {
   )
 
   const [data, [totalRow]] = await Promise.all([
-    db
+    getDb()
       .select()
       .from(sysMailLog)
       .where(where)
       .orderBy(desc(sysMailLog.createdAt))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
-    db
+    getDb()
       .select({
         value: count(),
       })
@@ -148,7 +148,7 @@ export async function findMailLogPage(dto: FindSystemMailLogPageReqDto) {
 
 /** 批量删除邮件日志 */
 export async function removeMailLogs(dto: RemoveReqDto) {
-  await db
+  await getDb()
     .delete(sysMailLog)
     .where(inArray(sysMailLog.id, dto.ids))
 }

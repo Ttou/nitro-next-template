@@ -3,7 +3,7 @@ import type { UserTable } from '~server/modules/auth/data-scope'
 import type { FindSystemUserPageReqDto } from '~shared/dtos'
 import { and, count, eq, inArray, like, notInArray, sql } from 'drizzle-orm'
 import { relUserDept, sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getUserDataScopeFilter } from '~server/modules/auth/data-scope'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -41,7 +41,7 @@ export async function findUsersPage(dto: FindSystemUserPageReqDto) {
     eq(table.isDelete, YesOrNoEnum.NO),
     dataScope(table) ?? undefined,
     deptId
-      ? inArray(table.id, db
+      ? inArray(table.id, getDb()
           .select({ userId: relUserDept.userId })
           .from(relUserDept)
           .where(eq(relUserDept.deptId, deptId)))
@@ -49,14 +49,14 @@ export async function findUsersPage(dto: FindSystemUserPageReqDto) {
   ) ?? sql`true`
 
   const [data, [totalRow]] = await Promise.all([
-    db.query.sysUser.findMany({
+    getDb().query.sysUser.findMany({
       where: { RAW: buildCondition },
       columns: { password: false },
       with: { roles: true, depts: true, posts: true },
       limit: pageSize,
       offset: (page - 1) * pageSize,
     }),
-    db
+    getDb()
       .select({
         value: count(),
       })

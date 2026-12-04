@@ -1,7 +1,7 @@
 import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDept } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemDeptExcel } from '~server/modules/excel/definitions/dept.excel'
@@ -47,11 +47,11 @@ export default defineValidatedHandler({
     )
 
     const [records, all] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysDept)
         .where(where),
-      db
+      getDb()
         .select({ id: sysDept.id, deptKey: sysDept.deptKey })
         .from(sysDept),
     ])

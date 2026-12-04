@@ -1,7 +1,7 @@
 import { desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log.excel'
@@ -36,7 +36,7 @@ export default defineValidatedHandler({
     const { page: _page, pageSize: _pageSize, ...rest } = await event.req.json()
     const where = buildLoginLogCondition(rest)
 
-    const data = await db
+    const data = await getDb()
       .select()
       .from(sysLoginLog)
       .where(where)

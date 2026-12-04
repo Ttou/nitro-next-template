@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysConfig.id })
       .from(sysConfig)
       .where(eq(sysConfig.configKey, dto.configKey))
@@ -46,7 +46,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .insert(sysConfig)
       .values({
         ...dto,

@@ -1,29 +1,46 @@
+import type { InfraProvider } from './registry'
 import { Redis } from 'ioredis'
 import { getConfig } from './config'
 import { createLogger } from './logger'
+import { resolveInfra } from './registry'
 
-const { redis } = getConfig()
 const logger = createLogger('redis')
-
-/** h3 侧 ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
-export const redisClient = new Redis({
-  host: redis.host,
-  port: redis.port,
-  db: redis.db,
-  password: redis.password,
-})
 
 /** 断线重试期间只提示一次，避免重连日志刷屏 */
 let connectionErrorLogged = false
 
-redisClient.on('error', (error: Error) => {
-  if (connectionErrorLogged) {
-    return
-  }
-  connectionErrorLogged = true
-  logger.warn({ err: error }, '连接异常，正在自动重试')
-})
+/** h3 侧 ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
+export const redisProvider: InfraProvider<Redis> = {
+  name: 'Redis',
+  create() {
+    const { redis } = getConfig()
+    const client = new Redis({
+      host: redis.host,
+      port: redis.port,
+      db: redis.db,
+      password: redis.password,
+    })
 
-redisClient.on('ready', () => {
-  connectionErrorLogged = false
-})
+    client.on('error', (error: Error) => {
+      if (connectionErrorLogged) {
+        return
+      }
+      connectionErrorLogged = true
+      logger.warn({ err: error }, '连接异常，正在自动重试')
+    })
+
+    client.on('ready', () => {
+      connectionErrorLogged = false
+    })
+
+    return client
+  },
+  probe: client => client.ping(),
+  dispose: async (client) => {
+    await client.quit()
+  },
+}
+
+export function getRedisClient(): Redis {
+  return resolveInfra(redisProvider)
+}

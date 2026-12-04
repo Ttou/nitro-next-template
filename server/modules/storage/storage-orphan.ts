@@ -6,7 +6,7 @@ import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
 import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/constants'
 import { getConfig } from '~server/infra/config'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { createLogger } from '~server/infra/logger'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
 
@@ -86,7 +86,7 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult> {
   let unmanagedRecords = 0
 
   for (let offset = 0; ; offset += RECORD_PAGE_SIZE) {
-    const records = await db
+    const records = await getDb()
       .select({
         id: sysStorageFile.id,
         key: sysStorageFile.key,
@@ -173,7 +173,7 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult> {
   }
 
   for (const ids of chunk(danglingIds, DELETE_BATCH_SIZE)) {
-    const [deleted] = await db
+    const [deleted] = await getDb()
       .delete(sysStorageFile)
       .where(inArray(sysStorageFile.id, ids))
     result.deletedRecords += deleted.affectedRows

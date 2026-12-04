@@ -1,7 +1,7 @@
 import { and, inArray, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, publishedNoticeWhere } from '~server/modules/notice/notices'
@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     const { all, ids } = await event.req.json()
 
     // insert ... select 在库内直接生成已读记录，避免把公告 ID 拉回应用层逐条插入
-    await db.execute(sql`
+    await getDb().execute(sql`
       insert ignore into ${sysNoticeRead}
         (${sql.identifier('id')}, ${sql.identifier('user_id')}, ${sql.identifier('notice_id')}, ${sql.identifier('created_at')}, ${sql.identifier('updated_at')}, ${sql.identifier('read_at')})
       select uuid(), ${userId}, ${sysNotice.id}, now(), now(), now()

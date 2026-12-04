@@ -1,7 +1,7 @@
 import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildOperLogCondition } from '~server/modules/log/list-query'
@@ -29,14 +29,14 @@ export default defineValidatedHandler({
     const where = buildOperLogCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysOperLog)
         .where(where)
         .orderBy(desc(sysOperLog.operateTime))
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db
+      getDb()
         .select({
           value: count(),
         })

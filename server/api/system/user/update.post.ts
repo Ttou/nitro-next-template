@@ -2,7 +2,7 @@ import { and, eq, inArray, ne } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, userName, roleIds, deptIds, postIds, ...rest } = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(and(
@@ -51,7 +51,7 @@ export default defineValidatedHandler({
     }
 
     if (rest.email) {
-      const [emailConflict] = await db
+      const [emailConflict] = await getDb()
         .select({ id: sysUser.id })
         .from(sysUser)
         .where(and(
@@ -69,21 +69,21 @@ export default defineValidatedHandler({
     }
 
     const [roles, depts, posts] = await Promise.all([
-      db
+      getDb()
         .select({ id: sysRole.id })
         .from(sysRole)
         .where(and(
           inArray(sysRole.id, roleIds),
           eq(sysRole.isDelete, YesOrNoEnum.NO),
         )),
-      db
+      getDb()
         .select({ id: sysDept.id })
         .from(sysDept)
         .where(and(
           inArray(sysDept.id, deptIds),
           eq(sysDept.isDelete, YesOrNoEnum.NO),
         )),
-      db
+      getDb()
         .select({ id: sysPost.id })
         .from(sysPost)
         .where(and(
@@ -93,7 +93,7 @@ export default defineValidatedHandler({
     ])
     const updateBy = requireCurrentUser().userName
 
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx
         .update(sysUser)
         .set({

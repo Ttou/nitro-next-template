@@ -3,7 +3,7 @@ import type { LoginLogQueueData } from '~server/constants'
 import { Worker } from 'bullmq'
 import { sysLoginLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
 
@@ -15,7 +15,7 @@ export function startLoginLogWorker() {
     // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
     const { ip, operateTime, ...rest } = job.data
 
-    await db
+    await getDb()
       .insert(sysLoginLog)
       .values({
         ...rest,

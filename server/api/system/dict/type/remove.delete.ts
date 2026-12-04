@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData, sysDictType } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -35,7 +35,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
     const updateBy = requireCurrentUser().userName
-    const oldDictTypeRecords = await db
+    const oldDictTypeRecords = await getDb()
       .select({ id: sysDictType.id, dictType: sysDictType.dictType })
       .from(sysDictType)
       .where(and(
@@ -51,7 +51,7 @@ export default defineValidatedHandler({
     const dictTypeIds = oldDictTypeRecords.map(item => item.id)
 
     // 字典类型与其字典数据需在同一事务内删除，避免只删了一半
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx
         .update(sysDictType)
         .set({ isDelete: YesOrNoEnum.YES, updateBy })

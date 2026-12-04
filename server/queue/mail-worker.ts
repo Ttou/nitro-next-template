@@ -6,7 +6,7 @@ import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
 import { MailError } from '~server/lib/mail/mailable'
 import { MAIL_REGISTRY } from '~server/lib/mail/mails'
-import { mailer } from '../modules/mail/mail'
+import { getMailer } from '../modules/mail/mail'
 import { markMailLogFailed, markMailLogSending, markMailLogSent } from '../modules/mail/mail-log'
 
 const logger = createLogger('mail')
@@ -25,7 +25,7 @@ function createMailProcessor() {
     await markMailLogSending(logId, attempt)
 
     try {
-      const result = await mailer.send(entry.mail, {
+      const result = await getMailer().send(entry.mail, {
         to,
         cc,
         bcc,

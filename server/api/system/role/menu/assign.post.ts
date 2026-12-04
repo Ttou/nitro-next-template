@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { clearUserSnapshotCache, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
@@ -32,7 +32,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const [role] = await db
+    const [role] = await getDb()
       .select({ id: sysRole.id })
       .from(sysRole)
       .where(and(
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const menus = await db
+    const menus = await getDb()
       .select({ id: sysMenu.id })
       .from(sysMenu)
       .where(and(
@@ -56,7 +56,7 @@ export default defineValidatedHandler({
         eq(sysMenu.isDelete, YesOrNoEnum.NO),
       ))
 
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx
         .delete(relRoleMenu)
         .where(eq(relRoleMenu.roleId, dto.id))

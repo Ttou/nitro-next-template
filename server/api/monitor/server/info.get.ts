@@ -4,8 +4,8 @@ import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as sy
 import process from 'node:process'
 import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
-import { db } from '~server/infra/db'
-import { redisClient } from '~server/infra/redis'
+import { getDb } from '~server/infra/db'
+import { getRedisClient } from '~server/infra/redis'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
@@ -13,7 +13,7 @@ import { PermissionEnum } from '~shared/enums'
 
 /** 解析 Redis `INFO` 的键值行；缓存命中率按 hits / (hits + misses) 计算 */
 async function getRedisInfo() {
-  const raw = await redisClient.info()
+  const raw = await getRedisClient().info()
   const fields = new Map<string, string>()
 
   for (const line of raw.split('\n')) {
@@ -41,7 +41,7 @@ async function getRedisInfo() {
     usedMemory: num('used_memory'),
     usedMemoryPeak: num('used_memory_peak'),
     maxMemory: num('maxmemory'),
-    keys: await redisClient.dbsize(),
+    keys: await getRedisClient().dbsize(),
     opsPerSec: num('instantaneous_ops_per_sec'),
     totalCommands: num('total_commands_processed'),
     hitRate: hits + misses > 0
@@ -98,7 +98,7 @@ export default defineHandler({
   async handler() {
     const [redis, mysql] = await Promise.all([
       getRedisInfo(),
-      getMysqlInfo(db),
+      getMysqlInfo(getDb()),
     ])
     const memoryUsage = process.memoryUsage()
 

@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { z } from 'zod'
 import { relRoleMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findAssignedMenuForRoleReqSchema } from '~shared/dtos'
@@ -27,7 +27,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { id } = await event.req.json()
-    const [role] = await db
+    const [role] = await getDb()
       .select({ id: sysRole.id })
       .from(sysRole)
       .where(and(
@@ -43,7 +43,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const records = await db
+    const records = await getDb()
       .select({ menuId: relRoleMenu.menuId })
       .from(relRoleMenu)
       .where(eq(relRoleMenu.roleId, id))

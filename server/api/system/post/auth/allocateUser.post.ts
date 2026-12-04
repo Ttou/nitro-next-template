@@ -2,7 +2,7 @@ import { eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserPost, sysPost, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
@@ -32,7 +32,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { id, ids } = await event.req.json()
-    const [post] = await db
+    const [post] = await getDb()
       .select({ id: sysPost.id })
       .from(sysPost)
       .where(eq(sysPost.id, id))
@@ -45,7 +45,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const users = await db
+    const users = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(inArray(sysUser.id, ids))
@@ -54,7 +54,7 @@ export default defineValidatedHandler({
       return
     }
 
-    await db
+    await getDb()
       .insert(relUserPost)
       .ignore()
       .values(users.map(user => ({ userId: user.id, postId: id })))

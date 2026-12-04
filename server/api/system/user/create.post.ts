@@ -2,7 +2,7 @@ import { and, eq, inArray, or } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { logger } from '~server/infra/logger'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -39,7 +39,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { userName, email, roleIds, deptIds, postIds, ...rest } = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(or(
@@ -59,21 +59,21 @@ export default defineValidatedHandler({
 
     const password = await bcryptCrypto(rest.password)
     const [roles, depts, posts] = await Promise.all([
-      db
+      getDb()
         .select({ id: sysRole.id })
         .from(sysRole)
         .where(and(
           inArray(sysRole.id, roleIds),
           eq(sysRole.isDelete, YesOrNoEnum.NO),
         )),
-      db
+      getDb()
         .select({ id: sysDept.id })
         .from(sysDept)
         .where(and(
           inArray(sysDept.id, deptIds),
           eq(sysDept.isDelete, YesOrNoEnum.NO),
         )),
-      db
+      getDb()
         .select({ id: sysPost.id })
         .from(sysPost)
         .where(and(
@@ -84,7 +84,7 @@ export default defineValidatedHandler({
     const id = generateId()
     const createBy = requireCurrentUser().userName
 
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx
         .insert(sysUser)
         .values({

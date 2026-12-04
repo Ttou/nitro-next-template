@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemConfigExcel } from '~server/modules/excel/definitions/config.excel'
@@ -35,7 +35,7 @@ export default defineValidatedHandler({
     const { page, pageSize, ...rest } = await event.req.json()
     const where = buildConfigCondition(rest)
 
-    const data = await db
+    const data = await getDb()
       .select()
       .from(sysConfig)
       .where(where)

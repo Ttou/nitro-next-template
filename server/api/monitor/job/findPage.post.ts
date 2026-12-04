@@ -1,7 +1,7 @@
 import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { nextRunAt } from '~server/modules/job/cron'
@@ -30,14 +30,14 @@ export default defineValidatedHandler({
     const where = buildJobCondition(rest)
 
     const [rows, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysJob)
         .where(where)
         .orderBy(desc(sysJob.createdAt))
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db
+      getDb()
         .select({
           value: count(),
         })

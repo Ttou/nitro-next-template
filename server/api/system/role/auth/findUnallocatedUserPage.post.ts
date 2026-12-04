@@ -1,7 +1,7 @@
 import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole, sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildAllocatedUserCondition } from '~server/modules/auth/user-query'
@@ -32,7 +32,7 @@ export default defineValidatedHandler({
     const buildCondition = buildAllocatedUserCondition({
       userName: rest.userName,
       nickName: rest.nickName,
-      allocatedUsers: db
+      allocatedUsers: getDb()
         .select({ userId: relUserRole.userId })
         .from(relUserRole)
         .where(eq(relUserRole.roleId, rest.id)),
@@ -40,14 +40,14 @@ export default defineValidatedHandler({
     })
 
     const [data, [totalRow]] = await Promise.all([
-      db.query.sysUser.findMany({
+      getDb().query.sysUser.findMany({
         where: { RAW: buildCondition },
         columns: { password: false },
         with: { roles: true },
         limit: pageSize,
         offset: (page - 1) * pageSize,
       }),
-      db
+      getDb()
         .select({
           value: count(),
         })

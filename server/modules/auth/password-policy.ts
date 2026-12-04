@@ -4,7 +4,7 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysPasswordHistory } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { verifyBcrypt } from '~server/infra/hash'
 import { getSysConfigValue } from '~server/modules/system/sys-config'
 
@@ -68,7 +68,7 @@ export async function assertPasswordNotReused(user: Pick<SysUser, 'id' | 'passwo
   const hashes = [user.password]
 
   if (historyCount > 0) {
-    const histories = await db
+    const histories = await getDb()
       .select({ passwordHash: sysPasswordHistory.passwordHash })
       .from(sysPasswordHistory)
       .where(eq(sysPasswordHistory.userId, user.id))

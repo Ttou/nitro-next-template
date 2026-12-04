@@ -7,9 +7,9 @@ import type { SysJob } from '~db/schema'
 import type { JobQueueData } from '~server/constants'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { createLogger } from '~server/infra/logger'
-import { jobQueue } from '~server/infra/queues'
+import { getJobQueue } from '~server/infra/queues'
 import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
 
 const logger = createLogger('job')
@@ -24,7 +24,7 @@ export function jobSchedulerId(jobId: string) {
 
 /** 注册或覆盖调度器；ID 固定为任务主键，重启与多实例不会叠加 */
 export async function scheduleJob(job: SchedulableJob) {
-  await jobQueue.upsertJobScheduler(
+  await getJobQueue().upsertJobScheduler(
     jobSchedulerId(job.id),
     {
       pattern: job.cronExpression,
@@ -40,12 +40,12 @@ export async function scheduleJob(job: SchedulableJob) {
 }
 
 export async function unscheduleJob(jobId: string) {
-  await jobQueue.removeJobScheduler(jobSchedulerId(jobId))
+  await getJobQueue().removeJobScheduler(jobSchedulerId(jobId))
 }
 
 /** 手动触发：立即入队，执行记录由 Worker 落库 */
 export async function runJobNow(job: Pick<SysJob, 'id' | 'jobKey'>, triggerBy: string) {
-  await jobQueue.add(job.jobKey, {
+  await getJobQueue().add(job.jobKey, {
     jobId: job.id,
     triggerType: JobTriggerTypeEnum.MANUAL,
     triggerBy,
@@ -58,7 +58,7 @@ export async function runJobNow(job: Pick<SysJob, 'id' | 'jobKey'>, triggerBy: s
  * 单个任务注册失败只记录日志，不阻断应用启动；下一次修改或重启会再次对齐。
  */
 export async function syncAllJobSchedulers() {
-  const enabledJobs = await db
+  const enabledJobs = await getDb()
     .select({
       id: sysJob.id,
       jobKey: sysJob.jobKey,
@@ -81,7 +81,7 @@ export async function syncAllJobSchedulers() {
     }
   }
 
-  const schedulers = await jobQueue.getJobSchedulers(0, -1, true)
+  const schedulers = await getJobQueue().getJobSchedulers(0, -1, true)
 
   for (const scheduler of schedulers) {
     if (!scheduler.key.startsWith(SCHEDULER_PREFIX) || desiredIds.has(scheduler.key)) {
@@ -89,7 +89,7 @@ export async function syncAllJobSchedulers() {
     }
 
     try {
-      await jobQueue.removeJobScheduler(scheduler.key)
+      await getJobQueue().removeJobScheduler(scheduler.key)
       logger.warn(`已移除无对应任务的调度器：${scheduler.key}`)
     }
     catch (error) {

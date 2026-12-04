@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { verifyBcrypt } from '~server/infra/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     const currentUser = requireCurrentUser()
     const { password } = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ password: sysUser.password })
       .from(sysUser)
       .where(eq(sysUser.id, currentUser.id))

@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
@@ -35,7 +35,7 @@ export default defineValidatedHandler({
     const { page, pageSize, ...rest } = await event.req.json()
     const where = buildDictTypeCondition(rest)
 
-    const data = await db
+    const data = await getDb()
       .select()
       .from(sysDictType)
       .where(where)

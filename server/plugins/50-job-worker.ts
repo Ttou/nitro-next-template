@@ -1,6 +1,5 @@
 import { definePlugin } from 'nitro'
 import { createLogger } from '~server/infra/logger'
-import { jobQueue } from '~server/infra/queues'
 import { syncAllJobSchedulers } from '~server/modules/job/scheduler'
 import { startJobWorker } from '~server/queue/job-worker'
 
@@ -16,6 +15,5 @@ export default definePlugin(async (nitroApp) => {
 
   nitroApp.hooks.hook('close', async () => {
     await worker.close()
-    await jobQueue.close()
   })
 })

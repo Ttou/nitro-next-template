@@ -2,7 +2,7 @@ import { and, eq, or } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { decryptPassword, isRegisterEnabled, sendVerifyEmail } from '~server/modules/auth/auth'
@@ -50,7 +50,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(or(
@@ -66,7 +66,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const [role] = await db
+    const [role] = await getDb()
       .select({ id: sysRole.id })
       .from(sysRole)
       .where(and(
@@ -94,7 +94,7 @@ export default defineValidatedHandler({
       isDelete: YesOrNoEnum.NO,
     }
 
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       await tx.insert(sysUser).values(user)
       await tx.insert(relUserRole).values({ userId: user.id, roleId: role.id })
     })

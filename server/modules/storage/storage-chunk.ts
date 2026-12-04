@@ -6,7 +6,7 @@ import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
 import { getConfig } from '~server/infra/config'
-import { redisClient } from '~server/infra/redis'
+import { getRedisClient } from '~server/infra/redis'
 import { abortMultipart, completeMultipart, createMultipart, deleteObjects, listMultipartParts, presignUploadPart } from '~server/lib/s3'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { findReusableFile, registerUpload, toUploadResult } from '~server/modules/storage/storage'
@@ -59,7 +59,7 @@ function fingerprintKey(ownerId: string, fingerprint: string) {
 export async function initChunkUpload(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
   const ownerId = requireCurrentUser().id
   const fpKey = fingerprintKey(ownerId, dto.fingerprint)
-  const existingId = await redisClient.get(fpKey)
+  const existingId = await getRedisClient().get(fpKey)
   const existing = existingId
     ? await getSession(existingId)
     : undefined
@@ -101,7 +101,7 @@ export async function initChunkUpload(dto: StorageChunkInitReqDto): Promise<Stor
     catch {
       // 分片上传在存储侧已失效（如被清理），重新创建后从头开始
       existing.s3UploadId = await createMultipart(existing.key, existing.contentType)
-      await redisClient.hset(sessionKey(existing.uploadId), 's3UploadId', existing.s3UploadId)
+      await getRedisClient().hset(sessionKey(existing.uploadId), 's3UploadId', existing.s3UploadId)
 
       return buildSessionResult(existing, [])
     }
@@ -133,11 +133,7 @@ export async function initChunkUpload(dto: StorageChunkInitReqDto): Promise<Stor
     hash: dto.hash,
   }
 
-  await redisClient.multi()
-    .hset(sessionKey(uploadId), toHash(session))
-    .expire(sessionKey(uploadId), SESSION_TTL_SECONDS)
-    .set(fpKey, uploadId, 'EX', SESSION_TTL_SECONDS)
-    .exec()
+  await getRedisClient().multi().hset(sessionKey(uploadId), toHash(session)).expire(sessionKey(uploadId), SESSION_TTL_SECONDS).set(fpKey, uploadId, 'EX', SESSION_TTL_SECONDS).exec()
 
   return buildSessionResult(session, [])
 }
@@ -302,7 +298,7 @@ async function assertOwnedSession(uploadId: string) {
 
 /** 从 Redis hash 还原会话 */
 async function getSession(uploadId: string): Promise<ChunkSession | undefined> {
-  const hash = await redisClient.hgetall(sessionKey(uploadId))
+  const hash = await getRedisClient().hgetall(sessionKey(uploadId))
 
   if (!hash || Object.keys(hash).length === 0) {
     return undefined
@@ -352,7 +348,7 @@ async function abortSession(session: ChunkSession) {
 
 /** 清理会话与指纹映射，允许用户重新上传同一文件 */
 async function clearSession(session: ChunkSession) {
-  await redisClient.del(
+  await getRedisClient().del(
     sessionKey(session.uploadId),
     fingerprintKey(session.ownerId, session.fingerprint),
   )

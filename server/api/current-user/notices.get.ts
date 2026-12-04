@@ -1,7 +1,7 @@
 import { count, desc } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
@@ -22,13 +22,13 @@ export default defineHandler({
     const published = publishedNoticeWhere()
 
     const [notices, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysNotice)
         .where(published)
         .orderBy(desc(sysNotice.createdAt))
         .limit(10),
-      db
+      getDb()
         .select({
           value: count(),
         })

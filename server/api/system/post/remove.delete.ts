@@ -2,7 +2,7 @@ import { and, count, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserPost, sysPost, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await db
+    const oldRecords = await getDb()
       .select({ id: sysPost.id })
       .from(sysPost)
       .where(and(
@@ -46,14 +46,14 @@ export default defineValidatedHandler({
     }
 
     const postIds = oldRecords.map(item => item.id)
-    const [userRow] = await db
+    const [userRow] = await getDb()
       .select({
         value: count(),
       })
       .from(sysUser)
       .where(and(
         eq(sysUser.isDelete, YesOrNoEnum.NO),
-        inArray(sysUser.id, db
+        inArray(sysUser.id, getDb()
           .select({ userId: relUserPost.userId })
           .from(relUserPost)
           .where(inArray(relUserPost.postId, postIds))),
@@ -66,7 +66,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .update(sysPost)
       .set({
         isDelete: YesOrNoEnum.YES,

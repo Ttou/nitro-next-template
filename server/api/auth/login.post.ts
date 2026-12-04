@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { verifyBcrypt } from '~server/infra/hash'
 import { getXltInstance } from '~server/infra/xlt'
 import { getClientIp } from '~server/lib/client-ip'
@@ -44,7 +44,7 @@ export default defineValidatedHandler({
       await verifyCaptcha(dto.captchaId, dto.captchaValue)
     }
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select()
       .from(sysUser)
       .where(and(

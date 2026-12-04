@@ -96,6 +96,11 @@ export class Mailer {
     }
   }
 
+  /** 释放传输层连接池 */
+  close() {
+    this.transport.close?.()
+  }
+
   async send<T>(type: Mailable<T>, options: SenderOptions<T>): Promise<MailSendResult> {
     const rendered = await this.render(type, {
       data: options.data,

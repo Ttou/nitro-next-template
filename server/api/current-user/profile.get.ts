@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { omit } from 'es-toolkit'
 import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
@@ -20,7 +20,7 @@ export default defineHandler({
   async handler() {
     const currentUser = requireCurrentUser()
 
-    const [userProfile] = await db
+    const [userProfile] = await getDb()
       .select()
       .from(sysUser)
       .where(eq(sysUser.id, currentUser.id))

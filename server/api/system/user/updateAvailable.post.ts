@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
@@ -39,7 +39,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, isAvailable } = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(and(
@@ -62,7 +62,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .update(sysUser)
       .set({
         isAvailable,

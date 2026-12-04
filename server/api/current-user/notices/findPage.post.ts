@@ -1,7 +1,7 @@
 import { and, count, desc, eq, exists, like, notExists } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere, readNoticeSubquery } from '~server/modules/notice/notices'
@@ -42,14 +42,14 @@ export default defineValidatedHandler({
     )
 
     const [notices, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysNotice)
         .where(where)
         .orderBy(desc(sysNotice.createdAt))
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db
+      getDb()
         .select({
           value: count(),
         })

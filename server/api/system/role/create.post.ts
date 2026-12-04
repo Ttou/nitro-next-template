@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleDept, sysDept, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { roleKey, deptIds, ...rest } = await event.req.json()
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysRole.id })
       .from(sysRole)
       .where(eq(sysRole.roleKey, roleKey))
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
     }
 
     // 过滤掉已软删除的部门，避免角色关联到无效数据
-    const depts = await db
+    const depts = await getDb()
       .select({ id: sysDept.id })
       .from(sysDept)
       .where(and(
@@ -57,7 +57,7 @@ export default defineValidatedHandler({
       ))
     const createBy = requireCurrentUser().userName
 
-    await db.transaction(async (tx) => {
+    await getDb().transaction(async (tx) => {
       const id = generateId()
       await tx
         .insert(sysRole)

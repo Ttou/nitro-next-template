@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm'
 import { eq, inArray, or } from 'drizzle-orm'
 import { relUserDept, sysDept, sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -41,7 +41,7 @@ export async function getUserDataScopeFilter(): Promise<(table: UserTable) => SQ
   }
 
   if (needChildrenDepts && user.deptIds.length > 0) {
-    const allDepts = await db
+    const allDepts = await getDb()
       .select({
         id: sysDept.id,
         parentId: sysDept.parentId,
@@ -71,7 +71,7 @@ export async function getUserDataScopeFilter(): Promise<(table: UserTable) => SQ
   }
 
   const deptUserIds = deptIds.size > 0
-    ? db
+    ? getDb()
         .select({ userId: relUserDept.userId })
         .from(relUserDept)
         .where(inArray(relUserDept.deptId, [...deptIds]))

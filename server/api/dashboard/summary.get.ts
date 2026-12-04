@@ -4,7 +4,7 @@ import dayjs from 'dayjs'
 import { count, desc, eq, gte } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
@@ -12,7 +12,7 @@ import { findDashboardSummaryResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
 async function countRows(table: MySqlTable, where?: SQL) {
-  const [row] = await db
+  const [row] = await getDb()
     .select({
       value: count(),
     })
@@ -46,7 +46,7 @@ export default defineHandler({
       getXltInstance().stpLogic.getOnlineCount(),
       countRows(sysLoginLog, gte(sysLoginLog.operateTime, startOfToday)),
       countRows(sysOperLog, gte(sysOperLog.operateTime, startOfToday)),
-      db
+      getDb()
         .select({
           id: sysLoginLog.id,
           userName: sysLoginLog.userName,

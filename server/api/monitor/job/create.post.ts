@@ -1,7 +1,7 @@
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -49,7 +49,7 @@ export default defineValidatedHandler({
     const id = generateId()
     const isAvailable = dto.isAvailable ?? YesOrNoEnum.YES
 
-    await db
+    await getDb()
       .insert(sysJob)
       .values({
         ...dto,

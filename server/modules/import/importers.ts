@@ -10,7 +10,7 @@ import type { ImportFailureRow } from '~shared/utils'
 import { and, eq } from 'drizzle-orm'
 import { relUserDept, relUserPost, relUserRole, sysConfig, sysDept, sysDictData, sysDictType, sysPost, sysRole, sysUser } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { requireCurrentUser } from '~server/modules/auth/context'
@@ -70,7 +70,7 @@ async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChu
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysConfig.id })
       .from(sysConfig)
       .where(eq(sysConfig.configKey, item.configKey))
@@ -84,7 +84,7 @@ async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChu
 
     try {
       // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysConfig)
           .values({
@@ -113,7 +113,7 @@ async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkRe
   const items: ImportFailureRow[] = []
   const createBy = requireCurrentUser().userName
   // 连同软删除记录一起比对，与 create 的唯一性校验保持一致
-  const allDepts = await db
+  const allDepts = await getDb()
     .select({ id: sysDept.id, deptKey: sysDept.deptKey, isDelete: sysDept.isDelete })
     .from(sysDept)
   const deptMap = new Map(allDepts.map(item => [
@@ -148,7 +148,7 @@ async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkRe
     const id = generateId()
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysDept)
           .values({
@@ -180,7 +180,7 @@ async function importDictType(data: ImportSystemDictTypeSerDto[]): Promise<Impor
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysDictType.id })
       .from(sysDictType)
       .where(eq(sysDictType.dictType, item.dictType))
@@ -193,7 +193,7 @@ async function importDictType(data: ImportSystemDictTypeSerDto[]): Promise<Impor
     }
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysDictType)
           .values({
@@ -222,7 +222,7 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysDictData.id })
       .from(sysDictData)
       .where(and(
@@ -238,7 +238,7 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
     }
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysDictData)
           .values({
@@ -270,7 +270,7 @@ async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkRe
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysPost.id })
       .from(sysPost)
       .where(eq(sysPost.postKey, item.postKey))
@@ -283,7 +283,7 @@ async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkRe
     }
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysPost)
           .values({
@@ -311,7 +311,7 @@ async function importRole(data: ImportSystemRoleSerDto[]): Promise<ImportChunkRe
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysRole.id })
       .from(sysRole)
       .where(eq(sysRole.roleKey, item.roleKey))
@@ -324,7 +324,7 @@ async function importRole(data: ImportSystemRoleSerDto[]): Promise<ImportChunkRe
     }
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysRole)
           .values({
@@ -361,15 +361,15 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
 
   const password = await bcryptCrypto(initPassword)
   const [roles, depts, posts] = await Promise.all([
-    db
+    getDb()
       .select()
       .from(sysRole)
       .where(eq(sysRole.isDelete, YesOrNoEnum.NO)),
-    db
+    getDb()
       .select()
       .from(sysDept)
       .where(eq(sysDept.isDelete, YesOrNoEnum.NO)),
-    db
+    getDb()
       .select()
       .from(sysPost)
       .where(eq(sysPost.isDelete, YesOrNoEnum.NO)),
@@ -380,7 +380,7 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
   const createBy = requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(eq(sysUser.userName, item.userName))
@@ -407,7 +407,7 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
       continue
     }
 
-    const [sexDict] = await db
+    const [sexDict] = await getDb()
       .select({ dictValue: sysDictData.dictValue })
       .from(sysDictData)
       .where(and(
@@ -420,7 +420,7 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
     const id = generateId()
 
     try {
-      await db.transaction(async (tx) => {
+      await getDb().transaction(async (tx) => {
         await tx
           .insert(sysUser)
           .values({

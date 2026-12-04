@@ -1,7 +1,7 @@
 import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildLoginLogCondition } from '~server/modules/log/list-query'
@@ -29,14 +29,14 @@ export default defineValidatedHandler({
     const where = buildLoginLogCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysLoginLog)
         .where(where)
         .orderBy(desc(sysLoginLog.operateTime))
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db
+      getDb()
         .select({
           value: count(),
         })

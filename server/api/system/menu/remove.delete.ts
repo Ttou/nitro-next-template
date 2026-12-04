@@ -2,7 +2,7 @@ import { and, count, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await db
+    const oldRecords = await getDb()
       .select({ id: sysMenu.id })
       .from(sysMenu)
       .where(and(
@@ -47,7 +47,7 @@ export default defineValidatedHandler({
 
     const menuIds = oldRecords.map(item => item.id)
 
-    const [childRow] = await db
+    const [childRow] = await getDb()
       .select({
         value: count(),
       })
@@ -64,14 +64,14 @@ export default defineValidatedHandler({
       })
     }
 
-    const [roleRow] = await db
+    const [roleRow] = await getDb()
       .select({
         value: count(),
       })
       .from(sysRole)
       .where(and(
         eq(sysRole.isDelete, YesOrNoEnum.NO),
-        inArray(sysRole.id, db
+        inArray(sysRole.id, getDb()
           .select({ roleId: relRoleMenu.roleId })
           .from(relRoleMenu)
           .where(inArray(relRoleMenu.menuId, menuIds))),
@@ -84,7 +84,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .update(sysMenu)
       .set({
         isDelete: YesOrNoEnum.YES,

@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { operLog } from '~server/modules/log/oper-log'
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     const currentUser = requireCurrentUser()
     const data = await event.req.json()
 
-    const [oldRecord] = await db
+    const [oldRecord] = await getDb()
       .select({ id: sysUser.id })
       .from(sysUser)
       .where(eq(sysUser.id, currentUser.id))
@@ -46,7 +46,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await db
+    await getDb()
       .update(sysUser)
       .set({ ...data })
       .where(eq(sysUser.id, currentUser.id))

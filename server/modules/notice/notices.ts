@@ -1,6 +1,6 @@
 import { and, count, eq, notExists } from 'drizzle-orm'
 import { sysNotice, sysNoticeRead } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 /** 已发布公告的公共过滤条件 */
@@ -13,7 +13,7 @@ export function publishedNoticeWhere() {
 
 /** 当前用户已读的公告 ID 集合，用于标记列表行的 isRead */
 export async function getReadNoticeIds(userId: string) {
-  const records = await db
+  const records = await getDb()
     .select({ noticeId: sysNoticeRead.noticeId })
     .from(sysNoticeRead)
     .where(eq(sysNoticeRead.userId, userId))
@@ -23,7 +23,7 @@ export async function getReadNoticeIds(userId: string) {
 
 /** 当前用户已读记录的关联子查询：与外层 sysNotice.id 关联，供 EXISTS / NOT EXISTS 使用 */
 export function readNoticeSubquery(userId: string) {
-  return db
+  return getDb()
     .select({ noticeId: sysNoticeRead.noticeId })
     .from(sysNoticeRead)
     .where(and(
@@ -34,7 +34,7 @@ export function readNoticeSubquery(userId: string) {
 
 /** 未读公告数：已发布公告中排除当前用户已读记录 */
 export async function countUnreadNotices(userId: string) {
-  const [row] = await db
+  const [row] = await getDb()
     .select({
       value: count(),
     })

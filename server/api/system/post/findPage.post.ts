@@ -1,7 +1,7 @@
 import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildPostCondition } from '~server/modules/system/list-query'
@@ -29,13 +29,13 @@ export default defineValidatedHandler({
     const where = buildPostCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      db
+      getDb()
         .select()
         .from(sysPost)
         .where(where)
         .limit(pageSize)
         .offset((page - 1) * pageSize),
-      db
+      getDb()
         .select({
           value: count(),
         })

@@ -5,7 +5,7 @@ import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { getConfig } from '~server/infra/config'
 import { logger } from '~server/infra/logger'
-import { redisClient } from '~server/infra/redis'
+import { getRedisClient } from '~server/infra/redis'
 import { readSecretFile } from '~server/infra/secrets'
 import { getXltInstance } from '~server/infra/xlt'
 import { getPublicUrl } from '~server/modules/mail/mail'
@@ -68,7 +68,7 @@ export async function verifyCaptcha(captchaId?: string, captchaValue?: string) {
 
   const caseSensitive = (await getSysConfigValue('sys.captcha.caseSensitive')) === YesOrNoEnum.YES
   const cacheKey = `${getConfig().appName}:captcha:${captchaId}`
-  const stored = await redisClient.get(cacheKey)
+  const stored = await getRedisClient().get(cacheKey)
 
   const isMatch = stored !== null && (caseSensitive
     ? stored === captchaValue
@@ -81,7 +81,7 @@ export async function verifyCaptcha(captchaId?: string, captchaValue?: string) {
     })
   }
 
-  await redisClient.del(cacheKey)
+  await getRedisClient().del(cacheKey)
 }
 
 /** 解密 RSA-OAEP(SHA-256) 密文，格式错误时按调用方给的提示处理 */
@@ -122,7 +122,7 @@ function ipFailureKey(ip: string) {
 
 /** 以锁键剩余 TTL 判断账号是否仍在锁定期 */
 export async function assertNotLocked(userName: string) {
-  const ttl = await redisClient.ttl(lockKey(userName))
+  const ttl = await getRedisClient().ttl(lockKey(userName))
 
   if (ttl > 0) {
     const minutes = Math.ceil(ttl / 60)
@@ -134,7 +134,7 @@ export async function assertNotLocked(userName: string) {
 }
 
 export async function assertIpNotBlocked(ip: string) {
-  const failures = Number(await redisClient.get(ipFailureKey(ip)) ?? 0)
+  const failures = Number(await getRedisClient().get(ipFailureKey(ip)) ?? 0)
 
   if (failures >= MAX_IP_FAILURES) {
     throw new HTTPError({
@@ -146,42 +146,42 @@ export async function assertIpNotBlocked(ip: string) {
 
 /** 记录一次失败尝试；账号达到阈值时锁定并清空计数 */
 export async function recordFailure(userName: string, ip: string) {
-  const userFailures = await redisClient.incr(failureKey(userName))
+  const userFailures = await getRedisClient().incr(failureKey(userName))
 
   if (userFailures === 1) {
-    await redisClient.expire(failureKey(userName), LOGIN_LOCK_SECONDS)
+    await getRedisClient().expire(failureKey(userName), LOGIN_LOCK_SECONDS)
   }
 
   if (userFailures >= MAX_LOGIN_FAILURES) {
-    await redisClient.set(lockKey(userName), '1', 'EX', LOGIN_LOCK_SECONDS)
-    await redisClient.del(failureKey(userName))
+    await getRedisClient().set(lockKey(userName), '1', 'EX', LOGIN_LOCK_SECONDS)
+    await getRedisClient().del(failureKey(userName))
   }
 
-  const ipFailures = await redisClient.incr(ipFailureKey(ip))
+  const ipFailures = await getRedisClient().incr(ipFailureKey(ip))
 
   if (ipFailures === 1) {
-    await redisClient.expire(ipFailureKey(ip), IP_WINDOW_SECONDS)
+    await getRedisClient().expire(ipFailureKey(ip), IP_WINDOW_SECONDS)
   }
 }
 
 export async function clearFailure(userName: string) {
-  await redisClient.del(failureKey(userName))
+  await getRedisClient().del(failureKey(userName))
 }
 
 /** 邮件发送频率限制：同一邮箱 5 分钟一封、每天最多 10 封，超限静默跳过 */
 export async function allowMailSend(kind: 'forgot' | 'verify', email: string) {
   const cooldownKey = `${keyPrefix()}:${kind}:cooldown:${email}`
   const dailyKey = `${keyPrefix()}:${kind}:daily:${email}`
-  const allowed = await redisClient.set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
+  const allowed = await getRedisClient().set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
 
   if (!allowed) {
     return false
   }
 
-  const count = await redisClient.incr(dailyKey)
+  const count = await getRedisClient().incr(dailyKey)
 
   if (count === 1) {
-    await redisClient.expire(dailyKey, FORGOT_DAILY_WINDOW_SECONDS)
+    await getRedisClient().expire(dailyKey, FORGOT_DAILY_WINDOW_SECONDS)
   }
 
   return count <= FORGOT_DAILY_MAX

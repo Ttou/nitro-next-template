@@ -14,6 +14,8 @@ export interface TransportResult {
 
 export interface MailTransport {
   send: (message: MailMessage) => Promise<TransportResult>
+  /** 释放连接池等资源，日志传输无需实现 */
+  close?: () => void
 }
 
 /**
@@ -96,5 +98,9 @@ export class SmtpMailTransport implements MailTransport {
         },
       )
     }
+  }
+
+  close() {
+    this.transporter.close()
   }
 }

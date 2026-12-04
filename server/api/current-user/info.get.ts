@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { currentUserGetInfoResSchema } from '~shared/dtos'
@@ -17,7 +17,7 @@ export default defineHandler({
   async handler() {
     const currentUser = requireCurrentUser()
 
-    const userInfo = await db.query.sysUser.findFirst({
+    const userInfo = await getDb().query.sysUser.findFirst({
       where: { userName: currentUser.userName },
       columns: { password: false },
       with: {

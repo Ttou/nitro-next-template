@@ -3,7 +3,7 @@ import { destr } from 'destr'
 import { IMPORT_TASK_PREFIX } from '~server/constants'
 import { getConfig } from '~server/infra/config'
 import { logger } from '~server/infra/logger'
-import { redisClient } from '~server/infra/redis'
+import { getRedisClient } from '~server/infra/redis'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3'
 import { generateId, parseMs } from '~shared/utils'
 
@@ -82,7 +82,7 @@ export async function createImportTask(
     rowsKey,
   }
 
-  await redisClient.set(metaKey(taskId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
+  await getRedisClient().set(metaKey(taskId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
 
   return taskId
 }
@@ -94,7 +94,7 @@ export async function createImportTask(
  * 读对象失败时保留对象，由孤儿清理任务按保留期回收。
  */
 export async function consumeImportTask(taskId: string): Promise<ImportTaskPayload | undefined> {
-  const raw = await redisClient.getdel(metaKey(taskId))
+  const raw = await getRedisClient().getdel(metaKey(taskId))
 
   if (!raw) {
     return undefined

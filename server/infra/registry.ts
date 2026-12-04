@@ -1,0 +1,117 @@
+import { createLogger } from './logger'
+
+const logger = createLogger('infra')
+
+/** 单个组件探活超时，避免连接异常时启动一直挂起 */
+const PROBE_TIMEOUT_MS = 5_000
+
+/**
+ * 基础设施 provider：描述第三方组件如何创建、探活与关闭。
+ * 创建函数本身要求幂等，registry 只缓存首次结果。
+ */
+export interface InfraProvider<T> {
+  /** 日志与实例索引使用的名称 */
+  name: string
+  create: () => T
+  probe?: (value: T) => Promise<unknown>
+  dispose?: (value: T) => Promise<void> | void
+}
+
+const instances = new Map<string, unknown>()
+
+/** 懒创建：启动插件会提前初始化，脚本等场景也可直接取用 */
+export function resolveInfra<T>(provider: InfraProvider<T>): T {
+  if (!instances.has(provider.name)) {
+    instances.set(provider.name, provider.create())
+  }
+  return instances.get(provider.name) as T
+}
+
+function withTimeout<T>(promise: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`连接超时（${PROBE_TIMEOUT_MS}ms）`)),
+      PROBE_TIMEOUT_MS,
+    )
+  })
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
+
+interface ProbeFailure {
+  name: string
+  error: unknown
+}
+
+/**
+ * 按注册顺序创建 provider 并并行探活。
+ * 任一组件失败时先关闭已创建的实例，再抛出聚合错误终止启动。
+ */
+export async function initInfra(providers: InfraProvider<any>[]): Promise<void> {
+  logger.info('开始初始化基础设施')
+
+  const created: InfraProvider<any>[] = []
+
+  try {
+    for (const provider of providers) {
+      resolveInfra(provider)
+      created.push(provider)
+    }
+  }
+  catch (error) {
+    await disposeInfra(created)
+    throw error
+  }
+
+  const results = await Promise.all(providers.map(async (provider): Promise<ProbeFailure | undefined> => {
+    if (!provider.probe) {
+      logger.info(`${provider.name} 初始化成功`)
+      return undefined
+    }
+
+    const startedAt = performance.now()
+
+    try {
+      await withTimeout(provider.probe(resolveInfra(provider)))
+      logger.info(`${provider.name} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
+      return undefined
+    }
+    catch (error) {
+      logger.error({ err: error }, `${provider.name} 初始化失败`)
+      return { name: provider.name, error }
+    }
+  }))
+
+  const failures = results.filter((failure): failure is ProbeFailure => failure !== undefined)
+
+  if (failures.length > 0) {
+    await disposeInfra(providers)
+    throw new AggregateError(
+      failures.map(failure => failure.error),
+      `基础设施初始化失败：${failures.map(failure => failure.name).join('、')}`,
+    )
+  }
+
+  logger.info('基础设施初始化完成')
+}
+
+/** 按注册逆序关闭，单个组件失败只记录日志，不阻断其余组件 */
+export async function disposeInfra(providers: InfraProvider<any>[]): Promise<void> {
+  for (const provider of [...providers].reverse()) {
+    if (!provider.dispose || !instances.has(provider.name)) {
+      continue
+    }
+
+    try {
+      await provider.dispose(instances.get(provider.name))
+    }
+    catch (error) {
+      logger.warn({ err: error }, `${provider.name} 关闭失败`)
+    }
+    finally {
+      instances.delete(provider.name)
+    }
+  }
+}

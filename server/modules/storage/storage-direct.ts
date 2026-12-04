@@ -6,7 +6,7 @@ import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
 import { getConfig } from '~server/infra/config'
-import { redisClient } from '~server/infra/redis'
+import { getRedisClient } from '~server/infra/redis'
 import { deleteObjects, presignPutObject, statObject } from '~server/lib/s3'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { compressImage, findReusableFile, registerUpload, toUploadResult } from '~server/modules/storage/storage'
@@ -87,10 +87,7 @@ export async function initDirectUpload(dto: StorageDirectInitReqDto): Promise<St
     compress: dto.compress,
   }
 
-  await redisClient.multi()
-    .hset(sessionKey(uploadId), toHash(session))
-    .expire(sessionKey(uploadId), SESSION_TTL_SECONDS)
-    .exec()
+  await getRedisClient().multi().hset(sessionKey(uploadId), toHash(session)).expire(sessionKey(uploadId), SESSION_TTL_SECONDS).exec()
 
   return {
     instant: false,
@@ -193,7 +190,7 @@ export async function abortDirectUpload(uploadId: string) {
 
 /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */
 async function assertOwnedSession(uploadId: string) {
-  const hash = await redisClient.hgetall(sessionKey(uploadId))
+  const hash = await getRedisClient().hgetall(sessionKey(uploadId))
 
   if (!hash || Object.keys(hash).length === 0) {
     throw new HTTPError({
@@ -242,5 +239,5 @@ function toHash(session: DirectSession) {
 }
 
 async function clearSession(session: DirectSession) {
-  await redisClient.del(sessionKey(session.uploadId))
+  await getRedisClient().del(sessionKey(session.uploadId))
 }

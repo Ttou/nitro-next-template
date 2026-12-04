@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { allowMailSend, sendVerifyEmail } from '~server/modules/auth/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
@@ -23,7 +23,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { email } = await event.req.json()
 
-    const [user] = await db
+    const [user] = await getDb()
       .select()
       .from(sysUser)
       .where(and(

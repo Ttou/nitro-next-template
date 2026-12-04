@@ -9,7 +9,7 @@ import type { Redis } from 'ioredis'
 import { EventEmitter } from 'node:events'
 import { getConfig } from '~server/infra/config'
 import { createLogger } from '~server/infra/logger'
-import { redisClient } from '~server/infra/redis'
+import { getRedisClient } from '~server/infra/redis'
 
 const logger = createLogger('notice-stream')
 
@@ -34,7 +34,7 @@ async function ensureSubscriber() {
   }
 
   pending ??= (async () => {
-    const client = redisClient.duplicate()
+    const client = getRedisClient().duplicate()
     client.on('error', error => logger.error(error, '通知公告订阅连接异常'))
     client.on('message', (channel, message) => {
       if (channel === noticeChannel()) {
@@ -65,7 +65,7 @@ export async function subscribeNoticeChange(listener: (message: string) => void)
 /** 广播通知公告变更信号；推送失败仅记录日志，不影响业务写入 */
 export async function publishNoticeChange(type: NoticeStreamEventType) {
   try {
-    await redisClient.publish(noticeChannel(), JSON.stringify({ type }))
+    await getRedisClient().publish(noticeChannel(), JSON.stringify({ type }))
   }
   catch (error) {
     logger.warn(error, '通知公告变更事件推送失败')

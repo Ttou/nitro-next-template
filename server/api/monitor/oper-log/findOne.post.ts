@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema } from '~shared/dtos'
@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { id } = await event.req.json()
-    const [record] = await db
+    const [record] = await getDb()
       .select()
       .from(sysOperLog)
       .where(eq(sysOperLog.id, id))

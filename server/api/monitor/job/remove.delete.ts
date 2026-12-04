@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
-import { db } from '~server/infra/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { permission } from '~server/modules/auth/guards'
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
 
-    await db
+    await getDb()
       .update(sysJob)
       .set({
         isDelete: YesOrNoEnum.YES,

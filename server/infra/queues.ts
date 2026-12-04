@@ -1,10 +1,13 @@
+import type { InfraProvider } from './registry'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { getConfig } from './config'
 import { createLogger } from './logger'
+import { resolveInfra } from './registry'
+
+const logger = createLogger('queue')
 
 const { appName, redis } = getConfig()
-const logger = createLogger('queue')
 
 /** 统一队列连接：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
 export const bullConnection = {
@@ -44,7 +47,40 @@ function createQueue(name: string) {
   return queue
 }
 
-export const operLogQueue = createQueue(QueueNameEnum.OPER_LOG)
-export const loginLogQueue = createQueue(QueueNameEnum.LOGIN_LOG)
-export const mailQueue = createQueue(QueueNameEnum.MAIL)
-export const jobQueue = createQueue(QueueNameEnum.JOB)
+interface Queues {
+  operLog: Queue
+  loginLog: Queue
+  mail: Queue
+  job: Queue
+}
+
+export const queuesProvider: InfraProvider<Queues> = {
+  name: 'BullMQ',
+  create() {
+    return {
+      operLog: createQueue(QueueNameEnum.OPER_LOG),
+      loginLog: createQueue(QueueNameEnum.LOGIN_LOG),
+      mail: createQueue(QueueNameEnum.MAIL),
+      job: createQueue(QueueNameEnum.JOB),
+    }
+  },
+  dispose: async (queues) => {
+    await Promise.all(Object.values(queues).map(queue => queue.close()))
+  },
+}
+
+export function getOperLogQueue() {
+  return resolveInfra(queuesProvider).operLog
+}
+
+export function getLoginLogQueue() {
+  return resolveInfra(queuesProvider).loginLog
+}
+
+export function getMailQueue() {
+  return resolveInfra(queuesProvider).mail
+}
+
+export function getJobQueue() {
+  return resolveInfra(queuesProvider).job
+}
