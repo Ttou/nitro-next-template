@@ -77,8 +77,6 @@ const ENV_OVERRIDES: EnvOverride[] = [
   { env: 'STORAGE_CLEANUP_EVERY', path: 'storage-cleanup.every' },
   { env: 'STORAGE_CLEANUP_RETENTION_DAYS', path: 'storage-cleanup.retentionDays', parse: asNumber },
   { env: 'STORAGE_CLEANUP_DRY_RUN', path: 'storage-cleanup.dryRun', parse: asBooleanUnlessFalse },
-
-  { env: 'WORKER_ENABLED', path: 'worker.enabled', parse: asBooleanUnlessFalse },
 ]
 
 /** 按点号路径写入，中间层不存在时逐级创建 */

@@ -203,8 +203,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 5. 异步任务与监控
 
 - 登录成功/失败由 `loginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `operLog()` 中间件投入 `oper_log` 队列。
-- 原生 BullMQ `Worker` 在 `server/plugins/queue-workers.ts` 启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。消费者清单与定时任务注册集中在 `server/runtime/workers.ts`，Web 进程与独立 worker 进程共用。
-- 消费者可拆分：`WORKER_ENABLED=false` 关掉当前进程的消费者（默认开启）。生产复用同一镜像起两个容器——worker 容器保持默认、不映射端口，Web 容器设 `WORKER_ENABLED=false`，邮件发送与图片压缩就不会和 HTTP 请求抢事件循环；本地用 `pnpm dev:worker` 单独起消费者进程。
+- 原生 BullMQ `Worker` 在 `server/plugins/` 启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
 - 存储对账 Worker 定时比对 S3 与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据，`tmp/` 下的分片与导入中转数据超期后一并回收。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 

@@ -30,7 +30,3 @@ storage-cleanup:
   every: 1d
   retentionDays: 7
   dryRun: true
-
-# 队列消费者开关：拆分为独立 worker 容器时，Web 侧用 WORKER_ENABLED=false 关闭
-worker:
-  enabled: true
