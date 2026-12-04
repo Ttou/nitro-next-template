@@ -1,16 +1,11 @@
 /**
- * 当前登录用户的个人信息、通知公告与密码维护接口。
+ * 当前用户通知公告 SSE 推送接口；其余接口已迁移至 nitro h3 路由。
  */
 import type { MessageEvent } from '@nestjs/common'
 import type { Observable } from 'rxjs'
-import type { FindCurrentUserNoticePageReqDto, ReadCurrentUserNoticesReqDto, UpdateCurrentUserPasswordReqDto, UpdateCurrentUserProfileReqDto, VerifyCurrentUserPasswordReqDto } from '~shared/dtos'
-import { Body, Controller, Get, Post, Sse } from '@nestjs/common'
-import { ApiBearerAuth, ApiExcludeEndpoint, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { OperLog } from '~server/interceptors'
-import { currentUserFindNoticesResSchema, currentUserGetInfoResSchema, currentUserGetProfileResSchema, findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema, readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema, updateCurrentUserPasswordReqSchema, updateCurrentUserProfileReqSchema, verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum } from '~shared/enums'
+import { Controller, Sse } from '@nestjs/common'
+import { ApiBearerAuth, ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger'
 import { NoticeStreamService } from '../system/notice/notice-stream.service'
-import { CurrentUserService } from './current-user.service'
 
 @ApiTags('当前用户接口')
 @ApiBearerAuth()
@@ -18,102 +13,13 @@ import { CurrentUserService } from './current-user.service'
 /** 当前用户自助服务接口，用户身份一律取自登录态而非请求参数 */
 export class CurrentUserController {
   constructor(
-    private currentUserService: CurrentUserService,
     private noticeStreamService: NoticeStreamService,
   ) {}
-
-  @ApiOperation({ summary: '获取当前用户信息' })
-  @ApiOkResponse({
-    description: '请求成功',
-    standardSchema: currentUserGetInfoResSchema(),
-  })
-  @Get('info')
-  async getInfo() {
-    return await this.currentUserService.getInfo()
-  }
-
-  @ApiOperation({ summary: '获取当前用户个人信息' })
-  @ApiOkResponse({
-    description: '请求成功',
-    standardSchema: currentUserGetProfileResSchema(),
-  })
-  @Get('profile')
-  async getProfile() {
-    return await this.currentUserService.getProfile()
-  }
-
-  @ApiOperation({ summary: '获取当前用户通知公告' })
-  @ApiOkResponse({
-    description: '请求成功',
-    standardSchema: currentUserFindNoticesResSchema(),
-  })
-  @Get('notices')
-  async findNotices() {
-    return await this.currentUserService.findNotices()
-  }
-
-  @ApiOperation({ summary: '分页查询当前用户通知' })
-  @ApiOkResponse({
-    description: '请求成功',
-    standardSchema: findCurrentUserNoticePageResSchema(),
-  })
-  @Post('notices/findPage')
-  async findNoticePage(@Body({
-    schema: findCurrentUserNoticePageReqSchema(),
-  }) dto: FindCurrentUserNoticePageReqDto,
-  ) {
-    return await this.currentUserService.findNoticePage(dto)
-  }
-
-  @ApiOperation({ summary: '标记当前用户通知已读' })
-  @ApiOkResponse({
-    description: '请求成功',
-    standardSchema: readCurrentUserNoticesResSchema(),
-  })
-  @Post('notices/read')
-  async readNotices(@Body({
-    schema: readCurrentUserNoticesReqSchema(),
-  }) dto: ReadCurrentUserNoticesReqDto,
-  ) {
-    return await this.currentUserService.readNotices(dto)
-  }
 
   /** SSE 长连接，持续推送当前用户的通知事件；不参与 OpenAPI 文档生成 */
   @ApiExcludeEndpoint()
   @Sse('notice-stream')
   noticeStream(): Observable<MessageEvent> {
     return this.noticeStreamService.stream()
-  }
-
-  @ApiOperation({ summary: '更新当前用户个人信息' })
-  @ApiOkResponse({ description: '请求成功' })
-  @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @Post('update-profile')
-  async updateProfile(@Body({
-    schema: updateCurrentUserProfileReqSchema(),
-  }) data: UpdateCurrentUserProfileReqDto,
-  ) {
-    return await this.currentUserService.updateProfile(data)
-  }
-
-  @ApiOperation({ summary: '更新当前用户密码' })
-  @ApiOkResponse({ description: '请求成功' })
-  @OperLog({ title: '个人中心', businessType: OperLogBusinessTypeEnum.UPDATE })
-  @Post('update-password')
-  async updatePassword(@Body({
-    schema: updateCurrentUserPasswordReqSchema(),
-  }) data: UpdateCurrentUserPasswordReqDto,
-  ) {
-    return await this.currentUserService.updatePassword(data)
-  }
-
-  @ApiOperation({ summary: '校验当前用户密码（锁屏解锁）' })
-  @ApiOkResponse({ description: '请求成功' })
-  @Post('verify-password')
-  async verifyPassword(@Body({
-    schema: verifyCurrentUserPasswordReqSchema(),
-  }) data: VerifyCurrentUserPasswordReqDto,
-  ) {
-    return await this.currentUserService.verifyPassword(data)
   }
 }

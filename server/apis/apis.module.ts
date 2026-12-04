@@ -3,7 +3,6 @@
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
-import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
@@ -29,7 +28,6 @@ import { TelemetryModule } from './telemetry'
 
 @Module({
   imports: [
-    AuthModule,
     CaptchaModule,
     CurrentUserModule,
     DashboardModule,
@@ -59,10 +57,6 @@ import { TelemetryModule } from './telemetry'
       {
         path: 'api',
         children: [
-          {
-            path: 'auth',
-            module: AuthModule,
-          },
           {
             path: 'captcha',
             module: CaptchaModule,

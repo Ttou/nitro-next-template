@@ -1,15 +1,16 @@
 import type { Middleware } from 'nitro/h3'
 import type { ContextCurrentUser } from '~server/interfaces/cls-store.interface'
-import { createExpressContext, XltMode } from '@xlt-token/core'
+import { XltMode } from '@xlt-token/core'
 import { and, eq } from 'drizzle-orm'
 import { uniqBy } from 'es-toolkit'
-import { HTTPError, setResponseHeader } from 'nitro/h3'
+import { HTTPError } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
 import { YesOrNoEnum } from '~shared/enums'
 import { requireCurrentUser, runWithRequestContext, setCurrentUser } from './context'
+import { createXltHttpContext } from './http-context'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */
 const PASSWORD_EXPIRED_ALLOWED_PATHS = [
@@ -112,21 +113,7 @@ function assertPasswordNotExpired(pathname: string, user: ContextCurrentUser): v
  */
 export function requireLogin(): Middleware {
   return async (event, next) => runWithRequestContext(event, async () => {
-    const headers = Object.fromEntries(event.req.headers.entries())
-    const httpContext = createExpressContext(
-      {
-        headers,
-        query: Object.fromEntries(event.url.searchParams),
-        _xltState: {},
-      },
-      {
-        setHeader(name, value) {
-          setResponseHeader(event, name, value)
-        },
-        // 未使用 cookie
-        cookie() {},
-      },
-    )
+    const httpContext = createXltHttpContext(event)
 
     // xlt 抛出的 NotLoginException 不是 HTTPError，h3 会在进入统一错误出口前打印整块堆栈；转成 HTTPError 保持静默
     const loginResult = await getXltInstance().stpLogic.checkLogin(httpContext).catch((err: unknown) => {
