@@ -3,7 +3,7 @@ import { getConfig } from '~server/compat/config'
 import { logger } from '~server/compat/logger'
 import { redisClient } from '~server/compat/redis'
 
-/** 与 Nest 侧 CacheModule 一致：键前缀 `${appName}:cache` */
+/** 与迁移前缓存实现一致：键前缀 `${appName}:cache` */
 function cachePrefix() {
   return [getConfig().appName, 'cache'].join(':')
 }

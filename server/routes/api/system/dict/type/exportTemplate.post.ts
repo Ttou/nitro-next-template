@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { importSystemDictTypeExcel } from '~server/apis/system/dict/type/type.excel'
+import { importSystemDictTypeExcel } from '~server/lib/excel-definitions/dict-type.excel'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { PermissionEnum } from '~shared/enums'

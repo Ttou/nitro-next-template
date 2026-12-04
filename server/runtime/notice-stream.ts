@@ -1,7 +1,7 @@
 import { logger } from '~server/compat/logger'
 import { redisClient } from '~server/compat/redis'
 
-/** 与 Nest 侧 NoticeStreamService 共用的 Redis 频道 */
+/** 通知流共用的 Redis 频道 */
 const NOTICE_STREAM_CHANNEL = 'nitro_template:notice:stream'
 
 export type NoticeStreamEventType = 'created' | 'updated' | 'removed'

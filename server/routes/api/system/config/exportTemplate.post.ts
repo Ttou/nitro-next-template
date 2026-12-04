@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { importSystemConfigExcel } from '~server/apis/system/config/config.excel'
+import { importSystemConfigExcel } from '~server/lib/excel-definitions/config.excel'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { PermissionEnum } from '~shared/enums'

@@ -73,7 +73,7 @@ export async function isRegisterEnabled() {
 
 /**
  * 校验图形验证码，与 CaptchaService 一致：默认忽略大小写，校验通过后删除缓存。
- * key 由 Nest 侧生成，因此前缀必须与 `${appName}:captcha` 配置一致。
+ * 验证码键前缀必须与 `${appName}:captcha` 配置一致。
  */
 export async function verifyCaptcha(captchaId?: string, captchaValue?: string) {
   if (!captchaId || !captchaValue) {
@@ -121,7 +121,7 @@ export function decryptPassword(password: string, message = ErrorEnum.label(Erro
   }
 }
 
-/** 与 Nest NodeAdapter 一致：直接取 socket 远端地址 */
+/** 直接取 socket 远端地址 */
 export function getClientIp(event: H3Event) {
   return getRequestIP(event) ?? 'unknown'
 }

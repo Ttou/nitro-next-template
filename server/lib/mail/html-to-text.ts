@@ -52,7 +52,7 @@ function attributeValue(attributes: string, name: string) {
 }
 
 /**
- * HTML 转纯文本，行为与 @nestjs/mail 的 text.util 保持一致：
+ * HTML 转纯文本，保留既有邮件的渲染约定：
  * 段落/标题空行分隔、列表项 `- `、单元格空格分隔、链接保留目标地址
  */
 export function htmlToText(source: string) {

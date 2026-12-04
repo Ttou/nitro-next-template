@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
 import type { z } from 'zod'
-import type { IExcelDefinition } from '~nestjs-modules/excel'
+import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
 import { WorkbookReader, WorkbookWriter } from '@cj-tech-master/excelts'
 import { setResponseHeaders } from 'nitro/h3'
@@ -9,7 +9,7 @@ import { logger } from '~server/compat/logger'
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BATCH_SIZE = 1000
 
-/** 与 nestjs-modules ExcelService 相同的默认工作表名与文件名 */
+/** 未指定工作表名与文件名时的兜底值 */
 const DEFAULT_SHEET_NAME = 'Sheet1'
 const defaultFileName = () => `${Date.now()}.xlsx`
 
@@ -75,7 +75,7 @@ async function createWorkbook(stream: PassThrough, definition: IExcelDefinition,
   await workbook.commit()
 }
 
-/** 与 Nest StreamableFile 一致的下载头，返回 Web 流供 h3 直接下发 */
+/** 下载头沿用既有约定，返回 Web 流供 h3 直接下发 */
 export async function exportExcel(event: H3Event, definition: IExcelDefinition, data: unknown[]) {
   const fileName = definition.fileName ?? defaultFileName()
   const stream = new PassThrough()
@@ -101,7 +101,7 @@ export function getExcelHeaders(definition: IExcelDefinition) {
 
 /**
  * 读取表格：按 schema 字段顺序取列，只取原始单元格值（跳过表头），
- * 与 Nest ExcelService.importFile 一致，不做校验与转换
+ * 只取原始单元格值，不做校验与转换
  */
 export async function readExcelRows<S extends z.ZodObject>(definition: IExcelDefinition<S>, stream: Readable): Promise<z.infer<S>[]> {
   const reader = new WorkbookReader(stream, {

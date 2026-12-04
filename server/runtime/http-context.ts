@@ -3,7 +3,7 @@ import { createExpressContext } from '@xlt-token/core'
 import { setResponseHeader } from 'nitro/h3'
 
 /**
- * 把 h3 事件包装成 xlt 的 HttpContext，与 Nest ContextService.createHttpContext 语义一致。
+ * 把 h3 事件包装成 xlt 的 HttpContext，对齐既有 HTTP 上下文语义。
  * 没有用到 cookie，因此 get 一律返回 null。
  */
 export function createXltHttpContext(event: H3Event) {

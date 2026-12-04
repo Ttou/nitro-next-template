@@ -1,5 +1,5 @@
 import type { Middleware } from 'nitro/h3'
-import type { LoginLogQueueData } from '~server/modules/queues'
+import type { LoginLogQueueData } from '~server/constants'
 import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { loginLogQueue } from '~server/compat/queues'

@@ -10,7 +10,7 @@ import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/d
 import { YesOrNoEnum } from '~shared/enums'
 import { parseMs } from '~shared/utils'
 
-/** 与 Nest @CacheTTL('1d') 一致：ms 解析结果直接作为 SETEX 秒数 */
+/** TTL '1d' 经 ms 解析后直接作为 SETEX 秒数 */
 const CONFIG_CACHE_TTL_SECONDS = parseMs('milliseconds', '1d')
 
 /** 按 configKey 查询，结果缓存 1 天；写操作会主动清除对应缓存 */

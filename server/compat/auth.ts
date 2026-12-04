@@ -15,8 +15,8 @@ const stpInterface: StpInterface = {
 }
 
 /**
- * 与 Nest 运行时保持一致：不指定 strategy，默认使用 UuidStrategy 的不透明令牌。
- * Nest 侧实际下发的就是 UUID 令牌，双栈期间两边共用同一存储，令牌可互相识别。
+ * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：
+ * 历史上签发的就是 UUID 令牌，沿用同一策略以保持已有令牌兼容。
  */
 const instance = createXltInstance({
   config: {

@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { defineHandler } from 'nitro/h3'
-import { importSystemUserExcel } from '~server/apis/system/user/user.excel'
+import { importSystemUserExcel } from '~server/lib/excel-definitions/user.excel'
 import { openAPIResponseSchema } from '~server/openapi/schema'
 import { requireCurrentUser } from '~server/runtime/context'
 import { getExcelHeaders, readExcelRows } from '~server/runtime/excel'

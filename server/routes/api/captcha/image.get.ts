@@ -6,7 +6,7 @@ import { openAPIResponseSchema } from '~server/openapi/schema'
 import { captchaImageResSchema } from '~shared/dtos'
 import { generateId } from '~shared/utils'
 
-/** 与 Nest 侧 captcha 模块配置一致：3 分钟过期 */
+/** 验证码缓存 3 分钟过期 */
 const CAPTCHA_TTL_SECONDS = 3 * 60
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'

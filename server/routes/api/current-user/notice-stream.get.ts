@@ -4,7 +4,7 @@ import { logger } from '~server/compat/logger'
 import { redisClient } from '~server/compat/redis'
 import { requireLogin } from '~server/runtime/guards'
 
-/** 与 Nest 侧 NoticeStreamService 共用的 Redis 频道 */
+/** 通知流共用的 Redis 频道 */
 const NOTICE_STREAM_CHANNEL = 'nitro_template:notice:stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */

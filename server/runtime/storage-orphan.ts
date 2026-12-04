@@ -10,9 +10,8 @@ import { getConfig } from '~server/compat/config'
 import { db } from '~server/compat/db'
 import { logger } from '~server/compat/logger'
 import { bullConnection, bullPrefix } from '~server/compat/queues'
-import { CHUNK_TEMP_PREFIX, isManagedStorageKey } from '~server/constants'
+import { CHUNK_TEMP_PREFIX, isManagedStorageKey, QueueNameEnum } from '~server/constants'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
-import { QueueNameEnum } from '~server/modules/queues/queues.constant'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
 const DELETE_BATCH_SIZE = 1000

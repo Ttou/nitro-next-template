@@ -1,6 +1,6 @@
 import type { Database } from '../database.ts'
+import { getRandomValues } from 'node:crypto'
 import { bcrypt } from 'hash-wasm'
-import { genSalt } from '../../nestjs-modules/hash/hash.constant.ts'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
 import { generateId } from '../../shared/utils/index.ts'
 import { relUserRole, sysUser } from '../schema/index.ts'
@@ -19,7 +19,7 @@ export async function seedSysUser(
   // 与后端 HashService.bcryptCrypto 保持一致，按初始密码动态生成 bcrypt 密文
   const password = await bcrypt({
     password: initPassword,
-    salt: genSalt(),
+    salt: getRandomValues(new Uint8Array(16)),
     costFactor: 10,
   })
 

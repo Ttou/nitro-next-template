@@ -30,7 +30,7 @@ export function stripAdditionalProperties<T>(value: T): T {
  * 把 zod schema 包装成 nitro-openapi-schemas 可消费的 Standard Schema
  *
  * 该模块直接调用 `~standard.jsonSchema`，zod 原生转换不支持 `Date`，会直接抛错；
- * 这里改用 zod-openapi 转换（与 Nest 旧文档保持一致），并把组件放进 `$defs`，
+ * 这里改用 zod-openapi 转换（与迁移前文档保持一致），并把组件放进 `$defs`，
  * 由文档模块统一提升到 `components/schemas`。
  */
 export function openAPIResponseSchema(schema: unknown) {
@@ -78,7 +78,7 @@ export function openAPIResponseSchema(schema: unknown) {
 
 /**
  * 校验用的别名 schema：运行时委托 zod 校验，文档转换走 zod-openapi，
- * 使别名 DTO 继续输出为 allOf 引用（与旧 Nest 文档一致，避免类型被内联）
+ * 使别名 DTO 继续输出为 allOf 引用（与迁移前文档一致，避免类型被内联）
  */
 export function openAPIValidatedSchema<S extends z.ZodType>(schema: S): S {
   return openAPIResponseSchema(schema) as unknown as S

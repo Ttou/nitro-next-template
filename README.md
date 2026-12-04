@@ -1,6 +1,6 @@
 # Nitro Next Template
 
-一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Nitro** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 单文件 Node 服务。
+一套开箱即用的后台管理系统模板：**Vue 3 + Nitro 3（h3）+ Drizzle ORM** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 单文件 Node 服务。
 
 模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置 / 通知公告）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、三种布局与偏好设置（暗色主题 / 多标签页 / 菜单搜索 / 锁屏 / 全屏）、系统监控（在线用户 / 登录与操作日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
 
@@ -23,16 +23,16 @@
 
 | 领域 | 选型 |
 | --- | --- |
-| 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
+| 框架 | Nitro 3 内置 h3（文件路由 + `defineValidatedHandler`，无自研路由包装） |
 | 运行时 / 构建 | Nitro 3 + Rolldown（服务端打包为 `index.mjs`） |
 | ORM | Drizzle ORM 1.0（`drizzle-kit` 管理 schema 与迁移）、MySQL 8 |
-| 数据校验 | Zod 4 + `StandardSchemaValidationPipe`，`zod-openapi` 生成 OpenAPI |
-| 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
-| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 |
-| 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
-| 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
-| 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
-| 其他 | nestjs-cls（请求上下文）、nestjs-pino、excelts、hash-wasm、@napi-rs/canvas |
+| 数据校验 | Zod 4，路由 `validate: { body, query }`，`nitro-openapi-schemas` 生成 OpenAPI |
+| 鉴权 | `@xlt-token/core` + `store-redis`（不透明 UUID 令牌、Redis 会话、中间件权限校验） |
+| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 原生 `Queue` / `Worker` |
+| 文件存储 | `@aws-sdk/client-s3`（本地用 RustFS，可换 MinIO / OSS / S3） |
+| 邮件 | nodemailer + handlebars（SMTP / 日志传输、BullMQ 异步重试与幂等） |
+| 日志 | pino + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
+| 其他 | `node:async_hooks` ALS（请求上下文）、excelts、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
@@ -49,12 +49,12 @@ flowchart LR
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
-    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["NestJS App<br/>(nitro/vite 插件挂载)"]
+    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["Nitro (h3) App<br/>(nitro/vite 插件挂载)"]
   end
 
   subgraph Prod["生产期"]
     WEB[".web 静态产物"] --> GW["网关 / Nginx"]
-    GW -->|"/api"| SRV[".server/index.mjs<br/>Nitro + NestJS"]
+    GW -->|"/api"| SRV[".server/index.mjs<br/>Nitro (h3)"]
   end
 
   subgraph Infra["基础设施"]
@@ -79,10 +79,9 @@ flowchart LR
 ### 分层说明
 
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
-- **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
-- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
+- **`server/`** — Nitro 服务端：`routes/api/**` 按文件路径生成接口，`runtime/` 放业务逻辑，`compat/` 放基础设施单例，`plugins/` 启动队列消费者。
+- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/lib/excel-definitions/`。
 - **`db/`** — Drizzle schema（`schema/`）、关系定义（`relations.ts`）、drizzle-kit 版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
-- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`，通过 `registerAsync` 注入配置，全局注册。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
 ### 一次请求的完整链路
@@ -91,10 +90,10 @@ flowchart LR
 
 1. 页面 `web/views/biz/system/user/index.vue` 调用 `Apis.SystemUser.findPage()`。
 2. Alova 拦截器注入 `Authorization: Bearer <token>`，丢弃空查询参数。
-3. 请求命中 `/api/system/user/findPage`，`XltTokenGuard` 校验 token 并把当前用户写入 CLS，再校验 `@XltCheckPermission` 声明的按钮权限。
-4. `StandardSchemaValidationPipe` 用 Zod schema 校验入参，失败抛 `BadRequestException`（取第一条错误信息）。
-5. Service 通过 Drizzle 查询，`ContextService` 提供当前用户与审计字段填充。
-6. `DefaultFilter` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
+3. 请求命中 `server/routes/api/system/user/findPage.post.ts`，`requireLogin()` 校验 token 并把当前用户写入 ALS（`server/runtime/context.ts`），`permission()` 校验按钮权限。
+4. `defineValidatedHandler` 用 Zod schema 校验入参，失败抛 `HTTPError`（取第一条错误信息）。
+5. `runtime/` 中的业务函数通过 Drizzle 查询，`requireCurrentUser()` 提供当前用户与审计字段填充。
+6. `server/error.ts` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
 
 ---
 
@@ -119,27 +118,21 @@ flowchart LR
 │       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理 / 邮件日志
 │       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
-├── server/                     # NestJS 服务端
-│   ├── apis/                   # 业务接口（Controller + Service + Module）
-│   ├── configs/                # 配置聚合 + 各模块 options
-│   ├── constants/              # 对象键规则（storage.constant）
-│   ├── enums/                  # 错误码、缓存键、CLS 键、运行环境
-│   ├── customs/                # ORM 日志、Redis/Token 定制
-│   ├── filters/                # 全局异常过滤器
-│   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
-│   ├── interceptors/           # 登录日志拦截器
-│   ├── modules/                # 自定义模块，index.ts 统一导出
-│   │   ├── context/            # 基于 CLS 的请求上下文服务
-│   │   ├── import-task/        # 导入任务暂存（Redis，上传与进度消费解耦）
-│   │   ├── mail/               # 邮件服务（MailService / 日志 / 邮件类）
-│   │   ├── password/           # 密码策略（历史复用、有效期与过期判定）
-│   │   └── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
+├── server/                     # Nitro 服务端
+│   ├── routes/api/             # 文件路由（路径即接口，validate + meta.openAPI 声明契约）
+│   ├── runtime/                # 业务逻辑（鉴权、存储、导入、邮件、日志消费者）
+│   ├── compat/                 # 基础设施单例（config / db / redis / auth / queues / logger）
+│   ├── lib/                    # 通用实现（S3、邮件、Excel 定义）
+│   ├── constants/              # 队列名与任务选项、对象键规则
+│   ├── configs/                # c12 配置的 Zod schema
+│   ├── middleware/             # 全局中间件（请求上下文、遥测）
+│   ├── plugins/                # 启动期钩子（BullMQ Worker、存储清理调度）
+│   ├── openapi/                # OpenAPI schema 包装
+│   ├── telemetry/              # OTel provider 与日志流
 │   ├── validators/             # 上传文件类型校验
-│   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
-│   └── main.ts                 # 启动入口、OpenAPI 文档生成、Basic Auth
+│   └── error.ts                # 统一错误响应
 ├── shared/                     # 前后端共享：enums / dtos / utils
-├── db/                         # entities / seeders
-├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
+├── db/                         # Drizzle schema / relations / migrations / seeders
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
 ├── resource/                   # 部署资源（.env.deploy、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
@@ -155,7 +148,7 @@ flowchart LR
 
 ### 1. 前后端一体开发，构建期分离
 
-- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
+- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 Nitro 服务端挂到同一端口；`/api`、`/openapi-json` 由 Nitro 处理，其余请求走 Vite。因此开发期无跨域、无反向代理。
 - **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录，产物可脱离源码独立运行。
 
 ### 2. Zod 单一数据源：校验 → 文档 → 前端类型 → 表单规则
@@ -164,8 +157,8 @@ flowchart LR
 
 ```
 shared/dtos/*.ts (zod)
-   ├─> 运行时校验：@Body({ schema: xxxSchema() }) + StandardSchemaValidationPipe
-   ├─> OpenAPI 文档：zod-openapi 转换（input/output 双向，响应剥离 additionalProperties）
+   ├─> 运行时校验：defineValidatedHandler({ validate: { body, query } })
+   ├─> OpenAPI 文档：nitro-openapi-schemas（input/output 双向，响应剥离 additionalProperties）
    ├─> 前端接口类型：alova wormhole 读取 /openapi-json 生成 web/apis/
    └─> 前端表单规则：zodFormRules(xxxReqSchema()) 生成 element-plus rules
 ```
@@ -184,7 +177,7 @@ POST /api/auth/login        → { userName, password(密文), captchaId?, captch
                               ↓ StpLogic.login() 签发令牌（7d 固定过期，会话存 Redis）
 POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立即作废
 后续请求                     → Authorization: Bearer <token>
-                              ↓ XltTokenGuard 校验 + 写入 CLS + @XltCheckPermission 权限校验
+                              ↓ requireLogin() 校验 + 写入 ALS + permission() 权限校验
 ```
 
 - 密码在浏览器用 `crypto.subtle` 加密，明文不出网；RSA 密钥对由 `pnpm gen:secrets` 生成到 `resource/secrets/`。
@@ -195,23 +188,23 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 密码策略：新密码需 8–32 位，且至少包含大写字母、小写字母、数字、特殊字符中的三类；创建用户、重置密码、修改密码共用同一份 DTO 校验。
 - 密码历史与有效期：`sys.password.historyCount` 控制最近 N 次密码不可复用（默认 5，0 不保留历史），`sys.password.expireDays` 控制有效期（默认 90 天，0 永不过期）；过期后登录会跳转强制改密页，服务端仅放行改密、身份、刷新与登出接口。
 - 前端 Alova 拦截器收到 401 时先调用 `POST /api/auth/refresh` 续期并重放请求（并发单飞），刷新失败才清空登录态；新令牌通过 `storage` 事件同步到其他标签页。
-- 权限标识统一维护在 `shared/enums/permission.ts`，服务端 `@XltCheckPermission(PermissionEnum.X)` 与前端 `v-permission="PermissionEnum.X"` 同源。
+- 权限标识统一维护在 `shared/enums/permission.ts`，服务端 `permission(PermissionEnum.X)` 与前端 `v-permission="PermissionEnum.X"` 同源。
 - 用户权限来自「角色 → 菜单」聚合：菜单类型为 `F`（按钮）的 `menuKey` 作为权限点，其余作为路由。
 
-### 4. 请求上下文（CLS）
+### 4. 请求上下文（ALS）
 
-`nestjs-cls` 为每个请求建立独立上下文，`ContextService` 封装常用能力：
+`node:async_hooks` 的 `AsyncLocalStorage` 为每个请求建立独立上下文（`server/runtime/context.ts`）：
 
-- `getCurrentUser()` / `setCurrentUser()`
-- `bindCurrentUserToEntity(entity, 'create' | 'update')` 自动填充审计字段
-- `createHttpContext()` 适配 xlt-token 的 `HttpContext`
+- `getCurrentUser()` / `requireCurrentUser()` / `setCurrentUser()`
+- 队列任务、导入消费等异步流程通过当前快照获取操作人，避免重复查库
+- `createXltHttpContext()` 适配 xlt-token 的 `HttpContext`
 - 不再生成请求 ID，日志与链路统一通过 OTel `trace_id` / `span_id` 关联
 
 ### 5. 异步任务与监控
 
-- 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
-- `LoginLogProcessor` 消费任务：写入 `sys_login_log`（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
-- `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
+- 登录成功/失败由 `loginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `operLog()` 中间件投入 `oper_log` 队列。
+- 原生 BullMQ `Worker` 在 `server/plugins/` 启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
+- 存储对账 Worker 定时比对 S3 与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
@@ -230,7 +223,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`nestjs-modules/excel` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
+`server/lib/excel.ts` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 
@@ -276,7 +269,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 缺口 | 现状与依据 |
 | --- | --- |
 | 短信通道 | 已接入邮件通道（含忘记密码），短信验证码 / 通知尚未接入，验证码仅支持图形一种 |
-| 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 邮件发送 / 存储对账）。存储对账由 `storage-orphan.scheduler` 按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
+| 定时任务管理 | 队列只服务内部场景（登录日志 / 操作日志 / 邮件发送 / 存储对账）。存储对账由 `storage-orphan-worker` 插件按环境变量固定调度，没有任务的增删改查、手动触发与执行记录 |
 | 代码生成器 | 新增业务模块需手写 entity → DTO → API → 页面四层，无脚本化生成 |
 
 ### 架构与按需能力
@@ -344,7 +337,7 @@ pnpm dev
 
 | 命令 | 作用 |
 | --- | --- |
-| `pnpm dev` | 以 `APP_ENV=dev` 启动 Vite + Nest |
+| `pnpm dev` | 以 `APP_ENV=dev` 启动 Vite + Nitro |
 | `pnpm lint` | ESLint 检查全仓 + Stylelint 检查 `web/` 样式 |
 | `pnpm lint:fix` | ESLint 与 Stylelint 自动修复 |
 | `pnpm typecheck` | 按项目引用执行 TypeScript 类型检查（前端 + 服务端） |
@@ -394,8 +387,7 @@ pnpm build:server   # → .server/
 ```
 .server/
 ├── index.mjs        # Nitro 打包后的服务入口
-├── _chunks/ _libs/  # 拆分的代码与追踪到的依赖
-├── node_modules/    # traceDeps 追踪出的运行时依赖
+├── _chunks/ _libs/  # 拆分的代码与依赖（生产依赖已打进产物）
 ├── secrets/         # 由 resource/secrets/ 复制而来
 ├── .env.deploy      # 部署环境变量
 └── package.json     # start: node --env-file .env.deploy index.mjs
@@ -411,7 +403,7 @@ cd .server && node --env-file .env.deploy index.mjs
 
 1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
 2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `.server/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
-3. 生产配置来自 `resource/.env.deploy`（`APP_ENV=prod`、`NITRO_PORT` 等），`ConfigModule` 显式忽略 `.env` 文件，因此不要在 `.env` 里期待服务端配置生效。
+3. 生产配置来自 `resource/.env.deploy`（`APP_ENV=prod`、`NITRO_PORT` 等），c12 读取根目录 `.config.prod.yaml` 并由环境变量覆盖；不要依赖 `.env` 文件注入服务端配置。
 4. 换存储只需改 `S3_*` 环境变量（endpoint / bucket / 凭证 / publicUrl），代码无需改动。
 
 ### 容器镜像
@@ -474,10 +466,10 @@ docker compose --profile app up -d --build
 ### 新增一个接口
 
 1. 在 `shared/dtos/for-api/` 定义请求/响应 schema（`lazySchema` + `defineSchema`），导出对应类型。
-2. 在 `server/apis/<模块>/` 写 Controller / Service / Module，Controller 用 `@Body({ schema })`、`@Query({ schema })` 接入校验，用 `@XltCheckPermission(PermissionEnum.X)` 声明权限。
-3. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）。
-4. 需要导入导出时，在业务模块目录建 `<模块>.excel.ts`（如 `server/apis/system/user/user.excel.ts`），用 `defineExcel` 声明表格，由 Controller 直接相对引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
-5. 模块注册到 `server/apis/apis.module.ts` 的 `imports` 与 `RouterModule` 路由树（`/api` 前缀在此统一挂载）。
+2. 在 `server/routes/api/<模块>/<动作>.<method>.ts` 新建文件路由，用 `defineValidatedHandler` 声明 `validate.body` / `validate.query`、`middleware: [requireLogin(), permission(PermissionEnum.X)]`，并通过 `meta.openAPI` 固定 `operationId`、`tags` 与参数顺序。
+3. 业务逻辑放在 `server/runtime/`，通过 `compat/db` 访问数据库、`requireCurrentUser()` 取当前用户。
+4. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）。
+5. 需要导入导出时，在 `server/lib/excel-definitions/` 建 `<模块>.excel.ts`，用 `defineExcel` 声明表格，由路由引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
 6. 启动服务后执行 `pnpm gen:apis`，前端即可获得 `Apis.Xxx.yyy()` 的类型提示。
 
 ### 新增一个页面
@@ -489,14 +481,14 @@ docker compose --profile app up -d --build
 
 ### 其他约定
 
-- 数据库主键统一 UUID v7（`db/schema/base.ts` 的 `id` 默认值），审计字段 `createBy/createdAt/updateBy/updatedAt` 由列默认值（`$defaultFn` / `$onUpdate`）与 `ContextService` 填充。
-- Drizzle 的写入不会自动包事务：多步写入用 `this.db.transaction(async (tx) => ...)`，或注入 `TransactionHost<TransactionalAdapterDrizzleOrm<Database>>` 后用 `withTransaction()` 开启、在回调内通过 `transactionHost.tx` 取事务句柄。适配器在 `configs/options/cls.option.ts` 注册。
-- 业务唯一键（账号、邮箱、角色/岗位/部门/配置/菜单标识、字典类型、同类型下的字典值）同时依赖预检与数据库唯一索引：预检负责给出友好提示，并发写入由唯一索引兜底，`DefaultFilter` 会把唯一冲突转换成 400 业务错误。新增唯一键时需在 schema 声明唯一索引并生成迁移。
+- 数据库主键统一 UUID v7（`db/schema/base.ts` 的 `id` 默认值），审计字段 `createBy/createdAt/updateBy/updatedAt` 由列默认值（`$defaultFn` / `$onUpdate`）与 `requireCurrentUser()` 填充。
+- Drizzle 的写入不会自动包事务：多步写入用 `db.transaction(async (tx) => ...)`，回调内一律使用 `tx`。
+- 业务唯一键（账号、邮箱、角色/岗位/部门/配置/菜单标识、字典类型、同类型下的字典值）同时依赖预检与数据库唯一索引：预检负责给出友好提示，并发写入由唯一索引兜底，`server/error.ts` 会把唯一冲突转换成 400 业务错误。新增唯一键时需在 schema 声明唯一索引并生成迁移。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改 schema 并执行 `pnpm db:generate` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
-- 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
+- 配置由 c12 读取根目录 `.config.{dev,prod}.yaml`，敏感项与部署差异通过环境变量在 `server/compat/config.ts` 覆盖，再由 Zod schema 校验。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
-- `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`drizzle-orm`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
+- `web/**` 禁止 import `~db`、`~server` 及服务端运行时库（`drizzle-orm`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

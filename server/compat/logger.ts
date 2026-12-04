@@ -7,7 +7,7 @@ import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
 
-/** 把当前 OTel span 上下文注入日志，保持与 Nest 侧 pino 一致 */
+/** 把当前 OTel span 上下文注入日志，保持与既有日志格式一致 */
 function traceContextMixin(): Record<string, string> {
   const span = trace.getActiveSpan()
   if (!span) {
@@ -43,7 +43,7 @@ function createStreams(): StreamEntry[] {
   return streams
 }
 
-/** h3 侧的 pino 单例（Nest 侧仍由 nestjs-pino 管理，P5 后统一） */
+/** 进程级 pino 单例：请求日志与业务日志共用 */
 export const logger = pino({
   messageKey: 'msg',
   timestamp: pino.stdTimeFunctions.epochTime,

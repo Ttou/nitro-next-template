@@ -1,12 +1,12 @@
-import type { ImportTaskPayload } from '~server/modules/import-task/import-task.constant'
+import type { ImportTaskPayload } from '~server/runtime/import-task'
 import type { ImportFailureRow } from '~shared/utils'
 import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { ErrorEnum } from '~server/enums'
-import { IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import-task/import-task.constant'
 import { deleteAppCache, getAppCache } from '~server/runtime/cache'
 import { requireCurrentUser } from '~server/runtime/context'
 import { requireLogin } from '~server/runtime/guards'
+import { IMPORT_TASK_CHUNK_SIZE } from '~server/runtime/import-task'
 import { runImportChunk } from '~server/runtime/importers'
 
 /** SSE 心跳间隔，避免代理断开长时间无输出的连接 */

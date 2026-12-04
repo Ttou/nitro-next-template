@@ -1,6 +1,6 @@
 # NestJS → Nitro h3 迁移方案（v5）
 
-- 状态：方案定稿，待实施
+- 状态：已实施完成（P0–P5；依赖树无 Nest 包，遗留入口已删除）
 - 分支：`nitro-h3`（基于 `next` 创建）
 - 日期：2026-12-04
 
@@ -66,7 +66,7 @@ server/
   configs/
     config.schema.ts        # zod 4 schema：配置形状 + 默认值 + 启动期校验
   compat/
-    db.ts                   # Drizzle 单例（双栈共享）
+    db.ts                   # Drizzle 单例
     logger.ts               # pino 单例
     config.ts               # c12 加载 YAML + 环境变量覆盖（§4.12）
   lib/
@@ -175,19 +175,17 @@ export default async function telemetry(event: H3Event, next: () => unknown) {
 - W3C `traceparent` 提取保持与现有 `HttpTelemetryInterceptor` 一致；排除 `/openapi`、`/api/telemetry`（已无 `/bull-ui`）；
 - dev 可选开启 `tracingChannel` + `tracingLogger` 打印本地时间线，仅调试用，不进生产。
 
-### 4.7 OpenAPI 双源合并
+### 4.7 OpenAPI 单一来源
 
-- dev 的 `/openapi-json` = Nest 旧文档（`SwaggerModule` 仅保留 dev，只覆盖未迁移 controller）+ `nitro-openapi-schemas` 新文档（合并 paths/components）；
-- 迁移某 controller 时同步从 Nest 删除，保证无重名；
-- 全程保持 `pnpm gen:apis` 可用，golden diff 作为 CI gate；
-- 注意输出从 3.0.0 变为 3.1.0，P0 先验证 alova codegen 兼容。
+- P5 后 dev 的 `/openapi-json` 只读取 `nitro-openapi-schemas` 生成的 `/_openapi.json`，过滤无 `operationId` 的文件路由后按路径字典序输出；
+- 全程保持 `pnpm gen:apis` 零 diff 作为回归 gate；
+- 输出为 OpenAPI 3.1.0，已在 P0 验证 alova codegen 兼容。
 
-### 4.8 遗留兜底（绞杀期）
+### 4.8 遗留兜底（已在 P5 拆除）
 
-- 兜底不建 `routes/[...].ts`：dev 由 `nitro.config` 的 `routes: { '/:path(api|openapi-json)/**': { handler: './server/entry.ts', format: 'node' } }` 转发，prod 由 `serverEntry` 指向同一个 Nest fetch handler；
-- 已迁移路径由文件路由优先命中（静态路由优先于通配路由），兜底不会遮蔽；
-- 兜底命中打 `legacy_hit` 日志（含 path），用于断言迁移进度；
-- `LEGACY_DISABLED=1` 演练：确认已迁移路径不依赖 Nest。
+- 绞杀期通过 dev `routes` 通配与 prod `serverEntry` 把未迁移路径转给 Nest；P5 已删除 `server/entry.ts`、`serverEntry` 与通配路由；
+- 现在全部接口由 `server/routes/api/**` 文件路由处理，`/openapi-legacy-json` 不再存在；
+- 依赖树已无 `@nestjs/*`、`nestjs-*`、`@nestjs-cls/*`、`@nestjs-modules/*`、`@xlt-token/nestjs`。
 
 ### 4.9 邮件（nodemailer + handlebars）
 
@@ -293,7 +291,7 @@ const { config } = await loadConfig<AppConfig>({
 - [ ] 上传：20MB 限制、类型伪装拒绝、xlsx 头校验、压缩/裁剪、直传秒传、分片续传/中止、私密文件 5 分钟签名
 - [ ] SSE：心跳与消息帧一致（浏览器实测公告流与导入进度）
 - [ ] 一次请求在 OpenObserve 可见 server span + mysql/redis 子 span，pino 日志带同一 `trace_id`
-- [ ] 双栈期间兜底 `legacy_hit` 与迁移清单一致；`LEGACY_DISABLED=1` 演练通过
+- [x] 遗留入口已拆除：`server/entry.ts`、`serverEntry`、`@nestjs/*` 与 `nestjs-*` 依赖均不存在
 - [ ] 配置：`.config.dev.yaml` 本地启动正常；prod 镜像内 `.config.prod.yaml` 生效，删文件或清空必填字段时启动失败；`DB_HOST` / `S3_BUCKET` 等环境变量覆盖生效；YAML 中无任何密钥
 
 ## 7. 风险与应对
@@ -315,15 +313,15 @@ const { config } = await loadConfig<AppConfig>({
 | 敏感值误写入 YAML 并入库 | 只允许非敏感默认值，密钥统一走环境变量；评审 + README 说明 |
 | c12 版本与 Nitro 内置版本漂移 | 直接依赖锁 `4.0.0-rc.4`，升级 Nitro 时同步升级并回归 |
 
-## 8. README 待更新（迁移完成后）
+## 8. README 更新记录（已完成）
 
-- 技术栈表：框架、存储、邮件、队列、鉴权依赖改为新实现；
-- 架构图：dev/prod 路由不再包含 `/bull-ui`，服务端为 h3；
-- 「已知缺口」新增：注册/忘记密码无应用层频控（网关兜底）；
-- 配置说明：`.config.dev.yaml` / `.config.prod.yaml` + 环境变量覆盖优先级；`.env.deploy` 只保留密钥与运行时开关。
+- 技术栈表：框架、存储、邮件、队列、鉴权依赖改为 h3 / AWS SDK / nodemailer / 原生 BullMQ / `@xlt-token/core`；
+- 架构图与目录结构：服务端为 Nitro 文件路由，移除 Nest 模块与遗留入口；
+- 配置说明：`.config.dev.yaml` / `.config.prod.yaml` + 环境变量覆盖；`.env.deploy` 只保留密钥与运行时开关；
+- 开发约定：新增接口、事务、唯一冲突与导入导出路径更新为 h3 方案。
 
 ## 9. 回滚策略
 
 - 迁移按 tag 分 PR，任何一批出问题即回滚该 PR；
 - 绞杀期 Nest 入口保持可用，兜底路由确保未迁移路径行为不变；
-- P5 拆除前保留 `next` 分支作为对照基线。
+- P5 已执行；需要回滚时 revert 对应提交，并以 `next` 分支作为对照基线。

@@ -3,7 +3,7 @@ import { getConfig } from '~server/compat/config'
 import { logger } from '~server/compat/logger'
 import { redisClient } from '~server/compat/redis'
 
-/** 与 Nest 侧 CacheService 一致：键前缀 `${appName}:cache` */
+/** 与迁移前缓存实现一致：键前缀 `${appName}:cache` */
 function cachePrefix() {
   return [getConfig().appName, 'cache'].join(':')
 }
@@ -26,7 +26,7 @@ export async function getAppCache<T>(key: string) {
   }
 }
 
-/** 写入缓存；expire 沿用 Nest CacheService 语义，直接作为 SETEX 秒数 */
+/** 写入缓存；expire 直接作为 SETEX 秒数 */
 export async function setAppCache(key: string, value: unknown, expire: number) {
   try {
     await redisClient.setex(appCacheKey(key), expire, JSON.stringify(value))

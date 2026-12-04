@@ -6,7 +6,7 @@ import { logger } from './logger'
 
 const { connection, debug } = getConfig().drizzle
 
-/** h3 侧 Drizzle 单例；Nest 的 DrizzleModule 也复用该实例，避免双栈连接池翻倍 */
+/** Drizzle 单例：请求、队列消费者与脚本共用同一连接池 */
 export const db: Database = drizzle({
   connection,
   relations,

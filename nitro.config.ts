@@ -7,7 +7,7 @@ import openAPISchemas from 'nitro-openapi-schemas'
 
 const dirname = import.meta.dirname
 
-/** 接口文档只在开发态生成：生产不暴露文档，也避免把 Nest 兜底入口打进文档模块 */
+/** 接口文档只在开发态生成：生产不暴露文档 */
 const isDev = process.env.APP_ENV === 'dev'
 
 /** dev 专属的接口文档模块配置 */
@@ -94,42 +94,26 @@ function copyDeployFiles(paths: DeployPath[]): Plugin {
 
 export default defineConfig({
   serverDir: './server',
-  // server/modules 是应用自定义模块目录，避免被 Nitro 当作 Nitro modules 扫描并执行
-  ignore: ['modules/**', 'server/modules/**'],
   // h3 文件路由的 OpenAPI 由 validate/meta 生成，输出到 /_openapi.json
   ...docsConfig,
   alias: {
     '~db': resolve(dirname, 'db'),
     '~server': resolve(dirname, 'server'),
     '~shared': resolve(dirname, 'shared'),
-    '~nestjs-modules': resolve(dirname, 'nestjs-modules'),
   },
   output: {
     dir: './.server',
     serverDir: './.server',
   },
-  // 统一错误响应体 { status, message }，与 Nest DefaultFilter 契约一致
+  // 统一错误响应体 { status, message }，与既有接口契约一致
   errorHandler: './server/error.ts',
   $development: {
     serverEntry: false,
-    routes: {
-      // openapi-json 由 h3 合并双源文档；openapi-legacy-json 是 Nest 旧文档的内部来源
-      '/:path(api|openapi-json|openapi-legacy-json)/**': {
-        handler: './server/entry.ts',
-        format: 'node',
-      },
-    },
   },
   $production: {
     // 前端静态资源由 build:web 独立产出，服务端构建不再打包
     noPublicDir: true,
     renderer: false,
-    serverEntry: {
-      handler: './server/entry.ts',
-      format: 'node',
-    },
-    traceDeps: ['reflect-metadata', 'tslib'],
-    // NestJS 依赖 legacy 装饰器与 design:* 元数据做依赖注入，需显式交给 Oxc 处理
     rolldownConfig: {
       plugins: [
         copyDeployFiles([
@@ -143,12 +127,6 @@ export default defineConfig({
           'resource/secrets',
         ]),
       ],
-      transform: {
-        decorator: {
-          legacy: true,
-          emitDecoratorMetadata: true,
-        },
-      },
     },
   },
 })

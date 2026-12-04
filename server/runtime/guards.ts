@@ -1,5 +1,5 @@
 import type { Middleware } from 'nitro/h3'
-import type { ContextCurrentUser } from '~server/interfaces/cls-store.interface'
+import type { ContextCurrentUser } from './context'
 import { XltMode } from '@xlt-token/core'
 import { and, eq } from 'drizzle-orm'
 import { uniqBy } from 'es-toolkit'
@@ -109,7 +109,7 @@ function assertPasswordNotExpired(pathname: string, user: ContextCurrentUser): v
 
 /**
  * 登录校验：header-only Bearer token → 加载用户快照写入 ALS → 校验密码有效期。
- * 绞杀期按路由显式挂载，避免把鉴权施加到仍由 Nest 处理的路径。
+ * 按路由显式挂载，未挂载的公开接口不进行登录校验。
  */
 export function requireLogin(): Middleware {
   return async (event, next) => runWithRequestContext(event, async () => {

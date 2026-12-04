@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { exportSystemUserExcel } from '~server/apis/system/user/user.excel'
+import { exportSystemUserExcel } from '~server/lib/excel-definitions/user.excel'
 import { exportExcel } from '~server/runtime/excel'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'

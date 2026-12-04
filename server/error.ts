@@ -1,7 +1,7 @@
 import type { H3Event } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
-import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
+import { getUniqueConstraintMessage } from '~server/lib/database-error'
 
 interface ValidationIssue {
   message?: string

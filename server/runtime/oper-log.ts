@@ -1,5 +1,5 @@
 import type { Middleware } from 'nitro/h3'
-import type { OperLogQueueData } from '~server/modules/queues'
+import type { OperLogQueueData } from '~server/constants'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
 import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
@@ -16,7 +16,7 @@ export interface OperLogMetadata {
   title: string
   /** 业务类型（新增、修改、删除等） */
   businessType: IOperLogBusinessTypeEnum
-  /** 控制器.方法名，与 Nest `@OperLog` 记录一致 */
+  /** 控制器.方法名，用于日志检索 */
   method: string
 }
 

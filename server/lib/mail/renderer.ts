@@ -15,7 +15,7 @@ const EXTENSIONS = {
 } as const
 
 /**
- * 与 @nestjs/mail 相同的转义集合；handlebars 默认还会转义 `=` 和反引号，
+ * 与既有邮件实现相同的转义集合；handlebars 默认还会转义 `=` 和反引号，
  * 会让查询串变成 `token&#x3D;...`，与旧模板输出不一致
  */
 const HTML_ESCAPES: Record<string, string> = {
@@ -68,7 +68,7 @@ export interface RenderedTemplate {
 }
 
 /**
- * handlebars 模板渲染器，保持 @nestjs/mail FileTemplateEngine 的约定：
+ * handlebars 模板渲染器，保持既有邮件模板引擎的约定：
  * `name.<locale>.html → name.html` 候选顺序、layout 用 SafeString 注入 `body`、
  * `.txt` 作为纯文本副本、缺少文本布局时只渲染正文
  */

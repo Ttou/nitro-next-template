@@ -5,7 +5,7 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import { ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROUTE, ATTR_URL_PATH, ATTR_URL_SCHEME } from '@opentelemetry/semantic-conventions'
 import '~server/telemetry/telemetry'
 
-/** 文档、遥测上报不计入 RED 指标，与 Nest 侧拦截器保持一致 */
+/** 文档、遥测上报不计入 RED 指标，与迁移前实现保持一致 */
 const EXCLUDED_PATH_PREFIXES = [
   '/openapi',
   '/api/telemetry',

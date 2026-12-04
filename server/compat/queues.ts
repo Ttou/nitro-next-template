@@ -1,10 +1,10 @@
 import { Queue } from 'bullmq'
-import { QueueForRegister, QueueNameEnum } from '~server/modules/queues/queues.constant'
+import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { getConfig } from './config'
 
 const { appName, redis } = getConfig()
 
-/** 与 Nest BullModuleOptions 保持一致：同一 `${appName}:bull` 前缀与同一 Redis，双栈期间互相消费 */
+/** 统一队列连接：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
 export const bullConnection = {
   host: redis.host,
   port: redis.port,
