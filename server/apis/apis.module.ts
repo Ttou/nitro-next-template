@@ -3,9 +3,7 @@
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
-import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
-import { DashboardModule } from './dashboard'
 import { MonitorCacheModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
@@ -24,20 +22,16 @@ import {
   SystemRoleModule,
   SystemUserModule,
 } from './system'
-import { TelemetryModule } from './telemetry'
 
 @Module({
   imports: [
-    CaptchaModule,
     CurrentUserModule,
-    DashboardModule,
     MonitorCacheModule,
     MonitorOnlineModule,
     MonitorLoginLogModule,
     MonitorOperLogModule,
     MonitorServerModule,
     StorageModule,
-    TelemetryModule,
     SystemConfigModule,
     SystemDeptModule,
     SystemDictTypeModule,
@@ -58,16 +52,8 @@ import { TelemetryModule } from './telemetry'
         path: 'api',
         children: [
           {
-            path: 'captcha',
-            module: CaptchaModule,
-          },
-          {
             path: 'current-user',
             module: CurrentUserModule,
-          },
-          {
-            path: 'dashboard',
-            module: DashboardModule,
           },
           {
             path: 'monitor',
@@ -97,10 +83,6 @@ import { TelemetryModule } from './telemetry'
           {
             path: 'storage',
             module: StorageModule,
-          },
-          {
-            path: 'telemetry',
-            module: TelemetryModule,
           },
           {
             path: 'system',

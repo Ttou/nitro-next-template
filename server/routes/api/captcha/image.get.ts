@@ -1,0 +1,83 @@
+import { createCanvas } from '@napi-rs/canvas'
+import { defineHandler } from 'nitro/h3'
+import { getConfig } from '~server/compat/config'
+import { redisClient } from '~server/compat/redis'
+import { openAPIResponseSchema } from '~server/openapi/schema'
+import { captchaImageResSchema } from '~shared/dtos'
+import { generateId } from '~shared/utils'
+
+/** 与 Nest 侧 captcha 模块配置一致：3 分钟过期 */
+const CAPTCHA_TTL_SECONDS = 3 * 60
+
+const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+
+/** 随机绘制 5 位字符验证码，答案以 `${appName}:captcha:<id>` 写入 Redis */
+function drawCaptcha() {
+  const canvas = createCanvas(120, 40)
+  const ctx = canvas.getContext('2d')
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#f0f0f0'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+  let captchaValue = ''
+  for (let i = 0; i < 5; i++) {
+    captchaValue += CHARS[Math.floor(Math.random() * CHARS.length)]
+  }
+
+  ctx.font = '30px Arial'
+  ctx.fillStyle = '#000'
+  ctx.fillText(captchaValue, 10, 35)
+
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = `rgb(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255})`
+    ctx.beginPath()
+    ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height)
+    ctx.lineTo(Math.random() * canvas.width, Math.random() * canvas.height)
+    ctx.stroke()
+  }
+
+  for (let i = 0; i < 50; i++) {
+    ctx.fillStyle = `rgb(${Math.random() * 255}, ${Math.random() * 255}, ${Math.random() * 255})`
+    ctx.beginPath()
+    ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, 1, 0, 2 * Math.PI)
+    ctx.fill()
+  }
+
+  return {
+    value: captchaValue,
+    image: canvas.toDataURL('image/png'),
+  }
+}
+
+/** 返回验证码图片与标识，答案由登录接口按同一 key 校验 */
+export default defineHandler({
+  meta: {
+    openAPI: {
+      operationId: 'CaptchaController_image',
+      tags: ['Captcha'],
+      summary: '图形验证码',
+      responses: {
+        200: {
+          description: '请求成功',
+          schema: openAPIResponseSchema(captchaImageResSchema()),
+        },
+      },
+    },
+  },
+  async handler() {
+    const { value, image } = drawCaptcha()
+    const captchaId = generateId()
+
+    await redisClient.setex(
+      `${getConfig().appName}:captcha:${captchaId}`,
+      CAPTCHA_TTL_SECONDS,
+      value,
+    )
+
+    return {
+      captchaId,
+      captchaImage: image,
+    }
+  },
+})
