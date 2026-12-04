@@ -1,31 +1,15 @@
 import type { DrizzleModuleFactoryOptions, DrizzleOptionsFactory } from '@nestjs/drizzle'
-import type { IConfig } from '../config.interface'
-import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
-import { drizzle } from 'drizzle-orm/mysql2'
-import { relations } from '~db/relations'
+import { Injectable } from '@nestjs/common'
+import { db } from '~server/compat/db'
 
 /**
- * Drizzle 配置工厂：从全局配置读取连接参数，开发环境把 SQL 打到 Nest 日志
+ * 直接复用 h3 侧创建的 Drizzle 单例：双栈期间共享同一个连接池与配置来源。
  */
 @Injectable()
 export class DrizzleModuleOptions implements DrizzleOptionsFactory {
-  private readonly logger = new Logger('Drizzle')
-
-  constructor(private readonly configService: ConfigService) {}
-
   createDrizzleOptions(): DrizzleModuleFactoryOptions {
-    const { connection, debug } = this.configService.getOrThrow<IConfig['drizzle']>('drizzle')
-
     return {
-      drizzle,
-      connection,
-      relations,
-      logger: debug
-        ? {
-            logQuery: (query: string) => this.logger.log(query),
-          }
-        : undefined,
+      db,
     }
   }
 }

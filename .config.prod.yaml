@@ -1,0 +1,14 @@
+# 生产环境默认配置（入库）：容器服务名与端口，密钥由 compose environment / .env.deploy 覆盖。
+# 该文件随 build:server 复制到 .server/，容器运行目录 /app 下可直接命中。
+appName: nitro_template
+redis:
+  host: redis
+  port: 6379
+  db: 0
+drizzle:
+  connection:
+    host: mysql
+    port: 3306
+    user: root
+    database: nitro_template
+  debug: false

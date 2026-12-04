@@ -53,6 +53,7 @@
     "@xlt-token/store-redis": "2.5.0",
     "alova": "3.5.5",
     "bullmq": "6.7.10",
+    "c12": "4.0.0-rc.4",
     "dayjs": "1.11.23",
     "destr": "2.0.5",
     "dompurify": "^3.5.0",

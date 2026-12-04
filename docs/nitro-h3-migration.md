@@ -18,7 +18,7 @@
 - 运行时插件依赖 Nitro 2 的 `beforeResponse` / `afterResponse` 钩子与 `nitro.h3App.resolve`；
 - 类型增强挂载在 `'nitropack'` 模块上。
 
-结论：自研 `server/plugins/telemetry.ts`（见 §4.6），能力对齐甚至优于原库。
+结论：自研 `server/middleware/telemetry.ts`（见 §4.6），能力对齐甚至优于原库。
 
 ## 1. 本分支已完成的前置动作
 
@@ -54,16 +54,15 @@
 .config.dev.yaml          # 开发配置（入库，仅非敏感默认值）
 .config.prod.yaml         # 生产配置（入库，仅非敏感默认值；构建时复制进产物）
 server/
-  plugins/
-    telemetry.ts            # OTel：h3 全局中间件建立 server span（§4.6）
-    legacy.ts               # 懒加载遗留 Nest 实例（绞杀期使用，P5 删除）
+  middleware/               # Nitro 扫描为全局中间件（H3Core 无 use()/on()，不要写 plugins + h3.use）
+    telemetry.ts            # OTel：全局中间件建立 server span（§4.6）
+    request-context.ts      # ALS 请求上下文，后续代码可直接取值
   routes/
     api/**                  # 文件路由，一个文件一个方法
-    [...].ts                # 遗留兜底 → Nest fetch handler（P5 删除）
+  error.ts                  # nitro.config errorHandler：统一 { status, message } 响应
   runtime/
-    error.ts                # httpError + 统一错误响应映射
-    context.ts              # ALS 请求上下文 + Drizzle 事务代理
-    guards.ts               # permission(code) 等 h3 middleware 工厂
+    context.ts              # ALS 请求上下文 + 当前用户快照读写
+    guards.ts               # requireLogin() / permission(code) 等 h3 middleware 工厂
   configs/
     config.schema.ts        # zod 4 schema：配置形状 + 默认值 + 启动期校验
   compat/
@@ -95,7 +94,7 @@ server/
 - 不使用 Nitro `defineRouteMeta` 承载 OpenAPI：它在构建期用 Oxc 做静态字面量提取（仅对象/数组/字面量，zod 引用会被丢弃），运行时是 no-op，只服务于 Nitro 内置的 `/_openapi.json`。
 - `operationId` 手动设置为 `${Controller}Controller_${action}`，tag 为 controller 去掉 `Controller`，保证 alova 生成 key 与现状一致（124 端点 / 24 tag）。
 - 路径参数不在 h3 `validate` 范围内（仅 body/headers/query），文档由路由 pattern 推导为 string；运行时用 `getValidatedRouterParams` 校验。
-- 一个方法一个文件；SSE、遥测上报、上传等无法被文档插件正确表达的接口，用 `app.h3.on(...)` 在插件中注册，不进入文件路由，从而不出现在文档里。
+- 一个方法一个文件；SSE、遥测上报、上传等无法被文档插件正确表达的接口，仍是 `server/routes/api/**` 下的文件路由，只是不写 `meta.openAPI`，从而不出现在文档里。Nitro 运行时实例是 `H3Core`（无 `use()` / `on()`），不能像完整 `H3` 那样在插件里即时注册路由。
 - 注意：`defineValidatedHandler` 在 h3 2.0.8 标注 experimental；锁定 h3 版本（随 Nitro 升级同步），由 golden 契约测试兜底（见 §7）。
 
 ### 4.2 校验
@@ -112,7 +111,8 @@ server/
   2. `HttpException` 对象响应原样透传；
   3. 其余 → `{ status, message }`；
 - 4xx 记 warn、5xx 记 error，与现日志级别一致；
-- 路由层只抛 `httpError(status, message)`，不手写响应体。
+- 路由层抛 h3 的 `new HTTPError({ status, message })`，不手写响应体；
+- 注意：h3 在进入自定义 `onError` 前会对「非 HTTPError」的异常执行 `console.error`（整块堆栈）。鉴权守卫需把 xlt 的 `NotLoginException` / `NotPermissionException` 转成 `HTTPError` 再抛，避免 4xx 也刷堆栈、并把 token 打进日志。
 
 ### 4.4 请求上下文与事务
 
@@ -122,33 +122,37 @@ server/
 
 ### 4.5 鉴权管道（无限流）
 
-顺序：token → passwordExpired（全局中间件）→ permission（路由级 h3 middleware）→ 校验（handler 自带）→ oper/login log（全局后置中间件）。
+顺序：token → passwordExpired（`requireLogin()` 中间件内）→ permission（路由级 h3 middleware）→ 校验（handler 自带）→ oper/login log（全局后置中间件）。
+
+绞杀期 `requireLogin()` 按路由显式挂载（`middleware: [requireLogin()]`），避免把鉴权施加到仍由 Nest 处理的路径；Nest 移除后再提为全局中间件。
 
 - token：`@xlt-token/core` 的 `checkLogin`（header-only Bearer），成功后在 ALS 写入当前用户（含角色、权限 `menu.menuKey`、部门、数据范围）；
-- passwordExpired：全局中间件，沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
+- passwordExpired：`requireLogin()` 内校验，沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
 - permission：不依赖 route 元数据（Nitro 文件路由的 `defineRouteMeta` 在运行时不生效），改为在 handler 定义里用 h3 原生 `middleware` 声明：`middleware: [permission('system:user:list')]`。`permission(code)` 是十余行的 h3 middleware 工厂（从 ALS 取用户、比对权限码/角色，失败抛 403），不是路由定义包装器；无权限要求的公开接口不写该项；
 - 日志：操作日志为全局后置中间件（`try { return await next() } finally {}` 记录状态与耗时），对 `/password|token|secret|credential/i` 掩码、截断 2000；登录日志读取 `userName` 与 UA，入队不阻塞响应；
 - 队列：`login_log`、`mail`、`oper_log`、`storage_orphan` 使用 bullmq 原生 Worker，注册队列实例供 h3 侧投递。
 
-### 4.6 遥测（自研插件）
+### 4.6 遥测（自研中间件）
 
-新增 `server/plugins/telemetry.ts`，复用现有 `server/telemetry/telemetry.ts` 的 TracerProvider/MeterProvider：
+新增 `server/middleware/telemetry.ts`，复用现有 `server/telemetry/telemetry.ts` 的 TracerProvider/MeterProvider。
+
+Nitro 3 的运行时是 `H3Core` 基类（没有 `use()`/`on()`），全局中间件只能放 `server/middleware/*.ts`：Nitro 会扫描该目录，把默认导出挂到 `h3App["~middleware"]`。中间件签名为 `(event, next)`，返回 `undefined`/`next()` 继续，返回 Response 短路。
 
 ```ts
-app.h3?.use(async (event, next) => {
+// server/middleware/telemetry.ts
+export default async function telemetry(event: H3Event, next: () => unknown) {
   if (EXCLUDED.some(p => event.url.pathname.startsWith(p))) return next()
   const parent = propagator.extract(context.active(), event.req.headers, getter)
   const span = tracer.startSpan(`${method} ${route}`, { kind: SERVER, attributes }, parent)
-  event.context.otel = { span }
   try {
-    return await context.with(trace.setSpan(parent, span), () => next())
+    return await context.with(trace.setSpan(parent, span), next)
   } catch (err) {
     span.recordException(err); span.setStatus({ code: ERROR }); throw err
   } finally {
     // 状态码取 event.res.status，错误分支取 error.status/statusCode ?? 500
     // span.end() + http.server.requests / http.server.request.duration（属性同现有拦截器）
   }
-})
+}
 ```
 
 - `context.with` 保证 mysql2 / ioredis / undici 等子 span 正确挂到请求 span 下；
@@ -165,8 +169,8 @@ app.h3?.use(async (event, next) => {
 
 ### 4.8 遗留兜底（绞杀期）
 
-- `server/routes/[...].ts` 懒加载 `server/entry.ts` 的 Nest fetch handler，转发未迁移请求并返回其 Response；
-- 已迁移路径由文件路由优先命中，兜底不会遮蔽；
+- 兜底不建 `routes/[...].ts`：dev 由 `nitro.config` 的 `routes: { '/:path(api|openapi-json)/**': { handler: './server/entry.ts', format: 'node' } }` 转发，prod 由 `serverEntry` 指向同一个 Nest fetch handler；
+- 已迁移路径由文件路由优先命中（静态路由优先于通配路由），兜底不会遮蔽；
 - 兜底命中打 `legacy_hit` 日志（含 path），用于断言迁移进度；
 - `LEGACY_DISABLED=1` 演练：确认已迁移路径不依赖 Nest。
 
@@ -214,11 +218,11 @@ API 映射：
 - 读取（`server/compat/config.ts`，首次导入即顶层 `await`，失败即启动失败）：
 
 ```ts
-const appEnv = process.env.APP_ENV === 'prod' ? 'prod' : 'dev'
+const appEnv = APP_ENV === AppEnvEnum.PROD ? 'prod' : 'dev'
 const { config } = await loadConfig<AppConfig>({
-  cwd: process.cwd(),
+  cwd: cwd(),
   configFile: `.config.${appEnv}`,   // 不带扩展名，由 c12 按 .yaml/.yml/... 探测
-  configFileRequired: appEnv === 'prod',
+  configFileRequired: true,         // dev 文件入库，缺失同样尽快暴露；prod 缺失必须启动失败
   envName: false,                   // 不启用 $dev/$prod 键，环境切换靠文件
   dotenv: false,
   rcFile: false,
@@ -255,7 +259,7 @@ const { config } = await loadConfig<AppConfig>({
 | 阶段 | 内容 | 出口条件 | 人天 |
 | --- | --- | --- | --- |
 | P0 基线 | golden OpenAPI（Nest 现输出）、`apiDefinitions.ts` 124 key、4 个邮件模板快照、S3 预签名/直传/分片接口基线；验证 alova 对 OpenAPI 3.1 的兼容 | 基线可重放 | 1 |
-| P1 骨架 + libs | h3 入口改造与遗留兜底、ALS、错误映射、compat 层（含 c12 配置加载 + zod schema）、自研遥测插件、s3/mail 两个 lib；先迁 `current-user/info` 做金样 | 金样接口逐字段一致；`.config.dev.yaml` 可直接启动，prod 缺文件/缺必填字段 fail-fast | 4–5 |
+| P1 骨架 + libs | h3 入口改造与遗留兜底、ALS、错误映射、compat 层（含 c12 配置加载 + zod schema）、自研遥测中间件、s3/mail 两个 lib；先迁 `current-user/info` 做金样 | 金样接口逐字段一致；`.config.dev.yaml` 可直接启动，prod 缺文件/缺必填字段 fail-fast | 4–5 |
 | P2 横切管道 | token → permission → passwordExpired → validation → oper/login log；auth + current-user 整组验证 | 401/403/PASSWORD_EXPIRED 与基线一致 | 2.5–3.5 |
 | P3 业务迁移 | 按 tag 分批迁移（每批一个 PR），每批跑 gen:apis diff + 冒烟；上传端点替换为 `receiveUpload` | 已迁移 tag 从 Nest 删除且无 404 | 7–9 |
 | P4 特殊链路 | SSE、孤儿清理、直传/分片联调、邮件 SMTP 联调 | SSE 帧一致；上传/分片/秒传/压缩裁剪通过 | 3–4 |

@@ -86,6 +86,8 @@ export default defineConfig({
     dir: './.server',
     serverDir: './.server',
   },
+  // 统一错误响应体 { status, message }，与 Nest DefaultFilter 契约一致
+  errorHandler: './server/error.ts',
   $development: {
     serverEntry: false,
     routes: {
@@ -110,6 +112,8 @@ export default defineConfig({
         copyDeployFiles([
           'resource/.env.deploy',
           'resource/package.json',
+          // 运行时 c12 从进程工作目录读取，容器 cwd=/app
+          '.config.prod.yaml',
           // 邮件模板按目录整体复制到 .server/mail
           'resource/mail',
           // 密钥按目录整体复制到 .server/secrets
