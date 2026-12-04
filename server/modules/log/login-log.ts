@@ -1,8 +1,8 @@
 import type { Middleware } from 'nitro/h3'
 import type { LoginLogQueueData } from '~server/constants'
-import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/infra/logger'
 import { loginLogQueue } from '~server/infra/queues'
+import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 
 /**
@@ -12,8 +12,8 @@ import { resolveErrorStatus } from '~server/lib/http-status'
 export function loginLog(): Middleware {
   return async (event, next) => {
     const operateTime = new Date()
-    const base: Omit<LoginLogQueueData, 'token' | 'status' | 'errorMsg' | 'costTime'> = {
-      ip: getRequestIP(event) ?? 'unknown',
+    const base: Omit<LoginLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
+      ip: getClientIp(event),
       userName: '',
       userAgent: event.req.headers.get('user-agent') ?? '',
       operateTime,
@@ -27,7 +27,7 @@ export function loginLog(): Middleware {
       // 请求体非法时留给校验层报错，日志里账号留空
     }
 
-    const enqueue = (data: Pick<LoginLogQueueData, 'status' | 'token' | 'errorMsg'>) => {
+    const enqueue = (data: Pick<LoginLogQueueData, 'status' | 'errorMsg'>) => {
       loginLogQueue
         .add('login-log', {
           ...base,
@@ -39,12 +39,7 @@ export function loginLog(): Middleware {
 
     try {
       const result = await next()
-      enqueue({
-        status: 200,
-        token: typeof result === 'string'
-          ? result
-          : undefined,
-      })
+      enqueue({ status: 200 })
       return result
     }
     catch (error) {

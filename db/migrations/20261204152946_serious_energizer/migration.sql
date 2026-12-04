@@ -1,0 +1,1 @@
+ALTER TABLE `sys_login_log` DROP COLUMN `token`;

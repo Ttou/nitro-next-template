@@ -41,12 +41,12 @@
 | `@nestjs-modules/ioredis` | ioredis 单例 | |
 | `@bull-board/*` | **无（已移除）** | |
 | `@xlt-token/nestjs` | `@xlt-token/core` | header-only token，逻辑不变 |
-| `@nestjs/storage` | `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` + `busboy` | 见 §4.10 |
+| `@nestjs/storage` | `@aws-sdk/client-s3` + `@aws-sdk/s3-request-presigner` | 见 §4.10 |
 | `@nestjs/mail` | `nodemailer` + `handlebars` | 见 §4.9 |
 | `rxjs`（仅 SSE 用） | `createEventStream` + async iterable | |
 | `reflect-metadata`、`tslib`、Oxc legacy decorators、`traceDeps` | 删除 | P5 用 `pnpm why` 校验后移除 |
 
-新增依赖共 6 个：`nodemailer`、`handlebars`、`@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner`、`busboy`、`c12`。
+新增依赖共 5 个：`nodemailer`、`handlebars`、`@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner`、`c12`。
 
 ## 3. 目标目录结构
 
@@ -212,14 +212,14 @@ API 映射：
 | `listAll` | `ListObjectsV2Command` + `ContinuationToken` |
 | 手写 SigV4 分片客户端（474 行） | `CreateMultipartUpload` / `ListParts` / `getSignedUrl(UploadPartCommand)` / `CompleteMultipartUpload` / `AbortMultipartUpload`，删除 `s3-multipart.client.ts` |
 
-- 上传：`busboy` 实现 `receiveUpload(event, { maxSize, allowed, detectors, keyOf })`，替代 `FileInterceptor + uploadToDisk`，覆盖主上传与 7 个导入模板端点；
+- 上传：`event.req.formData()` 实现 `receiveUpload(event, { maxSize, xlsxOnly })`，替代 `FileInterceptor + uploadToDisk`，覆盖主上传与 7 个导入模板端点；
 - 类型识别：16 字节魔数映射（jpeg/png/gif/webp/avif/heic/pdf）自维护，zip/xlsx 保留现有 PK 头检测；
 - 兼容点：`forcePathStyle` 必开（RustFS/MinIO）；中文文件名 `Content-Disposition` 保持 RFC 5987 编码；前端直传/分片协议零改动。
 
 ### 4.11 SSE、上传、队列
 
 - SSE：`createEventStream(event)`，25s `pushComment('keep-alive')` 心跳，Redis 订阅 → `push({ data })`；帧格式（`data:` + 空行）与现有前端 `useNoticeStream` / `useImport` 一致；
-- 上传：单文件 20MB、导入 10MB、xlsx 头校验在 busboy 层执行，错误码与现状一致；
+- 上传：单文件 20MB、导入 10MB、xlsx 头校验在 `receiveUpload` 内执行，错误码与现状一致；
 - 队列：无面板，仅保留 Worker 与投递；孤儿清理定时任务沿用 `storage_orphan`。
 
 ### 4.12 配置（c12 读取根目录 YAML）

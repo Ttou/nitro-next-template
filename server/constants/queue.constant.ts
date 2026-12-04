@@ -67,8 +67,6 @@ export interface LoginLogQueueData {
   userName: string
   /** 客户端 UA */
   userAgent: string
-  /** 登录成功后签发的 token，失败时不记录 */
-  token?: string
   /** 登录请求开始时间 */
   operateTime: Date
   /** 登录耗时（毫秒） */

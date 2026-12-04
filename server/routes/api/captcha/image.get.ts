@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto'
 import { createCanvas } from '@napi-rs/canvas'
 import { defineHandler } from 'nitro/h3'
 import { getConfig } from '~server/infra/config'
@@ -22,7 +23,7 @@ function drawCaptcha() {
 
   let captchaValue = ''
   for (let i = 0; i < 5; i++) {
-    captchaValue += CHARS[Math.floor(Math.random() * CHARS.length)]
+    captchaValue += CHARS[randomInt(CHARS.length)]
   }
 
   ctx.font = '30px Arial'

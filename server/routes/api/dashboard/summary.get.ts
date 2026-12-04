@@ -40,9 +40,9 @@ export default defineHandler({
     const startOfToday = dayjs().startOf('day').toDate()
     const [users, roles, depts, posts, storageFiles, onlineUsers, todayLogins, todayOpers, recentLogins] = await Promise.all([
       countRows(sysUser, eq(sysUser.isDelete, YesOrNoEnum.NO)),
-      countRows(sysRole),
-      countRows(sysDept),
-      countRows(sysPost),
+      countRows(sysRole, eq(sysRole.isDelete, YesOrNoEnum.NO)),
+      countRows(sysDept, eq(sysDept.isDelete, YesOrNoEnum.NO)),
+      countRows(sysPost, eq(sysPost.isDelete, YesOrNoEnum.NO)),
       countRows(sysStorageFile),
       getXltInstance().stpLogic.getOnlineCount(),
       countRows(sysLoginLog, gte(sysLoginLog.operateTime, startOfToday)),

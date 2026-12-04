@@ -54,8 +54,8 @@ interface ImportTaskMeta {
   rowsKey: string
 }
 
-/** TTL 字符串经 ms 解析后直接作为 EX 秒数 */
-const IMPORT_TASK_TTL_SECONDS = parseMs('milliseconds', IMPORT_TASK_TTL)
+/** TTL 字符串经 ms 解析为秒后作为 EX 参数 */
+const IMPORT_TASK_TTL_SECONDS = parseMs('seconds', IMPORT_TASK_TTL)
 
 /** 元数据键：独立于业务缓存命名空间，避免出现在缓存管理里被误清 */
 function metaKey(taskId: string) {

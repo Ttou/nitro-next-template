@@ -44,7 +44,6 @@ export const sysLoginLogEntitySchema = lazySchema(() => ((defineSchema(z.object(
   userName: z.string().describe('用户账号'),
   userAgent: z.string().describe('用户代理'),
   userAgentParsed: userAgentSerSchema().describe('用户代理解析'),
-  token: z.string().describe('密钥'),
   status: z.number().describe('请求状态'),
   errorMsg: z.string().nullish().describe('错误信息'),
   operateTime: dateTimeField('操作时间'),

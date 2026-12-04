@@ -13,7 +13,7 @@ import { parseMs } from '~shared/utils'
 import { getAppCache, setAppCache } from './cache'
 
 /** 参数缓存有效期，仅作兜底：写操作会主动清除对应键 */
-export const SYS_CONFIG_CACHE_TTL_SECONDS = parseMs('milliseconds', '1d')
+export const SYS_CONFIG_CACHE_TTL_SECONDS = parseMs('seconds', '1d')
 
 export type SysConfigRow = typeof sysConfig.$inferSelect
 

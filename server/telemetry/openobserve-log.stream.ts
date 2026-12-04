@@ -25,24 +25,13 @@ function stripAnsi(value: unknown): unknown {
   return value
 }
 
-/** 启动期的依赖/路由映射日志只对控制台有意义，热重载时会刷爆日志流 */
-const CONSOLE_ONLY_CONTEXTS = new Set([
-  'InstanceLoader',
-  'RouterExplorer',
-  'RoutesResolver',
-])
-
 /**
  * 单行 pino JSON 转 OO 记录：用事件时间写 `_timestamp`（微秒），
  * 避免批量 flush 与摄入延迟导致日志按到达时间错序；同时剥离终端颜色码。
- * 返回 null 表示该条仅保留在控制台。
  */
-function toOpenObserveRecord(line: string): string | null {
+function toOpenObserveRecord(line: string): string {
   try {
     const record = JSON.parse(line) as Record<string, unknown>
-    if (typeof record.context === 'string' && CONSOLE_ONLY_CONTEXTS.has(record.context)) {
-      return null
-    }
     if (typeof record.time === 'number') {
       record._timestamp = record.time * 1000
     }
@@ -116,14 +105,8 @@ class OpenObserveLogStream extends Writable {
       return
     }
 
-    const records = this.buffer
-      .map(toOpenObserveRecord)
-      .filter((record): record is string => record !== null)
+    const records = this.buffer.map(toOpenObserveRecord)
     this.buffer = []
-
-    if (records.length === 0) {
-      return
-    }
 
     const body = `[${records.join(',')}]`
 

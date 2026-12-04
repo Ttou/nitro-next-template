@@ -9,7 +9,6 @@ export const sysLoginLog = mysqlTable('sys_login_log', {
   location: varchar('location', { length: 255 }).notNull(),
   userName: varchar('user_name', { length: 255 }).notNull(),
   userAgent: text('user_agent').notNull(),
-  token: varchar('token', { length: 255 }),
   status: int('status').notNull(),
   errorMsg: text('error_msg'),
   operateTime: datetime('operate_time', { mode: 'date' }).notNull(),

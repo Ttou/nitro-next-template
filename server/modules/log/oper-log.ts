@@ -1,9 +1,9 @@
 import type { Middleware } from 'nitro/h3'
 import type { OperLogQueueData } from '~server/constants'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
-import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/infra/logger'
 import { operLogQueue } from '~server/infra/queues'
+import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { getCurrentUser } from '../auth/context'
 
@@ -53,9 +53,11 @@ export function operLog(metadata: OperLogMetadata): Middleware {
   return async (event, next) => {
     const operateTime = new Date()
     const requestMethod = event.req.method
+    const contentType = event.req.headers.get('content-type') ?? ''
 
     let operParam: string | undefined
-    if (requestMethod !== 'GET' && requestMethod !== 'HEAD') {
+    // 只解析 JSON 请求体，multipart 等大文件不复制、不解析
+    if (requestMethod !== 'GET' && requestMethod !== 'HEAD' && contentType.includes('json')) {
       try {
         operParam = serializeParams(await event.req.clone().json())
       }
@@ -71,7 +73,7 @@ export function operLog(metadata: OperLogMetadata): Middleware {
       requestMethod,
       operName: getCurrentUser()?.userName ?? '',
       operUrl: `${event.url.pathname}${event.url.search}`,
-      operIp: getRequestIP(event) ?? '',
+      operIp: getClientIp(event),
       operParam,
       operateTime,
     }

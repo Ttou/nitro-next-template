@@ -112,18 +112,6 @@ const columns = computed<PlusColumn[]>(() => [
     },
   },
   {
-    label: '登录密钥',
-    prop: 'token',
-    valueType: 'textarea',
-    fieldProps: {
-      rows: 4,
-      readonly: true,
-      placeholder: '无',
-    },
-    hideInSearch: true,
-    hideInTable: true,
-  },
-  {
     label: '错误信息',
     prop: 'errorMsg',
     valueType: 'textarea',
