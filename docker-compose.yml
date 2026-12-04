@@ -102,8 +102,6 @@ services:
       S3_SECRET_KEY: rustfsadmin
       # 未配置 SMTP 时用日志传输，避免生产配置校验直接启动失败
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
-      BASIC_AUTH_USER: admin
-      BASIC_AUTH_PASS: '123456'
       # 遥测：容器内直连 OpenObserve，凭证与上方服务保持一致
       TELEMETRY_ENABLED: 'true'
       OPENOBSERVE_ENDPOINT: http://openobserve:5080

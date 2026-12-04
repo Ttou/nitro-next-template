@@ -89,7 +89,7 @@ export default defineConfig({
   $development: {
     serverEntry: false,
     routes: {
-      '/:path(api|bull-ui|openapi-json)/**': {
+      '/:path(api|openapi-json)/**': {
         handler: './server/entry.ts',
         format: 'node',
       },
@@ -114,8 +114,6 @@ export default defineConfig({
           'resource/mail',
           // 密钥按目录整体复制到 .server/secrets
           'resource/secrets',
-          // bull-board 面板的静态资源，prod 下按 node_modules 解析 uiBasePath
-          'node_modules/@bull-board/ui',
         ]),
       ],
       transform: {

@@ -28,11 +28,11 @@
 | ORM | Drizzle ORM 1.0（`drizzle-kit` 管理 schema 与迁移）、MySQL 8 |
 | 数据校验 | Zod 4 + `StandardSchemaValidationPipe`，`zod-openapi` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
-| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
+| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
 | 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
-| 其他 | nestjs-cls（请求上下文）、nestjs-pino、@nestjs/throttler、excelts、hash-wasm、@napi-rs/canvas |
+| 其他 | nestjs-cls（请求上下文）、nestjs-pino、excelts、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
@@ -49,7 +49,7 @@ flowchart LR
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
-    VD["Vite Dev Server"] -->|"/api /bull-ui /openapi-json"| NE["NestJS App<br/>(nitro/vite 插件挂载)"]
+    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["NestJS App<br/>(nitro/vite 插件挂载)"]
   end
 
   subgraph Prod["生产期"]
@@ -128,7 +128,6 @@ flowchart LR
 │   ├── filters/                # 全局异常过滤器
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
 │   ├── interceptors/           # 登录日志拦截器
-│   ├── middlewares/            # Basic Auth（保护 /bull-ui）
 │   ├── modules/                # 自定义模块，index.ts 统一导出
 │   │   ├── context/            # 基于 CLS 的请求上下文服务
 │   │   ├── import-task/        # 导入任务暂存（Redis，上传与进度消费解耦）
@@ -156,8 +155,8 @@ flowchart LR
 
 ### 1. 前后端一体开发，构建期分离
 
-- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/bull-ui|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
-- **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/`、`@bull-board/ui` 一并复制进产物目录，产物可脱离源码独立运行。
+- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
+- **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录，产物可脱离源码独立运行。
 
 ### 2. Zod 单一数据源：校验 → 文档 → 前端类型 → 表单规则
 
@@ -213,7 +212,6 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
 - `LoginLogProcessor` 消费任务：写入 `sys_login_log`（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
 - `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
-- Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
@@ -264,9 +262,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛展示未读数并支持单条 / 全部已读，消息中心按全部 / 未读 / 已读筛选，SSE 实时刷新 |
 | 消息中心 | 面向所有用户的收件箱：公告分页、未读角标、点击自动已读、全部已读、详情预览 |
 | 邮件服务 | 开发环境日志传输、生产 SMTP；`FileTemplateEngine` 文件模板；BullMQ 异步发送与重试；发送日志（收件人 / 模板 / 状态 / 尝试次数 / Message-ID / 失败原因）；管理端测试发送与模板预览 |
-| 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话、接口限流 |
+| 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
-| 系统运维 | 队列面板（Basic Auth 保护）、全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
 ---
 
@@ -340,7 +337,6 @@ pnpm dev
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
 | `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
-| `http://localhost:3000/bull-ui` | 队列面板（Basic Auth，默认 `admin / 123456`） |
 | `http://localhost:9001` | RustFS 控制台 |
 | `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |
 
@@ -413,7 +409,7 @@ cd .server && node --env-file .env.deploy index.mjs
 
 部署要点：
 
-1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`、`/bull-ui`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
+1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
 2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `.server/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
 3. 生产配置来自 `resource/.env.deploy`（`APP_ENV=prod`、`NITRO_PORT` 等），`ConfigModule` 显式忽略 `.env` 文件，因此不要在 `.env` 里期待服务端配置生效。
 4. 换存储只需改 `S3_*` 环境变量（endpoint / bucket / 凭证 / publicUrl），代码无需改动。
@@ -424,8 +420,8 @@ cd .server && node --env-file .env.deploy index.mjs
 
 | 目标 | 内容 | 说明 |
 | --- | --- | --- |
-| `server` | `.server/` 产物 + Node 24 | 提供 `/api`、`/bull-ui`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
-| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json`、`/bull-ui` 反代到 `server`（SSE 已关闭缓冲） |
+| `server` | `.server/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
+| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
 
 ```bash
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）
@@ -452,7 +448,6 @@ docker compose --profile app up -d --build
 | `APP_ENV` | `dev` / `prod`，决定配置分支与是否输出 OpenAPI 文档 |
 | `NITRO_PORT` | 服务监听端口（默认 3000） |
 | `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
-| `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/bull-ui` 的 Basic Auth 凭证；未配置时拒绝所有访问 |
 | `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | 生产环境 MySQL 连接，缺省 `127.0.0.1:3306` / `root` / `nitro_template` |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_DB` / `REDIS_PASSWORD` | 生产环境 Redis 连接，缺省 `127.0.0.1:6379` / `0` / 无密码 |
 | `APP_NAME` | 缓存、验证码、队列的键前缀，默认 `nitro_template` |
@@ -462,8 +457,6 @@ docker compose --profile app up -d --build
 | `S3_PUBLIC_URL` | 公开读地址（建议指向 CDN 或反向代理） |
 | `RUSTFS_CORS_ALLOWED_ORIGINS` | 本地 RustFS 允许直传的前端来源（逗号分隔）；生产需在对象存储侧配置等价 CORS |
 | `STORAGE_CLEANUP_ENABLED` | 是否注册孤儿文件清理定时任务，默认 `false` |
-| `RATE_LIMIT_MAX` | 全局接口限流的单窗口请求上限，默认 `120` |
-| `RATE_LIMIT_WINDOW_SECONDS` | 限流固定窗口时长（秒），默认 `60` |
 | `STORAGE_CLEANUP_EVERY` | 执行间隔，`vercel/ms` 格式，默认 `1d` |
 | `STORAGE_CLEANUP_RETENTION_DAYS` | 只处理早于该天数的孤儿，默认 `7` |
 | `STORAGE_CLEANUP_DRY_RUN` | 默认 `true`（只统计不删除）；确认日志无误后设为 `false` |

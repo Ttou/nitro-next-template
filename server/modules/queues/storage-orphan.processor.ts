@@ -69,7 +69,7 @@ export class StorageOrphanProcessor extends WorkerHost {
     const { enabled, retentionDays, dryRun } = this.configService
       .getOrThrow<IConfig['storage-cleanup']>('storage-cleanup')
 
-    // bull-ui 里可以手动触发，未启用时也要守住
+    // 支持手动触发，未启用定时任务时也要守住
     if (!enabled) {
       this.logger.warn('孤儿文件清理未启用（STORAGE_CLEANUP_ENABLED），跳过本次执行')
       return

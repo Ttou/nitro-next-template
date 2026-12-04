@@ -1,7 +1,6 @@
 import type { FindSystemMailLogPageReqDto, RemoveReqDto, SendTestMailReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Get, Header, NotFoundException, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/enums'
 import { OperLog } from '~server/interceptors'
@@ -29,11 +28,7 @@ export class SystemMailController {
   })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.OTHER })
   @XltCheckPermission(PermissionEnum.SYSTEM_MAIL_TEST)
-  @Throttle({
-    default: { limit: 5, ttl: 60_000 },
-  })
   @Post('test')
-  /** 限流为每分钟 5 次，避免被当作邮件轰炸入口 */
   async test(@Body({
     schema: sendTestMailReqSchema(),
   }) dto: SendTestMailReqDto,

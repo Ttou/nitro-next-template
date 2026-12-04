@@ -4,7 +4,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { DrizzleModule } from '@nestjs/drizzle'
 import { StorageModule } from '@nestjs/storage'
-import { ThrottlerModule } from '@nestjs/throttler'
 import { XltTokenModule } from '@xlt-token/nestjs'
 import { ClsModule } from 'nestjs-cls'
 import { LoggerModule } from 'nestjs-pino'
@@ -26,11 +25,10 @@ import {
   loggerModuleAsyncOptions,
   RedisModuleOptions,
   StorageModuleOptions,
-  throttlerModuleAsyncOptions,
   xltTokenModuleAsyncOptions,
 } from './configs'
 import { DefaultFilter } from './filters'
-import { AppThrottlerGuard, PasswordExpiredGuard, XltTokenGuard } from './guards'
+import { PasswordExpiredGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
 import {
   AppMailModule,
@@ -43,7 +41,7 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
 
 /**
  * 应用根模块：装配配置、日志、Redis、ORM、存储等基础设施，
- * 并以全局提供者形式注册鉴权/限流守卫、校验管道、操作日志拦截器与统一异常过滤器。
+ * 并以全局提供者形式注册鉴权守卫、校验管道、操作日志拦截器与统一异常过滤器。
  */
 @Module({
   imports: [
@@ -59,7 +57,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       useClass: RedisModuleOptions,
       inject: [ConfigService],
     }),
-    ThrottlerModule.forRootAsync(throttlerModuleAsyncOptions),
     AlovaModule.registerAsync({
       isGlobal: true,
       useClass: AlovaModuleOptions,
@@ -113,11 +110,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       // 密码过期后只放行改密、身份与登出相关接口
       provide: APP_GUARD,
       useClass: PasswordExpiredGuard,
-    },
-    {
-      // 登录后按用户 ID、未登录按 IP 限流；需排在鉴权之后才能拿到当前用户
-      provide: APP_GUARD,
-      useClass: AppThrottlerGuard,
     },
     {
       provide: APP_PIPE,

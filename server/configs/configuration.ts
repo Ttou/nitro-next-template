@@ -6,14 +6,13 @@ import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cwd, env, stdout } from 'node:process'
-import { ExpressAdapter } from '@bull-board/express'
 import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
 import { trace } from '@opentelemetry/api'
 import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
 import pino from 'pino'
 import pinoPretty from 'pino-pretty'
-import { match, P } from 'ts-pattern'
+import { match } from 'ts-pattern'
 import { genSalt } from '~nestjs-modules/hash'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
@@ -32,10 +31,6 @@ export const sharedConfig: ISharedConfig = match(APP_ENV)
   .returnType<ISharedConfig>()
   .with(AppEnvEnum.DEV, () => ({
     appName: 'nitro_template',
-    basicAuth: {
-      user: env.BASIC_AUTH_USER || 'admin',
-      pass: env.BASIC_AUTH_PASS || '123456',
-    },
     redis: {
       host: '127.0.0.1',
       port: 6379,
@@ -44,9 +39,6 @@ export const sharedConfig: ISharedConfig = match(APP_ENV)
   }))
   .with(AppEnvEnum.PROD, () => ({
     appName: env.APP_NAME || 'nitro_template',
-    basicAuth: env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
-      ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
-      : undefined,
     redis: {
       host: env.REDIS_HOST || '127.0.0.1',
       port: Number(env.REDIS_PORT) || 6379,
@@ -169,21 +161,6 @@ function createStorageCleanupConfig(): IConfig['storage-cleanup'] {
     every: (env.STORAGE_CLEANUP_EVERY || '1d') as StringValue,
     retentionDays: Number(env.STORAGE_CLEANUP_RETENTION_DAYS ?? 7),
     dryRun: env.STORAGE_CLEANUP_DRY_RUN !== 'false',
-  }
-}
-
-/** 全局限流配置，非法值回退默认（120 次 / 60 秒） */
-function createRateLimitConfig(): IConfig['rate-limit'] {
-  const limit = Number(env.RATE_LIMIT_MAX)
-  const windowSeconds = Number(env.RATE_LIMIT_WINDOW_SECONDS)
-
-  return {
-    limit: Number.isInteger(limit) && limit > 0
-      ? limit
-      : 120,
-    windowSeconds: Number.isInteger(windowSeconds) && windowSeconds > 0
-      ? windowSeconds
-      : 60,
   }
 }
 
@@ -487,7 +464,6 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         },
       }))
       .run(),
-    'rate-limit': createRateLimitConfig(),
     'mail': createMailConfig(),
     'drizzle': match(APP_ENV)
       .returnType<IConfig['drizzle']>()
@@ -629,17 +605,6 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         prefix: [appName, 'bull'].join(':'),
         connection: {
           ...redis,
-        },
-      }))
-      .run(),
-    'bull-board': match(APP_ENV)
-      .returnType<IConfig['bull-board']>()
-      .with(P.union(AppEnvEnum.DEV, AppEnvEnum.PROD), () => ({
-        route: '/bull-ui',
-        adapter: ExpressAdapter,
-        boardOptions: {
-          // 以启动命令的 cwd 为基准，避免打包后 __dirname 指向构建产物目录导致路径失效
-          uiBasePath: join(cwd(), 'node_modules/@bull-board/ui'),
         },
       }))
       .run(),

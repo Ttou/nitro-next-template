@@ -7,7 +7,6 @@ import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query,
 import { FileInterceptor } from '@nestjs/platform-node'
 import { uploadToDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { s3Disk } from '~server/configs'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
@@ -169,13 +168,6 @@ export class StorageController {
   @ApiOkResponse({
     description: '请求成功',
     standardSchema: storageChunkPartUrlResSchema(),
-  })
-  // 大文件分片请求量大，单独放宽该接口的限流阈值
-  @Throttle({
-    default: {
-      limit: 600,
-      ttl: 60_000,
-    },
   })
   @Get('chunks/:uploadId/part-url')
   async chunkPartUrl(

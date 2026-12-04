@@ -10,7 +10,6 @@ import { setRequestTraceContext } from './request-trace-context'
 
 /** 与日志类似，面板/文档/遥测上报请求不计入 RED 指标，避免稀释真实流量 */
 const EXCLUDED_PATH_PREFIXES = [
-  '/bull-ui',
   '/openapi',
   '/api/telemetry',
 ]

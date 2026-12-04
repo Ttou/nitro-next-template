@@ -1,4 +1,3 @@
-import type { BullBoardModuleOptions } from '@bull-board/nestjs'
 import type { RedisModuleOptions } from '@nestjs-modules/ioredis'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
@@ -20,11 +19,6 @@ import type { HashModuleOptions } from '~nestjs-modules/hash'
  */
 export interface ISharedConfig {
   appName: string
-  /** /bull-ui 的 Basic Auth 凭证；未配置时 /bull-ui 拒绝所有访问 */
-  basicAuth?: {
-    user: string
-    pass: string
-  }
   redis: {
     host: string
     port: number
@@ -60,13 +54,6 @@ export interface IStorageCleanupConfig {
 /**
  * 全局接口限流配置
  */
-export interface IRateLimitConfig {
-  /** 单个窗口内允许的请求数 */
-  limit: number
-  /** 固定窗口时长（秒） */
-  windowSeconds: number
-}
-
 /**
  * 邮件服务配置
  *
@@ -110,7 +97,6 @@ export interface IConfig {
   'auth': IAuthConfig
   'alova': AlovaModuleOptions
   'bull': BullRootModuleOptions
-  'bull-board': BullBoardModuleOptions
   'cache': CacheModuleOptions
   'captcha': CaptchaModuleOptions
   'cls': ClsModuleFactoryOptions
@@ -120,7 +106,6 @@ export interface IConfig {
   'logger': LoggerModuleOptions
   'mail': IMailConfig
   'redis': RedisModuleOptions
-  'rate-limit': IRateLimitConfig
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig
   'xlt-token': XltTokenModuleOptions

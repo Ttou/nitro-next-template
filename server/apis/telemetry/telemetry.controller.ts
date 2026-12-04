@@ -1,6 +1,5 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common'
 import { ApiExcludeController } from '@nestjs/swagger'
-import { SkipThrottle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { basicAuthHeader, telemetryConfig } from '~server/telemetry/telemetry.config'
 
@@ -17,7 +16,6 @@ type WebLogRecord = Record<string, unknown>
 export class TelemetryController {
   /** OTLP/HTTP traces（浏览器 exporter 使用 JSON） */
   @XltIgnore()
-  @SkipThrottle()
   @Post('v1/traces')
   @HttpCode(204)
   async ingestTraces(@Body() body: Record<string, unknown>) {
@@ -28,7 +26,6 @@ export class TelemetryController {
 
   /** OTLP/HTTP metrics */
   @XltIgnore()
-  @SkipThrottle()
   @Post('v1/metrics')
   @HttpCode(204)
   async ingestMetrics(@Body() body: Record<string, unknown>) {
@@ -37,7 +34,6 @@ export class TelemetryController {
 
   /** 前端全局错误日志，按 JSON 数组批量写入日志流 */
   @XltIgnore()
-  @SkipThrottle()
   @Post('logs')
   @HttpCode(204)
   async ingestLogs(@Body() body: WebLogRecord[]) {

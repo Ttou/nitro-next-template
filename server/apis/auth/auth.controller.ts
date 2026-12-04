@@ -4,7 +4,6 @@
 import type { ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { Throttle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { LoginLogInterceptor } from '~server/interceptors'
 import { authLoginOptionsResSchema, authPublicKeyResSchema, authRegisterOptionsResSchema, forgotPasswordReqSchema, forgotPasswordResSchema, loginReqSchema, registerReqSchema, registerResSchema, resendVerificationReqSchema, resendVerificationResSchema, resetPasswordReqSchema, resetPasswordResSchema, verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
@@ -47,9 +46,6 @@ export class AuthController {
     standardSchema: registerResSchema(),
   })
   @XltIgnore()
-  @Throttle({
-    default: { limit: 5, ttl: 60_000 },
-  })
   @Post('register')
   async register(@Body({
     schema: registerReqSchema(),
@@ -64,9 +60,6 @@ export class AuthController {
     standardSchema: verifyEmailResSchema(),
   })
   @XltIgnore()
-  @Throttle({
-    default: { limit: 10, ttl: 60_000 },
-  })
   @Post('verify-email')
   async verifyEmail(@Body({
     schema: verifyEmailReqSchema(),
@@ -81,9 +74,6 @@ export class AuthController {
     standardSchema: resendVerificationResSchema(),
   })
   @XltIgnore()
-  @Throttle({
-    default: { limit: 3, ttl: 60_000 },
-  })
   @Post('resend-verification')
   async resendVerification(@Body({
     schema: resendVerificationReqSchema(),
@@ -98,9 +88,6 @@ export class AuthController {
     standardSchema: forgotPasswordResSchema(),
   })
   @XltIgnore()
-  @Throttle({
-    default: { limit: 5, ttl: 60_000 },
-  })
   @Post('forgot-password')
   async forgotPassword(@Body({
     schema: forgotPasswordReqSchema(),
@@ -115,9 +102,6 @@ export class AuthController {
     standardSchema: resetPasswordResSchema(),
   })
   @XltIgnore()
-  @Throttle({
-    default: { limit: 10, ttl: 60_000 },
-  })
   @Post('reset-password')
   async resetPassword(@Body({
     schema: resetPasswordReqSchema(),
