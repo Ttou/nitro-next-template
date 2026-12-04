@@ -19,11 +19,9 @@ const SESSION_TTL_SECONDS = 60 * 60
 /** 预签名地址有效期（秒） */
 const UPLOAD_URL_EXPIRES_IN = 15 * 60
 
-const KEY_PREFIX = [
-  getConfig().appName,
-  'upload',
-  'direct',
-].join(':')
+function keyPrefix() {
+  return [getConfig().appName, 'upload', 'direct'].join(':')
+}
 
 interface DirectSession {
   uploadId: string
@@ -41,7 +39,7 @@ interface DirectSession {
 }
 
 function sessionKey(uploadId: string) {
-  return `${KEY_PREFIX}:${uploadId}`
+  return `${keyPrefix()}:${uploadId}`
 }
 
 /** 初始化直传：命中秒传直接返回已有文件，否则下发预签名 PUT 地址 */

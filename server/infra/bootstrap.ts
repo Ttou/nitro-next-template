@@ -1,5 +1,6 @@
 import type { InfraProvider } from './registry'
 import { mailProvider } from '~server/modules/mail/mail'
+import { configProvider } from './config'
 import { databaseProvider } from './db'
 import { queuesProvider } from './queues'
 import { redisProvider } from './redis'
@@ -9,6 +10,7 @@ import { xltProvider } from './xlt'
 
 /** 创建顺序由各 provider 的 `order` 决定，关闭时自动逆序 */
 const providers: InfraProvider<any>[] = [
+  configProvider,
   databaseProvider,
   redisProvider,
   storageProvider,

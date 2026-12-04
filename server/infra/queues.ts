@@ -7,19 +7,23 @@ import { resolveInfra } from './registry'
 
 const logger = createLogger('queue')
 
-const { appName, redis } = getConfig()
-
 /** 统一队列连接：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
-export const bullConnection = {
-  host: redis.host,
-  port: redis.port,
-  db: redis.db,
-  ...(redis.password
-    ? { password: redis.password }
-    : {}),
+export function getBullConnection() {
+  const { redis } = getConfig()
+
+  return {
+    host: redis.host,
+    port: redis.port,
+    db: redis.db,
+    ...(redis.password
+      ? { password: redis.password }
+      : {}),
+  }
 }
 
-export const bullPrefix = `${appName}:bull`
+export function getBullPrefix() {
+  return `${getConfig().appName}:bull`
+}
 
 const defaultJobOptions = new Map(
   QueueForRegister.map(item => [item.name, item.defaultJobOptions]),
@@ -30,8 +34,8 @@ let connectionErrorLogged = false
 
 function createQueue(name: string) {
   const queue = new Queue(name, {
-    prefix: bullPrefix,
-    connection: bullConnection,
+    prefix: getBullPrefix(),
+    connection: getBullConnection(),
     defaultJobOptions: defaultJobOptions.get(name),
   })
 

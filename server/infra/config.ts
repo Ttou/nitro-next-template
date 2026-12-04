@@ -1,8 +1,10 @@
+import type { InfraProvider } from './registry'
 import { cwd, env } from 'node:process'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
 import { createLogger } from './logger'
+import { resolveInfra } from './registry'
 
 const logger = createLogger('config')
 
@@ -231,24 +233,32 @@ function envOverrides(): Record<string, unknown> {
   return pruneEmptyObjects(overrides)
 }
 
-const { config, configFile } = await loadConfig<AppConfig>({
-  cwd: cwd(),
-  // 不带扩展名，由 c12 按 .yaml/.yml 等扩展名探测
-  configFile: `.config.${appEnv}`,
-  // 生产缺少配置文件必须启动失败；开发文件入库，缺失同样应尽快暴露
-  configFileRequired: true,
-  // 环境切换靠文件名而非 $dev/$prod 键
-  envName: false,
-  dotenv: false,
-  rcFile: false,
-  packageJson: false,
-  // 覆盖值是局部片段，最终由 c12 与 YAML 合并后再经 schema 校验
-  overrides: envOverrides() as AppConfig,
-  schema: appConfigSchema,
-})
+export const configProvider: InfraProvider<AppConfig> = {
+  name: 'Config',
+  order: 0,
+  async create() {
+    const { config, configFile } = await loadConfig<AppConfig>({
+      cwd: cwd(),
+      // 不带扩展名，由 c12 按 .yaml/.yml 等扩展名探测
+      configFile: `.config.${appEnv}`,
+      // 生产缺少配置文件必须启动失败；开发文件入库，缺失同样应尽快暴露
+      configFileRequired: true,
+      // 环境切换靠文件名而非 $dev/$prod 键
+      envName: false,
+      dotenv: false,
+      rcFile: false,
+      packageJson: false,
+      // 覆盖值是局部片段，最终由 c12 与 YAML 合并后再经 schema 校验
+      overrides: envOverrides() as AppConfig,
+      schema: appConfigSchema,
+    })
 
-logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
+    logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
+
+    return config
+  },
+}
 
 export function getConfig(): AppConfig {
-  return config
+  return resolveInfra(configProvider)
 }

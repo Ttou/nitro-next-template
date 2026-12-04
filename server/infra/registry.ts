@@ -14,7 +14,7 @@ export interface InfraProvider<T> {
   name: string
   /** 执行顺序，越小越先创建、越晚关闭；相同值按注册顺序 */
   order?: number
-  create: () => T
+  create: () => T | Promise<T>
   probe?: (value: T) => Promise<unknown>
   dispose?: (value: T) => Promise<void> | void
 }
@@ -25,10 +25,10 @@ function byOrder(providers: InfraProvider<any>[]) {
   return [...providers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
 }
 
-/** 懒创建：启动插件会提前初始化，脚本等场景也可直接取用 */
+/** 取已初始化的实例；未执行 initInfra 时直接报错，避免隐式重复创建 */
 export function resolveInfra<T>(provider: InfraProvider<T>): T {
   if (!instances.has(provider.name)) {
-    instances.set(provider.name, provider.create())
+    throw new Error(`基础设施尚未初始化：${provider.name}`)
   }
   return instances.get(provider.name) as T
 }
@@ -63,7 +63,7 @@ export async function initInfra(providers: InfraProvider<any>[]): Promise<void> 
 
   try {
     for (const provider of ordered) {
-      resolveInfra(provider)
+      instances.set(provider.name, await provider.create())
       created.push(provider)
     }
   }

@@ -19,10 +19,9 @@ const SESSION_TTL_SECONDS = 24 * 60 * 60
 /** 分片预签名地址有效期（秒） */
 const PART_URL_EXPIRES_IN = 15 * 60
 
-const KEY_PREFIX = [
-  getConfig().appName,
-  'upload',
-].join(':')
+function keyPrefix() {
+  return [getConfig().appName, 'upload'].join(':')
+}
 
 interface ChunkSession {
   uploadId: string
@@ -43,11 +42,11 @@ interface ChunkSession {
 }
 
 function sessionKey(uploadId: string) {
-  return `${KEY_PREFIX}:${uploadId}`
+  return `${keyPrefix()}:${uploadId}`
 }
 
 function fingerprintKey(ownerId: string, fingerprint: string) {
-  return `${KEY_PREFIX}:fp:${ownerId}:${fingerprint}`
+  return `${keyPrefix()}:fp:${ownerId}:${fingerprint}`
 }
 
 /**

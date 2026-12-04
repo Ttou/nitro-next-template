@@ -10,9 +10,9 @@ import { Mailer as MailerImpl } from '~server/lib/mail/mailer'
 import { MailRenderer } from '~server/lib/mail/renderer'
 import { LogMailTransport, SmtpMailTransport } from '~server/lib/mail/transport'
 
-const { mail } = getConfig()
-
 function createTransport() {
+  const { mail } = getConfig()
+
   if (mail.transport === 'log') {
     return new LogMailTransport()
   }
@@ -23,6 +23,7 @@ function createTransport() {
 }
 
 function createMailer(): Mailer {
+  const { mail } = getConfig()
   const templateDir = isAbsolute(mail.templateDir)
     ? mail.templateDir
     : resolve(cwd(), mail.templateDir)
@@ -56,5 +57,5 @@ export function getMailer(): Mailer {
 
 /** 站点地址，供业务拼接邮件链接；smtp 模式由配置校验保证非空 */
 export function getPublicUrl(): string {
-  return mail.publicUrl
+  return getConfig().mail.publicUrl
 }
