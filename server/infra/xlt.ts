@@ -18,6 +18,7 @@ const stpInterface: StpInterface = {
 
 export const xltProvider: InfraProvider<XltInstance> = {
   name: 'XLT',
+  order: 50,
   create() {
     /**
      * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：

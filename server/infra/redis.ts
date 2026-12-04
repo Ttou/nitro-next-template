@@ -12,6 +12,7 @@ let connectionErrorLogged = false
 /** h3 侧 ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
 export const redisProvider: InfraProvider<Redis> = {
   name: 'Redis',
+  order: 20,
   create() {
     const { redis } = getConfig()
     const client = new Redis({

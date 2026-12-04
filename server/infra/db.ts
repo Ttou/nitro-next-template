@@ -23,6 +23,7 @@ function createDb() {
 /** Drizzle 单例：请求、队列消费者与脚本共用同一连接池 */
 export const databaseProvider: InfraProvider<ReturnType<typeof createDb>> = {
   name: 'MySQL',
+  order: 10,
   create: createDb,
   probe: db => db.execute(sql`select 1`),
   dispose: async db => db.$client.end(),

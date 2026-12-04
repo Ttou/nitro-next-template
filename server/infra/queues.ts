@@ -56,6 +56,7 @@ interface Queues {
 
 export const queuesProvider: InfraProvider<Queues> = {
   name: 'BullMQ',
+  order: 40,
   create() {
     return {
       operLog: createQueue(QueueNameEnum.OPER_LOG),

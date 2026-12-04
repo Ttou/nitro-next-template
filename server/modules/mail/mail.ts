@@ -45,6 +45,7 @@ function createMailer(): Mailer {
 /** 邮件单例：传输层与模板渲染器随进程常驻 */
 export const mailProvider: InfraProvider<Mailer> = {
   name: 'Mail',
+  order: 60,
   create: createMailer,
   dispose: mailer => mailer.close(),
 }

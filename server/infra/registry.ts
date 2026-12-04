@@ -12,12 +12,18 @@ const PROBE_TIMEOUT_MS = 5_000
 export interface InfraProvider<T> {
   /** 日志与实例索引使用的名称 */
   name: string
+  /** 执行顺序，越小越先创建、越晚关闭；相同值按注册顺序 */
+  order?: number
   create: () => T
   probe?: (value: T) => Promise<unknown>
   dispose?: (value: T) => Promise<void> | void
 }
 
 const instances = new Map<string, unknown>()
+
+function byOrder(providers: InfraProvider<any>[]) {
+  return [...providers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+}
 
 /** 懒创建：启动插件会提前初始化，脚本等场景也可直接取用 */
 export function resolveInfra<T>(provider: InfraProvider<T>): T {
@@ -46,16 +52,17 @@ interface ProbeFailure {
 }
 
 /**
- * 按注册顺序创建 provider 并并行探活。
+ * 按 `order` 升序创建 provider 并并行探活。
  * 任一组件失败时先关闭已创建的实例，再抛出聚合错误终止启动。
  */
 export async function initInfra(providers: InfraProvider<any>[]): Promise<void> {
   logger.info('开始初始化基础设施')
 
+  const ordered = byOrder(providers)
   const created: InfraProvider<any>[] = []
 
   try {
-    for (const provider of providers) {
+    for (const provider of ordered) {
       resolveInfra(provider)
       created.push(provider)
     }
@@ -65,7 +72,7 @@ export async function initInfra(providers: InfraProvider<any>[]): Promise<void> 
     throw error
   }
 
-  const results = await Promise.all(providers.map(async (provider): Promise<ProbeFailure | undefined> => {
+  const results = await Promise.all(ordered.map(async (provider): Promise<ProbeFailure | undefined> => {
     if (!provider.probe) {
       logger.info(`${provider.name} 初始化成功`)
       return undefined
@@ -97,9 +104,9 @@ export async function initInfra(providers: InfraProvider<any>[]): Promise<void> 
   logger.info('基础设施初始化完成')
 }
 
-/** 按注册逆序关闭，单个组件失败只记录日志，不阻断其余组件 */
+/** 按 `order` 逆序关闭，单个组件失败只记录日志，不阻断其余组件 */
 export async function disposeInfra(providers: InfraProvider<any>[]): Promise<void> {
-  for (const provider of [...providers].reverse()) {
+  for (const provider of byOrder(providers).reverse()) {
     if (!provider.dispose || !instances.has(provider.name)) {
       continue
     }

@@ -7,7 +7,7 @@ import { disposeInfra, initInfra } from './registry'
 import { storageProvider } from './storage'
 import { xltProvider } from './xlt'
 
-/** provider 顺序即创建与关闭的基准顺序，关闭时自动反转 */
+/** 创建顺序由各 provider 的 `order` 决定，关闭时自动逆序 */
 const providers: InfraProvider<any>[] = [
   databaseProvider,
   redisProvider,
