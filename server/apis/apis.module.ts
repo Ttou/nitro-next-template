@@ -12,8 +12,6 @@ import {
   SystemDictTypeModule,
   SystemImportTaskModule,
   SystemMailModule,
-  SystemMenuModule,
-  SystemNoticeModule,
   SystemPostAuthModule,
   SystemPostModule,
   SystemRoleAuthModule,
@@ -31,8 +29,6 @@ import {
     SystemDictTypeModule,
     SystemDictDataModule,
     SystemMailModule,
-    SystemMenuModule,
-    SystemNoticeModule,
     SystemPostModule,
     SystemPostAuthModule,
     SystemRoleModule,
@@ -84,14 +80,6 @@ import {
               {
                 path: 'mail',
                 module: SystemMailModule,
-              },
-              {
-                path: 'menu',
-                module: SystemMenuModule,
-              },
-              {
-                path: 'notice',
-                module: SystemNoticeModule,
               },
               {
                 path: 'post',

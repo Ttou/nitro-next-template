@@ -1,0 +1,99 @@
+import { and, count, eq, inArray } from 'drizzle-orm'
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
+import { db } from '~server/compat/db'
+import { ErrorEnum } from '~server/enums'
+import { requireCurrentUser } from '~server/runtime/context'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { removeReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+
+/** 软删除菜单，存在子菜单或仍被角色引用时拒绝 */
+export default defineValidatedHandler({
+  validate: {
+    body: removeReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.SYSTEM_MENU_REMOVE),
+    operLog({
+      title: '菜单管理',
+      businessType: OperLogBusinessTypeEnum.DELETE,
+      method: 'SystemMenuController_remove',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'SystemMenuController_remove',
+      tags: ['SystemMenu'],
+      summary: '删除菜单',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { ids } = await event.req.json()
+    const oldRecords = await db
+      .select({ id: sysMenu.id })
+      .from(sysMenu)
+      .where(and(
+        inArray(sysMenu.id, ids),
+        eq(sysMenu.isDelete, YesOrNoEnum.NO),
+      ))
+
+    if (oldRecords.length === 0) {
+      return
+    }
+
+    const menuIds = oldRecords.map(item => item.id)
+
+    const [childRow] = await db
+      .select({
+        value: count(),
+      })
+      .from(sysMenu)
+      .where(and(
+        inArray(sysMenu.parentId, menuIds),
+        eq(sysMenu.isDelete, YesOrNoEnum.NO),
+      ))
+
+    if ((childRow?.value ?? 0) > 0) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.MENU_HAS_CHILDREN_ERROR),
+      })
+    }
+
+    const [roleRow] = await db
+      .select({
+        value: count(),
+      })
+      .from(sysRole)
+      .where(and(
+        eq(sysRole.isDelete, YesOrNoEnum.NO),
+        inArray(sysRole.id, db
+          .select({ roleId: relRoleMenu.roleId })
+          .from(relRoleMenu)
+          .where(inArray(relRoleMenu.menuId, menuIds))),
+      ))
+
+    if ((roleRow?.value ?? 0) > 0) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.MENU_IN_USE_ERROR),
+      })
+    }
+
+    await db
+      .update(sysMenu)
+      .set({
+        isDelete: YesOrNoEnum.YES,
+        updateBy: requireCurrentUser().userName,
+      })
+      .where(inArray(sysMenu.id, menuIds))
+  },
+})
