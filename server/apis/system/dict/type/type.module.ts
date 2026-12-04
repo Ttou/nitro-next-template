@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common'
-import { SystemDictTypeController } from './type.controller'
 import { SystemDictTypeService } from './type.service'
 
 /**
- * 字典类型模块：注册字典类型控制器与服务，并导出服务供其他模块使用
+ * 字典类型模块：仅保留服务，供导入任务 SSE 消费端按行落库
  */
 @Module({
-  controllers: [SystemDictTypeController],
   providers: [SystemDictTypeService],
   exports: [SystemDictTypeService],
 })
