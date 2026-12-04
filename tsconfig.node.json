@@ -8,8 +8,7 @@
     "paths": {
       "~db/*": ["./db/*"],
       "~server/*": ["./server/*"],
-      "~shared/*": ["./shared/*"],
-      "~nestjs-modules/*": ["./nestjs-modules/*"]
+      "~shared/*": ["./shared/*"]
     },
 
     "strictPropertyInitialization": false
@@ -20,7 +19,6 @@
     "server/**/*.ts",
     "shared/**/*.ts",
     "types/global.d.ts",
-    "nestjs-modules/**/*.ts",
     "alova.config.ts",
     "nitro.config.ts",
     "vite.config.ts"

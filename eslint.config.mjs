@@ -14,7 +14,7 @@ export default antfu(
     },
   },
   {
-    // 前端禁止引用服务端模块：dev 下 nitro 插件会注入 ~db / ~server / ~nestjs-modules 别名，
+    // 前端禁止引用服务端模块：dev 下 nitro 插件会注入 ~db / ~server  别名，
     // 代码能解析甚至被打进浏览器包；但 build:web 只用 vite.config 的 ~web / ~shared，必然失败。
     files: ['web/**/*.{ts,tsx,vue}'],
     rules: {
@@ -29,17 +29,13 @@ export default antfu(
                 '~db/*',
                 '~server',
                 '~server/*',
-                '~nestjs-modules',
-                '~nestjs-modules/*',
               ],
-              message: '前端不能引用服务端模块（~db / ~server / ~nestjs-modules）：dev 能解析，但 build:web 没有这些别名，打包必失败。接口类型请用 ~web/apis，共享代码放 ~shared。',
+              message: '前端不能引用服务端模块（~db / ~server）：dev 能解析，但 build:web 没有这些别名，打包必失败。接口类型请用 ~web/apis，共享代码放 ~shared。',
             },
             {
               group: [
                 'drizzle-orm',
                 'drizzle-orm/*',
-                '@nestjs/*',
-                'nestjs-*',
                 'bullmq',
                 'ioredis',
               ],
