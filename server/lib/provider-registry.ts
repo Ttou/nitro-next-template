@@ -22,7 +22,7 @@ export interface InfraProvider<T> {
 const instances = new Map<string, unknown>()
 
 const providerModules = import.meta.glob<Record<string, unknown>>(
-  '../infra/providers/*.ts',
+  '../infra/*.ts',
   { eager: true },
 )
 
@@ -33,7 +33,7 @@ function isProvider(value: unknown): value is InfraProvider<any> {
     && typeof (value as { create?: unknown }).create === 'function'
 }
 
-/** 按 `*Provider` 导出约定收集 infra/providers 下全部组件，新增组件无需集中登记 */
+/** 按 `*Provider` 导出约定收集 infra 目录下全部组件，新增组件无需集中登记 */
 export function collectProviders(): InfraProvider<any>[] {
   return Object.values(providerModules)
     .flatMap(module => Object.entries(module))

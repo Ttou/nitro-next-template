@@ -1,6 +1,6 @@
 import { and, count, eq, notExists } from 'drizzle-orm'
 import { sysNotice, sysNoticeRead } from '~db/schema'
-import { getDb } from '~server/infra/providers/db'
+import { getDb } from '~server/infra/db'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 /** 已发布公告的公共过滤条件 */

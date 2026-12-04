@@ -3,8 +3,8 @@ import type { OperLogQueueData } from '~server/constants'
 import { Worker } from 'bullmq'
 import { sysOperLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
-import { getDb } from '~server/infra/providers/db'
-import { getBullConnection, getBullPrefix } from '~server/infra/providers/queues'
+import { getDb } from '~server/infra/db'
+import { getBullConnection, getBullPrefix } from '~server/infra/queues'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('oper-log')

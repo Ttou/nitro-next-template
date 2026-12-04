@@ -7,7 +7,7 @@
 import { and, eq } from 'drizzle-orm'
 import { sysConfig } from '~db/schema'
 import { systemConfigCacheKey } from '~server/constants/enums'
-import { getDb } from '~server/infra/providers/db'
+import { getDb } from '~server/infra/db'
 import { YesOrNoEnum } from '~shared/enums'
 import { parseMs } from '~shared/utils'
 import { getAppCache, setAppCache } from './cache'

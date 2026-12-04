@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { getDb } from '~server/infra/providers/db'
+import { getDb } from '~server/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { allowMailSend, sendVerifyEmail } from '~server/modules/auth/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'

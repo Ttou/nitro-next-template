@@ -1,6 +1,6 @@
 import type { Middleware } from 'nitro/h3'
 import type { LoginLogQueueData } from '~server/constants'
-import { getLoginLogQueue } from '~server/infra/providers/queues'
+import { getLoginLogQueue } from '~server/infra/queues'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'
