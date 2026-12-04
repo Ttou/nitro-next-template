@@ -1,3 +1,4 @@
+import type { z } from 'zod'
 import { createSchema } from 'zod-openapi'
 
 /**
@@ -73,4 +74,12 @@ export function openAPIResponseSchema(schema: unknown) {
       },
     },
   }
+}
+
+/**
+ * 校验用的别名 schema：运行时委托 zod 校验，文档转换走 zod-openapi，
+ * 使别名 DTO 继续输出为 allOf 引用（与旧 Nest 文档一致，避免类型被内联）
+ */
+export function openAPIValidatedSchema<S extends z.ZodType>(schema: S): S {
+  return openAPIResponseSchema(schema) as unknown as S
 }

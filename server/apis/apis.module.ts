@@ -12,7 +12,6 @@ import {
   SystemDictTypeModule,
   SystemImportTaskModule,
   SystemMailModule,
-  SystemPostAuthModule,
   SystemPostModule,
   SystemRoleAuthModule,
   SystemRoleMenuModule,
@@ -30,7 +29,6 @@ import {
     SystemDictDataModule,
     SystemMailModule,
     SystemPostModule,
-    SystemPostAuthModule,
     SystemRoleModule,
     SystemRoleAuthModule,
     SystemRoleMenuModule,
@@ -84,12 +82,6 @@ import {
               {
                 path: 'post',
                 module: SystemPostModule,
-                children: [
-                  {
-                    path: 'auth',
-                    module: SystemPostAuthModule,
-                  },
-                ],
               },
               {
                 path: 'role',
