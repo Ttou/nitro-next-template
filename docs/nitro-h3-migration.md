@@ -1,4 +1,4 @@
-# NestJS → Nitro h3 迁移方案（v4）
+# NestJS → Nitro h3 迁移方案（v5）
 
 - 状态：方案定稿，待实施
 - 分支：`nitro-h3`（基于 `next` 创建）
@@ -31,7 +31,7 @@
 | 现依赖 | 替换 | 说明 |
 | --- | --- | --- |
 | `@nestjs/common` `@nestjs/core` `@nestjs/platform-node` | h3 + Nitro 文件路由 | 主体工作；express 随 platform-node 一并消失 |
-| `@nestjs/config` | 自有 env 解析（保留 `server/configs` 形状） | 已有基础 |
+| `@nestjs/config` | `c12` 读取根目录 `.config.{dev,prod}.yaml` + zod schema | 见 §4.12；Nitro 3 仅把 c12 作为 devDependency 内联，需显式加为直接依赖（`4.0.0-rc.4`，与 Nitro 内置版本对齐），YAML 解析由 c12 自带的 `confbox` 完成 |
 | `@nestjs/swagger` + `zod-openapi` | `nitro-openapi-schemas` | OpenAPI 3.1.0 输出 |
 | `@nestjs/throttler` | **无（已移除）** | 网关层兜底见 §7 |
 | `@nestjs/bullmq` | `bullmq` 原生 `Queue` / `Worker` | 队列名与重试策略复用 `queues.constant.ts` |
@@ -46,11 +46,13 @@
 | `rxjs`（仅 SSE 用） | `createEventStream` + async iterable | |
 | `reflect-metadata`、`tslib`、Oxc legacy decorators、`traceDeps` | 删除 | P5 用 `pnpm why` 校验后移除 |
 
-新增依赖共 5 个：`nodemailer`、`handlebars`、`@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner`、`busboy`。
+新增依赖共 6 个：`nodemailer`、`handlebars`、`@aws-sdk/client-s3`、`@aws-sdk/s3-request-presigner`、`busboy`、`c12`。
 
 ## 3. 目标目录结构
 
 ```
+.config.dev.yaml          # 开发配置（入库，仅非敏感默认值）
+.config.prod.yaml         # 生产配置（入库，仅非敏感默认值；构建时复制进产物）
 server/
   plugins/
     telemetry.ts            # OTel：h3 全局中间件建立 server span（§4.6）
@@ -63,10 +65,12 @@ server/
     error.ts                # httpError + 统一错误响应映射
     context.ts              # ALS 请求上下文 + Drizzle 事务代理
     validate.ts             # Standard Schema 校验（body/query/params）
+  configs/
+    config.schema.ts        # zod 4 schema：配置形状 + 默认值 + 启动期校验
   compat/
     db.ts                   # Drizzle 单例（双栈共享）
     logger.ts               # pino 单例
-    config.ts               # 配置读取
+    config.ts               # c12 加载 YAML + 环境变量覆盖（§4.12）
   lib/
     s3/{client,presign,multipart,upload}.ts
     mail/{mailable,renderer,transport,mailer}.ts
@@ -188,12 +192,57 @@ API 映射：
 - 上传：单文件 20MB、导入 10MB、xlsx 头校验在 busboy 层执行，错误码与现状一致；
 - 队列：无面板，仅保留 Worker 与投递；孤儿清理定时任务沿用 `storage_orphan`。
 
+### 4.12 配置（c12 读取根目录 YAML）
+
+- 文件：根目录 `.config.dev.yaml` / `.config.prod.yaml`，均入库，只放非敏感默认值：
+  - dev：本机 host/端口、`drizzle.debug: true`、`mail.transport: log`、模板目录 `resource/mail/templates`；
+  - prod：容器服务名（`mysql` / `redis` / `rustfs` / `openobserve`）、端口、桶名与公开地址、模板目录 `mail/templates`、`drizzle.debug: false`；
+  - 密钥（DB/S3 凭证、SMTP 密码、OpenObserve 凭证、RSA PEM 路径）不进 YAML，继续由 `.env.deploy` / compose `environment` 注入。
+- 读取（`server/compat/config.ts`，首次导入即顶层 `await`，失败即启动失败）：
+
+```ts
+const appEnv = process.env.APP_ENV === 'prod' ? 'prod' : 'dev'
+const { config } = await loadConfig<AppConfig>({
+  cwd: process.cwd(),
+  configFile: `.config.${appEnv}`,   // 不带扩展名，由 c12 按 .yaml/.yml/... 探测
+  configFileRequired: appEnv === 'prod',
+  envName: false,                   // 不启用 $dev/$prod 键，环境切换靠文件
+  dotenv: false,
+  rcFile: false,
+  packageJson: false,
+  overrides: envOverrides(),        // 环境变量 > YAML（defu 合并，overrides 优先）
+  schema: AppConfigSchema,          // zod 4 实现 Standard Schema，启动期校验
+})
+```
+
+- 已验证行为（c12 4.0.0-rc.4 源码 + 本机实测）：
+  - `configFile: '.config.dev'` 经 `tryResolve` 按扩展名探测，正确命中 `.config.dev.yaml`（dotfile 无特殊处理）；
+  - 依次尝试 `cwd/<name>{ext}`、`cwd/.config/<name>`、`cwd/.config/<name 去掉 .config>`，本方案不使用 `.config/` 目录形式；
+  - YAML 由 c12 自带的 `confbox` 解析，无需额外 `yaml` 依赖；
+  - `configFileRequired` 在文件无法解析时抛错；`schema` 走 Standard Schema 校验并以默认值/transform 输出。
+- 形状：`getConfig(): AppConfig` 单例，命名空间与现 `IConfig` 对齐（`appName`、`redis`、`drizzle`、`mail`、`storage`、`storage-cleanup`、`xlt-token`、`cache`、`captcha`、`logger`、`telemetry`）；删除全部 `registerAs` 工厂与 `match(APP_ENV)` 分支，环境差异改由两个 YAML 表达。`APP_ENV` 仅保留行为分支（Swagger、模板缓存、密码过期等）。
+- 环境变量覆盖映射（未设置或空串不覆盖）：
+
+| YAML 路径 | 环境变量 |
+| --- | --- |
+| `appName` | `APP_NAME` |
+| `redis.{host,port,db,password}` | `REDIS_{HOST,PORT,DB,PASSWORD}` |
+| `drizzle.connection.{host,port,user,password,database}` | `DB_{HOST,PORT,USER,PASSWORD,NAME}` |
+| `storage.s3.{endpoint,publicUrl,bucket,accessKeyId,secretAccessKey}` | `S3_{ENDPOINT,PUBLIC_URL,BUCKET,ACCESS_KEY,SECRET_KEY}` |
+| `mail.{transport,smtp.*,from,replyTo,publicUrl,templateDir}` | `MAIL_*`、`APP_PUBLIC_URL` |
+| `telemetry.*` | `TELEMETRY_ENABLED`、`OPENOBSERVE_*`、`OTEL_*` |
+| `storage-cleanup.*` | `STORAGE_CLEANUP_*` |
+
+- 校验：`server/configs/config.schema.ts` 用 zod 定义必填项与默认值（端口范围、`mail.transport: smtp` 时 smtp 必填、`publicUrl` 非空等），失败信息带字段路径。
+- 热更新：不做 `watchConfig`，模块级单例；改 YAML 需重启（dev 成本可接受）。
+- 部署：`copyDeployFiles` 增加 `['.config.prod.yaml', '.config.prod.yaml']`，落到 `.server/.config.prod.yaml`；Docker `COPY --from=build /app/.server ./` 后位于 `/app/.config.prod.yaml`，运行 cwd=`/app` 正好命中。`.config.dev.yaml` 不进产物；compose `environment` 现有变量继续作为覆盖生效，无需改动。
+
 ## 5. 阶段计划
 
 | 阶段 | 内容 | 出口条件 | 人天 |
 | --- | --- | --- | --- |
 | P0 基线 | golden OpenAPI（Nest 现输出）、`apiDefinitions.ts` 124 key、4 个邮件模板快照、S3 预签名/直传/分片接口基线；验证 alova 对 OpenAPI 3.1 的兼容 | 基线可重放 | 1 |
-| P1 骨架 + libs | h3 入口改造与遗留兜底、ALS、错误映射、compat 层、自研遥测插件、s3/mail 两个 lib；先迁 `current-user/info` 做金样 | 金样接口逐字段一致 | 4–5 |
+| P1 骨架 + libs | h3 入口改造与遗留兜底、ALS、错误映射、compat 层（含 c12 配置加载 + zod schema）、自研遥测插件、s3/mail 两个 lib；先迁 `current-user/info` 做金样 | 金样接口逐字段一致；`.config.dev.yaml` 可直接启动，prod 缺文件/缺必填字段 fail-fast | 4–5 |
 | P2 横切管道 | token → permission → passwordExpired → validation → oper/login log；auth + current-user 整组验证 | 401/403/PASSWORD_EXPIRED 与基线一致 | 2.5–3.5 |
 | P3 业务迁移 | 按 tag 分批迁移（每批一个 PR），每批跑 gen:apis diff + 冒烟；上传端点替换为 `receiveUpload` | 已迁移 tag 从 Nest 删除且无 404 | 7–9 |
 | P4 特殊链路 | SSE、孤儿清理、直传/分片联调、邮件 SMTP 联调 | SSE 帧一致；上传/分片/秒传/压缩裁剪通过 | 3–4 |
@@ -211,6 +260,7 @@ API 映射：
 - [ ] SSE：心跳与消息帧一致（浏览器实测公告流与导入进度）
 - [ ] 一次请求在 OpenObserve 可见 server span + mysql/redis 子 span，pino 日志带同一 `trace_id`
 - [ ] 双栈期间兜底 `legacy_hit` 与迁移清单一致；`LEGACY_DISABLED=1` 演练通过
+- [ ] 配置：`.config.dev.yaml` 本地启动正常；prod 镜像内 `.config.prod.yaml` 生效，删文件或清空必填字段时启动失败；`DB_HOST` / `S3_BUCKET` 等环境变量覆盖生效；YAML 中无任何密钥
 
 ## 7. 风险与应对
 
@@ -224,12 +274,17 @@ API 映射：
 | 20MB 内存缓冲的并发压力 | 维持现有上限；必要时改流式 PutObject |
 | SSE 无法经遗留兜底转发 | SSE 直接由 h3 `createEventStream` 处理，不进入兜底 |
 | 队列失去 UI 后的排障效率 | 依赖 OpenObserve 日志与落库；后续可补 BullMQ 指标，不在本次范围 |
+| 配置双来源（YAML / env）漂移 | 覆盖映射表为唯一契约；启动日志打印 `appEnv` 与配置文件路径（不打印值）；prod 必填缺失 fail-fast |
+| `.config.prod.yaml` 未随产物发布 | `copyDeployFiles` + 镜像冒烟；本地 `pnpm preview` 从 `.server` 启动验证 |
+| 敏感值误写入 YAML 并入库 | 只允许非敏感默认值，密钥统一走环境变量；评审 + README 说明 |
+| c12 版本与 Nitro 内置版本漂移 | 直接依赖锁 `4.0.0-rc.4`，升级 Nitro 时同步升级并回归 |
 
 ## 8. README 待更新（迁移完成后）
 
 - 技术栈表：框架、存储、邮件、队列、鉴权依赖改为新实现；
 - 架构图：dev/prod 路由不再包含 `/bull-ui`，服务端为 h3；
-- 「已知缺口」新增：注册/忘记密码无应用层频控（网关兜底）。
+- 「已知缺口」新增：注册/忘记密码无应用层频控（网关兜底）；
+- 配置说明：`.config.dev.yaml` / `.config.prod.yaml` + 环境变量覆盖优先级；`.env.deploy` 只保留密钥与运行时开关。
 
 ## 9. 回滚策略
 
