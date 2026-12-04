@@ -55,11 +55,11 @@ function escapeHtml(value: string) {
  * 失败行自带原始数据，前端按导入表头回填，下载后可直接修改再导入。
  */
 async function downloadFailures(res: ImportRes, title: string) {
-  const { Workbook } = await import('@cj-tech-master/excelts/browser')
-  const workbook = new Workbook()
-  const worksheet = workbook.addWorksheet('失败明细')
+  const { Column, Row, Workbook } = await import('documonster/excel')
+  const workbook = Workbook.create()
+  const worksheet = Workbook.addWorksheet(workbook, '失败明细')
 
-  worksheet.columns = [
+  Column.setDefinitions(worksheet, [
     { header: '行号', key: 'row', width: 10 },
     { header: '失败原因', key: 'reason', width: 40 },
     ...res.headers.map((header, index) => ({
@@ -67,7 +67,7 @@ async function downloadFailures(res: ImportRes, title: string) {
       key: `column_${index}`,
       width: 18,
     })),
-  ]
+  ])
 
   res.items.forEach((item) => {
     const row: Record<string, unknown> = {
@@ -79,10 +79,10 @@ async function downloadFailures(res: ImportRes, title: string) {
       row[`column_${index}`] = item.values[index] ?? ''
     })
 
-    worksheet.addRow(row)
+    Row.add(worksheet, row)
   })
 
-  const buffer = await workbook.xlsx.writeBuffer()
+  const buffer = await Workbook.toBuffer(workbook)
 
   download(new Blob([buffer as BlobPart], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

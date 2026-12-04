@@ -32,7 +32,7 @@
 | 文件存储 | `@aws-sdk/client-s3`（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | nodemailer + handlebars（SMTP / 日志传输、BullMQ 异步重试与幂等） |
 | 日志 | pino + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
-| 其他 | `node:async_hooks` ALS（请求上下文）、excelts、hash-wasm、@napi-rs/canvas |
+| 其他 | `node:async_hooks` ALS（请求上下文）、documonster、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
@@ -223,7 +223,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`server/lib/excel.ts` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，解析出的行数据落到对象存储的 `tmp/imports/`，Redis 只保留带 30 分钟 TTL 的元数据；实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，元数据用 `GETDEL` 一次性取走，行数据读完即删，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
+`server/lib/excel.ts` 基于 documonster + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，解析出的行数据落到对象存储的 `tmp/imports/`，Redis 只保留带 30 分钟 TTL 的元数据；实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，元数据用 `GETDEL` 一次性取走，行数据读完即删，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 

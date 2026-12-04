@@ -1,4 +1,4 @@
-import type { AddWorksheetOptions, Column } from '@cj-tech-master/excelts'
+import type { AddWorksheetOptions, ColumnDefn } from 'documonster/excel'
 import type { z } from 'zod'
 
 /**
@@ -25,7 +25,7 @@ export interface IExcelFileOptions {
  * 按字段名声明 `key`、`header` 之外的列属性（列宽、样式等），
  * `key` 与 `header` 由 schema 推导，无需重复声明
  */
-export type IExcelColumnsOptions = Record<string, Column['defn']>
+export type IExcelColumnsOptions = Record<string, ColumnDefn>
 
 /**
  * 表格定义

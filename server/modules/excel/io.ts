@@ -2,7 +2,7 @@ import type { H3Event } from 'nitro/h3'
 import type { z } from 'zod'
 import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
-import { WorkbookReader, WorkbookWriter } from '@cj-tech-master/excelts'
+import { Column, Stream } from 'documonster/excel'
 import { setResponseHeaders } from 'nitro/h3'
 import { logger } from '~server/infra/logger'
 
@@ -52,7 +52,7 @@ function getRows(definition: IExcelDefinition, data: unknown[]) {
 }
 
 async function createWorkbook(stream: PassThrough, definition: IExcelDefinition, data: unknown[]) {
-  const workbook = new WorkbookWriter({
+  const workbook = new Stream.WorkbookWriter({
     stream,
     useSharedStrings: true,
     useStyles: false,
@@ -61,10 +61,10 @@ async function createWorkbook(stream: PassThrough, definition: IExcelDefinition,
   const sheet = workbook.addWorksheet(sheetName || DEFAULT_SHEET_NAME, definition.sheetOptions)
   const rows = getRows(definition, data)
 
-  sheet.columns = getColumns(definition) as never
+  Column.setDefinitions(sheet, getColumns(definition))
 
   for (let i = 0; i < rows.length; i++) {
-    sheet.addRow(rows[i]).commit()
+    Stream.commitRow(sheet.addRow(rows[i]))
 
     if (i % BATCH_SIZE === 0) {
       await new Promise(resolve => setImmediate(resolve))
@@ -104,7 +104,7 @@ export function getExcelHeaders(definition: IExcelDefinition) {
  * 只取原始单元格值，不做校验与转换
  */
 export async function readExcelRows<S extends z.ZodObject>(definition: IExcelDefinition<S>, stream: Readable): Promise<z.infer<S>[]> {
-  const reader = new WorkbookReader(stream, {
+  const reader = new Stream.WorkbookReader(stream, {
     sharedStrings: 'cache',
     hyperlinks: 'ignore',
     styles: 'ignore',
@@ -122,9 +122,10 @@ export async function readExcelRows<S extends z.ZodObject>(definition: IExcelDef
       }
 
       const item: Record<string, unknown> = {}
+      const values = Stream.getRowValues(row)
 
       keys.forEach((key, index) => {
-        item[key] = row.getCell(index + 1).value
+        item[key] = values[index]
       })
 
       rows.push(item as z.infer<S>)

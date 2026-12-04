@@ -41,7 +41,11 @@ export async function receiveUpload(event: H3Event, options: ReceiveUploadOption
   // 给请求体套上流式上限：无 content-length 的 chunked 请求也会在超限时中断读取
   assertBodySize(event, maxSize + MULTIPART_OVERHEAD)
 
-  const form = await event.req.formData()
+  // assertBodySize 返回的 Proxy 让 formData() 走无头 Response，Content-Type 会丢失；这里补回后按 multipart 解析
+  const contentType = event.req.headers.get('content-type') ?? ''
+  const form = await new Response(event.req.body as BodyInit, {
+    headers: { 'content-type': contentType },
+  }).formData()
   const file = form.get(field)
 
   if (!(file instanceof File)) {
