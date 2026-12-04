@@ -123,7 +123,7 @@ flowchart LR
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
 │   ├── configs/                # 配置聚合 + 各模块 options
 │   ├── constants/              # 对象键规则（storage.constant）
-│   ├── enums/                  # 错误码、缓存键、CLS 键、URL、运行环境
+│   ├── enums/                  # 错误码、缓存键、CLS 键、运行环境
 │   ├── customs/                # ORM 日志、Redis/Token 定制
 │   ├── filters/                # 全局异常过滤器
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
@@ -134,8 +134,7 @@ flowchart LR
 │   │   ├── import-task/        # 导入任务暂存（Redis，上传与进度消费解耦）
 │   │   ├── mail/               # 邮件服务（MailService / 日志 / 邮件类）
 │   │   ├── password/           # 密码策略（历史复用、有效期与过期判定）
-│   │   ├── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
-│   │   └── remote/             # 外部服务调用（IP 归属地解析）
+│   │   └── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
 │   └── main.ts                 # 启动入口、OpenAPI 文档生成、Basic Auth
@@ -212,7 +211,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 5. 异步任务与监控
 
 - 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
-- `LoginLogProcessor` 消费任务：解析 IP 归属地（内网 IP 直接标记），写入 `sys_login_log`；失败重试 3 次、指数退避。
+- `LoginLogProcessor` 消费任务：写入 `sys_login_log`（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
 - `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
 - Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。

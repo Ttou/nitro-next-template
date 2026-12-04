@@ -38,7 +38,6 @@ import {
   ImportTaskStoreModule,
   PasswordModule,
   QueuesModule,
-  RemoteModule,
 } from './modules'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
 
@@ -102,7 +101,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
     PasswordModule,
     ImportTaskStoreModule,
     QueuesModule,
-    RemoteModule,
     ContextModule,
     ApisModule,
   ],
