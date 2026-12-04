@@ -1,0 +1,66 @@
+import { eq, inArray } from 'drizzle-orm'
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { relUserRole, sysRole, sysUser } from '~db/schema'
+import { db } from '~server/compat/db'
+import { ErrorEnum } from '~server/enums'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { allocateUserForRoleReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
+
+/** id 为角色 ID，ids 为要加入该角色的用户 ID 集合（重复分配会去重） */
+export default defineValidatedHandler({
+  validate: {
+    body: allocateUserForRoleReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER),
+    operLog({
+      title: '角色分配用户',
+      businessType: OperLogBusinessTypeEnum.GRANT,
+      method: 'SystemRoleAuthController_allocateUser',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'SystemRoleAuthController_allocateUser',
+      tags: ['SystemRoleAuth'],
+      summary: '为角色分配用户',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { id, ids } = await event.req.json()
+    const [role] = await db
+      .select({ id: sysRole.id })
+      .from(sysRole)
+      .where(eq(sysRole.id, id))
+      .limit(1)
+
+    if (!role) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.ROLE_NOT_FOUND_ERROR),
+      })
+    }
+
+    const users = await db
+      .select({ id: sysUser.id })
+      .from(sysUser)
+      .where(inArray(sysUser.id, ids))
+
+    if (users.length === 0) {
+      return
+    }
+
+    await db
+      .insert(relUserRole)
+      .ignore()
+      .values(users.map(user => ({ userId: user.id, roleId: id })))
+  },
+})

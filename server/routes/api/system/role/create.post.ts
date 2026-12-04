@@ -1,0 +1,83 @@
+import { and, eq, inArray } from 'drizzle-orm'
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { relRoleDept, sysDept, sysRole } from '~db/schema'
+import { db } from '~server/compat/db'
+import { ErrorEnum } from '~server/enums'
+import { requireCurrentUser } from '~server/runtime/context'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { createSystemRoleReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
+
+/** 新建角色；roleKey 已存在（含软删除记录）时抛错，deptIds 会解析为部门关联 */
+export default defineValidatedHandler({
+  validate: {
+    body: createSystemRoleReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.SYSTEM_ROLE_CREATE),
+    operLog({
+      title: '角色管理',
+      businessType: OperLogBusinessTypeEnum.INSERT,
+      method: 'SystemRoleController_create',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'SystemRoleController_create',
+      tags: ['SystemRole'],
+      summary: '创建系统角色',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { roleKey, deptIds, ...rest } = await event.req.json()
+    const [oldRecord] = await db
+      .select({ id: sysRole.id })
+      .from(sysRole)
+      .where(eq(sysRole.roleKey, roleKey))
+      .limit(1)
+
+    if (oldRecord) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.ROLE_EXIST_ERROR),
+      })
+    }
+
+    // 过滤掉已软删除的部门，避免角色关联到无效数据
+    const depts = await db
+      .select({ id: sysDept.id })
+      .from(sysDept)
+      .where(and(
+        inArray(sysDept.id, deptIds),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      ))
+    const createBy = requireCurrentUser().userName
+
+    await db.transaction(async (tx) => {
+      const id = generateId()
+      await tx
+        .insert(sysRole)
+        .values({
+          ...rest,
+          id,
+          roleKey,
+          isAvailable: rest.isAvailable ?? YesOrNoEnum.YES,
+          createBy,
+        })
+
+      if (depts.length > 0) {
+        await tx
+          .insert(relRoleDept)
+          .values(depts.map(dept => ({ roleId: id, deptId: dept.id })))
+      }
+    })
+  },
+})

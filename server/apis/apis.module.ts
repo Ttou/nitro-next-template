@@ -13,8 +13,6 @@ import {
   SystemImportTaskModule,
   SystemMailModule,
   SystemPostModule,
-  SystemRoleAuthModule,
-  SystemRoleMenuModule,
   SystemRoleModule,
   SystemUserModule,
 } from './system'
@@ -30,8 +28,6 @@ import {
     SystemMailModule,
     SystemPostModule,
     SystemRoleModule,
-    SystemRoleAuthModule,
-    SystemRoleMenuModule,
     SystemUserModule,
     // 依赖各业务模块的导入服务，放在最后避免影响接口注册顺序
     SystemImportTaskModule,
@@ -86,16 +82,6 @@ import {
               {
                 path: 'role',
                 module: SystemRoleModule,
-                children: [
-                  {
-                    path: 'auth',
-                    module: SystemRoleAuthModule,
-                  },
-                  {
-                    path: 'menu',
-                    module: SystemRoleMenuModule,
-                  },
-                ],
               },
               {
                 path: 'user',
