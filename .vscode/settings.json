@@ -3,9 +3,11 @@
     "alova",
     "bullmq",
     "destr",
-    "iconify",
     "drizzle",
+    "dtos",
+    "iconify",
     "napi",
+    "Oper",
     "persistedstate",
     "unref",
     "vueuse"
