@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { operLog } from '~server/modules/log/oper-log'
+import { removeStorageFiles } from '~server/modules/storage/storage'
 import { openAPIResponses } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
-import { operLog } from '~server/runtime/oper-log'
-import { removeStorageFiles } from '~server/runtime/storage'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

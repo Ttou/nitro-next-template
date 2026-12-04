@@ -1,5 +1,5 @@
 import { defineHandler, setResponseStatus } from 'nitro/h3'
-import { forwardTelemetry } from '~server/runtime/telemetry-ingest'
+import { forwardTelemetry } from '~server/telemetry/ingest'
 
 /** OTLP/HTTP metrics 同源转发 */
 export default defineHandler(async (event) => {

@@ -3,7 +3,7 @@
  */
 import type { S3ClientConfig } from '@aws-sdk/client-s3'
 import { S3Client } from '@aws-sdk/client-s3'
-import { getConfig } from '~server/compat/config'
+import { getConfig } from '~server/infra/config'
 
 let client: S3Client | undefined
 

@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
-import { db } from '~server/compat/db'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants/enums'
+import { db } from '~server/infra/db'
+import { permission, requireLogin } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

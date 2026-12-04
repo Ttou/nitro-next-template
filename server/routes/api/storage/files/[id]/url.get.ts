@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
+import { requireLogin } from '~server/modules/auth/guards'
+import { getStorageFileUrl } from '~server/modules/storage/storage'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { getStorageFileUrl } from '~server/runtime/storage'
 import { storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema } from '~shared/dtos'
 
 /** 获取文件访问地址：公开文件直连，私密文件校验归属后签发临时地址 */

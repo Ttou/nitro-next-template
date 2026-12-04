@@ -1,6 +1,6 @@
 import { definePlugin } from 'nitro'
-import { logger } from '~server/compat/logger'
-import { startMailWorker } from '~server/runtime/mail-worker'
+import { logger } from '~server/infra/logger'
+import { startMailWorker } from '~server/queue/mail-worker'
 
 /** 进程级邮件队列消费者：随 Nitro 启停，与投递方共用同一 Redis 前缀 */
 export default definePlugin((nitroApp) => {

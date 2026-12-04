@@ -1,11 +1,11 @@
 import { and, count, desc, eq, inArray, like, notInArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { requireLogin } from '~server/modules/auth/guards'
+import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/runtime/notices'
 import { findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema } from '~shared/dtos'
 
 /** 收件箱分页，支持按标题、类型、已读状态筛选 */

@@ -1,8 +1,8 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants/enums'
+import { requireLogin } from '~server/modules/auth/guards'
+import { getSysConfigRow } from '~server/modules/system/sys-config'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { getSysConfigRow } from '~server/runtime/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
 
 /** 按 configKey 查询，结果与内部读取共用缓存；写操作会主动清除对应缓存 */

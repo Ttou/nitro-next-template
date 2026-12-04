@@ -2,10 +2,10 @@ import { eq } from 'drizzle-orm'
 import { omit } from 'es-toolkit'
 import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { requireLogin } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
 
 /** 当前用户基础资料，不含角色与部门等关联数据 */

@@ -1,8 +1,8 @@
 import { defineHandler } from 'nitro/h3'
-import { getXltInstance } from '~server/compat/auth'
+import { getXltInstance } from '~server/infra/xlt'
+import { requireLogin } from '~server/modules/auth/guards'
+import { createXltHttpContext } from '~server/modules/auth/http-context'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { createXltHttpContext } from '~server/runtime/http-context'
 
 /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
 export default defineHandler({

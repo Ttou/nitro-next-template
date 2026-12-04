@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { findUsersPage } from '~server/modules/auth/user-query'
 import { openAPIResponses } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
-import { findUsersPage } from '~server/runtime/user-query'
 import { findSystemUserPageReqSchema, findSystemUserPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

@@ -1,6 +1,6 @@
 import { createEventStream, defineHandler } from 'nitro/h3'
-import { requireLogin } from '~server/runtime/guards'
-import { subscribeNoticeChange } from '~server/runtime/notice-stream'
+import { requireLogin } from '~server/modules/auth/guards'
+import { subscribeNoticeChange } from '~server/modules/notice/notice-stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000

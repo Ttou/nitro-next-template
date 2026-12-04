@@ -1,10 +1,10 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
-import { operLog } from '~server/runtime/oper-log'
 import { unallocateUserForRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
+import { requireLogin } from '~server/modules/auth/guards'
+import { getChunkPartUrl } from '~server/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { getChunkPartUrl } from '~server/runtime/storage-chunk'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
 
 /** 获取分片预签名上传地址：每次只签一个分片 */

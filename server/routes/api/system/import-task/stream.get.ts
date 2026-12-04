@@ -1,11 +1,11 @@
 import type { ImportFailureRow } from '~shared/utils'
 import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
-import { logger } from '~server/compat/logger'
-import { ErrorEnum } from '~server/enums'
-import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
-import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/runtime/import-task'
-import { runImportChunk } from '~server/runtime/importers'
+import { ErrorEnum } from '~server/constants/enums'
+import { logger } from '~server/infra/logger'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { requireLogin } from '~server/modules/auth/guards'
+import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import/import-task'
+import { runImportChunk } from '~server/modules/import/importers'
 
 /** SSE 心跳间隔，避免代理断开长时间无输出的连接 */
 const HEARTBEAT_INTERVAL = 15_000

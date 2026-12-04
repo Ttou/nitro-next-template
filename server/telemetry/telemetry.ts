@@ -12,7 +12,7 @@ import {
   ATTR_SERVICE_NAME,
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions'
-import { APP_ENV } from '~server/enums'
+import { APP_ENV } from '~server/constants/enums'
 import { basicAuthHeader, telemetryConfig } from './telemetry.config'
 
 /** 防止 dev 下模块热重载重复注册全局 provider */

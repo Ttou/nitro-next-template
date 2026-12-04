@@ -1,9 +1,9 @@
 import type { StringValue } from 'ms'
 import { definePlugin } from 'nitro'
-import { getConfig } from '~server/compat/config'
-import { logger } from '~server/compat/logger'
-import { storageOrphanQueue } from '~server/compat/queues'
-import { startStorageOrphanWorker } from '~server/runtime/storage-orphan'
+import { getConfig } from '~server/infra/config'
+import { logger } from '~server/infra/logger'
+import { storageOrphanQueue } from '~server/infra/queues'
+import { startStorageOrphanWorker } from '~server/modules/storage/storage-orphan'
 import { parseMs } from '~shared/utils'
 /**
  * 调度器 ID

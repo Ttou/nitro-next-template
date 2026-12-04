@@ -1,4 +1,4 @@
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants/enums'
 
 /**
  * 唯一索引冲突 → 业务提示的映射。

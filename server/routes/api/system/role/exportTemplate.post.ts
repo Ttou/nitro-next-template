@@ -1,8 +1,8 @@
 import { defineHandler } from 'nitro/h3'
-import { importSystemRoleExcel } from '~server/lib/excel-definitions/role.excel'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { importSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
+import { exportExcel } from '~server/modules/excel/io'
 import { openAPIResponses } from '~server/openapi/schema'
-import { exportExcel } from '~server/runtime/excel'
-import { permission, requireLogin } from '~server/runtime/guards'
 import { PermissionEnum } from '~shared/enums'
 
 /** 导出空白导入模板 */

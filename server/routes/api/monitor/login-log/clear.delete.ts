@@ -1,9 +1,9 @@
 import { defineHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
-import { operLog } from '~server/runtime/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 清空全部登录日志 */

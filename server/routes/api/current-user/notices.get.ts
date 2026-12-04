@@ -1,11 +1,11 @@
 import { count, desc } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { requireLogin } from '~server/modules/auth/guards'
+import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/runtime/notices'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
 
 /** 头部通知角标与最近公告列表 */

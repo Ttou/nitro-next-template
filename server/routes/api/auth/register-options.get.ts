@@ -1,6 +1,6 @@
 import { defineHandler } from 'nitro/h3'
+import { isRegisterEnabled } from '~server/modules/auth/auth'
 import { openAPIResponses } from '~server/openapi/schema'
-import { isRegisterEnabled } from '~server/runtime/auth'
 import { authRegisterOptionsResSchema } from '~shared/dtos'
 
 /** 返回自助注册开关，前端据此决定是否展示注册入口 */

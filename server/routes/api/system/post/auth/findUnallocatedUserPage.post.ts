@@ -1,10 +1,10 @@
 import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost, sysUser } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { permission, requireLogin } from '~server/modules/auth/guards'
+import { buildAllocatedUserCondition } from '~server/modules/auth/user-query'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
-import { buildAllocatedUserCondition } from '~server/runtime/user-query'
 import { findUnallocatedUserPageForPostReqSchema, findUnallocatedUserPageForPostResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

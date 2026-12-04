@@ -1,7 +1,7 @@
 import type { Transporter } from 'nodemailer'
 import type { MailMessage } from './mailable'
 import nodemailer from 'nodemailer'
-import { logger } from '~server/compat/logger'
+import { logger } from '~server/infra/logger'
 import { MailError } from './mailable'
 
 export interface TransportResult {

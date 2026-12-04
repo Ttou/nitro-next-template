@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
-import { logger } from '~server/compat/logger'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants/enums'
+import { logger } from '~server/infra/logger'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { resolveResponseStatus } from '~server/lib/http-status'
 

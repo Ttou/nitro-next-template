@@ -1,8 +1,8 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { requireLogin } from '~server/modules/auth/guards'
+import { operLog } from '~server/modules/log/oper-log'
+import { completeChunkUpload } from '~server/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { operLog } from '~server/runtime/oper-log'
-import { completeChunkUpload } from '~server/runtime/storage-chunk'
 import { storageChunkIdReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 

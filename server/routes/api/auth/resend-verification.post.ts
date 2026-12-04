@@ -1,9 +1,9 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/compat/db'
+import { db } from '~server/infra/db'
+import { allowMailSend, sendVerifyEmail } from '~server/modules/auth/auth'
 import { openAPIResponses } from '~server/openapi/schema'
-import { allowMailSend, sendVerifyEmail } from '~server/runtime/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 

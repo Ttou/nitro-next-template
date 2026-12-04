@@ -4,10 +4,10 @@ import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as sy
 import process from 'node:process'
 import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
-import { db } from '~server/compat/db'
-import { redisClient } from '~server/compat/redis'
+import { db } from '~server/infra/db'
+import { redisClient } from '~server/infra/redis'
+import { permission, requireLogin } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
-import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

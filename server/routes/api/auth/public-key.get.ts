@@ -1,6 +1,6 @@
 import { createPublicKey } from 'node:crypto'
 import { defineHandler } from 'nitro/h3'
-import { readSecretFile } from '~server/compat/secrets'
+import { readSecretFile } from '~server/infra/secrets'
 import { openAPIResponses } from '~server/openapi/schema'
 import { authPublicKeyResSchema } from '~shared/dtos'
 

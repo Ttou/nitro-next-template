@@ -1,7 +1,7 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { requireLogin } from '~server/modules/auth/guards'
+import { abortDirectUpload } from '~server/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireLogin } from '~server/runtime/guards'
-import { abortDirectUpload } from '~server/runtime/storage-direct'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */

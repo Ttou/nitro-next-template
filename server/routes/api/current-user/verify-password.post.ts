@@ -1,12 +1,12 @@
 import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
-import { db } from '~server/compat/db'
-import { verifyBcrypt } from '~server/compat/hash'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants/enums'
+import { db } from '~server/infra/db'
+import { verifyBcrypt } from '~server/infra/hash'
+import { requireCurrentUser } from '~server/modules/auth/context'
+import { requireLogin } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
-import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 
 /** 仅校验密码是否正确，供锁屏解锁使用，不修改任何数据 */
