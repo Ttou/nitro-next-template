@@ -84,8 +84,18 @@ server/
   ```ts
   export default defineValidatedHandler({
     validate: { query: listQuerySchema, body: createBodySchema },
-    middleware: [permission('system:user:list')],
-    meta: { openAPI: { operationId: 'UserController_list', tags: ['User'], responses: { 200: { description: 'OK' } } } },
+    middleware: [
+      permission('system:user:list')
+    ],
+    meta: {
+      openAPI: {
+        operationId: 'UserController_list',
+        tags: ['User'],
+        responses: {
+          200: { description: 'OK' }
+        }
+      }
+    },
     handler: async (event) => { /* getValidatedQuery / event.req.json() */ },
   })
   ```
@@ -141,14 +151,19 @@ Nitro 3 的运行时是 `H3Core` 基类（没有 `use()`/`on()`），全局中�
 ```ts
 // server/middleware/telemetry.ts
 export default async function telemetry(event: H3Event, next: () => unknown) {
-  if (EXCLUDED.some(p => event.url.pathname.startsWith(p))) return next()
+  if (EXCLUDED.some(p => event.url.pathname.startsWith(p)))
+    return next()
   const parent = propagator.extract(context.active(), event.req.headers, getter)
   const span = tracer.startSpan(`${method} ${route}`, { kind: SERVER, attributes }, parent)
   try {
     return await context.with(trace.setSpan(parent, span), next)
-  } catch (err) {
-    span.recordException(err); span.setStatus({ code: ERROR }); throw err
-  } finally {
+  }
+  catch (err) {
+    span.recordException(err)
+    span.setStatus({ code: ERROR })
+    throw err
+  }
+  finally {
     // 状态码取 event.res.status，错误分支取 error.status/statusCode ?? 500
     // span.end() + http.server.requests / http.server.request.duration（属性同现有拦截器）
   }
@@ -218,17 +233,19 @@ API 映射：
 - 读取（`server/compat/config.ts`，首次导入即顶层 `await`，失败即启动失败）：
 
 ```ts
-const appEnv = APP_ENV === AppEnvEnum.PROD ? 'prod' : 'dev'
+const appEnv = APP_ENV === AppEnvEnum.PROD
+  ? 'prod'
+  : 'dev'
 const { config } = await loadConfig<AppConfig>({
   cwd: cwd(),
-  configFile: `.config.${appEnv}`,   // 不带扩展名，由 c12 按 .yaml/.yml/... 探测
-  configFileRequired: true,         // dev 文件入库，缺失同样尽快暴露；prod 缺失必须启动失败
-  envName: false,                   // 不启用 $dev/$prod 键，环境切换靠文件
+  configFile: `.config.${appEnv}`, // 不带扩展名，由 c12 按 .yaml/.yml/... 探测
+  configFileRequired: true, // dev 文件入库，缺失同样尽快暴露；prod 缺失必须启动失败
+  envName: false, // 不启用 $dev/$prod 键，环境切换靠文件
   dotenv: false,
   rcFile: false,
   packageJson: false,
-  overrides: envOverrides(),        // 环境变量 > YAML（defu 合并，overrides 优先）
-  schema: AppConfigSchema,          // zod 4 实现 Standard Schema，启动期校验
+  overrides: envOverrides(), // 环境变量 > YAML（defu 合并，overrides 优先）
+  schema: AppConfigSchema, // zod 4 实现 Standard Schema，启动期校验
 })
 ```
 
