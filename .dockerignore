@@ -8,7 +8,6 @@ logs
 
 # 版本库与编辑器
 .git
-.github
 .vscode
 .idea
 .DS_Store

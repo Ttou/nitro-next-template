@@ -283,13 +283,13 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状与依据 |
 | --- | --- |
-| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置，因此暂无 `test` 脚本；CI 目前只覆盖静态检查与接口契约 |
-| CI | `.github/workflows/ci.yml` 已接入 `lint` / `typecheck` / `build:web` / `build:server` / `gen:apis` 零 diff；尚无测试与部署流水线 |
+| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置，因此暂无 `test` 脚本；静态检查与接口契约目前只能本地手动执行 |
+| CI | 仓库未配置 CI 流水线，`lint` / `typecheck` / `build:web` / `build:server` / `gen:apis` 需本地执行 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
 
-1. **测试**：`lint` / `typecheck` / 构建 / 接口契约已由 CI 覆盖，补上测试框架后接入流水线，建立完整回归防线。
+1. **测试**：`lint` / `typecheck` / 构建 / 接口契约先建立本地或流水线自动化，补上测试框架后接入，形成完整回归防线。
 
 ---
 

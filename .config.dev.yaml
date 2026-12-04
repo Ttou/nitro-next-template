@@ -1,5 +1,5 @@
 # 开发环境默认配置（入库）：只放本地无敏感值的默认项。
-# 敏感信息（SMTP 密码、S3/OpenObserve 凭证等）一律通过环境变量覆盖，见 docs/nitro-h3-migration.md §4.12。
+# 敏感信息（SMTP 密码、S3/OpenObserve 凭证等）一律通过环境变量覆盖。
 appName: nitro_template
 redis:
   host: 127.0.0.1
