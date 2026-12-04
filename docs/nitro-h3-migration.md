@@ -61,10 +61,9 @@ server/
     api/**                  # 文件路由，一个文件一个方法
     [...].ts                # 遗留兜底 → Nest fetch handler（P5 删除）
   runtime/
-    route.ts                # defineApiRoute：鉴权/权限/校验/文档元数据
     error.ts                # httpError + 统一错误响应映射
     context.ts              # ALS 请求上下文 + Drizzle 事务代理
-    validate.ts             # Standard Schema 校验（body/query/params）
+    guards.ts               # permission(code) 等 h3 middleware 工厂
   configs/
     config.schema.ts        # zod 4 schema：配置形状 + 默认值 + 启动期校验
   compat/
@@ -79,18 +78,32 @@ server/
 
 ## 4. 关键契约
 
-### 4.1 路由与文档
+### 4.1 路由与文档（只用框架原语）
 
-- `nitro-openapi-schemas@3.0.2` 只扫描文件路由（string handler），跳过 `_` 前缀目录与自身 spec 路由；读取 handler 上的 `validate` 与 `meta.openAPI`。
-- `defineApiRoute({ validate, openAPI, auth, permission }, handler)` 通过 `Object.assign` 把元数据挂到处理函数上，Nitro 不消费这些字段，仅文档插件读取。
-- `operationId` 必须手动设置为 `${Controller}Controller_${action}` 形式，tag 为 controller 去掉 `Controller`，保证 alova 生成的 key 与现状一致（124 个端点 / 24 个 tag）。
+- 文件路由直接导出 h3 的 `defineValidatedHandler`（有校验）或 `defineHandler`（无校验），**不新增 `defineApiRoute` 之类的自定义路由工厂**：
+
+  ```ts
+  export default defineValidatedHandler({
+    validate: { query: listQuerySchema, body: createBodySchema },
+    middleware: [permission('system:user:list')],
+    meta: { openAPI: { operationId: 'UserController_list', tags: ['User'], responses: { 200: { description: 'OK' } } } },
+    handler: async (event) => { /* getValidatedQuery / event.req.json() */ },
+  })
+  ```
+
+- 机制：h3 `defineHandler` 用 `Object.assign` 把 `validate`、`meta` 挂到返回函数上，并把 `middleware` 组合进函数本身；`nitro-openapi-schemas@3.0.2` 绕过 Nitro 的懒加载包装、直接 import 每个 handler 读取这两个字段（README 明确此机制），因此不需要任何预生成元数据。
+- 不使用 Nitro `defineRouteMeta` 承载 OpenAPI：它在构建期用 Oxc 做静态字面量提取（仅对象/数组/字面量，zod 引用会被丢弃），运行时是 no-op，只服务于 Nitro 内置的 `/_openapi.json`。
+- `operationId` 手动设置为 `${Controller}Controller_${action}`，tag 为 controller 去掉 `Controller`，保证 alova 生成 key 与现状一致（124 端点 / 24 tag）。
+- 路径参数不在 h3 `validate` 范围内（仅 body/headers/query），文档由路由 pattern 推导为 string；运行时用 `getValidatedRouterParams` 校验。
 - 一个方法一个文件；SSE、遥测上报、上传等无法被文档插件正确表达的接口，用 `app.h3.on(...)` 在插件中注册，不进入文件路由，从而不出现在文档里。
+- 注意：`defineValidatedHandler` 在 h3 2.0.8 标注 experimental；锁定 h3 版本（随 Nitro 升级同步），由 golden 契约测试兜底（见 §7）。
 
 ### 4.2 校验
 
-- body：复用 `event.req.json()` 缓存，Standard Schema 的 `~standard.validate` 校验，失败抛统一 400。
-- query：`Object.fromEntries(event.url.searchParams)` 后交给 zod（`z.coerce`、数组参数 `z.preprocess`），避免 h3 `defineValidatedHandler` 把 query 值全部 String 化导致的类型丢失。
-- params：`getRouterParams(event)` 后按 schema 校验。
+- body：`validate.body` 由 h3 校验，handler 内 `await event.req.json()` 返回校验后的值并收窄类型；非法 JSON 抛 400。
+- query：同一 schema 既放 `validate.query`（文档据此展开为 parameters），又在 handler 内 `getValidatedQuery(event, schema)` 取强类型结果；重复参数为数组，数字/布尔用 `z.coerce`（h3 校验后回写 URL 的是字符串，`getValidatedQuery` 再按 schema 转换一次，二者共用同一 schema）。
+- params：`getValidatedRouterParams(event, schema)`；只做运行时校验，不进文档（文档由 pattern 生成）。
+- 统一 400：h3 把校验失败转为 `HTTPError(400, { data: { issues } })`，在 §4.3 的 `onError` 中映射为现有 `{ status, message }`，message 取 `issues[0].message`，与现 `StandardSchemaValidationPipe` 一致。
 
 ### 4.3 错误契约
 
@@ -107,14 +120,14 @@ server/
 - Drizzle 事务：`db.transaction(cb)` 把 tx client 写入 ALS，`db` 代理在事务内自动切换，替代 `TransactionHost`；
 - 双栈期间 h3 与 Nest **必须共用同一个 Drizzle 实例**（`compat/db.ts`），避免连接池翻倍。
 
-### 4.5 鉴权管道（无流速）
+### 4.5 鉴权管道（无限流）
 
-顺序：`token → permission → passwordExpired → validation → oper/login log`。
+顺序：token → passwordExpired（全局中间件）→ permission（路由级 h3 middleware）→ 校验（handler 自带）→ oper/login log（全局后置中间件）。
 
 - token：`@xlt-token/core` 的 `checkLogin`（header-only Bearer），成功后在 ALS 写入当前用户（含角色、权限 `menu.menuKey`、部门、数据范围）；
-- permission：按 route 元数据校验权限码/角色；
-- passwordExpired：沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
-- 日志：操作日志对 `/password|token|secret|credential/i` 掩码、截断 2000；登录日志读取 `userName` 与 UA，入队不阻塞响应；
+- passwordExpired：全局中间件，沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；
+- permission：不依赖 route 元数据（Nitro 文件路由的 `defineRouteMeta` 在运行时不生效），改为在 handler 定义里用 h3 原生 `middleware` 声明：`middleware: [permission('system:user:list')]`。`permission(code)` 是十余行的 h3 middleware 工厂（从 ALS 取用户、比对权限码/角色，失败抛 403），不是路由定义包装器；无权限要求的公开接口不写该项；
+- 日志：操作日志为全局后置中间件（`try { return await next() } finally {}` 记录状态与耗时），对 `/password|token|secret|credential/i` 掩码、截断 2000；登录日志读取 `userName` 与 UA，入队不阻塞响应；
 - 队列：`login_log`、`mail`、`oper_log`、`storage_orphan` 使用 bullmq 原生 Worker，注册队列实例供 h3 侧投递。
 
 ### 4.6 遥测（自研插件）
@@ -269,6 +282,8 @@ const { config } = await loadConfig<AppConfig>({
 | 登录/注册/激活重发/忘记密码/测试邮件失去应用层限流 | 网关层 nginx `limit_req` 兜底；登录保留验证码；写入 README「已知缺口」 |
 | 邮件模板引擎切换的转义差异 | P0 模板快照，改造后 diff 为 0 |
 | OpenAPI 3.1 与 alova codegen 差异 | P0 先验证，必要时对生成器做兼容处理 |
+| h3 `defineValidatedHandler` 标注 experimental | 锁定 h3 版本并随 Nitro 同步升级；P0 金样 + golden OpenAPI 回归覆盖其校验/文档行为 |
+| 文档模块直接 import handler（失去懒加载） | 仅 spec 路由首次请求时触发加载并缓存；启动耗时影响可接受，不引入其他副作用 |
 | S3 错误码/文案与旧实现不一致 | 在 `lib/s3` 内统一映射；直传/分片前端协议零改动并真浏览器回归 |
 | 双栈连接池翻倍 | `compat/db.ts` 单例供两侧共用 |
 | 20MB 内存缓冲的并发压力 | 维持现有上限；必要时改流式 PutObject |
