@@ -1,0 +1,132 @@
+import { and, eq, inArray, ne } from 'drizzle-orm'
+import { defineValidatedHandler, HTTPError } from 'nitro/h3'
+import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
+import { db } from '~server/compat/db'
+import { ErrorEnum } from '~server/enums'
+import { requireCurrentUser } from '~server/runtime/context'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { updateSystemUserReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+
+/** 更新用户基本信息；roleIds/deptIds/postIds 为全量覆盖，邮箱变更需保证唯一 */
+export default defineValidatedHandler({
+  validate: {
+    body: updateSystemUserReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.SYSTEM_USER_UPDATE),
+    operLog({
+      title: '用户管理',
+      businessType: OperLogBusinessTypeEnum.UPDATE,
+      method: 'SystemUserController_update',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'SystemUserController_update',
+      tags: ['SystemUser'],
+      summary: '更新系统用户',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { id, userName, roleIds, deptIds, postIds, ...rest } = await event.req.json()
+
+    const [oldRecord] = await db
+      .select({ id: sysUser.id })
+      .from(sysUser)
+      .where(and(
+        eq(sysUser.id, id),
+        eq(sysUser.userName, userName),
+      ))
+      .limit(1)
+
+    if (!oldRecord) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
+      })
+    }
+
+    if (rest.email) {
+      const [emailConflict] = await db
+        .select({ id: sysUser.id })
+        .from(sysUser)
+        .where(and(
+          ne(sysUser.id, id),
+          eq(sysUser.email, rest.email),
+        ))
+        .limit(1)
+
+      if (emailConflict) {
+        throw new HTTPError({
+          status: 400,
+          message: ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR),
+        })
+      }
+    }
+
+    const [roles, depts, posts] = await Promise.all([
+      db
+        .select({ id: sysRole.id })
+        .from(sysRole)
+        .where(and(
+          inArray(sysRole.id, roleIds),
+          eq(sysRole.isDelete, YesOrNoEnum.NO),
+        )),
+      db
+        .select({ id: sysDept.id })
+        .from(sysDept)
+        .where(and(
+          inArray(sysDept.id, deptIds),
+          eq(sysDept.isDelete, YesOrNoEnum.NO),
+        )),
+      db
+        .select({ id: sysPost.id })
+        .from(sysPost)
+        .where(and(
+          inArray(sysPost.id, postIds),
+          eq(sysPost.isDelete, YesOrNoEnum.NO),
+        )),
+    ])
+    const updateBy = requireCurrentUser().userName
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(sysUser)
+        .set({
+          ...rest,
+          updateBy,
+        })
+        .where(eq(sysUser.id, id))
+
+      await tx.delete(relUserRole).where(eq(relUserRole.userId, id))
+      await tx.delete(relUserDept).where(eq(relUserDept.userId, id))
+      await tx.delete(relUserPost).where(eq(relUserPost.userId, id))
+
+      if (roles.length > 0) {
+        await tx
+          .insert(relUserRole)
+          .values(roles.map(role => ({ userId: id, roleId: role.id })))
+      }
+
+      if (depts.length > 0) {
+        await tx
+          .insert(relUserDept)
+          .values(depts.map(dept => ({ userId: id, deptId: dept.id })))
+      }
+
+      if (posts.length > 0) {
+        await tx
+          .insert(relUserPost)
+          .values(posts.map(post => ({ userId: id, postId: post.id })))
+      }
+    })
+  },
+})
