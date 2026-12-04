@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
 import { Buffer } from 'node:buffer'
-import { HTTPError } from 'nitro/h3'
+import { assertBodySize, HTTPError } from 'nitro/h3'
 
 /** xlsx 文件头：ZIP 容器签名 */
 const ZIP_MAGIC = Buffer.from([0x50, 0x4B, 0x03, 0x04])
@@ -22,7 +22,7 @@ export interface ReceiveUploadOptions {
   missingMessage?: string
 }
 
-/** multipart 边界的开销余量，避免按 content-length 预检时误伤恰好等于上限的文件 */
+/** multipart 边界与表单字段的开销余量，避免误伤恰好等于上限的文件 */
 const MULTIPART_OVERHEAD = 64 * 1024
 
 function assertSize(size: number, maxSize: number) {
@@ -37,11 +37,9 @@ function assertSize(size: number, maxSize: number) {
 /** 解析 multipart 单文件上传；体积与 xlsx 文件头在此处校验 */
 export async function receiveUpload(event: H3Event, options: ReceiveUploadOptions): Promise<ReceivedFile> {
   const { field = 'file', maxSize, xlsxOnly = false, missingMessage = '请上传文件' } = options
-  const contentLength = Number(event.req.headers.get('content-length') ?? 0)
 
-  if (contentLength > 0) {
-    assertSize(contentLength, maxSize + MULTIPART_OVERHEAD)
-  }
+  // 给请求体套上流式上限：无 content-length 的 chunked 请求也会在超限时中断读取
+  assertBodySize(event, maxSize + MULTIPART_OVERHEAD)
 
   const form = await event.req.formData()
   const file = form.get(field)

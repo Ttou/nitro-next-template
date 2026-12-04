@@ -13,7 +13,9 @@ export const sysLoginLog = mysqlTable('sys_login_log', {
   errorMsg: text('error_msg'),
   operateTime: datetime('operate_time', { mode: 'date' }).notNull(),
   costTime: int('cost_time').notNull(),
-})
+}, t => [
+  index('sys_login_log_operate_time_index').on(t.operateTime),
+])
 
 export const sysOperLog = mysqlTable('sys_oper_log', {
   id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => generateId()),
@@ -30,7 +32,9 @@ export const sysOperLog = mysqlTable('sys_oper_log', {
   errorMsg: text('error_msg'),
   operateTime: datetime('operate_time', { mode: 'date' }).notNull(),
   costTime: int('cost_time').notNull(),
-})
+}, t => [
+  index('sys_oper_log_operate_time_index').on(t.operateTime),
+])
 
 export const sysMailLog = mysqlTable('sys_mail_log', {
   ...baseColumns(),
@@ -51,6 +55,7 @@ export const sysMailLog = mysqlTable('sys_mail_log', {
 }, t => [
   index('sys_mail_log_mail_type_index').on(t.mailType),
   index('sys_mail_log_status_index').on(t.status),
+  index('sys_mail_log_created_at_index').on(t.createdAt),
 ])
 
 export type SysLoginLog = typeof sysLoginLog.$inferSelect

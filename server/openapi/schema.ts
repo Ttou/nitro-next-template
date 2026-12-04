@@ -114,6 +114,13 @@ export function openAPIResponses(
     }
   }
 
+  // 文档模块仅在开发态加载，生产环境不构造 schema 转换包装
+  if (!import.meta.dev) {
+    return {
+      200: { description },
+    }
+  }
+
   return {
     200: isStandardSchema(body)
       ? {

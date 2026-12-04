@@ -1,5 +1,4 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { getChunkPartUrl } from '~server/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/openapi/schema'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
@@ -9,9 +8,6 @@ export default defineValidatedHandler({
   validate: {
     query: storageChunkPartQuerySchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'Storage_chunkPartUrl',

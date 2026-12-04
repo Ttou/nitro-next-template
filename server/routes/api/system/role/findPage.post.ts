@@ -1,12 +1,12 @@
-import type { SQL } from 'drizzle-orm'
-import { and, count, eq, gte, like, lte, sql } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
+import { buildRoleCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemRolePageReqSchema, findSystemRolePageResSchema } from '~shared/dtos'
-import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { PermissionEnum } from '~shared/enums'
 
 /** 分页查询角色（含自定义数据范围部门），支持名称/标识/可用状态与创建时间过滤 */
 export default defineValidatedHandler({
@@ -14,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemRolePageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
   ],
   meta: {
@@ -28,24 +27,8 @@ export default defineValidatedHandler({
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
 
-    // 条件只构造一次，列表与 count 共用；关系查询会别名表，条件按传入的表构造
-    const buildCondition = (table: typeof sysRole): SQL => and(
-      rest.roleName
-        ? like(table.roleName, `%${rest.roleName}%`)
-        : undefined,
-      rest.roleKey
-        ? like(table.roleKey, `%${rest.roleKey}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(table.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(table.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(table.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(table.isDelete, YesOrNoEnum.NO),
-    ) ?? sql`true`
+    // 关系查询会别名表，条件按传入的表构造
+    const buildCondition = buildRoleCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
       db.query.sysRole.findMany({

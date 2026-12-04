@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
-import { clearUserSnapshotCache, permission, requireLogin } from '~server/modules/auth/guards'
+import { clearUserSnapshotCache, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { assignMenuForRoleReqSchema } from '~shared/dtos'
@@ -15,7 +15,6 @@ export default defineValidatedHandler({
     body: assignMenuForRoleReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
     operLog({
       title: '角色分配菜单',

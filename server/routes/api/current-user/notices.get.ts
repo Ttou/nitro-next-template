@@ -3,16 +3,12 @@ import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { openAPIResponses } from '~server/openapi/schema'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
 
 /** 头部通知角标与最近公告列表 */
 export default defineHandler({
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'CurrentUser_findNotices',
@@ -43,7 +39,7 @@ export default defineHandler({
 
     return {
       total: totalRow?.value ?? 0,
-      unreadTotal: await countUnreadNotices(userId, readIds),
+      unreadTotal: await countUnreadNotices(userId),
       data: notices.map(notice => ({
         ...notice,
         isRead: readIds.has(notice.id),

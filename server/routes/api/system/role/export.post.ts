@@ -1,14 +1,14 @@
-import { and, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
+import { buildRoleCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemRolePageReqSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 按筛选条件导出当前页角色（与列表查询使用同一分页参数） */
 export default defineValidatedHandler({
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: findSystemRolePageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_EXPORT),
     operLog({
       title: '角色管理',
@@ -34,23 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.roleName
-        ? like(sysRole.roleName, `%${rest.roleName}%`)
-        : undefined,
-      rest.roleKey
-        ? like(sysRole.roleKey, `%${rest.roleKey}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(sysRole.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysRole.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysRole.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysRole.isDelete, YesOrNoEnum.NO),
-    )
+    const where = buildRoleCondition(rest)(sysRole)
 
     const data = await db
       .select()

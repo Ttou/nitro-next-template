@@ -1,10 +1,9 @@
-import { and, count, desc, eq, inArray, like, notInArray } from 'drizzle-orm'
+import { and, count, desc, eq, exists, like, notExists } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
+import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere, readNoticeSubquery } from '~server/modules/notice/notices'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema } from '~shared/dtos'
 
@@ -13,9 +12,6 @@ export default defineValidatedHandler({
   validate: {
     body: findCurrentUserNoticePageReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'CurrentUser_findNoticePage',
@@ -28,6 +24,7 @@ export default defineValidatedHandler({
     const userId = requireCurrentUser().id
     const { page, pageSize, noticeTitle, noticeType, isRead } = await event.req.json()
     const readIds = await getReadNoticeIds(userId)
+    const readSubquery = readNoticeSubquery(userId)
 
     const where = and(
       publishedNoticeWhere(),
@@ -38,9 +35,9 @@ export default defineValidatedHandler({
         ? eq(sysNotice.noticeType, noticeType)
         : undefined,
       isRead === true
-        ? inArray(sysNotice.id, [...readIds])
-        : isRead === false && readIds.size > 0
-          ? notInArray(sysNotice.id, [...readIds])
+        ? exists(readSubquery)
+        : isRead === false
+          ? notExists(readSubquery)
           : undefined,
     )
 
@@ -64,7 +61,7 @@ export default defineValidatedHandler({
       page,
       pageSize,
       total: totalRow?.value ?? 0,
-      unreadTotal: await countUnreadNotices(userId, readIds),
+      unreadTotal: await countUnreadNotices(userId),
       data: notices.map(notice => ({
         ...notice,
         isRead: readIds.has(notice.id),

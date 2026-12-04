@@ -1,10 +1,11 @@
-import { and, desc, gte, like, lte } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log.excel'
 import { exportExcel } from '~server/modules/excel/io'
+import { buildLoginLogCondition } from '~server/modules/log/list-query'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorLoginLogPageReqSchema } from '~shared/dtos'
@@ -16,7 +17,6 @@ export default defineValidatedHandler({
     body: findMonitorLoginLogPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
     operLog({
       title: '登录日志',
@@ -34,16 +34,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page: _page, pageSize: _pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.userName
-        ? like(sysLoginLog.userName, `%${rest.userName}%`)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysLoginLog.operateTime, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysLoginLog.operateTime, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-    )
+    const where = buildLoginLogCondition(rest)
 
     const data = await db
       .select()

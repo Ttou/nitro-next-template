@@ -4,7 +4,7 @@ import { relRoleDept, sysDept, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { updateSystemRoleReqSchema } from '~shared/dtos'
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: updateSystemRoleReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_UPDATE),
     operLog({
       title: '角色管理',

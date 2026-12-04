@@ -1,6 +1,5 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { requireLogin } from '~server/modules/auth/guards'
 import { getSysConfigRow } from '~server/modules/system/sys-config'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
@@ -10,9 +9,6 @@ export default defineValidatedHandler({
   validate: {
     query: findSystemConfigByKeyReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'SystemConfig_findByKey',

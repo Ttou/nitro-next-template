@@ -1,5 +1,4 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { getStorageFileUrl } from '~server/modules/storage/storage'
 import { openAPIResponses } from '~server/openapi/schema'
 import { storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema } from '~shared/dtos'
@@ -9,9 +8,6 @@ export default defineValidatedHandler({
   validate: {
     query: storageFileUrlQuerySchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'Storage_getFileUrl',

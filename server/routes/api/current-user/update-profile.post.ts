@@ -4,7 +4,6 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
@@ -16,7 +15,6 @@ export default defineValidatedHandler({
     body: updateCurrentUserProfileReqSchema(),
   },
   middleware: [
-    requireLogin(),
     operLog({
       title: '个人中心',
       businessType: OperLogBusinessTypeEnum.UPDATE,

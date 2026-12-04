@@ -1,7 +1,6 @@
 import { defineValidatedHandler, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { deleteObjects, putObject } from '~server/lib/s3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { uploadStoredFile } from '~server/modules/storage/storage'
 import { detectUploadContentType, resolveUploadContentType } from '~server/modules/storage/storage-content'
@@ -20,7 +19,6 @@ export default defineValidatedHandler({
     query: storageUploadQuerySchema(),
   },
   middleware: [
-    requireLogin(),
     operLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPLOAD,

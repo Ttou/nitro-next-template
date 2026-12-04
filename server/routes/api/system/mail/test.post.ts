@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { sendTestMail } from '~server/modules/mail/mail-service'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -12,7 +12,6 @@ export default defineValidatedHandler({
     body: sendTestMailReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_MAIL_TEST),
     operLog({
       title: '邮件服务',

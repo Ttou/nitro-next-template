@@ -1,10 +1,9 @@
-import { and, inArray } from 'drizzle-orm'
+import { and, inArray, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
+import { countUnreadNotices, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { openAPIResponses } from '~server/openapi/schema'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
 
@@ -13,9 +12,6 @@ export default defineValidatedHandler({
   validate: {
     body: readCurrentUserNoticesReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'CurrentUser_readNotices',
@@ -28,26 +24,19 @@ export default defineValidatedHandler({
     const userId = requireCurrentUser().id
     const { all, ids } = await event.req.json()
 
-    const notices = await db
-      .select({ id: sysNotice.id })
-      .from(sysNotice)
-      .where(and(
+    // insert ... select 在库内直接生成已读记录，避免把公告 ID 拉回应用层逐条插入
+    await db.execute(sql`
+      insert ignore into ${sysNoticeRead}
+        (${sql.identifier('id')}, ${sql.identifier('user_id')}, ${sql.identifier('notice_id')}, ${sql.identifier('created_at')}, ${sql.identifier('updated_at')}, ${sql.identifier('read_at')})
+      select uuid(), ${userId}, ${sysNotice.id}, now(), now(), now()
+      from ${sysNotice}
+      where ${and(
         publishedNoticeWhere(),
         all
           ? undefined
           : inArray(sysNotice.id, ids),
-      ))
-    const readIds = await getReadNoticeIds(userId)
-    const missing = notices.filter(notice => !readIds.has(notice.id))
-
-    if (missing.length > 0) {
-      await db
-        .insert(sysNoticeRead)
-        .values(missing.map(notice => ({
-          userId,
-          noticeId: notice.id,
-        })))
-    }
+      )}
+    `)
 
     return {
       unreadTotal: await countUnreadNotices(userId),

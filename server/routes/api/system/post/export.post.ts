@@ -1,14 +1,14 @@
-import { and, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
+import { buildPostCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemPostPageReqSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 按筛选条件导出当前页岗位（与列表查询使用同一分页参数） */
 export default defineValidatedHandler({
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: findSystemPostPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_POST_EXPORT),
     operLog({
       title: '岗位管理',
@@ -34,23 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.postName
-        ? like(sysPost.postName, `%${rest.postName}%`)
-        : undefined,
-      rest.postKey
-        ? like(sysPost.postKey, `%${rest.postKey}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(sysPost.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysPost.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysPost.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysPost.isDelete, YesOrNoEnum.NO),
-    )
+    const where = buildPostCondition(rest)
 
     const data = await db
       .select()

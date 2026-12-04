@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { findUsersPage } from '~server/modules/auth/user-query'
 import { exportSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
 import { exportExcel } from '~server/modules/excel/io'
@@ -14,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemUserPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_USER_EXPORT),
     operLog({
       title: '用户管理',

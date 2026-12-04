@@ -1,8 +1,9 @@
-import { and, count, desc, gte, like, lte } from 'drizzle-orm'
+import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
+import { buildLoginLogCondition } from '~server/modules/log/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorLoginLogPageReqSchema, findMonitorLoginLogPageResSchema, parseUserAgent } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -13,7 +14,6 @@ export default defineValidatedHandler({
     body: findMonitorLoginLogPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE),
   ],
   meta: {
@@ -26,16 +26,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.userName
-        ? like(sysLoginLog.userName, `%${rest.userName}%`)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysLoginLog.operateTime, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysLoginLog.operateTime, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-    )
+    const where = buildLoginLogCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
       db

@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemDictDataListReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -14,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemDictDataListReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST),
   ],
   meta: {

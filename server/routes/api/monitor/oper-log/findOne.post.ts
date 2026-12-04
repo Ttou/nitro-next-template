@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -14,7 +14,6 @@ export default defineValidatedHandler({
     body: findMonitorOperLogDetailReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {

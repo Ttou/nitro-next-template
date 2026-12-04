@@ -4,7 +4,7 @@ import { sysDictData, sysDictType } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { deleteAppCache } from '~server/modules/system/cache'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -17,7 +17,6 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
     operLog({
       title: '字典类型',

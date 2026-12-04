@@ -6,7 +6,7 @@ import { db } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { logger } from '~server/infra/logger'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { getPublicUrl } from '~server/modules/mail/mail'
 import { enqueueMail } from '~server/modules/mail/mail-service'
@@ -21,7 +21,6 @@ export default defineValidatedHandler({
     body: createSystemUserReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_USER_CREATE),
     operLog({
       title: '用户管理',

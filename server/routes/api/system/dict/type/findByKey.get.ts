@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { db } from '~server/infra/db'
-import { requireLogin } from '~server/modules/auth/guards'
 import { getAppCache, setAppCache } from '~server/modules/system/cache'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemDictDetailByKeyReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
@@ -19,9 +18,6 @@ export default defineValidatedHandler({
   validate: {
     query: findSystemDictDetailByKeyReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'SystemDictType_findByKey',

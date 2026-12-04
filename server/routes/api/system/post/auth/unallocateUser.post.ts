@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/openapi/schema'
 import { unallocateUserForPostReqSchema } from '~shared/dtos'
@@ -15,7 +15,6 @@ export default defineValidatedHandler({
     body: openAPIValidatedSchema(unallocateUserForPostReqSchema()),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER),
     operLog({
       title: '岗位分配用户',

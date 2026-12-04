@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { cacheKey, findCachePage } from '~server/modules/system/cache'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
@@ -11,7 +11,6 @@ export default defineValidatedHandler({
     body: findMonitorCachePageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
   ],
   meta: {

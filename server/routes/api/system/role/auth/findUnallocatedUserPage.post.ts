@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole, sysUser } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { buildAllocatedUserCondition } from '~server/modules/auth/user-query'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/openapi/schema'
 import { findUnallocatedUserPageForRoleReqSchema, findUnallocatedUserPageForRoleResSchema } from '~shared/dtos'
@@ -15,7 +15,6 @@ export default defineValidatedHandler({
     body: openAPIValidatedSchema(findUnallocatedUserPageForRoleReqSchema()),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE),
   ],
   meta: {

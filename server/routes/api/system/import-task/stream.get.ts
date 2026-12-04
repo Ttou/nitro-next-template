@@ -3,7 +3,6 @@ import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { logger } from '~server/infra/logger'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
 import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import/import-task'
 import { runImportChunk } from '~server/modules/import/importers'
 
@@ -17,9 +16,6 @@ const HEARTBEAT_INTERVAL = 15_000
  * 再按批导入并逐批推送进度，最后推送汇总结果。
  */
 export default defineHandler({
-  middleware: [
-    requireLogin(),
-  ],
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
     const task = await consumeImportTask(taskId)

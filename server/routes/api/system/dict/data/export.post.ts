@@ -2,7 +2,7 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportSystemDictDataExcel } from '~server/modules/excel/definitions/dict-data.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: findSystemDictDataListReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DICT_DATA_EXPORT),
     operLog({
       title: '字典数据',

@@ -1,11 +1,12 @@
-import { and, count, eq, gte, like, lte } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
+import { buildDictTypeCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema } from '~shared/dtos'
-import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { PermissionEnum } from '~shared/enums'
 
 /** 分页查询字典类型，支持名称/标识/可用状态与创建时间过滤 */
 export default defineValidatedHandler({
@@ -13,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemDictTypePageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE),
   ],
   meta: {
@@ -26,23 +26,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.dictName
-        ? like(sysDictType.dictName, `%${rest.dictName}%`)
-        : undefined,
-      rest.dictType
-        ? like(sysDictType.dictType, `%${rest.dictType}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(sysDictType.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysDictType.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysDictType.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysDictType.isDelete, YesOrNoEnum.NO),
-    )
+    const where = buildDictTypeCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
       db

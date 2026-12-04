@@ -4,7 +4,7 @@ import { sysDictType } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { createSystemDictTypeReqSchema } from '~shared/dtos'
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: createSystemDictTypeReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE),
     operLog({
       title: '字典类型',

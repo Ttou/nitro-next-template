@@ -25,7 +25,7 @@ export function startLoginLogWorker() {
   }, {
     prefix: bullPrefix,
     connection: bullConnection,
-    concurrency: 1,
+    concurrency: 5,
   })
 
   worker.on('failed', (job, error) => {

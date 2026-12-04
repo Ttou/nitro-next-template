@@ -1,5 +1,4 @@
 import { defineValidatedHandler, getRouterParam, HTTPError } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { cropStorageImage } from '~server/modules/storage/storage'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -12,7 +11,6 @@ export default defineValidatedHandler({
     body: storageImageCropReqSchema(),
   },
   middleware: [
-    requireLogin(),
     operLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPDATE,

@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/infra/xlt'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { removeReqSchema } from '~shared/dtos'
@@ -12,7 +12,6 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_ONLINE_REMOVE),
     operLog({
       title: '在线用户',

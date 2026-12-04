@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { findMailLogPage } from '~server/modules/mail/mail-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
@@ -11,7 +11,6 @@ export default defineValidatedHandler({
     body: findSystemMailLogPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_MAIL_FIND_PAGE),
   ],
   meta: {

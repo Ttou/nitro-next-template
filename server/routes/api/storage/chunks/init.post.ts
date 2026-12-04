@@ -1,5 +1,4 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { initChunkUpload } from '~server/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/openapi/schema'
 import { storageChunkInitReqSchema, storageChunkSessionResSchema } from '~shared/dtos'
@@ -9,9 +8,6 @@ export default defineValidatedHandler({
   validate: {
     body: storageChunkInitReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'Storage_chunkInit',

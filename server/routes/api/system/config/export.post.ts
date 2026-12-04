@@ -1,14 +1,14 @@
-import { and, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportSystemConfigExcel } from '~server/modules/excel/definitions/config.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
+import { buildConfigCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemConfigPageReqSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 按筛选条件导出当前页配置（与列表查询使用同一分页参数） */
 export default defineValidatedHandler({
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: findSystemConfigPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_CONFIG_EXPORT),
     operLog({
       title: '配置管理',
@@ -34,23 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.configName
-        ? like(sysConfig.configName, `%${rest.configName}%`)
-        : undefined,
-      rest.configKey
-        ? like(sysConfig.configKey, `%${rest.configKey}%`)
-        : undefined,
-      rest.isBuiltin
-        ? eq(sysConfig.isBuiltin, rest.isBuiltin)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysConfig.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysConfig.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysConfig.isDelete, YesOrNoEnum.NO),
-    )
+    const where = buildConfigCondition(rest)
 
     const data = await db
       .select()

@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeStorageFiles } from '~server/modules/storage/storage'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -12,7 +12,6 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
     operLog({
       title: '文件存储',

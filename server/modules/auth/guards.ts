@@ -165,7 +165,7 @@ function assertPasswordNotExpired(pathname: string, user: ContextCurrentUser): v
 
 /**
  * 登录校验：header-only Bearer token → 加载用户快照写入 ALS → 校验密码有效期。
- * 按路由显式挂载，未挂载的公开接口不进行登录校验。
+ * 由全局中间件 `30-auth.ts` 默认挂载，公开接口在白名单中放行。
  */
 export function requireLogin(): Middleware {
   return async (event, next) => runWithRequestContext(event, async () => {

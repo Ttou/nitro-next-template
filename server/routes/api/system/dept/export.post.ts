@@ -2,7 +2,7 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDept } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { exportSystemDeptExcel } from '~server/modules/excel/definitions/dept.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -16,7 +16,6 @@ export default defineValidatedHandler({
     body: findSystemDeptListReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_DEPT_EXPORT),
     operLog({
       title: '部门管理',

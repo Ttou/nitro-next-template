@@ -8,7 +8,7 @@ import '~server/telemetry/telemetry'
 
 /** 文档、遥测上报不计入 RED 指标，与迁移前实现保持一致 */
 const EXCLUDED_PATH_PREFIXES = [
-  '/openapi',
+  '/_openapi.json',
   '/api/telemetry',
 ]
 

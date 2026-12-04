@@ -5,7 +5,7 @@ import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot, permission, requireLogin } from '~server/modules/auth/guards'
+import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
 import { updateSystemUserAvailableReqSchema } from '~shared/dtos'
@@ -21,7 +21,6 @@ export default defineValidatedHandler({
     body: updateSystemUserAvailableReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE),
     operLog({
       title: '用户管理',

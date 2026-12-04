@@ -57,6 +57,9 @@ export async function deleteAppCache(keys: string[]) {
   }
 }
 
+/** 单次 SCAN 建议返回量，减少大库下的往返次数 */
+const SCAN_BATCH_HINT = 500
+
 /** 按 pattern 扫描全部键；失败时记录日志并返回空数组 */
 export async function scanCacheKeys(pattern: string) {
   try {
@@ -64,7 +67,7 @@ export async function scanCacheKeys(pattern: string) {
     const keys: string[] = []
 
     do {
-      const [nextCursor, batch] = await redisClient.scan(cursor, 'MATCH', pattern)
+      const [nextCursor, batch] = await redisClient.scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_BATCH_HINT)
       cursor = nextCursor
       keys.push(...batch)
     } while (cursor !== '0')

@@ -6,7 +6,7 @@ import { db } from '~server/infra/db'
 import { bcryptCrypto } from '~server/infra/hash'
 import { getXltInstance } from '~server/infra/xlt'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot, permission, requireLogin } from '~server/modules/auth/guards'
+import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
 import { assertPasswordNotReused, recordPasswordChange } from '~server/modules/auth/password-policy'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -23,7 +23,6 @@ export default defineValidatedHandler({
     body: resetSystemUserPasswordReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
     operLog({
       title: '用户管理',

@@ -5,7 +5,7 @@ import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { bcryptCrypto, verifyBcrypt } from '~server/infra/hash'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot, requireLogin } from '~server/modules/auth/guards'
+import { invalidateUserSnapshot } from '~server/modules/auth/guards'
 import { assertPasswordNotReused, recordPasswordChange } from '~server/modules/auth/password-policy'
 import { operLog } from '~server/modules/log/oper-log'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -18,7 +18,6 @@ export default defineValidatedHandler({
     body: updateCurrentUserPasswordReqSchema(),
   },
   middleware: [
-    requireLogin(),
     operLog({
       title: '个人中心',
       businessType: OperLogBusinessTypeEnum.UPDATE,

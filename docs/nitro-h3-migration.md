@@ -132,9 +132,9 @@ server/
 
 ### 4.5 鉴权管道（无限流）
 
-顺序：token → passwordExpired（`requireLogin()` 中间件内）→ permission（路由级 h3 middleware）→ 校验（handler 自带）→ oper/login log（全局后置中间件）。
+顺序：token → passwordExpired（`requireLogin()` 内）→ permission（路由级 h3 middleware）→ 校验（handler 自带）→ oper/login log。
 
-绞杀期 `requireLogin()` 按路由显式挂载（`middleware: [requireLogin()]`），避免把鉴权施加到仍由 Nest 处理的路径；Nest 移除后再提为全局中间件。
+`requireLogin()` 已提为全局中间件（`server/middleware/30-auth.ts`）：`/api` 路由默认要求登录，登录、注册、验证码、遥测上报等公开接口在 `PUBLIC_PATHS` / `PUBLIC_PREFIXES` 中显式放行；业务路由只声明 `permission`。
 
 - token：`@xlt-token/core` 的 `checkLogin`（header-only Bearer），成功后在 ALS 写入当前用户（含角色、权限 `menu.menuKey`、部门、数据范围）；
 - passwordExpired：`requireLogin()` 内校验，沿用现有 allowlist（logout / refresh / current-user info / profile / update-password），403 `PASSWORD_EXPIRED_ERROR`；

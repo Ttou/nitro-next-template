@@ -1,5 +1,4 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { initDirectUpload } from '~server/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/openapi/schema'
 import { storageDirectInitReqSchema, storageDirectSessionResSchema } from '~shared/dtos'
@@ -9,9 +8,6 @@ export default defineValidatedHandler({
   validate: {
     body: storageDirectInitReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'Storage_directInit',

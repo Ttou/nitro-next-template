@@ -2,7 +2,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { db } from '~server/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { publishNoticeChange } from '~server/modules/notice/notice-stream'
 import { openAPIResponses } from '~server/openapi/schema'
@@ -15,7 +15,6 @@ export default defineValidatedHandler({
     body: createSystemNoticeReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_NOTICE_CREATE),
     operLog({
       title: '通知公告',

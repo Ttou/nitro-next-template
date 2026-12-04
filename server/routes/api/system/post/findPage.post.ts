@@ -1,11 +1,12 @@
-import { and, count, eq, gte, like, lte } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
+import { buildPostCondition } from '~server/modules/system/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemPostPageReqSchema, findSystemPostPageResSchema } from '~shared/dtos'
-import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { PermissionEnum } from '~shared/enums'
 
 /** 分页查询岗位，支持名称/标识/可用状态与创建时间过滤 */
 export default defineValidatedHandler({
@@ -13,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemPostPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_POST_FIND_PAGE),
   ],
   meta: {
@@ -26,23 +26,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.postName
-        ? like(sysPost.postName, `%${rest.postName}%`)
-        : undefined,
-      rest.postKey
-        ? like(sysPost.postKey, `%${rest.postKey}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(sysPost.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysPost.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysPost.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysPost.isDelete, YesOrNoEnum.NO),
-    )
+    const where = buildPostCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
       db

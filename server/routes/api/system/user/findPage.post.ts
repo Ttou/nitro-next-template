@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { findUsersPage } from '~server/modules/auth/user-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemUserPageReqSchema, findSystemUserPageResSchema } from '~shared/dtos'
@@ -11,7 +11,6 @@ export default defineValidatedHandler({
     body: findSystemUserPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_USER_FIND_PAGE),
   ],
   meta: {

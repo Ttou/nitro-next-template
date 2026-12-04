@@ -5,7 +5,6 @@ import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { verifyBcrypt } from '~server/infra/hash'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { requireLogin } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 
@@ -14,9 +13,6 @@ export default defineValidatedHandler({
   validate: {
     body: verifyCurrentUserPasswordReqSchema(),
   },
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'CurrentUser_verifyPassword',

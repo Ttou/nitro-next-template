@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream'
 import { defineHandler } from 'nitro/h3'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { importSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
 import { getExcelHeaders, readExcelRows } from '~server/modules/excel/io'
 import { createImportTask } from '~server/modules/import/import-task'
@@ -16,7 +16,6 @@ const MAX_IMPORT_SIZE = 10 * 1024 * 1024
 /** 上传并解析角色模板，暂存为导入任务，后续由 SSE 接口分批落库 */
 export default defineHandler({
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_ROLE_IMPORT),
     operLog({
       title: '角色管理',

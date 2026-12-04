@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysMenu } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemMenuListReqSchema, sysMenuEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -14,7 +14,6 @@ export default defineValidatedHandler({
     body: findSystemMenuListReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.SYSTEM_MENU_FIND_LIST),
   ],
   meta: {

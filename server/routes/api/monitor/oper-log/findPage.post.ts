@@ -1,8 +1,9 @@
-import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm'
+import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { db } from '~server/infra/db'
-import { permission, requireLogin } from '~server/modules/auth/guards'
+import { permission } from '~server/modules/auth/guards'
+import { buildOperLogCondition } from '~server/modules/log/list-query'
 import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -13,7 +14,6 @@ export default defineValidatedHandler({
     body: findMonitorOperLogPageReqSchema(),
   },
   middleware: [
-    requireLogin(),
     permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {
@@ -26,22 +26,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const where = and(
-      rest.title
-        ? like(sysOperLog.title, `%${rest.title}%`)
-        : undefined,
-      rest.operName
-        ? like(sysOperLog.operName, `%${rest.operName}%`)
-        : undefined,
-      rest.businessType
-        ? eq(sysOperLog.businessType, rest.businessType)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysOperLog.operateTime, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysOperLog.operateTime, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-    )
+    const where = buildOperLogCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
       db

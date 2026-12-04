@@ -1,14 +1,10 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
 import { abortDirectUpload } from '~server/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/openapi/schema'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */
 export default defineHandler({
-  middleware: [
-    requireLogin(),
-  ],
   meta: {
     openAPI: {
       operationId: 'Storage_directAbort',

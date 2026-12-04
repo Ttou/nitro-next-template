@@ -45,11 +45,11 @@ export function getCurrentUser(): ContextCurrentUser | undefined {
   return storage.getStore()?.user
 }
 
-/** 取当前用户，未登录时抛错，用于已加 requireLogin 的受保护路由 */
+/** 取当前用户，未登录时抛错，用于受全局鉴权保护的接口 */
 export function requireCurrentUser(): ContextCurrentUser {
   const user = getCurrentUser()
   if (!user) {
-    throw new Error('当前请求未登录：受保护路由需要 requireLogin() 中间件')
+    throw new Error('当前请求未登录：受保护接口应由全局 auth 中间件拦截')
   }
   return user
 }
