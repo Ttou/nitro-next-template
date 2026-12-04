@@ -31,3 +31,4 @@ function createQueue(name: string) {
 export const operLogQueue = createQueue(QueueNameEnum.OPER_LOG)
 export const loginLogQueue = createQueue(QueueNameEnum.LOGIN_LOG)
 export const mailQueue = createQueue(QueueNameEnum.MAIL)
+export const storageOrphanQueue = createQueue(QueueNameEnum.STORAGE_ORPHAN)

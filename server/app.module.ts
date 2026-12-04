@@ -12,7 +12,6 @@ import { CacheModule } from '~nestjs-modules/cache'
 import { CaptchaModule } from '~nestjs-modules/captcha'
 import { ExcelModule } from '~nestjs-modules/excel'
 import { HashModule } from '~nestjs-modules/hash'
-import { ApisModule } from './apis'
 import {
   AlovaModuleOptions,
   CacheModuleOptions,
@@ -95,7 +94,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
     PasswordModule,
     QueuesModule,
     ContextModule,
-    ApisModule,
   ],
   providers: [
     {

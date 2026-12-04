@@ -45,6 +45,26 @@ const mailSchema = z.object({
   }
 })
 
+/** 对象存储连接信息，访问密钥只允许来自环境变量覆盖 */
+const storageS3Schema = z.object({
+  endpoint: z.string().min(1),
+  /** 浏览器可访问的公开地址，仅 public 前缀匿名可读 */
+  publicUrl: z.string().min(1),
+  bucket: z.string().min(1),
+  region: z.string().min(1).default('us-east-1'),
+  accessKeyId: z.string().min(1).default('rustfsadmin'),
+  secretAccessKey: z.string().min(1).default('rustfsadmin'),
+})
+
+/** 孤儿文件清理任务配置，默认关闭且只统计不删除 */
+const storageCleanupSchema = z.object({
+  enabled: z.boolean().default(false),
+  /** 执行间隔，vercel/ms 格式 */
+  every: z.string().min(1).default('1d'),
+  retentionDays: z.number().int().min(0).default(7),
+  dryRun: z.boolean().default(true),
+})
+
 /**
  * 根目录 `.config.{dev,prod}.yaml` 的形状与启动期校验。
  *
@@ -52,14 +72,14 @@ const mailSchema = z.object({
  * 因此这里的必填约束同时覆盖 YAML 与覆盖值。
  */
 export const appConfigSchema = z.object({
-  appName: z.string().min(1).default('nitro_template'),
-  redis: z.object({
+  'appName': z.string().min(1).default('nitro_template'),
+  'redis': z.object({
     host: z.string().min(1),
     port: portSchema,
     db: z.number().int().min(0),
     password: z.string().min(1).optional(),
   }),
-  drizzle: z.object({
+  'drizzle': z.object({
     connection: z.object({
       host: z.string().min(1),
       port: portSchema,
@@ -69,7 +89,11 @@ export const appConfigSchema = z.object({
     }),
     debug: z.boolean().default(false),
   }),
-  mail: mailSchema,
+  'mail': mailSchema,
+  'storage': z.object({
+    s3: storageS3Schema,
+  }),
+  'storage-cleanup': storageCleanupSchema,
 })
 
 export type AppConfig = z.infer<typeof appConfigSchema>

@@ -115,6 +115,50 @@ function envOverrides(): Record<string, unknown> {
     mail.smtp = smtp
   }
 
+  const s3: Record<string, unknown> = {}
+  const s3Endpoint = readEnv('S3_ENDPOINT')
+  const s3PublicUrl = readEnv('S3_PUBLIC_URL')
+  const s3Bucket = readEnv('S3_BUCKET')
+  const s3Region = readEnv('S3_REGION')
+  const s3AccessKey = readEnv('S3_ACCESS_KEY')
+  const s3SecretKey = readEnv('S3_SECRET_KEY')
+  if (s3Endpoint !== undefined) {
+    s3.endpoint = s3Endpoint
+  }
+  if (s3PublicUrl !== undefined) {
+    s3.publicUrl = s3PublicUrl
+  }
+  if (s3Bucket !== undefined) {
+    s3.bucket = s3Bucket
+  }
+  if (s3Region !== undefined) {
+    s3.region = s3Region
+  }
+  if (s3AccessKey !== undefined) {
+    s3.accessKeyId = s3AccessKey
+  }
+  if (s3SecretKey !== undefined) {
+    s3.secretAccessKey = s3SecretKey
+  }
+
+  const storageCleanup: Record<string, unknown> = {}
+  const cleanupEnabled = readEnv('STORAGE_CLEANUP_ENABLED')
+  const cleanupEvery = readEnv('STORAGE_CLEANUP_EVERY')
+  const cleanupRetentionDays = readEnvNumber('STORAGE_CLEANUP_RETENTION_DAYS')
+  const cleanupDryRun = readEnv('STORAGE_CLEANUP_DRY_RUN')
+  if (cleanupEnabled !== undefined) {
+    storageCleanup.enabled = cleanupEnabled === 'true'
+  }
+  if (cleanupEvery !== undefined) {
+    storageCleanup.every = cleanupEvery
+  }
+  if (cleanupRetentionDays !== undefined) {
+    storageCleanup.retentionDays = cleanupRetentionDays
+  }
+  if (cleanupDryRun !== undefined) {
+    storageCleanup.dryRun = cleanupDryRun !== 'false'
+  }
+
   return {
     ...(appName !== undefined
       ? { appName }
@@ -129,6 +173,14 @@ function envOverrides(): Record<string, unknown> {
       : {}),
     ...(Object.keys(mail).length > 0
       ? { mail }
+      : {}),
+    ...(Object.keys(s3).length > 0
+      ? {
+          storage: { s3 },
+        }
+      : {}),
+    ...(Object.keys(storageCleanup).length > 0
+      ? { 'storage-cleanup': storageCleanup }
       : {}),
   }
 }

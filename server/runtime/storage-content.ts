@@ -1,10 +1,8 @@
 /**
- * 上传内容类型识别工具：结合客户端声明与文件头，确定对象类型、后缀与校验结果。
+ * 上传内容类型识别：结合客户端声明与文件头，确定对象类型、后缀与校验结果。
  */
-import { Buffer } from 'node:buffer'
-import { detectContentType } from '@nestjs/storage'
-import { s3Disk } from '~server/configs'
 import { ALLOWED_UPLOAD_CONTENT_TYPES } from '~server/constants'
+import { getObjectRange } from '~server/lib/s3/object'
 
 /** 内容类型对应的对象后缀 */
 export const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
@@ -25,6 +23,60 @@ const ZIP_CONTAINER_CONTENT_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 ])
+
+function startsWith(bytes: Uint8Array, signature: number[], offset = 0) {
+  return bytes.length >= offset + signature.length && signature.every((byte, index) => bytes[offset + index] === byte)
+}
+
+function ascii(text: string) {
+  return [
+    ...text,
+  ].map(char => char.charCodeAt(0))
+}
+
+/** 文件头魔数识别，覆盖白名单中的图片与 PDF */
+function detectByMagic(bytes: Uint8Array) {
+  if (startsWith(bytes, [0xFF, 0xD8, 0xFF])) {
+    return 'image/jpeg'
+  }
+  if (startsWith(bytes, [
+    0x89,
+    0x50,
+    0x4E,
+    0x47,
+    0x0D,
+    0x0A,
+    0x1A,
+    0x0A,
+  ])) {
+    return 'image/png'
+  }
+  if (startsWith(bytes, ascii('GIF87a')) || startsWith(bytes, ascii('GIF89a'))) {
+    return 'image/gif'
+  }
+  if (startsWith(bytes, ascii('RIFF')) && startsWith(bytes, ascii('WEBP'), 8)) {
+    return 'image/webp'
+  }
+  if (startsWith(bytes, ascii('%PDF-'))) {
+    return 'application/pdf'
+  }
+  if (startsWith(bytes, ascii('ftyp'), 4)) {
+    const brand = String.fromCharCode(...bytes.subarray(8, 12))
+    if (brand === 'avif' || brand === 'avis') {
+      return 'image/avif'
+    }
+    if ([
+      'heic',
+      'heix',
+      'heim',
+      'heis',
+    ].includes(brand)) {
+      return 'image/heic'
+    }
+  }
+
+  return undefined
+}
 
 /**
  * 根据客户端声明的类型确定对象元数据
@@ -56,7 +108,7 @@ export function resolveUploadContentType(declared?: string) {
 
 /** 按文件头识别上传内容，识别不出或不在白名单内返回 undefined */
 export function detectUploadContentType(bytes: Uint8Array) {
-  const detected = detectContentType(bytes.subarray(0, 64))
+  const detected = detectByMagic(bytes.subarray(0, 16))
 
   if (detected && (ALLOWED_UPLOAD_CONTENT_TYPES as readonly string[]).includes(detected)) {
     return detected
@@ -72,23 +124,5 @@ export function detectUploadContentType(bytes: Uint8Array) {
 
 /** 读取对象前 64 字节，用于合并 / 落盘后的文件头校验 */
 export async function readObjectHead(key: string) {
-  const { body } = await s3Disk.get(key, {
-    range: { start: 0, end: 63 },
-  })
-  const chunks: Buffer[] = []
-
-  try {
-    for await (const chunk of body) {
-      chunks.push(Buffer.from(chunk))
-
-      if (chunks.reduce((size, item) => size + item.length, 0) >= 64) {
-        break
-      }
-    }
-  }
-  finally {
-    body.destroy()
-  }
-
-  return Buffer.concat(chunks)
+  return await getObjectRange(key, 0, 63)
 }

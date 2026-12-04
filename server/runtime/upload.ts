@@ -18,7 +18,12 @@ export interface ReceiveUploadOptions {
   maxSize: number
   /** 是否要求 ZIP（xlsx）文件头 */
   xlsxOnly?: boolean
+  /** 未携带文件时的错误文案 */
+  missingMessage?: string
 }
+
+/** multipart 边界的开销余量，避免按 content-length 预检时误伤恰好等于上限的文件 */
+const MULTIPART_OVERHEAD = 64 * 1024
 
 function assertSize(size: number, maxSize: number) {
   if (size > maxSize) {
@@ -31,11 +36,11 @@ function assertSize(size: number, maxSize: number) {
 
 /** 解析 multipart 单文件上传；体积与 xlsx 文件头在此处校验 */
 export async function receiveUpload(event: H3Event, options: ReceiveUploadOptions): Promise<ReceivedFile> {
-  const { field = 'file', maxSize, xlsxOnly = false } = options
+  const { field = 'file', maxSize, xlsxOnly = false, missingMessage = '请上传文件' } = options
   const contentLength = Number(event.req.headers.get('content-length') ?? 0)
 
   if (contentLength > 0) {
-    assertSize(contentLength, maxSize)
+    assertSize(contentLength, maxSize + MULTIPART_OVERHEAD)
   }
 
   const form = await event.req.formData()
@@ -44,7 +49,7 @@ export async function receiveUpload(event: H3Event, options: ReceiveUploadOption
   if (!(file instanceof File)) {
     throw new HTTPError({
       status: 400,
-      message: '请上传文件',
+      message: missingMessage,
     })
   }
 

@@ -18,3 +18,14 @@ mail:
   from: Nitro Template <no-reply@example.com>
   publicUrl: http://localhost:3000
   templateDir: resource/mail/templates
+storage:
+  s3:
+    endpoint: http://127.0.0.1:9000
+    publicUrl: http://127.0.0.1:9000/nitro-template
+    bucket: nitro-template
+    region: us-east-1
+storage-cleanup:
+  enabled: false
+  every: 1d
+  retentionDays: 7
+  dryRun: true

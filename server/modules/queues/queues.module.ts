@@ -5,8 +5,6 @@ import { BullModuleOptions } from '~server/configs'
 import { LoginLogProcessor } from './login-log.processor'
 import { OperLogProcessor } from './oper-log.processor'
 import { QueueForRegister } from './queues.constant'
-import { StorageOrphanProcessor } from './storage-orphan.processor'
-import { StorageOrphanScheduler } from './storage-orphan.scheduler'
 
 /**
  * 全局队列模块：注册 BullMQ 与各队列消费者
@@ -23,8 +21,6 @@ export const QueuesModule: DynamicModule = {
   providers: [
     LoginLogProcessor,
     OperLogProcessor,
-    StorageOrphanProcessor,
-    StorageOrphanScheduler,
   ],
   exports: [BullModule],
   module: class QueuesModule {},
