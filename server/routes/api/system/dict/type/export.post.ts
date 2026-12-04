@@ -1,12 +1,12 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
 import { buildDictTypeCondition } from '~server/modules/system/list-query'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemDictTypePageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

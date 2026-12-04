@@ -1,9 +1,9 @@
 import { defineHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
-import { openAPIResponses } from '~server/openapi/schema'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 清空全部调度日志 */

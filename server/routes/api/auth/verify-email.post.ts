@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
-import { openAPIResponses } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/lib/openapi'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 

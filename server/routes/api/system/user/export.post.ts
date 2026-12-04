@@ -1,10 +1,10 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findUsersPage } from '~server/modules/auth/user-query'
 import { exportSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemUserPageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

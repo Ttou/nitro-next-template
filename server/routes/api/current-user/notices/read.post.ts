@@ -2,9 +2,9 @@ import { and, inArray, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, publishedNoticeWhere } from '~server/modules/notice/notices'
-import { openAPIResponses } from '~server/openapi/schema'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
 
 /** 标记通知已读；all 为 true 时标记全部已发布公告 */

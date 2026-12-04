@@ -1,6 +1,6 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { abortDirectUpload } from '~server/modules/storage/storage-direct'
-import { openAPIResponses } from '~server/openapi/schema'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */

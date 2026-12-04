@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findStorageFilePage } from '~server/modules/storage/storage'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findStorageFilePageReqSchema, findStorageFilePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

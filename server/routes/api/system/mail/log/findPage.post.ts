@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { findMailLogPage } from '~server/modules/mail/mail-log'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

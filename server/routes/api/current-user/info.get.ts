@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro/h3'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { openAPIResponses } from '~server/openapi/schema'
 import { currentUserGetInfoResSchema } from '~shared/dtos'
 
 /** 获取当前用户信息（金样：登录 → 快照 → 业务查询 → OpenAPI 元数据） */

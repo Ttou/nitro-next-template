@@ -1,8 +1,8 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { getAppCache } from '~server/modules/system/cache'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorCacheByKeyReqSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

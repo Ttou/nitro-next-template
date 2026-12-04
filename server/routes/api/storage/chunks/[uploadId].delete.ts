@@ -1,6 +1,6 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { abortChunkUpload } from '~server/modules/storage/storage-chunk'
-import { openAPIResponses } from '~server/openapi/schema'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消分片上传，回收存储侧已上传分片 */

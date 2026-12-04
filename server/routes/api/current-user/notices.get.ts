@@ -2,9 +2,9 @@ import { count, desc } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
-import { openAPIResponses } from '~server/openapi/schema'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
 
 /** 头部通知角标与最近公告列表 */

@@ -4,8 +4,8 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { db } from '~server/infra/db'
 import { verifyBcrypt } from '~server/infra/hash'
+import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { openAPIResponses } from '~server/openapi/schema'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 
 /** 仅校验密码是否正确，供锁屏解锁使用，不修改任何数据 */

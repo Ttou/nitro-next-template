@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/infra/xlt'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
-import { openAPIResponses } from '~server/openapi/schema'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

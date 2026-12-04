@@ -3,8 +3,8 @@ import { omit } from 'es-toolkit'
 import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
-import { openAPIResponses } from '~server/openapi/schema'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
 
 /** 当前用户基础资料，不含角色与部门等关联数据 */

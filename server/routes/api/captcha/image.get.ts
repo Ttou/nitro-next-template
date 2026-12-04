@@ -3,7 +3,7 @@ import { createCanvas } from '@napi-rs/canvas'
 import { defineHandler } from 'nitro/h3'
 import { getConfig } from '~server/infra/config'
 import { redisClient } from '~server/infra/redis'
-import { openAPIResponses } from '~server/openapi/schema'
+import { openAPIResponses } from '~server/lib/openapi'
 import { captchaImageResSchema } from '~shared/dtos'
 import { generateId } from '~shared/utils'
 

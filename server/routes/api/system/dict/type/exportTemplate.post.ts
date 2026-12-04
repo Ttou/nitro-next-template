@@ -1,8 +1,8 @@
 import { defineHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { importSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
 import { exportExcel } from '~server/modules/excel/io'
-import { openAPIResponses } from '~server/openapi/schema'
 import { PermissionEnum } from '~shared/enums'
 
 /** 导出空白导入模板 */

@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { jobTaskOptions } from '~server/modules/job/tasks'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findMonitorJobTaskOptionsResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

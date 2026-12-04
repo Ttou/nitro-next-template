@@ -1,6 +1,6 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { getStorageFileUrl } from '~server/modules/storage/storage'
-import { openAPIResponses } from '~server/openapi/schema'
 import { storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema } from '~shared/dtos'
 
 /** 获取文件访问地址：公开文件直连，私密文件校验归属后签发临时地址 */

@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
 import { cropStorageImage } from '~server/modules/storage/storage'
-import { openAPIResponses } from '~server/openapi/schema'
 import { storageFileUrlReqSchema, storageImageCropReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 

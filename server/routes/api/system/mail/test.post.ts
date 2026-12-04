@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { sendTestMail } from '~server/modules/mail/mail-service'
-import { openAPIResponses } from '~server/openapi/schema'
 import { sendTestMailReqSchema, sendTestMailResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/infra/xlt'
+import { openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/modules/auth/http-context'
-import { openAPIResponses } from '~server/openapi/schema'
 
 /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
 export default defineHandler({

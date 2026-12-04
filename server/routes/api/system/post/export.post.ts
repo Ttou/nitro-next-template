@@ -1,12 +1,12 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { db } from '~server/infra/db'
+import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
 import { buildPostCondition } from '~server/modules/system/list-query'
-import { openAPIResponses } from '~server/openapi/schema'
 import { findSystemPostPageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

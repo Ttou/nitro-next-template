@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { openAPIResponses } from '~server/lib/openapi'
 import { initDirectUpload } from '~server/modules/storage/storage-direct'
-import { openAPIResponses } from '~server/openapi/schema'
 import { storageDirectInitReqSchema, storageDirectSessionResSchema } from '~shared/dtos'
 
 /** 初始化小文件直传：命中秒传直接返回文件，否则下发预签名 PUT 地址 */
