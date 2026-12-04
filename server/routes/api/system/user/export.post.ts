@@ -23,7 +23,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_export',
+      operationId: 'SystemUser_export',
       tags: ['SystemUser'],
       summary: '导出系统用户',
       responses: {

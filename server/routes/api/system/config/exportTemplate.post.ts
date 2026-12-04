@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_exportTemplate',
+      operationId: 'SystemConfig_exportTemplate',
       tags: ['SystemConfig'],
       summary: '导出系统配置导入模板',
       responses: {

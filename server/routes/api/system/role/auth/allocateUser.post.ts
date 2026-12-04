@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleAuthController_allocateUser',
+      operationId: 'SystemRoleAuth_allocateUser',
       tags: ['SystemRoleAuth'],
       summary: '为角色分配用户',
       responses: {

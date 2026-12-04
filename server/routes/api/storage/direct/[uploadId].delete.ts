@@ -10,8 +10,8 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_directAbort',
-      tags: ['存储接口'],
+      operationId: 'Storage_directAbort',
+      tags: ['Storage'],
       summary: '取消小文件直传',
       parameters: [
         {

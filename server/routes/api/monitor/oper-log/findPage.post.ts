@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorOperLogController_findPage',
+      operationId: 'MonitorOperLog_findPage',
       tags: ['MonitorOperLog'],
       summary: '分页查询操作日志',
       responses: {

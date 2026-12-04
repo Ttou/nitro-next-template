@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_importTemplate',
+      operationId: 'SystemDept_importTemplate',
       tags: ['SystemDept'],
       summary: '导入部门',
       requestBody: {

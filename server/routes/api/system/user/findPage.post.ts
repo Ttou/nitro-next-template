@@ -16,7 +16,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_findPage',
+      operationId: 'SystemUser_findPage',
       tags: ['SystemUser'],
       summary: '查询系统用户分页列表',
       responses: {

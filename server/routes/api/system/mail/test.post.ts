@@ -22,7 +22,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMailController_test',
+      operationId: 'SystemMail_test',
       tags: ['SystemMail'],
       summary: '发送测试邮件',
       responses: {

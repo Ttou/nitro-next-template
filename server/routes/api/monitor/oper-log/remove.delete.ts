@@ -23,7 +23,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorOperLogController_remove',
+      operationId: 'MonitorOperLog_remove',
       tags: ['MonitorOperLog'],
       summary: '删除操作日志',
       responses: {

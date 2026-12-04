@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleAuthController_unallocateUser',
+      operationId: 'SystemRoleAuth_unallocateUser',
       tags: ['SystemRoleAuth'],
       summary: '为角色取消分配用户',
       responses: {

@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictTypeController_findPage',
+      operationId: 'SystemDictType_findPage',
       tags: ['SystemDictType'],
       summary: '查询字典类型分页列表',
       responses: {

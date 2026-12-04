@@ -17,7 +17,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorCacheController_clear',
+      operationId: 'MonitorCache_clear',
       tags: ['MonitorCache'],
       summary: '清空缓存',
       responses: {

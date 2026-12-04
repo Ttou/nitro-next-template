@@ -15,7 +15,7 @@ export default defineValidatedHandler({
   },
   meta: {
     openAPI: {
-      operationId: 'AuthController_verifyEmail',
+      operationId: 'Auth_verifyEmail',
       tags: ['Auth'],
       summary: '激活邮箱',
       responses: {

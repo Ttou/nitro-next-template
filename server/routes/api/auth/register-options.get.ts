@@ -7,7 +7,7 @@ import { authRegisterOptionsResSchema } from '~shared/dtos'
 export default defineHandler({
   meta: {
     openAPI: {
-      operationId: 'AuthController_getRegisterOptions',
+      operationId: 'Auth_getRegisterOptions',
       tags: ['Auth'],
       summary: '获取注册选项',
       responses: {

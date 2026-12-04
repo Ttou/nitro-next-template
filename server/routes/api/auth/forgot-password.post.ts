@@ -28,7 +28,7 @@ export default defineValidatedHandler({
   },
   meta: {
     openAPI: {
-      operationId: 'AuthController_forgotPassword',
+      operationId: 'Auth_forgotPassword',
       tags: ['Auth'],
       summary: '忘记密码',
       responses: {

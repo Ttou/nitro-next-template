@@ -7,7 +7,7 @@ import { authLoginOptionsResSchema } from '~shared/dtos'
 export default defineHandler({
   meta: {
     openAPI: {
-      operationId: 'AuthController_getLoginOptions',
+      operationId: 'Auth_getLoginOptions',
       tags: ['Auth'],
       summary: '获取登录选项',
       responses: {

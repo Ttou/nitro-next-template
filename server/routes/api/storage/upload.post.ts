@@ -29,8 +29,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_upload',
-      tags: ['存储接口'],
+      operationId: 'Storage_upload',
+      tags: ['Storage'],
       summary: '上传文件',
       // nitro-openapi-schemas 的自动参数缺少描述，这里按旧文档显式给出
       parameters: [

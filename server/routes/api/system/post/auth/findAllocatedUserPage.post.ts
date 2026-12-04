@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostAuthController_findAllocatedUserPage',
+      operationId: 'SystemPostAuth_findAllocatedUserPage',
       tags: ['SystemPostAuth'],
       summary: '查询岗位已分配用户分页',
       responses: {

@@ -14,8 +14,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_chunkInit',
-      tags: ['存储接口'],
+      operationId: 'Storage_chunkInit',
+      tags: ['Storage'],
       summary: '初始化分片上传',
       responses: {
         200: {

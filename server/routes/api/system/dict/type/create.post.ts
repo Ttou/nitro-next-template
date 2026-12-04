@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictTypeController_create',
+      operationId: 'SystemDictType_create',
       tags: ['SystemDictType'],
       summary: '创建字典类型',
       responses: {

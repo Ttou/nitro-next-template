@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   meta: {
     openAPI: {
-      operationId: 'AuthController_resendVerification',
+      operationId: 'Auth_resendVerification',
       tags: ['Auth'],
       summary: '重发激活邮件',
       responses: {

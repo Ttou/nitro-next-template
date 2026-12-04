@@ -16,7 +16,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorCacheController_findByKey',
+      operationId: 'MonitorCache_findByKey',
       tags: ['MonitorCache'],
       summary: '根据键名查询缓存详情',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐

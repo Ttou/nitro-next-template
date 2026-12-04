@@ -3449,6 +3449,26 @@ declare global {
       /**
        * ---
        *
+       * [GET] 获取登录选项
+       *
+       * **path:** /api/auth/login-options
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否启用登录验证码
+       *   captchaEnabled: boolean
+       * }
+       * ```
+       */
+      getLoginOptions<Config extends Alova2MethodConfig<AuthLoginOptionsResDto>>(
+        config?: Config
+      ): Alova2Method<AuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
+      /**
+       * ---
+       *
        * [POST] 登录
        *
        * **path:** /api/auth/login
@@ -3483,26 +3503,6 @@ declare global {
       >(
         config: Config
       ): Alova2Method<string, 'Auth.login', Config>;
-      /**
-       * ---
-       *
-       * [GET] 获取登录选项
-       *
-       * **path:** /api/auth/login-options
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 是否启用登录验证码
-       *   captchaEnabled: boolean
-       * }
-       * ```
-       */
-      getLoginOptions<Config extends Alova2MethodConfig<AuthLoginOptionsResDto>>(
-        config?: Config
-      ): Alova2Method<AuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
       /**
        * ---
        *
@@ -3558,6 +3558,26 @@ declare global {
       /**
        * ---
        *
+       * [GET] 获取注册选项
+       *
+       * **path:** /api/auth/register-options
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否开启自助注册
+       *   enabled: boolean
+       * }
+       * ```
+       */
+      getRegisterOptions<Config extends Alova2MethodConfig<AuthRegisterOptionsResDto>>(
+        config?: Config
+      ): Alova2Method<AuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
+      /**
+       * ---
+       *
        * [POST] 自助注册
        *
        * **path:** /api/auth/register
@@ -3595,26 +3615,6 @@ declare global {
       >(
         config: Config
       ): Alova2Method<RegisterResDto, 'Auth.register', Config>;
-      /**
-       * ---
-       *
-       * [GET] 获取注册选项
-       *
-       * **path:** /api/auth/register-options
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 是否开启自助注册
-       *   enabled: boolean
-       * }
-       * ```
-       */
-      getRegisterOptions<Config extends Alova2MethodConfig<AuthRegisterOptionsResDto>>(
-        config?: Config
-      ): Alova2Method<AuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
       /**
        * ---
        *

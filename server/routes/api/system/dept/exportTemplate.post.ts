@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_exportTemplate',
+      operationId: 'SystemDept_exportTemplate',
       tags: ['SystemDept'],
       summary: '导出部门导入模板',
       responses: {

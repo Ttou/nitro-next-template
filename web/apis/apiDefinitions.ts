@@ -17,13 +17,13 @@
  */
 export default {
   'Auth.forgotPassword': ['POST', '/api/auth/forgot-password'],
-  'Auth.login': ['POST', '/api/auth/login'],
   'Auth.getLoginOptions': ['GET', '/api/auth/login-options'],
+  'Auth.login': ['POST', '/api/auth/login'],
   'Auth.logout': ['POST', '/api/auth/logout'],
   'Auth.getPublicKey': ['GET', '/api/auth/public-key'],
   'Auth.refresh': ['POST', '/api/auth/refresh'],
-  'Auth.register': ['POST', '/api/auth/register'],
   'Auth.getRegisterOptions': ['GET', '/api/auth/register-options'],
+  'Auth.register': ['POST', '/api/auth/register'],
   'Auth.resendVerification': ['POST', '/api/auth/resend-verification'],
   'Auth.resetPassword': ['POST', '/api/auth/reset-password'],
   'Auth.verifyEmail': ['POST', '/api/auth/verify-email'],

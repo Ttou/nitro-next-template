@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_findPage',
+      operationId: 'SystemConfig_findPage',
       tags: ['SystemConfig'],
       summary: '查询系统配置分页列表',
       responses: {

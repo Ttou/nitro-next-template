@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorCacheController_remove',
+      operationId: 'MonitorCache_remove',
       tags: ['MonitorCache'],
       summary: '删除缓存',
       responses: {

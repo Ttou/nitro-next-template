@@ -10,7 +10,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'AuthController_logout',
+      operationId: 'Auth_logout',
       tags: ['Auth'],
       summary: '退出',
       responses: {

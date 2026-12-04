@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMailController_remove',
+      operationId: 'SystemMail_remove',
       tags: ['SystemMail'],
       summary: '删除邮件日志',
       responses: {

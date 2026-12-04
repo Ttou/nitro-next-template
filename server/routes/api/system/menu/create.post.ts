@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMenuController_create',
+      operationId: 'SystemMenu_create',
       tags: ['SystemMenu'],
       summary: '创建菜单',
       responses: {

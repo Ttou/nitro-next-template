@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_updatePassword',
+      operationId: 'CurrentUser_updatePassword',
       tags: ['CurrentUser'],
       summary: '更新当前用户密码',
       responses: {

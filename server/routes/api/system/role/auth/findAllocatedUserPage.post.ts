@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleAuthController_findAllocatedUserPage',
+      operationId: 'SystemRoleAuth_findAllocatedUserPage',
       tags: ['SystemRoleAuth'],
       summary: '查询角色已分配用户分页',
       responses: {

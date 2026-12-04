@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_create',
+      operationId: 'SystemDept_create',
       tags: ['SystemDept'],
       summary: '创建部门',
       responses: {

@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictTypeController_update',
+      operationId: 'SystemDictType_update',
       tags: ['SystemDictType'],
       summary: '更新字典类型',
       responses: {

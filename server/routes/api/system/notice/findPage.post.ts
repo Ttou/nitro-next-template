@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemNoticeController_findPage',
+      operationId: 'SystemNotice_findPage',
       tags: ['SystemNotice'],
       summary: '查询通知公告分页列表',
       responses: {

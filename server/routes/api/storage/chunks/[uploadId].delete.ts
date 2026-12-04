@@ -10,8 +10,8 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_chunkAbort',
-      tags: ['存储接口'],
+      operationId: 'Storage_chunkAbort',
+      tags: ['Storage'],
       summary: '取消分片上传',
       parameters: [
         {

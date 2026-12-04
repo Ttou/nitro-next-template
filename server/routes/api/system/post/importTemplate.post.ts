@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostController_importTemplate',
+      operationId: 'SystemPost_importTemplate',
       tags: ['SystemPost'],
       summary: '导入系统岗位',
       requestBody: {

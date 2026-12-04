@@ -15,7 +15,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_findNotices',
+      operationId: 'CurrentUser_findNotices',
       tags: ['CurrentUser'],
       summary: '获取当前用户通知公告',
       responses: {

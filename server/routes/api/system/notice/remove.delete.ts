@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemNoticeController_remove',
+      operationId: 'SystemNotice_remove',
       tags: ['SystemNotice'],
       summary: '删除通知公告',
       responses: {

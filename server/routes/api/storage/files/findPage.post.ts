@@ -16,8 +16,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_findPage',
-      tags: ['存储接口'],
+      operationId: 'Storage_findPage',
+      tags: ['Storage'],
       summary: '查询存储文件分页列表',
       responses: {
         200: {

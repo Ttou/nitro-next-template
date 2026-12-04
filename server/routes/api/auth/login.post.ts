@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'AuthController_login',
+      operationId: 'Auth_login',
       tags: ['Auth'],
       summary: '登录',
       responses: {

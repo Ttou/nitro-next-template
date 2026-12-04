@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_exportTemplate',
+      operationId: 'SystemRole_exportTemplate',
       tags: ['SystemRole'],
       summary: '导出系统角色导入模板',
       responses: {

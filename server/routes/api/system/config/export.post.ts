@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_export',
+      operationId: 'SystemConfig_export',
       tags: ['SystemConfig'],
       summary: '导出系统配置',
       responses: {

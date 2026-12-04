@@ -14,8 +14,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_getFileUrl',
-      tags: ['存储接口'],
+      operationId: 'Storage_getFileUrl',
+      tags: ['Storage'],
       summary: '获取文件访问地址',
       parameters: [
         {

@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_importTemplate',
+      operationId: 'SystemConfig_importTemplate',
       tags: ['SystemConfig'],
       summary: '导入系统配置',
       requestBody: {

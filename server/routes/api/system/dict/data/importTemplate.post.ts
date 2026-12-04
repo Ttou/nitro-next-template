@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictDataController_importTemplate',
+      operationId: 'SystemDictData_importTemplate',
       tags: ['SystemDictData'],
       summary: '导入字典数据',
       requestBody: {

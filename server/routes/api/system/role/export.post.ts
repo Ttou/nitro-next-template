@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_export',
+      operationId: 'SystemRole_export',
       tags: ['SystemRole'],
       summary: '导出系统角色',
       responses: {

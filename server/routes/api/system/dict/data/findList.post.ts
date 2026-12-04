@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictDataController_findList',
+      operationId: 'SystemDictData_findList',
       tags: ['SystemDictData'],
       summary: '查询字典数据列表',
       responses: {

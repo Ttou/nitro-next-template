@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleMenuController_assign',
+      operationId: 'SystemRoleMenu_assign',
       tags: ['SystemRoleMenu'],
       summary: '为角色分配菜单',
       responses: {

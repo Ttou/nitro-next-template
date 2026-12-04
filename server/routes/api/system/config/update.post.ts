@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_update',
+      operationId: 'SystemConfig_update',
       tags: ['SystemConfig'],
       summary: '更新系统配置',
       responses: {

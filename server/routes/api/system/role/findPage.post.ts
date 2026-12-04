@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_findPage',
+      operationId: 'SystemRole_findPage',
       tags: ['SystemRole'],
       summary: '查询系统角色分页列表',
       responses: {

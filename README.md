@@ -49,7 +49,7 @@ flowchart LR
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
-    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["Nitro (h3) App<br/>(nitro/vite 插件挂载)"]
+    VD["Vite Dev Server"] -->|"/api /_openapi.json"| NE["Nitro (h3) App<br/>(nitro/vite 插件挂载)"]
   end
 
   subgraph Prod["生产期"]
@@ -148,7 +148,7 @@ flowchart LR
 
 ### 1. 前后端一体开发，构建期分离
 
-- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 Nitro 服务端挂到同一端口；`/api`、`/openapi-json` 由 Nitro 处理，其余请求走 Vite。因此开发期无跨域、无反向代理。
+- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 Nitro 服务端挂到同一端口；`/api`、`/_openapi.json` 由 Nitro 处理，其余请求走 Vite。因此开发期无跨域、无反向代理。
 - **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录，产物可脱离源码独立运行。
 
 ### 2. Zod 单一数据源：校验 → 文档 → 前端类型 → 表单规则
@@ -159,7 +159,7 @@ flowchart LR
 shared/dtos/*.ts (zod)
    ├─> 运行时校验：defineValidatedHandler({ validate: { body, query } })
    ├─> OpenAPI 文档：nitro-openapi-schemas（input/output 双向，响应剥离 additionalProperties）
-   ├─> 前端接口类型：alova wormhole 读取 /openapi-json 生成 web/apis/
+   ├─> 前端接口类型：alova wormhole 读取 /_openapi.json 生成 web/apis/
    └─> 前端表单规则：zodFormRules(xxxReqSchema()) 生成 element-plus rules
 ```
 
@@ -329,7 +329,7 @@ pnpm dev
 | --- | --- |
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
-| `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
+| `http://localhost:3000/_openapi.json` | OpenAPI JSON（由 nitro-openapi-schemas 在开发态生成，不挂载 Swagger UI；接口生成源） |
 | `http://localhost:9001` | RustFS 控制台 |
 | `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |
 
@@ -413,7 +413,7 @@ cd .server && node --env-file .env.deploy index.mjs
 | 目标 | 内容 | 说明 |
 | --- | --- | --- |
 | `server` | `.server/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
-| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
+| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/_openapi.json` 反代到 `server`（SSE 已关闭缓冲） |
 
 ```bash
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）

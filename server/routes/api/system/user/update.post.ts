@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_update',
+      operationId: 'SystemUser_update',
       tags: ['SystemUser'],
       summary: '更新系统用户',
       responses: {

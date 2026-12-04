@@ -14,8 +14,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_chunkPartUrl',
-      tags: ['存储接口'],
+      operationId: 'Storage_chunkPartUrl',
+      tags: ['Storage'],
       summary: '获取分片预签名上传地址',
       parameters: [
         {

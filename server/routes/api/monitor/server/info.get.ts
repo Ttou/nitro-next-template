@@ -90,7 +90,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorServerController_info',
+      operationId: 'MonitorServer_info',
       tags: ['MonitorServer'],
       summary: '查询服务器运行状态',
       responses: {

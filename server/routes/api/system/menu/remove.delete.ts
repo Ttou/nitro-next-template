@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMenuController_remove',
+      operationId: 'SystemMenu_remove',
       tags: ['SystemMenu'],
       summary: '删除菜单',
       responses: {

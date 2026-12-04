@@ -21,8 +21,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_remove',
-      tags: ['存储接口'],
+      operationId: 'Storage_remove',
+      tags: ['Storage'],
       summary: '删除存储文件',
       responses: {
         200: {

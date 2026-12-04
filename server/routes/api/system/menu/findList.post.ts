@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMenuController_findList',
+      operationId: 'SystemMenu_findList',
       tags: ['SystemMenu'],
       summary: '查询菜单列表',
       responses: {

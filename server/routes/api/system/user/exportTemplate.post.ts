@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_exportTemplate',
+      operationId: 'SystemUser_exportTemplate',
       tags: ['SystemUser'],
       summary: '导出系统用户导入模板',
       responses: {

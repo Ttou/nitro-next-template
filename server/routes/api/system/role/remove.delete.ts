@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_remove',
+      operationId: 'SystemRole_remove',
       tags: ['SystemRole'],
       summary: '删除系统角色',
       responses: {

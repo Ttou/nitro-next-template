@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_verifyPassword',
+      operationId: 'CurrentUser_verifyPassword',
       tags: ['CurrentUser'],
       summary: '校验当前用户密码（锁屏解锁）',
       responses: {

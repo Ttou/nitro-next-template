@@ -30,7 +30,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_updateAvailable',
+      operationId: 'SystemUser_updateAvailable',
       tags: ['SystemUser'],
       summary: '启用或禁用系统用户',
       responses: {

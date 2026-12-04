@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostController_findPage',
+      operationId: 'SystemPost_findPage',
       tags: ['SystemPost'],
       summary: '查询岗位分页列表',
       responses: {

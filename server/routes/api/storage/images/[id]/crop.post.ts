@@ -21,8 +21,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_cropImage',
-      tags: ['存储接口'],
+      operationId: 'Storage_cropImage',
+      tags: ['Storage'],
       summary: '裁剪图片',
       parameters: [
         {

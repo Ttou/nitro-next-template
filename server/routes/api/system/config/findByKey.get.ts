@@ -15,7 +15,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_findByKey',
+      operationId: 'SystemConfig_findByKey',
       tags: ['SystemConfig'],
       summary: '根据键名查询系统配置',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐

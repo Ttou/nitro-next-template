@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_importTemplate',
+      operationId: 'SystemUser_importTemplate',
       tags: ['SystemUser'],
       summary: '导入系统用户',
       requestBody: {

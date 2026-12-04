@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictTypeController_remove',
+      operationId: 'SystemDictType_remove',
       tags: ['SystemDictType'],
       summary: '删除字典类型',
       responses: {

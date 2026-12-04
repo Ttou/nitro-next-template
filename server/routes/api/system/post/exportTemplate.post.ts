@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostController_exportTemplate',
+      operationId: 'SystemPost_exportTemplate',
       tags: ['SystemPost'],
       summary: '导出系统岗位导入模板',
       responses: {

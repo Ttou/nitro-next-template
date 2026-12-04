@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDictTypeController_exportTemplate',
+      operationId: 'SystemDictType_exportTemplate',
       tags: ['SystemDictType'],
       summary: '导出字典类型导入模板',
       responses: {

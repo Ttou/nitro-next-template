@@ -15,7 +15,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_getProfile',
+      operationId: 'CurrentUser_getProfile',
       tags: ['CurrentUser'],
       summary: '获取当前用户个人信息',
       responses: {

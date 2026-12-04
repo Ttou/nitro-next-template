@@ -16,7 +16,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorCacheController_findPage',
+      operationId: 'MonitorCache_findPage',
       tags: ['MonitorCache'],
       summary: '查询缓存列表',
       responses: {

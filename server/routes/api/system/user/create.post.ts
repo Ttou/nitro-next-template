@@ -30,7 +30,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_create',
+      operationId: 'SystemUser_create',
       tags: ['SystemUser'],
       summary: '创建系统用户',
       responses: {

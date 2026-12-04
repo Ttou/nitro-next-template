@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostController_remove',
+      operationId: 'SystemPost_remove',
       tags: ['SystemPost'],
       summary: '删除岗位',
       responses: {

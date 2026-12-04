@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemConfigController_remove',
+      operationId: 'SystemConfig_remove',
       tags: ['SystemConfig'],
       summary: '删除系统配置',
       responses: {

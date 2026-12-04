@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_findList',
+      operationId: 'SystemDept_findList',
       tags: ['SystemDept'],
       summary: '查询部门列表',
       responses: {

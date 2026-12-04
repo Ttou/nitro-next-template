@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_update',
+      operationId: 'SystemDept_update',
       tags: ['SystemDept'],
       summary: '更新部门',
       responses: {

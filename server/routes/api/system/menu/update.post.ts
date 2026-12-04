@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMenuController_update',
+      operationId: 'SystemMenu_update',
       tags: ['SystemMenu'],
       summary: '更新菜单',
       responses: {

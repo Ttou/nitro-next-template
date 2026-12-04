@@ -10,7 +10,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMailController_preview',
+      operationId: 'SystemMail_preview',
       tags: ['SystemMail'],
       summary: '预览邮件模板（仅开发环境）',
       parameters: [

@@ -8,7 +8,7 @@ import { authPublicKeyResSchema } from '~shared/dtos'
 export default defineHandler({
   meta: {
     openAPI: {
-      operationId: 'AuthController_getPublicKey',
+      operationId: 'Auth_getPublicKey',
       tags: ['Auth'],
       summary: '获取登录公钥',
       responses: {

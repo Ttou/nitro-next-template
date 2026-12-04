@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorLoginLogController_export',
+      operationId: 'MonitorLoginLog_export',
       tags: ['MonitorLoginLog'],
       summary: '导出登录日志',
       responses: {

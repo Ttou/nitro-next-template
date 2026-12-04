@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_findNoticePage',
+      operationId: 'CurrentUser_findNoticePage',
       tags: ['CurrentUser'],
       summary: '分页查询当前用户通知',
       responses: {

@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_updateProfile',
+      operationId: 'CurrentUser_updateProfile',
       tags: ['CurrentUser'],
       summary: '更新当前用户个人信息',
       responses: {

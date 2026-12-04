@@ -49,13 +49,13 @@ jobs:
         run: |
           pnpm dev > /tmp/dev.log 2>&1 &
           for _ in $(seq 1 90); do
-            if curl -sf http://localhost:3000/openapi-json > /dev/null; then
+            if curl -sf http://localhost:3000/_openapi.json > /dev/null; then
               break
             fi
             sleep 1
           done
 
-          if ! curl -sf http://localhost:3000/openapi-json > /dev/null; then
+          if ! curl -sf http://localhost:3000/_openapi.json > /dev/null; then
             echo "dev server did not become ready"
             tail -n 100 /tmp/dev.log
             exit 1

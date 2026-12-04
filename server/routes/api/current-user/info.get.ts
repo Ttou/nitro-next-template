@@ -12,7 +12,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_getInfo',
+      operationId: 'CurrentUser_getInfo',
       tags: ['CurrentUser'],
       summary: '获取当前用户信息',
       responses: {

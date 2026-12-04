@@ -32,7 +32,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_resetPassword',
+      operationId: 'SystemUser_resetPassword',
       tags: ['SystemUser'],
       summary: '重置系统用户密码',
       responses: {

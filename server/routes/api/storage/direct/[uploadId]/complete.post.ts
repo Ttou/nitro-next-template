@@ -18,8 +18,8 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_directComplete',
-      tags: ['存储接口'],
+      operationId: 'Storage_directComplete',
+      tags: ['Storage'],
       summary: '完成小文件直传',
       parameters: [
         {

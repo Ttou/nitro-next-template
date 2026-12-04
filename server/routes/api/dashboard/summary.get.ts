@@ -30,7 +30,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'DashboardController_summary',
+      operationId: 'Dashboard_summary',
       tags: ['Dashboard'],
       summary: '查询仪表盘统计概览',
       responses: {

@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_create',
+      operationId: 'SystemRole_create',
       tags: ['SystemRole'],
       summary: '创建系统角色',
       responses: {

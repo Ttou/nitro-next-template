@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   },
   meta: {
     openAPI: {
-      operationId: 'AuthController_resetPassword',
+      operationId: 'Auth_resetPassword',
       tags: ['Auth'],
       summary: '重置密码',
       responses: {

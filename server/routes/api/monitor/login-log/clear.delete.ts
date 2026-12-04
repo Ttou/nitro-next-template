@@ -18,7 +18,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorLoginLogController_clear',
+      operationId: 'MonitorLoginLog_clear',
       tags: ['MonitorLoginLog'],
       summary: '清空登录日志',
       responses: {

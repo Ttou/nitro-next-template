@@ -11,7 +11,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'AuthController_refresh',
+      operationId: 'Auth_refresh',
       tags: ['Auth'],
       summary: '刷新登录令牌',
       responses: {

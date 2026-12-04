@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostController_export',
+      operationId: 'SystemPost_export',
       tags: ['SystemPost'],
       summary: '导出岗位',
       responses: {

@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorOnlineController_remove',
+      operationId: 'MonitorOnline_remove',
       tags: ['MonitorOnline'],
       summary: '删除在线用户',
       responses: {

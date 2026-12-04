@@ -16,7 +16,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemMailController_findPage',
+      operationId: 'SystemMail_findPage',
       tags: ['SystemMail'],
       summary: '分页查询邮件日志',
       responses: {

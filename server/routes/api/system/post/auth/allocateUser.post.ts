@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostAuthController_allocateUser',
+      operationId: 'SystemPostAuth_allocateUser',
       tags: ['SystemPostAuth'],
       summary: '为岗位分配用户',
       responses: {

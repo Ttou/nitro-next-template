@@ -26,7 +26,7 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemRoleController_importTemplate',
+      operationId: 'SystemRole_importTemplate',
       tags: ['SystemRole'],
       summary: '导入系统角色',
       requestBody: {

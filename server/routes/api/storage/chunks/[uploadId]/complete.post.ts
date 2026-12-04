@@ -18,8 +18,8 @@ export default defineHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_chunkComplete',
-      tags: ['存储接口'],
+      operationId: 'Storage_chunkComplete',
+      tags: ['Storage'],
       summary: '合并分片',
       parameters: [
         {

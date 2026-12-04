@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'CurrentUserController_readNotices',
+      operationId: 'CurrentUser_readNotices',
       tags: ['CurrentUser'],
       summary: '标记当前用户通知已读',
       responses: {

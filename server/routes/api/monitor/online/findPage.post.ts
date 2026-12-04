@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'MonitorOnlineController_findPage',
+      operationId: 'MonitorOnline_findPage',
       tags: ['MonitorOnline'],
       summary: '分页查询在线用户',
       responses: {

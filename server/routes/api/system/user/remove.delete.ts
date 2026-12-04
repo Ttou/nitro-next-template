@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemUserController_remove',
+      operationId: 'SystemUser_remove',
       tags: ['SystemUser'],
       summary: '删除系统用户',
       responses: {

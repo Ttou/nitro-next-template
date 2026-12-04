@@ -14,8 +14,8 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'StorageController_directInit',
-      tags: ['存储接口'],
+      operationId: 'Storage_directInit',
+      tags: ['Storage'],
       summary: '初始化小文件直传',
       responses: {
         200: {

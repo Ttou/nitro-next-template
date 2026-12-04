@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemNoticeController_update',
+      operationId: 'SystemNotice_update',
       tags: ['SystemNotice'],
       summary: '更新通知公告',
       responses: {

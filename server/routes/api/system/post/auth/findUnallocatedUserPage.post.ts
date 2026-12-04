@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemPostAuthController_findUnallocatedUserPage',
+      operationId: 'SystemPostAuth_findUnallocatedUserPage',
       tags: ['SystemPostAuth'],
       summary: '查询岗位未分配用户分页',
       responses: {

@@ -54,7 +54,7 @@ function drawCaptcha() {
 export default defineHandler({
   meta: {
     openAPI: {
-      operationId: 'CaptchaController_image',
+      operationId: 'Captcha_image',
       tags: ['Captcha'],
       summary: '图形验证码',
       responses: {

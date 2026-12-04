@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   ],
   meta: {
     openAPI: {
-      operationId: 'SystemDeptController_remove',
+      operationId: 'SystemDept_remove',
       tags: ['SystemDept'],
       summary: '删除部门',
       responses: {

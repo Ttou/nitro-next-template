@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   },
   meta: {
     openAPI: {
-      operationId: 'AuthController_register',
+      operationId: 'Auth_register',
       tags: ['Auth'],
       summary: '自助注册',
       responses: {
