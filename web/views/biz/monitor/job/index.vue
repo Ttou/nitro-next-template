@@ -66,7 +66,6 @@ const columns = computed<PlusColumn[]>(() => [
       },
       'buttonProps': {
         plain: true,
-        size: 'small',
       },
       'onUpdate:modelValue': onChange,
     }),

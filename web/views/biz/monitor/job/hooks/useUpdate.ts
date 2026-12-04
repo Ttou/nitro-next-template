@@ -19,7 +19,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
 
   const updateDrawerProps = computed(() => ({
     title: '编辑任务',
-    size: '700px',
+    size: 'min(800px, 96vw)',
     confirmLoading: unref(updateConfirmLoading),
     destroyOnClose: true,
     form: {

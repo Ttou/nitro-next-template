@@ -27,7 +27,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
 
   const createDrawerProps = computed(() => ({
     title: '新增任务',
-    size: '700px',
+    size: 'min(800px, 96vw)',
     confirmLoading: unref(createConfirmLoading),
     destroyOnClose: true,
     form: {
