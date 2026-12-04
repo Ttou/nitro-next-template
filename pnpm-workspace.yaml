@@ -42,9 +42,6 @@ trustPolicy: no-downgrade
 shellEmulator: true
 
 allowBuilds:
-  '@nestjs/core': true
-  '@scarf/scarf': true
-  '@swc/core': true
   drizzle-kit: true
   es5-ext: false
   esbuild: true

@@ -278,7 +278,7 @@ const { config } = await loadConfig<AppConfig>({
 | P2 横切管道 | token → permission → passwordExpired → validation → oper/login log；auth + current-user 整组验证 | 401/403/PASSWORD_EXPIRED 与基线一致 | 2.5–3.5 |
 | P3 业务迁移 | 按 tag 分批迁移（每批一个 PR），每批跑 gen:apis diff + 冒烟；上传端点替换为 `receiveUpload` | 已迁移 tag 从 Nest 删除且无 404 | 7–9 |
 | P4 特殊链路 | SSE、孤儿清理、直传/分片联调、邮件 SMTP 联调 | SSE 帧一致；上传/分片/秒传/压缩裁剪通过 | 3–4 |
-| P5 拆除 | 删兜底与 Nest 入口、`@nestjs/*` 及相关依赖、`reflect-metadata`、legacy decorators、`traceDeps`；CI 加 golden 校验 | `LEGACY_PREFIXES` 为空，依赖树无 Nest | 1.5–2 |
+| P5 拆除 ✅ | 删兜底与 Nest 入口、`@nestjs/*` 及相关依赖、`reflect-metadata`、legacy decorators、`traceDeps`；CI 加 golden 校验（`.github/workflows/ci.yml`） | `LEGACY_PREFIXES` 为空，依赖树无 Nest | 1.5–2 |
 
 合计约 19–24 人天。
 
