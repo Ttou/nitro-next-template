@@ -1,0 +1,43 @@
+import { inArray } from 'drizzle-orm'
+import { defineValidatedHandler } from 'nitro/h3'
+import { sysLoginLog } from '~db/schema'
+import { db } from '~server/compat/db'
+import { permission, requireLogin } from '~server/runtime/guards'
+import { operLog } from '~server/runtime/oper-log'
+import { removeReqSchema } from '~shared/dtos'
+import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
+
+/** 按 ID 批量物理删除登录日志 */
+export default defineValidatedHandler({
+  validate: {
+    body: removeReqSchema(),
+  },
+  middleware: [
+    requireLogin(),
+    permission(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
+    operLog({
+      title: '登录日志',
+      businessType: OperLogBusinessTypeEnum.DELETE,
+      method: 'MonitorLoginLogController_remove',
+    }),
+  ],
+  meta: {
+    openAPI: {
+      operationId: 'MonitorLoginLogController_remove',
+      tags: ['MonitorLoginLog'],
+      summary: '删除登录日志',
+      responses: {
+        200: {
+          description: '请求成功',
+        },
+      },
+    },
+  },
+  async handler(event) {
+    const { ids } = await event.req.json()
+
+    await db
+      .delete(sysLoginLog)
+      .where(inArray(sysLoginLog.id, ids))
+  },
+})

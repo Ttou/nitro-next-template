@@ -4,7 +4,6 @@
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
 import { CurrentUserModule } from './current-user'
-import { MonitorLoginLogModule, MonitorOperLogModule } from './monitor'
 import { StorageModule } from './storage'
 import {
   SystemConfigModule,
@@ -26,8 +25,6 @@ import {
 @Module({
   imports: [
     CurrentUserModule,
-    MonitorLoginLogModule,
-    MonitorOperLogModule,
     StorageModule,
     SystemConfigModule,
     SystemDeptModule,
@@ -51,19 +48,6 @@ import {
           {
             path: 'current-user',
             module: CurrentUserModule,
-          },
-          {
-            path: 'monitor',
-            children: [
-              {
-                path: 'login-log',
-                module: MonitorLoginLogModule,
-              },
-              {
-                path: 'oper-log',
-                module: MonitorOperLogModule,
-              },
-            ],
           },
           {
             path: 'storage',
