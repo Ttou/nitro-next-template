@@ -21,8 +21,7 @@ export async function createImportTask(
     userId,
   }
 
-  // Nest 侧读取时会再 JSON.parse 一次，这里保持同样的双层编码
-  await setAppCache(`import-task:${taskId}`, JSON.stringify(payload), IMPORT_TASK_TTL_SECONDS)
+  await setAppCache(`import-task:${taskId}`, payload, IMPORT_TASK_TTL_SECONDS)
 
   return taskId
 }

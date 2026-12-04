@@ -1,34 +1,15 @@
 /**
- * 接口层聚合模块：注册全部业务模块，并通过 RouterModule 统一挂载 `/api` 路由前缀。
+ * 接口层聚合模块：绞杀期仅保留邮件与存储接口，其余业务已迁移至 h3 路由。
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
 import { StorageModule } from './storage'
-import {
-  SystemConfigModule,
-  SystemDeptModule,
-  SystemDictDataModule,
-  SystemDictTypeModule,
-  SystemImportTaskModule,
-  SystemMailModule,
-  SystemPostModule,
-  SystemRoleModule,
-  SystemUserModule,
-} from './system'
+import { SystemMailModule } from './system'
 
 @Module({
   imports: [
     StorageModule,
-    SystemConfigModule,
-    SystemDeptModule,
-    SystemDictTypeModule,
-    SystemDictDataModule,
     SystemMailModule,
-    SystemPostModule,
-    SystemRoleModule,
-    SystemUserModule,
-    // 依赖各业务模块的导入服务，放在最后避免影响接口注册顺序
-    SystemImportTaskModule,
     RouterModule.register([
       {
         path: 'api',
@@ -41,45 +22,8 @@ import {
             path: 'system',
             children: [
               {
-                path: 'config',
-                module: SystemConfigModule,
-              },
-              {
-                path: 'dept',
-                module: SystemDeptModule,
-              },
-              {
-                path: 'dict',
-                children: [
-                  {
-                    path: 'type',
-                    module: SystemDictTypeModule,
-                  },
-                  {
-                    path: 'data',
-                    module: SystemDictDataModule,
-                  },
-                ],
-              },
-              {
-                path: 'import-task',
-                module: SystemImportTaskModule,
-              },
-              {
                 path: 'mail',
                 module: SystemMailModule,
-              },
-              {
-                path: 'post',
-                module: SystemPostModule,
-              },
-              {
-                path: 'role',
-                module: SystemRoleModule,
-              },
-              {
-                path: 'user',
-                module: SystemUserModule,
               },
             ],
           },
@@ -88,5 +32,5 @@ import {
     ]),
   ],
 })
-/** 汇总鉴权、系统管理、监控与存储等全部接口模块 */
+/** 汇总存储与邮件等尚未迁移的接口模块 */
 export class ApisModule {}

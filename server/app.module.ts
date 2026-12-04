@@ -33,7 +33,6 @@ import { OperLogInterceptor } from './interceptors'
 import {
   AppMailModule,
   ContextModule,
-  ImportTaskStoreModule,
   PasswordModule,
   QueuesModule,
 } from './modules'
@@ -96,7 +95,6 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
     }),
     AppMailModule,
     PasswordModule,
-    ImportTaskStoreModule,
     QueuesModule,
     ContextModule,
     ApisModule,
