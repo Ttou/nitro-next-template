@@ -1,8 +1,9 @@
 import { Redis } from 'ioredis'
 import { getConfig } from './config'
-import { logger } from './logger'
+import { createLogger } from './logger'
 
 const { redis } = getConfig()
+const logger = createLogger('redis')
 
 /** h3 侧 ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
 export const redisClient = new Redis({
@@ -20,7 +21,7 @@ redisClient.on('error', (error: Error) => {
     return
   }
   connectionErrorLogged = true
-  logger.warn({ err: error }, '[redis] 连接异常，正在自动重试')
+  logger.warn({ err: error }, '连接异常，正在自动重试')
 })
 
 redisClient.on('ready', () => {

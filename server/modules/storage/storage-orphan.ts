@@ -9,9 +9,11 @@ import { sysStorageFile } from '~db/schema'
 import { isManagedStorageKey, QueueNameEnum, STORAGE_TEMP_PREFIX } from '~server/constants'
 import { getConfig } from '~server/infra/config'
 import { db } from '~server/infra/db'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
+
+const logger = createLogger('storage-orphan')
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
 const DELETE_BATCH_SIZE = 1000
@@ -201,7 +203,7 @@ export function startStorageOrphanWorker() {
   })
 
   worker.on('failed', (job, error) => {
-    logger.error(`[storage-orphan] 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
+    logger.error(`任务失败 job=${job?.id ?? '-'}: ${error.message}`)
   })
 
   return worker

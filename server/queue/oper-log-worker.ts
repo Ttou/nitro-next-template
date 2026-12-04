@@ -4,8 +4,10 @@ import { Worker } from 'bullmq'
 import { sysOperLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
 import { db } from '~server/infra/db'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
+
+const logger = createLogger('oper-log')
 
 /** 操作日志消费者：落库，失败交由 BullMQ 重试 */
 export function startOperLogWorker() {
@@ -29,7 +31,7 @@ export function startOperLogWorker() {
   })
 
   worker.on('failed', (job, error) => {
-    logger.error(`[oper-log] 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
+    logger.error(`任务失败 job=${job?.id ?? '-'}: ${error.message}`)
   })
 
   return worker

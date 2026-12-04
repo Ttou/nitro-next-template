@@ -2,12 +2,14 @@ import type { Job } from 'bullmq'
 import type { MailQueueData } from '~server/lib/mail/mails'
 import { UnrecoverableError, Worker } from 'bullmq'
 import { QueueNameEnum } from '~server/constants'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
 import { MailError } from '~server/lib/mail/mailable'
 import { MAIL_REGISTRY } from '~server/lib/mail/mails'
 import { mailer } from '../modules/mail/mail'
 import { markMailLogFailed, markMailLogSending, markMailLogSent } from '../modules/mail/mail-log'
+
+const logger = createLogger('mail')
 
 /**
  * 邮件发送消费者：渲染并投递邮件，同步更新发送日志。
@@ -40,7 +42,7 @@ function createMailProcessor() {
       await markMailLogFailed(logId, error, attempt)
 
       if (error instanceof MailError && error.permanent) {
-        logger.warn(`[mail] 永久失败，停止重试：${logId}`)
+        logger.warn(`永久失败，停止重试：${logId}`)
         throw new UnrecoverableError(error.message)
       }
 
@@ -57,7 +59,7 @@ export function startMailWorker() {
   })
 
   worker.on('failed', (job, error) => {
-    logger.error(`[mail] 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
+    logger.error(`任务失败 job=${job?.id ?? '-'}: ${error.message}`)
   })
 
   return worker

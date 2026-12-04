@@ -1,8 +1,10 @@
 import type { Transporter } from 'nodemailer'
 import type { MailMessage } from './mailable'
 import nodemailer from 'nodemailer'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { MailError } from './mailable'
+
+const logger = createLogger('mail')
 
 export interface TransportResult {
   accepted: string[]
@@ -20,7 +22,7 @@ export interface MailTransport {
  */
 export class LogMailTransport implements MailTransport {
   async send(message: MailMessage): Promise<TransportResult> {
-    logger.info(`[mail] "${message.subject}" to ${message.to.join(', ')}`)
+    logger.info(`"${message.subject}" to ${message.to.join(', ')}`)
     if (message.text) {
       logger.debug(message.text)
     }

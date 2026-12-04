@@ -8,8 +8,10 @@
 import type { Redis } from 'ioredis'
 import { EventEmitter } from 'node:events'
 import { getConfig } from '~server/infra/config'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { redisClient } from '~server/infra/redis'
+
+const logger = createLogger('notice-stream')
 
 export type NoticeStreamEventType = 'created' | 'updated' | 'removed'
 
@@ -42,7 +44,7 @@ async function ensureSubscriber() {
 
     await client.subscribe(noticeChannel())
     subscriber = client
-    logger.info('[notice-stream] 已建立共享订阅连接')
+    logger.info('已建立共享订阅连接')
   })().finally(() => {
     pending = undefined
   })

@@ -2,7 +2,9 @@ import { cwd, env } from 'node:process'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
-import { logger } from './logger'
+import { createLogger } from './logger'
+
+const logger = createLogger('config')
 
 // #region 配置形状与启动期校验
 /** TCP 端口 */
@@ -250,7 +252,7 @@ const { config, configFile } = await loadConfig<AppConfig>({
   schema: appConfigSchema,
 })
 
-logger.info(`[config] env=${appEnv} file=${configFile ?? '(none)'}`)
+logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
 
 export function getConfig(): AppConfig {
   return config

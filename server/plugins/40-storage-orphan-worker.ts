@@ -1,10 +1,13 @@
 import type { StringValue } from 'ms'
 import { definePlugin } from 'nitro'
 import { getConfig } from '~server/infra/config'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { storageOrphanQueue } from '~server/infra/queues'
 import { startStorageOrphanWorker } from '~server/modules/storage/storage-orphan'
 import { parseMs } from '~shared/utils'
+
+const logger = createLogger('storage-orphan')
+
 /**
  * 调度器 ID
  *
@@ -28,7 +31,7 @@ export default definePlugin(async (nitroApp) => {
       },
     )
 
-    logger.info(`[storage-orphan] 已注册：每 ${every} 执行一次，保留 ${retentionDays} 天，${dryRun
+    logger.info(`已注册：每 ${every} 执行一次，保留 ${retentionDays} 天，${dryRun
       ? 'dryRun（只统计不删除）'
       : '将实际删除'}`)
   }
@@ -37,8 +40,8 @@ export default definePlugin(async (nitroApp) => {
     const removed = await storageOrphanQueue.removeJobScheduler(SCHEDULER_ID)
 
     logger.info(removed
-      ? '[storage-orphan] 未启用，已移除遗留的定时任务'
-      : '[storage-orphan] 未启用，跳过定时任务注册')
+      ? '未启用，已移除遗留的定时任务'
+      : '未启用，跳过定时任务注册')
   }
 
   nitroApp.hooks.hook('close', async () => {

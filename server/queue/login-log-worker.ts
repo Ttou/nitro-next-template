@@ -4,8 +4,10 @@ import { Worker } from 'bullmq'
 import { sysLoginLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
 import { db } from '~server/infra/db'
-import { logger } from '~server/infra/logger'
+import { createLogger } from '~server/infra/logger'
 import { bullConnection, bullPrefix } from '~server/infra/queues'
+
+const logger = createLogger('login-log')
 
 /** 登录日志消费者：落库，失败交由 BullMQ 重试 */
 export function startLoginLogWorker() {
@@ -29,7 +31,7 @@ export function startLoginLogWorker() {
   })
 
   worker.on('failed', (job, error) => {
-    logger.error(`[login-log] 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
+    logger.error(`任务失败 job=${job?.id ?? '-'}: ${error.message}`)
   })
 
   return worker

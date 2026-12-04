@@ -1,9 +1,10 @@
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { getConfig } from './config'
-import { logger } from './logger'
+import { createLogger } from './logger'
 
 const { appName, redis } = getConfig()
+const logger = createLogger('queue')
 
 /** 统一队列连接：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
 export const bullConnection = {
@@ -37,7 +38,7 @@ function createQueue(name: string) {
       return
     }
     connectionErrorLogged = true
-    logger.warn({ err: error }, '[queue] Redis 连接异常，正在自动重试')
+    logger.warn({ err: error }, 'Redis 连接异常，正在自动重试')
   })
 
   return queue

@@ -28,6 +28,7 @@ function createStreams(): StreamEntry[] {
         ? pinoPretty({
             hideObject: true,
             translateTime: 'SYS:yyyy-mm-dd HH:MM:ss.l',
+            messageFormat: '{if context}[{context}] {end}{msg}',
           })
         : stdout,
     },
@@ -65,3 +66,11 @@ export const logger = pino({
   },
   mixin: traceContextMixin,
 }, pino.multistream(createStreams()))
+
+/**
+ * 模块级子 logger：context 作为结构化字段随每条日志输出，
+ * 开发态由 messageFormat 渲染为 `[context]` 前缀，无需再手写。
+ */
+export function createLogger(context: string) {
+  return logger.child({ context })
+}
