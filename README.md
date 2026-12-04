@@ -79,7 +79,7 @@ flowchart LR
 ### 分层说明
 
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
-- **`server/`** — Nitro 服务端，按职责分层：`routes/api/**` 按文件路径生成接口；`infra/` 放基础设施单例（db / redis / queues / logger / config）；`modules/{auth,notice,storage,mail,log,import,excel,system}` 放业务逻辑；`queue/` 放队列消费者，`plugins/` 负责随进程启停；`lib/` 放无业务语义的技术能力（s3 / mail 工具包 / excel 定义 / 状态码）；`constants/`、`openapi/`、`telemetry/`、`middleware/` 各司其职。
+- **`server/`** — Nitro 服务端，按职责分层：`api/**` 按文件路径生成接口（自动挂载 `/api` 前缀）；`infra/` 放基础设施单例（db / redis / queues / logger / config）；`modules/{auth,notice,storage,mail,log,import,excel,system}` 放业务逻辑；`queue/` 放队列消费者，`plugins/` 负责随进程启停；`lib/` 放无业务语义的技术能力（s3 / mail 工具包 / excel 定义 / OpenAPI 包装 / 状态码）；`constants/`、`telemetry/`、`middleware/` 各司其职。
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/modules/excel/definitions/`。
 - **`db/`** — Drizzle schema（`schema/`）、关系定义（`relations.ts`）、drizzle-kit 版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
@@ -90,7 +90,7 @@ flowchart LR
 
 1. 页面 `web/views/biz/system/user/index.vue` 调用 `Apis.SystemUser.findPage()`。
 2. Alova 拦截器注入 `Authorization: Bearer <token>`，丢弃空查询参数。
-3. 请求命中 `server/routes/api/system/user/findPage.post.ts`，`requireLogin()` 校验 token 并把当前用户写入 ALS（`server/modules/auth/context.ts`），`permission()` 校验按钮权限。
+3. 请求命中 `server/api/system/user/findPage.post.ts`，`requireLogin()` 校验 token 并把当前用户写入 ALS（`server/modules/auth/context.ts`），`permission()` 校验按钮权限。
 4. `defineValidatedHandler` 用 Zod schema 校验入参，失败抛 `HTTPError`（取第一条错误信息）。
 5. `runtime/` 中的业务函数通过 Drizzle 查询，`requireCurrentUser()` 提供当前用户与审计字段填充。
 6. `server/error.ts` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
@@ -119,15 +119,16 @@ flowchart LR
 │       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控 / 定时任务 / 调度日志 / 邮件日志
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
 ├── server/                     # Nitro 服务端
-│   ├── routes/api/             # 文件路由（路径即接口，validate + meta.openAPI 声明契约）
-│   ├── runtime/                # 业务逻辑（鉴权、存储、导入、邮件、日志消费者）
-│   ├── compat/                 # 基础设施单例（config / db / redis / auth / queues / logger）
-│   ├── lib/                    # 通用实现（S3、邮件、Excel 定义）
-│   ├── constants/              # 队列名与任务选项、对象键规则
-│   ├── configs/                # c12 配置的 Zod schema
-│   ├── middleware/             # 全局中间件（请求上下文、遥测）
+│   ├── api/                    # 文件路由（路径即接口，自动挂载 /api 前缀，validate + meta.openAPI 声明契约）
+│   ├── modules/                # 业务逻辑（鉴权、存储、导入、邮件、日志、系统）
+│   ├── infra/                  # 基础设施单例（config / db / redis / auth / queues / logger）
+│   ├── lib/                    # 无业务语义的技术能力（S3、邮件工具、Excel、OpenAPI 包装）
+│   ├── constants/              # 环境、枚举、队列与对象键规则
+│   ├── middleware/             # 全局中间件（请求上下文、遥测、鉴权）
 │   ├── plugins/                # 启动期钩子（BullMQ Worker、存储清理调度）
-│   ├── openapi/                # OpenAPI schema 包装
+│   ├── queue/                  # 队列消费者
+│   ├── telemetry/              # OpenTelemetry 采集与上报
+│   └── error.ts                # 统一异常响应
 │   ├── telemetry/              # OTel provider 与日志流
 │   ├── validators/             # 上传文件类型校验
 │   └── error.ts                # 统一错误响应
@@ -464,7 +465,7 @@ docker compose --profile app up -d --build
 ### 新增一个接口
 
 1. 在 `shared/dtos/for-api/` 定义请求/响应 schema（`lazySchema` + `defineSchema`），导出对应类型。
-2. 在 `server/routes/api/<模块>/<动作>.<method>.ts` 新建文件路由，用 `defineValidatedHandler` 声明 `validate.body` / `validate.query`、`middleware: [requireLogin(), permission(PermissionEnum.X)]`，并通过 `meta.openAPI` 固定 `operationId`、`tags` 与参数顺序。
+2. 在 `server/api/<模块>/<动作>.<method>.ts` 新建文件路由，用 `defineValidatedHandler` 声明 `validate.body` / `validate.query`、`middleware: [requireLogin(), permission(PermissionEnum.X)]`，并通过 `meta.openAPI` 固定 `operationId`、`tags` 与参数顺序。
 3. 业务逻辑放在 `server/modules/<领域>/`，通过 `~server/infra/db` 访问数据库、`requireCurrentUser()` 取当前用户。
 4. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）。
 5. 需要导入导出时，在 `server/modules/excel/definitions/` 建 `<模块>.excel.ts`，用 `defineExcel` 声明表格，由路由引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
