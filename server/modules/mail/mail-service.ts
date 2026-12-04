@@ -1,8 +1,8 @@
 import type { MailSendResult } from '~server/lib/mail/mailable'
 import type { EnqueueMailInput, MailType } from '~server/lib/mail/mails'
+import { getMailer } from '~server/infra/mail'
 import { getMailQueue } from '~server/infra/queues'
 import { isMailType, MAIL_REGISTRY, MAIL_SAMPLE_DATA } from '~server/lib/mail/mails'
-import { getMailer } from './mail'
 import { createQueuedLog, markMailLogFailed, markMailLogSent, setMailLogSubject } from './mail-log'
 
 function toArray(value: string | string[]) {

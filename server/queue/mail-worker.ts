@@ -3,10 +3,10 @@ import type { MailQueueData } from '~server/lib/mail/mails'
 import { UnrecoverableError, Worker } from 'bullmq'
 import { QueueNameEnum } from '~server/constants'
 import { createLogger } from '~server/infra/logger'
+import { getMailer } from '~server/infra/mail'
 import { getBullConnection, getBullPrefix } from '~server/infra/queues'
 import { MailError } from '~server/lib/mail/mailable'
 import { MAIL_REGISTRY } from '~server/lib/mail/mails'
-import { getMailer } from '../modules/mail/mail'
 import { markMailLogFailed, markMailLogSending, markMailLogSent } from '../modules/mail/mail-log'
 
 const logger = createLogger('mail')
