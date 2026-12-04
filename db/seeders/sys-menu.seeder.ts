@@ -234,19 +234,6 @@ function secondLevel(context: MenuSeedContext) {
     isVisible: YesOrNoEnum.NO,
     parentId: systemMenu.id,
   })
-  context.systemMailMenu = createMenu({
-    menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL),
-    menuKey: PermissionEnum.SYSTEM_MAIL,
-    menuType: MenuTypeEnum.MENU,
-    orderNum: 12,
-    path: 'mail',
-    component: 'system/mail',
-    isAvailable: YesOrNoEnum.YES,
-    isCache: YesOrNoEnum.NO,
-    isFrame: YesOrNoEnum.NO,
-    isVisible: YesOrNoEnum.YES,
-    parentId: systemMenu.id,
-  })
   context.systemRoleMenuMenu = createMenu({
     menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_MENU),
     menuKey: PermissionEnum.SYSTEM_ROLE_MENU,
@@ -349,6 +336,19 @@ function secondLevel(context: MenuSeedContext) {
     isVisible: YesOrNoEnum.YES,
     parentId: monitorMenu.id,
   })
+  context.monitorMailMenu = createMenu({
+    menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL),
+    menuKey: PermissionEnum.SYSTEM_MAIL,
+    menuType: MenuTypeEnum.MENU,
+    orderNum: 8,
+    path: 'mail',
+    component: 'monitor/mail',
+    isAvailable: YesOrNoEnum.YES,
+    isCache: YesOrNoEnum.NO,
+    isFrame: YesOrNoEnum.NO,
+    isVisible: YesOrNoEnum.YES,
+    parentId: monitorMenu.id,
+  })
 
   context.menus.push(
     context.systemUserMenu,
@@ -363,7 +363,6 @@ function secondLevel(context: MenuSeedContext) {
     context.systemNoticeMenu,
     context.systemRoleAuthMenu,
     context.systemPostAuthMenu,
-    context.systemMailMenu,
     context.systemRoleMenuMenu,
     context.monitorOnlineMenu,
     context.monitorLoginLogMenu,
@@ -372,6 +371,7 @@ function secondLevel(context: MenuSeedContext) {
     context.monitorServerMenu,
     context.monitorJobMenu,
     context.monitorJobLogMenu,
+    context.monitorMailMenu,
   )
 }
 
@@ -390,7 +390,6 @@ function thirdLevel(context: MenuSeedContext) {
     systemNoticeMenu,
     systemRoleAuthMenu,
     systemPostAuthMenu,
-    systemMailMenu,
     systemRoleMenuMenu,
     monitorOnlineMenu,
     monitorLoginLogMenu,
@@ -398,6 +397,7 @@ function thirdLevel(context: MenuSeedContext) {
     monitorCacheMenu,
     monitorJobMenu,
     monitorJobLogMenu,
+    monitorMailMenu,
   } = context
 
   context.menus.push(
@@ -919,7 +919,7 @@ function thirdLevel(context: MenuSeedContext) {
       menuType: MenuTypeEnum.BUTTON,
       orderNum: 1,
       isAvailable: YesOrNoEnum.YES,
-      parentId: systemMailMenu.id,
+      parentId: monitorMailMenu.id,
     }),
     createMenu({
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL_REMOVE),
@@ -927,7 +927,7 @@ function thirdLevel(context: MenuSeedContext) {
       menuType: MenuTypeEnum.BUTTON,
       orderNum: 2,
       isAvailable: YesOrNoEnum.YES,
-      parentId: systemMailMenu.id,
+      parentId: monitorMailMenu.id,
     }),
     createMenu({
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL_TEST),
@@ -935,7 +935,7 @@ function thirdLevel(context: MenuSeedContext) {
       menuType: MenuTypeEnum.BUTTON,
       orderNum: 3,
       isAvailable: YesOrNoEnum.YES,
-      parentId: systemMailMenu.id,
+      parentId: monitorMailMenu.id,
     }),
     createMenu({
       menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
