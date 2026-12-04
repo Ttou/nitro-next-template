@@ -5,15 +5,24 @@ import { db } from '~server/compat/db'
 import { requireCurrentUser } from '~server/runtime/context'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
+/** 用户表：关系查询会把表别名成 d0，条件必须基于传入的别名表构造 */
+export type UserTable = typeof sysUser
+
 /**
- * 当前用户的数据范围过滤条件：任一角色为「全部数据」时返回 null（不受限）；
- * 否则取并集：本人、自定义部门、本部门、本部门及以下
+ * 当前用户的数据范围过滤条件
+ *
+ * 返回「按表生成条件」的函数而不是现成 SQL：关系查询里的表会被别名成 `d0`，
+ * 直接用 `sysUser.id` 会拼出 `sys_user.id` 这种不存在的列名。
+ * 把「算一次可见部门」与「生成条件」拆开后，列表与 count 共用同一次范围计算。
+ *
+ * 任一角色为「全部数据」时返回 null 表示不受限；
+ * 否则取并集：本人、自定义部门、本部门、本部门及以下。
  */
-export async function getUserDataScopeFilter(): Promise<SQL | null> {
+export async function getUserDataScopeFilter(): Promise<(table: UserTable) => SQL | null> {
   const user = requireCurrentUser()
 
   if (user.dataScopes.some(item => item.scope === DataScopeEnum.ALL)) {
-    return null
+    return () => null
   }
 
   const deptIds = new Set<string>()
@@ -68,10 +77,10 @@ export async function getUserDataScopeFilter(): Promise<SQL | null> {
         .where(inArray(relUserDept.deptId, [...deptIds]))
     : undefined
 
-  return or(
-    eq(sysUser.id, user.id),
+  return table => or(
+    eq(table.id, user.id),
     deptUserIds
-      ? inArray(sysUser.id, deptUserIds)
+      ? inArray(table.id, deptUserIds)
       : undefined,
   ) ?? null
 }

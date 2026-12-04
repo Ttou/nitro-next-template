@@ -5,7 +5,7 @@ import { db } from '~server/compat/db'
 import { bcryptCrypto, verifyBcrypt } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
 import { requireCurrentUser } from '~server/runtime/context'
-import { requireLogin } from '~server/runtime/guards'
+import { invalidateUserSnapshot, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { assertPasswordNotReused, recordPasswordChange } from '~server/runtime/password-policy'
 import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
@@ -85,5 +85,8 @@ export default defineValidatedHandler({
 
       await recordPasswordChange(tx, oldRecord.id, oldPasswordHash)
     })
+
+    // 密码更新时间已变，快照里的 passwordExpired 必须立即刷新，否则本次会话仍会被判定过期
+    invalidateUserSnapshot(oldRecord.id)
   },
 })

@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { openAPIResponseSchema } from '~server/openapi/schema'
-import { cacheKey, findCachePage } from '~server/runtime/cache-monitor'
+import { cacheKey, findCachePage } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'

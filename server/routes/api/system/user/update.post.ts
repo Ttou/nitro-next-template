@@ -4,7 +4,7 @@ import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUs
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
 import { requireCurrentUser } from '~server/runtime/context'
-import { permission, requireLogin } from '~server/runtime/guards'
+import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { updateSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -128,5 +128,8 @@ export default defineValidatedHandler({
           .values(posts.map(post => ({ userId: id, postId: post.id })))
       }
     })
+
+    // 角色/部门为全量覆盖，快照里的权限与数据范围需要重建
+    invalidateUserSnapshot(id)
   },
 })

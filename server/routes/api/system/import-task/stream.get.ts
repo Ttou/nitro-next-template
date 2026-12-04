@@ -1,12 +1,10 @@
-import type { ImportTaskPayload } from '~server/runtime/import-task'
 import type { ImportFailureRow } from '~shared/utils'
 import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { ErrorEnum } from '~server/enums'
-import { deleteAppCache, getAppCache } from '~server/runtime/cache'
 import { requireCurrentUser } from '~server/runtime/context'
 import { requireLogin } from '~server/runtime/guards'
-import { IMPORT_TASK_CHUNK_SIZE } from '~server/runtime/import-task'
+import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/runtime/import-task'
 import { runImportChunk } from '~server/runtime/importers'
 
 /** SSE 心跳间隔，避免代理断开长时间无输出的连接 */
@@ -15,7 +13,8 @@ const HEARTBEAT_INTERVAL = 15_000
 /**
  * 订阅导入进度事件流
  *
- * 先校验任务归属并一次性消费，再按批导入并逐批推送进度，最后推送汇总结果。
+ * 先校验任务归属并一次性消费（元数据 GETDEL + 行数据取自对象存储），
+ * 再按批导入并逐批推送进度，最后推送汇总结果。
  */
 export default defineHandler({
   middleware: [
@@ -23,7 +22,7 @@ export default defineHandler({
   ],
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
-    const task = await getAppCache<ImportTaskPayload>(`import-task:${taskId}`)
+    const task = await consumeImportTask(taskId)
 
     if (!task || task.userId !== requireCurrentUser().id) {
       throw new HTTPError({
@@ -31,9 +30,6 @@ export default defineHandler({
         message: ErrorEnum.label(ErrorEnum.IMPORT_TASK_NOT_FOUND_ERROR),
       })
     }
-
-    // 任务只允许消费一次，避免重复导入
-    await deleteAppCache([`import-task:${taskId}`])
 
     const stream = createEventStream(event)
     let closed = false

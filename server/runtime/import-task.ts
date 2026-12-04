@@ -1,8 +1,18 @@
-import { setAppCache } from '~server/runtime/cache'
+import { Buffer } from 'node:buffer'
+import { destr } from 'destr'
+import { getConfig } from '~server/compat/config'
+import { logger } from '~server/compat/logger'
+import { redisClient } from '~server/compat/redis'
+import { IMPORT_TASK_PREFIX } from '~server/constants'
+import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3'
 import { generateId, parseMs } from '~shared/utils'
 
 /**
- * 导入任务相关的常量与类型：可导入的业务模块、缓存有效期与分片大小
+ * 导入任务：元数据进 Redis，行数据进对象存储
+ *
+ * 一张 20MB 的 xlsx 解析后可能是几十 MB 的 JSON，整体塞进单个 Redis 值会长时间占用内存、
+ * 并在序列化时阻塞事件循环。这里把行数据落到对象存储的 `tmp/imports/`，
+ * Redis 只留一份带 TTL 的元数据，消费时再取回。
  */
 
 /** 支持导入进度的业务模块 */
@@ -18,7 +28,7 @@ export const IMPORT_TASK_MODULES = [
 
 export type ImportTaskModule = typeof IMPORT_TASK_MODULES[number]
 
-/** 导入任务在缓存中的保留时间，超时未消费自动失效 */
+/** 导入任务的保留时间，超时未消费自动失效 */
 export const IMPORT_TASK_TTL = '30m'
 
 /** 单批处理行数，批次之间推送一次进度 */
@@ -35,10 +45,24 @@ export interface ImportTaskPayload {
   userId: string
 }
 
-/** TTL 字符串经 ms 解析后直接作为 SETEX 秒数 */
+/** 元数据：行数据本身不在 Redis 里，只记对象键与行数 */
+interface ImportTaskMeta {
+  module: ImportTaskModule
+  headers: string[]
+  userId: string
+  total: number
+  rowsKey: string
+}
+
+/** TTL 字符串经 ms 解析后直接作为 EX 秒数 */
 const IMPORT_TASK_TTL_SECONDS = parseMs('milliseconds', IMPORT_TASK_TTL)
 
-/** 创建导入任务并暂存到缓存，任务绑定当前用户，供 SSE 接口消费 */
+/** 元数据键：独立于业务缓存命名空间，避免出现在缓存管理里被误清 */
+function metaKey(taskId: string) {
+  return `${getConfig().appName}:import-task:${taskId}`
+}
+
+/** 创建导入任务：行数据写对象存储，元数据写 Redis，任务绑定当前用户 */
 export async function createImportTask(
   module: ImportTaskModule,
   rows: Record<string, unknown>[],
@@ -46,14 +70,52 @@ export async function createImportTask(
   userId: string,
 ) {
   const taskId = generateId()
-  const payload: ImportTaskPayload = {
+  const rowsKey = `${IMPORT_TASK_PREFIX}${taskId}.json`
+
+  await putObject(rowsKey, Buffer.from(JSON.stringify(rows)), 'application/json')
+
+  const meta: ImportTaskMeta = {
     module,
-    rows,
     headers,
     userId,
+    total: rows.length,
+    rowsKey,
   }
 
-  await setAppCache(`import-task:${taskId}`, payload, IMPORT_TASK_TTL_SECONDS)
+  await redisClient.set(metaKey(taskId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
 
   return taskId
+}
+
+/**
+ * 一次性消费任务：元数据用 GETDEL 原子取走，行数据读完即删。
+ *
+ * 先取走元数据再读对象，保证同一个任务不会被两个 SSE 连接同时消费；
+ * 读对象失败时保留对象，由孤儿清理任务按保留期回收。
+ */
+export async function consumeImportTask(taskId: string): Promise<ImportTaskPayload | undefined> {
+  const raw = await redisClient.getdel(metaKey(taskId))
+
+  if (!raw) {
+    return undefined
+  }
+
+  const meta = destr<ImportTaskMeta>(raw)
+
+  if (!meta?.rowsKey) {
+    return undefined
+  }
+
+  const text = (await getObjectBuffer(meta.rowsKey)).toString('utf8')
+
+  await deleteObjects(meta.rowsKey).catch((error) => {
+    logger.warn(error, `导入任务行数据清理失败：${meta.rowsKey}`)
+  })
+
+  return {
+    module: meta.module,
+    rows: destr<Record<string, unknown>[]>(text) ?? [],
+    headers: meta.headers,
+    userId: meta.userId,
+  }
 }

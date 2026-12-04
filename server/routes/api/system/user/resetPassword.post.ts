@@ -6,7 +6,7 @@ import { db } from '~server/compat/db'
 import { bcryptCrypto } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
 import { requireCurrentUser } from '~server/runtime/context'
-import { permission, requireLogin } from '~server/runtime/guards'
+import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { assertPasswordNotReused, recordPasswordChange } from '~server/runtime/password-policy'
 import { resetSystemUserPasswordReqSchema } from '~shared/dtos'
@@ -87,5 +87,7 @@ export default defineValidatedHandler({
     if (requireCurrentUser().id !== id) {
       await getXltInstance().stpLogic.logoutByLoginId(id)
     }
+
+    invalidateUserSnapshot(id)
   },
 })

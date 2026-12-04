@@ -1,19 +1,11 @@
-import { and, eq } from 'drizzle-orm'
-import { defineValidatedHandler, getValidatedQuery, HTTPError } from 'nitro/h3'
-import { sysConfig } from '~db/schema'
-import { db } from '~server/compat/db'
-import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
+import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
+import { ErrorEnum } from '~server/enums'
 import { openAPIResponseSchema } from '~server/openapi/schema'
-import { getAppCache, setAppCache } from '~server/runtime/cache'
 import { requireLogin } from '~server/runtime/guards'
+import { getSysConfigRow } from '~server/runtime/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
-import { YesOrNoEnum } from '~shared/enums'
-import { parseMs } from '~shared/utils'
 
-/** TTL '1d' 经 ms 解析后直接作为 SETEX 秒数 */
-const CONFIG_CACHE_TTL_SECONDS = parseMs('milliseconds', '1d')
-
-/** 按 configKey 查询，结果缓存 1 天；写操作会主动清除对应缓存 */
+/** 按 configKey 查询，结果与内部读取共用缓存；写操作会主动清除对应缓存 */
 export default defineValidatedHandler({
   validate: {
     query: findSystemConfigByKeyReqSchema(),
@@ -45,32 +37,17 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { configKey } = await getValidatedQuery(event, findSystemConfigByKeyReqSchema())
-    const cacheKey = systemConfigCacheKey(configKey)
-    const cached = await getAppCache<Record<string, unknown>>(cacheKey)
+    // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
+    const { configKey } = getQuery<{ configKey: string }>(event)
+    const record = await getSysConfigRow(configKey)
 
-    if (cached) {
-      return cached
-    }
-
-    const [oldRecord] = await db
-      .select()
-      .from(sysConfig)
-      .where(and(
-        eq(sysConfig.configKey, configKey),
-        eq(sysConfig.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
-
-    if (!oldRecord) {
+    if (!record) {
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.CONFIG_NOT_FOUND_ERROR),
       })
     }
 
-    await setAppCache(cacheKey, oldRecord, CONFIG_CACHE_TTL_SECONDS)
-
-    return oldRecord
+    return record
   },
 })

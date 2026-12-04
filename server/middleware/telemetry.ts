@@ -3,6 +3,7 @@ import type { H3Event } from 'nitro/h3'
 import { context, metrics, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import { ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROUTE, ATTR_URL_PATH, ATTR_URL_SCHEME } from '@opentelemetry/semantic-conventions'
+import { resolveErrorStatus } from '~server/lib/http-status'
 import '~server/telemetry/telemetry'
 
 /** 文档、遥测上报不计入 RED 指标，与迁移前实现保持一致 */
@@ -41,16 +42,11 @@ function resolveRoute(event: H3Event): string {
   return event.context.matchedRoute?.route ?? 'unknown'
 }
 
+/** 未抛错时按响应状态计，抛错时按错误上的状态码计 */
 function resolveStatus(error: unknown, event: H3Event): number {
-  if (error && typeof error === 'object') {
-    const candidate = error as { status?: number, statusCode?: number }
-    const status = candidate.status ?? candidate.statusCode
-    if (typeof status === 'number') {
-      return status
-    }
-    return 500
-  }
-  return event.res.status ?? 200
+  return error
+    ? resolveErrorStatus(error)
+    : event.res.status ?? 200
 }
 
 /**

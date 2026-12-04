@@ -1,16 +1,14 @@
 import type { Middleware } from 'nitro/h3'
 import type { ContextCurrentUser } from './context'
 import { XltMode } from '@xlt-token/core'
-import { and, eq } from 'drizzle-orm'
 import { uniqBy } from 'es-toolkit'
 import { HTTPError } from 'nitro/h3'
-import { sysConfig } from '~db/schema'
 import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
-import { YesOrNoEnum } from '~shared/enums'
 import { requireCurrentUser, runWithRequestContext, setCurrentUser } from './context'
 import { createXltHttpContext } from './http-context'
+import { isPasswordExpired } from './password-policy'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */
 const PASSWORD_EXPIRED_ALLOWED_PATHS = [
@@ -21,48 +19,102 @@ const PASSWORD_EXPIRED_ALLOWED_PATHS = [
   '/api/current-user/update-password',
 ]
 
-const DEFAULT_PASSWORD_EXPIRE_DAYS = 0
-const DAY_MS = 24 * 60 * 60 * 1000
+/**
+ * 用户快照缓存
+ *
+ * 快照包含角色、权限与数据范围，每个鉴权请求都要用；不缓存时单次请求要打
+ * 用户、部门、角色、角色菜单、角色部门共 5 条 SQL，后台一屏多个接口就会成倍放大。
+ * 这里按 loginId 做进程内缓存，有效期短到足以让权限变更自然生效，
+ * 密码变更、用户停用/删除、调整角色等路径会主动失效，避免出现「改完密码仍提示过期」；
+ * 角色/菜单/部门这类影响多人的变更只靠 TTL 自然过期，不再逐个用户清缓存。
+ * 缓存值是只读快照，调用方不得原地修改。
+ */
+const USER_SNAPSHOT_TTL_MS = 5_000
 
-/** 与 PasswordPolicyService 一致：只保留有效期判断所需的最小查询 */
-async function isPasswordExpired(user: { passwordUpdatedAt: Date | null, createdAt: Date }): Promise<boolean> {
-  const [row] = await db
-    .select({ configValue: sysConfig.configValue })
-    .from(sysConfig)
-    .where(and(
-      eq(sysConfig.configKey, 'sys.password.expireDays'),
-      eq(sysConfig.isDelete, YesOrNoEnum.NO),
-    ))
-    .limit(1)
+/** 缓存条目上限，超出后按写入顺序淘汰最早的一条，避免异常流量撑爆内存 */
+const USER_SNAPSHOT_MAX_ENTRIES = 5_000
 
-  const parsed = Number(row?.configValue)
-  const expireDays = Number.isInteger(parsed) && parsed >= 0
-    ? parsed
-    : DEFAULT_PASSWORD_EXPIRE_DAYS
-
-  if (expireDays <= 0) {
-    return false
-  }
-
-  const updatedAt = user.passwordUpdatedAt ?? user.createdAt
-  return Date.now() - new Date(updatedAt).getTime() > expireDays * DAY_MS
+interface SnapshotEntry {
+  value: ContextCurrentUser
+  expiresAt: number
 }
 
-/** 复刻 ContextService.setCurrentUser 的快照构造 */
+const snapshotCache = new Map<string, SnapshotEntry>()
+
+/** 主动失效单个用户的快照：改密、停用、删除、调整角色后调用 */
+export function invalidateUserSnapshot(userId: string): void {
+  snapshotCache.delete(userId)
+}
+
+/** 清空全部快照：角色/菜单/部门等会影响多人的变更后调用 */
+export function clearUserSnapshotCache(): void {
+  snapshotCache.clear()
+}
+
+function readCachedSnapshot(loginId: string): ContextCurrentUser | undefined {
+  const entry = snapshotCache.get(loginId)
+
+  if (!entry) {
+    return undefined
+  }
+
+  if (entry.expiresAt <= Date.now()) {
+    snapshotCache.delete(loginId)
+    return undefined
+  }
+
+  return entry.value
+}
+
+function writeCachedSnapshot(loginId: string, value: ContextCurrentUser): void {
+  if (snapshotCache.size >= USER_SNAPSHOT_MAX_ENTRIES && !snapshotCache.has(loginId)) {
+    const oldest = snapshotCache.keys().next().value
+
+    if (oldest !== undefined) {
+      snapshotCache.delete(oldest)
+    }
+  }
+
+  snapshotCache.set(loginId, {
+    value,
+    expiresAt: Date.now() + USER_SNAPSHOT_TTL_MS,
+  })
+}
+
+/** 复刻 ContextService.setCurrentUser 的快照构造，只取鉴权需要的列 */
 async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentUser> {
+  const cached = readCachedSnapshot(loginId)
+
+  if (cached) {
+    return cached
+  }
+
   const user = await db.query.sysUser.findFirst({
     where: {
       id: loginId,
     },
     columns: {
-      password: false,
+      id: true,
+      userName: true,
+      createdAt: true,
+      passwordUpdatedAt: true,
     },
     with: {
-      depts: true,
+      depts: {
+        columns: { id: true },
+      },
       roles: {
+        columns: {
+          roleKey: true,
+          dataScope: true,
+        },
         with: {
-          menus: true,
-          depts: true,
+          menus: {
+            columns: { menuKey: true },
+          },
+          depts: {
+            columns: { id: true },
+          },
         },
       },
     },
@@ -78,10 +130,10 @@ async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentU
   const { roles, depts, ...rest } = user
   const roleList = [...roles]
 
-  return {
+  const snapshot: ContextCurrentUser = {
     id: rest.id,
     userName: rest.userName,
-    permissions: uniqBy(roleList.flatMap(role => [...role.menus]), menu => menu.id).map(menu => menu.menuKey),
+    permissions: uniqBy(roleList.flatMap(role => [...role.menus]), menu => menu.menuKey).map(menu => menu.menuKey),
     roles: roleList.map(role => role.roleKey),
     passwordExpired: await isPasswordExpired(user),
     deptIds: [...depts].map(dept => dept.id),
@@ -90,6 +142,10 @@ async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentU
       deptIds: [...role.depts].map(dept => dept.id),
     })),
   }
+
+  writeCachedSnapshot(loginId, snapshot)
+
+  return snapshot
 }
 
 function assertPasswordNotExpired(pathname: string, user: ContextCurrentUser): void {

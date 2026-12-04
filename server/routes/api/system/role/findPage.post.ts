@@ -1,4 +1,5 @@
-import { and, count, eq, gte, like, lte } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, count, eq, gte, like, lte, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { db } from '~server/compat/db'
@@ -32,40 +33,28 @@ export default defineValidatedHandler({
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
 
+    // 条件只构造一次，列表与 count 共用；关系查询会别名表，条件按传入的表构造
+    const buildCondition = (table: typeof sysRole): SQL => and(
+      rest.roleName
+        ? like(table.roleName, `%${rest.roleName}%`)
+        : undefined,
+      rest.roleKey
+        ? like(table.roleKey, `%${rest.roleKey}%`)
+        : undefined,
+      rest.isAvailable
+        ? eq(table.isAvailable, rest.isAvailable)
+        : undefined,
+      rest.beginTime
+        ? and(gte(table.createdAt, new Date(rest.beginTime)), rest.endTime
+            ? lte(table.createdAt, new Date(rest.endTime))
+            : undefined)
+        : undefined,
+      eq(table.isDelete, YesOrNoEnum.NO),
+    ) ?? sql`true`
+
     const [data, [totalRow]] = await Promise.all([
       db.query.sysRole.findMany({
-        where: {
-          AND: [
-            rest.roleName
-              ? {
-                  roleName: { like: `%${rest.roleName}%` },
-                }
-              : {},
-            rest.roleKey
-              ? {
-                  roleKey: { like: `%${rest.roleKey}%` },
-                }
-              : {},
-            rest.isAvailable
-              ? {
-                  isAvailable: { eq: rest.isAvailable },
-                }
-              : {},
-            rest.beginTime
-              ? {
-                  createdAt: {
-                    gte: new Date(rest.beginTime),
-                    ...(rest.endTime
-                      ? {
-                          lte: new Date(rest.endTime),
-                        }
-                      : {}),
-                  },
-                }
-              : {},
-            { isDelete: YesOrNoEnum.NO },
-          ],
-        },
+        where: { RAW: buildCondition },
         with: { depts: true },
         limit: pageSize,
         offset: (page - 1) * pageSize,
@@ -75,23 +64,7 @@ export default defineValidatedHandler({
           value: count(),
         })
         .from(sysRole)
-        .where(and(
-          rest.roleName
-            ? like(sysRole.roleName, `%${rest.roleName}%`)
-            : undefined,
-          rest.roleKey
-            ? like(sysRole.roleKey, `%${rest.roleKey}%`)
-            : undefined,
-          rest.isAvailable
-            ? eq(sysRole.isAvailable, rest.isAvailable)
-            : undefined,
-          rest.beginTime
-            ? and(gte(sysRole.createdAt, new Date(rest.beginTime)), rest.endTime
-                ? lte(sysRole.createdAt, new Date(rest.endTime))
-                : undefined)
-            : undefined,
-          eq(sysRole.isDelete, YesOrNoEnum.NO),
-        )),
+        .where(buildCondition(sysRole)),
     ])
 
     return {

@@ -203,8 +203,9 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 5. 异步任务与监控
 
 - 登录成功/失败由 `loginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `operLog()` 中间件投入 `oper_log` 队列。
-- 原生 BullMQ `Worker` 在 `server/plugins/` 启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
-- 存储对账 Worker 定时比对 S3 与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
+- 原生 BullMQ `Worker` 在 `server/plugins/queue-workers.ts` 启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。消费者清单与定时任务注册集中在 `server/runtime/workers.ts`，Web 进程与独立 worker 进程共用。
+- 消费者可拆分：`WORKER_ENABLED=false` 关掉当前进程的消费者（默认开启）。生产复用同一镜像起两个容器——worker 容器保持默认、不映射端口，Web 容器设 `WORKER_ENABLED=false`，邮件发送与图片压缩就不会和 HTTP 请求抢事件循环；本地用 `pnpm dev:worker` 单独起消费者进程。
+- 存储对账 Worker 定时比对 S3 与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据，`tmp/` 下的分片与导入中转数据超期后一并回收。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
@@ -223,7 +224,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`server/lib/excel.ts` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
+`server/lib/excel.ts` 基于 excelts + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，解析出的行数据落到对象存储的 `tmp/imports/`，Redis 只保留带 30 分钟 TTL 的元数据；实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，元数据用 `GETDEL` 一次性取走，行数据读完即删，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 
@@ -274,7 +275,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 架构与按需能力
 
-- 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播），客户端收到后重新拉取列表。
+- 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播，每个进程只保持一条订阅连接、进程内扇出给所有 SSE 连接），客户端收到后重新拉取列表。
 - 文件能力：小文件单文件直传与分片直传均走预签名地址，应用只负责创建 / 合并 / 中止任务与登记；秒传按同用户内容哈希复用，跨用户不共享对象。AVIF / HEIC 压缩取决于运行时解码支持，失败时保留原文件；图片裁剪同时提供浏览器端（头像）与服务端接口。
 - 未接入 Sentry 等第三方错误上报：服务端与前端错误统一写入自建 OpenObserve，暂无外部告警通道。
 

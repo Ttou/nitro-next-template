@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "jiti scripts/dev",
+    "dev:worker": "cross-env APP_ENV=dev jiti scripts/worker.ts",
     "lint": "eslint . && stylelint \"web/**/*.{css,vue}\" --allow-empty-input",
     "lint:fix": "eslint . --fix && stylelint \"web/**/*.{css,vue}\" --fix --allow-empty-input",
     "typecheck": "tsc -b",

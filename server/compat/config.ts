@@ -17,172 +17,124 @@ function readEnv(name: string): string | undefined {
     : value
 }
 
-function readEnvNumber(name: string): number | undefined {
-  const value = readEnv(name)
-  return value === undefined
-    ? undefined
-    : Number(value)
+/** 环境变量值的解析方式，缺省按字符串处理 */
+type EnvParser = (raw: string) => unknown
+
+const asNumber: EnvParser = raw => Number(raw)
+/** 只有显式 true 才算开启 */
+const asBoolean: EnvParser = raw => raw === 'true'
+/** 只有显式 false 才算关闭 */
+const asBooleanUnlessFalse: EnvParser = raw => raw !== 'false'
+
+interface EnvOverride {
+  /** 环境变量名 */
+  env: string
+  /** 配置路径，点号分隔 */
+  path: string
+  parse?: EnvParser
+}
+
+/**
+ * 环境变量到配置项的映射
+ *
+ * 新增一项只需加一行；敏感值（SMTP 密码、S3 密钥等）只允许走这里覆盖，
+ * 不入库、不进 YAML。
+ */
+const ENV_OVERRIDES: EnvOverride[] = [
+  { env: 'APP_NAME', path: 'appName' },
+
+  { env: 'REDIS_HOST', path: 'redis.host' },
+  { env: 'REDIS_PORT', path: 'redis.port', parse: asNumber },
+  { env: 'REDIS_DB', path: 'redis.db', parse: asNumber },
+  { env: 'REDIS_PASSWORD', path: 'redis.password' },
+
+  { env: 'DB_HOST', path: 'drizzle.connection.host' },
+  { env: 'DB_PORT', path: 'drizzle.connection.port', parse: asNumber },
+  { env: 'DB_USER', path: 'drizzle.connection.user' },
+  { env: 'DB_PASSWORD', path: 'drizzle.connection.password' },
+  { env: 'DB_NAME', path: 'drizzle.connection.database' },
+
+  { env: 'MAIL_TRANSPORT', path: 'mail.transport' },
+  { env: 'MAIL_FROM', path: 'mail.from' },
+  { env: 'MAIL_REPLY_TO', path: 'mail.replyTo' },
+  { env: 'MAIL_TEMPLATE_DIR', path: 'mail.templateDir' },
+  { env: 'APP_PUBLIC_URL', path: 'mail.publicUrl' },
+
+  { env: 'MAIL_HOST', path: 'mail.smtp.host' },
+  { env: 'MAIL_PORT', path: 'mail.smtp.port', parse: asNumber },
+  { env: 'MAIL_SECURE', path: 'mail.smtp.secure', parse: asBoolean },
+  { env: 'MAIL_USER', path: 'mail.smtp.user' },
+  { env: 'MAIL_PASS', path: 'mail.smtp.pass' },
+
+  { env: 'S3_ENDPOINT', path: 'storage.s3.endpoint' },
+  { env: 'S3_PUBLIC_URL', path: 'storage.s3.publicUrl' },
+  { env: 'S3_BUCKET', path: 'storage.s3.bucket' },
+  { env: 'S3_REGION', path: 'storage.s3.region' },
+  { env: 'S3_ACCESS_KEY', path: 'storage.s3.accessKeyId' },
+  { env: 'S3_SECRET_KEY', path: 'storage.s3.secretAccessKey' },
+
+  { env: 'STORAGE_CLEANUP_ENABLED', path: 'storage-cleanup.enabled', parse: asBoolean },
+  { env: 'STORAGE_CLEANUP_EVERY', path: 'storage-cleanup.every' },
+  { env: 'STORAGE_CLEANUP_RETENTION_DAYS', path: 'storage-cleanup.retentionDays', parse: asNumber },
+  { env: 'STORAGE_CLEANUP_DRY_RUN', path: 'storage-cleanup.dryRun', parse: asBooleanUnlessFalse },
+
+  { env: 'WORKER_ENABLED', path: 'worker.enabled', parse: asBooleanUnlessFalse },
+]
+
+/** 按点号路径写入，中间层不存在时逐级创建 */
+function setByPath(target: Record<string, unknown>, path: string, value: unknown) {
+  const segments = path.split('.')
+  const last = segments.pop()!
+
+  let cursor = target
+
+  for (const segment of segments) {
+    const next = cursor[segment]
+
+    if (!next || typeof next !== 'object') {
+      cursor[segment] = {}
+    }
+
+    cursor = cursor[segment] as Record<string, unknown>
+  }
+
+  cursor[last] = value
+}
+
+/** 去掉没有子项的对象：避免给 schema 的 optional 段塞一个空对象 */
+function pruneEmptyObjects(target: Record<string, unknown>) {
+  for (const [key, value] of Object.entries(target)) {
+    if (!value || typeof value !== 'object') {
+      continue
+    }
+
+    const pruned = pruneEmptyObjects(value as Record<string, unknown>)
+
+    if (Object.keys(pruned).length === 0) {
+      delete target[key]
+    }
+  }
+
+  return target
 }
 
 /** 环境变量 > YAML：只构造实际设置的字段，交给 c12 的 defu 合并 */
 function envOverrides(): Record<string, unknown> {
-  const appName = readEnv('APP_NAME')
+  const overrides: Record<string, unknown> = {}
 
-  const redis: Record<string, unknown> = {}
-  const redisHost = readEnv('REDIS_HOST')
-  const redisPort = readEnvNumber('REDIS_PORT')
-  const redisDb = readEnvNumber('REDIS_DB')
-  const redisPassword = readEnv('REDIS_PASSWORD')
-  if (redisHost !== undefined) {
-    redis.host = redisHost
-  }
-  if (redisPort !== undefined) {
-    redis.port = redisPort
-  }
-  if (redisDb !== undefined) {
-    redis.db = redisDb
-  }
-  if (redisPassword !== undefined) {
-    redis.password = redisPassword
+  for (const { env: name, path, parse } of ENV_OVERRIDES) {
+    const raw = readEnv(name)
+
+    if (raw === undefined) {
+      continue
+    }
+
+    setByPath(overrides, path, parse
+      ? parse(raw)
+      : raw)
   }
 
-  const connection: Record<string, unknown> = {}
-  const dbHost = readEnv('DB_HOST')
-  const dbPort = readEnvNumber('DB_PORT')
-  const dbUser = readEnv('DB_USER')
-  const dbPassword = readEnv('DB_PASSWORD')
-  const dbName = readEnv('DB_NAME')
-  if (dbHost !== undefined) {
-    connection.host = dbHost
-  }
-  if (dbPort !== undefined) {
-    connection.port = dbPort
-  }
-  if (dbUser !== undefined) {
-    connection.user = dbUser
-  }
-  if (dbPassword !== undefined) {
-    connection.password = dbPassword
-  }
-  if (dbName !== undefined) {
-    connection.database = dbName
-  }
-
-  const mail: Record<string, unknown> = {}
-  const mailTransport = readEnv('MAIL_TRANSPORT')
-  const mailFrom = readEnv('MAIL_FROM')
-  const mailReplyTo = readEnv('MAIL_REPLY_TO')
-  const mailTemplateDir = readEnv('MAIL_TEMPLATE_DIR')
-  const publicUrl = readEnv('APP_PUBLIC_URL')
-  if (mailTransport !== undefined) {
-    mail.transport = mailTransport
-  }
-  if (mailFrom !== undefined) {
-    mail.from = mailFrom
-  }
-  if (mailReplyTo !== undefined) {
-    mail.replyTo = mailReplyTo
-  }
-  if (mailTemplateDir !== undefined) {
-    mail.templateDir = mailTemplateDir
-  }
-  if (publicUrl !== undefined) {
-    mail.publicUrl = publicUrl
-  }
-
-  const smtp: Record<string, unknown> = {}
-  const smtpHost = readEnv('MAIL_HOST')
-  const smtpPort = readEnvNumber('MAIL_PORT')
-  const smtpSecure = readEnv('MAIL_SECURE')
-  const smtpUser = readEnv('MAIL_USER')
-  const smtpPass = readEnv('MAIL_PASS')
-  if (smtpHost !== undefined) {
-    smtp.host = smtpHost
-  }
-  if (smtpPort !== undefined) {
-    smtp.port = smtpPort
-  }
-  if (smtpSecure !== undefined) {
-    smtp.secure = smtpSecure === 'true'
-  }
-  if (smtpUser !== undefined) {
-    smtp.user = smtpUser
-  }
-  if (smtpPass !== undefined) {
-    smtp.pass = smtpPass
-  }
-  if (Object.keys(smtp).length > 0) {
-    mail.smtp = smtp
-  }
-
-  const s3: Record<string, unknown> = {}
-  const s3Endpoint = readEnv('S3_ENDPOINT')
-  const s3PublicUrl = readEnv('S3_PUBLIC_URL')
-  const s3Bucket = readEnv('S3_BUCKET')
-  const s3Region = readEnv('S3_REGION')
-  const s3AccessKey = readEnv('S3_ACCESS_KEY')
-  const s3SecretKey = readEnv('S3_SECRET_KEY')
-  if (s3Endpoint !== undefined) {
-    s3.endpoint = s3Endpoint
-  }
-  if (s3PublicUrl !== undefined) {
-    s3.publicUrl = s3PublicUrl
-  }
-  if (s3Bucket !== undefined) {
-    s3.bucket = s3Bucket
-  }
-  if (s3Region !== undefined) {
-    s3.region = s3Region
-  }
-  if (s3AccessKey !== undefined) {
-    s3.accessKeyId = s3AccessKey
-  }
-  if (s3SecretKey !== undefined) {
-    s3.secretAccessKey = s3SecretKey
-  }
-
-  const storageCleanup: Record<string, unknown> = {}
-  const cleanupEnabled = readEnv('STORAGE_CLEANUP_ENABLED')
-  const cleanupEvery = readEnv('STORAGE_CLEANUP_EVERY')
-  const cleanupRetentionDays = readEnvNumber('STORAGE_CLEANUP_RETENTION_DAYS')
-  const cleanupDryRun = readEnv('STORAGE_CLEANUP_DRY_RUN')
-  if (cleanupEnabled !== undefined) {
-    storageCleanup.enabled = cleanupEnabled === 'true'
-  }
-  if (cleanupEvery !== undefined) {
-    storageCleanup.every = cleanupEvery
-  }
-  if (cleanupRetentionDays !== undefined) {
-    storageCleanup.retentionDays = cleanupRetentionDays
-  }
-  if (cleanupDryRun !== undefined) {
-    storageCleanup.dryRun = cleanupDryRun !== 'false'
-  }
-
-  return {
-    ...(appName !== undefined
-      ? { appName }
-      : {}),
-    ...(Object.keys(redis).length > 0
-      ? { redis }
-      : {}),
-    ...(Object.keys(connection).length > 0
-      ? {
-          drizzle: { connection },
-        }
-      : {}),
-    ...(Object.keys(mail).length > 0
-      ? { mail }
-      : {}),
-    ...(Object.keys(s3).length > 0
-      ? {
-          storage: { s3 },
-        }
-      : {}),
-    ...(Object.keys(storageCleanup).length > 0
-      ? { 'storage-cleanup': storageCleanup }
-      : {}),
-  }
+  return pruneEmptyObjects(overrides)
 }
 
 const { config, configFile } = await loadConfig<AppConfig>({

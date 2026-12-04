@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm'
-import { defineValidatedHandler, getValidatedQuery } from 'nitro/h3'
+import { defineValidatedHandler, getQuery } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { db } from '~server/compat/db'
@@ -46,7 +46,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { dictType } = await getValidatedQuery(event, findSystemDictDetailByKeyReqSchema())
+    // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
+    const { dictType } = getQuery<{ dictType: string }>(event)
     const cacheKey = systemDictCacheKey(dictType)
     const cached = await getAppCache<Record<string, unknown>[]>(cacheKey)
 

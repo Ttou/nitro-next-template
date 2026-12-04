@@ -10,7 +10,7 @@ import { getConfig } from '~server/compat/config'
 import { db } from '~server/compat/db'
 import { logger } from '~server/compat/logger'
 import { bullConnection, bullPrefix } from '~server/compat/queues'
-import { CHUNK_TEMP_PREFIX, isManagedStorageKey, QueueNameEnum } from '~server/constants'
+import { isManagedStorageKey, QueueNameEnum, STORAGE_TEMP_PREFIX } from '~server/constants'
 import { deleteObjects, listAllObjects } from '~server/lib/s3'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
@@ -42,9 +42,9 @@ export interface StorageOrphanSweepResult {
   deletedObjects: number
   /** 实际删除的记录数 */
   deletedRecords: number
-  /** 超过保留期的分片临时对象数 */
-  expiredChunks: number
-  deletedChunks: number
+  /** 超过保留期的临时对象数（分片上传、导入任务中转数据） */
+  expiredTempObjects: number
+  deletedTempObjects: number
 }
 
 /**
@@ -67,13 +67,13 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult | 
 
   // #region 存储侧索引：key -> lastModified
   const objects = new Map<string, Date>()
-  const expiredChunkKeys: string[] = []
+  const expiredTempKeys: string[] = []
 
   for await (const entry of listAllObjects()) {
-    // 分片上传的临时对象超期后直接清理
-    if (entry.key.startsWith(CHUNK_TEMP_PREFIX)) {
+    // 临时对象（分片上传、导入任务）超期后直接清理
+    if (entry.key.startsWith(STORAGE_TEMP_PREFIX)) {
       if (entry.lastModified < cutoff) {
-        expiredChunkKeys.push(entry.key)
+        expiredTempKeys.push(entry.key)
       }
       continue
     }
@@ -155,8 +155,8 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult | 
     danglingRecords: danglingIds.length,
     deletedObjects: 0,
     deletedRecords: 0,
-    expiredChunks: expiredChunkKeys.length,
-    deletedChunks: 0,
+    expiredTempObjects: expiredTempKeys.length,
+    deletedTempObjects: 0,
   }
   // #endregion
 
@@ -174,9 +174,9 @@ export async function sweepStorageOrphans(): Promise<StorageOrphanSweepResult | 
     result.deletedObjects += keys.length
   }
 
-  for (const keys of chunk(expiredChunkKeys, DELETE_BATCH_SIZE)) {
+  for (const keys of chunk(expiredTempKeys, DELETE_BATCH_SIZE)) {
     await deleteObjects(keys)
-    result.deletedChunks += keys.length
+    result.deletedTempObjects += keys.length
   }
 
   for (const ids of chunk(danglingIds, DELETE_BATCH_SIZE)) {

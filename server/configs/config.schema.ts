@@ -66,6 +66,17 @@ const storageCleanupSchema = z.object({
 })
 
 /**
+ * 队列消费者开关
+ *
+ * 默认跟随进程启动，单容器部署无需额外配置；
+ * 拆分为独立 worker 容器时，Web 侧用 `WORKER_ENABLED=false` 关掉，
+ * 由 worker 容器（同一镜像、不映射端口）承担消费。
+ */
+const workerSchema = z.object({
+  enabled: z.boolean().default(true),
+})
+
+/**
  * 根目录 `.config.{dev,prod}.yaml` 的形状与启动期校验。
  *
  * 环境变量覆盖在 `server/compat/config.ts` 合并后再过一遍该校验，
@@ -94,6 +105,7 @@ export const appConfigSchema = z.object({
     s3: storageS3Schema,
   }),
   'storage-cleanup': storageCleanupSchema,
+  'worker': workerSchema,
 })
 
 export type AppConfig = z.infer<typeof appConfigSchema>

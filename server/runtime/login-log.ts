@@ -3,17 +3,7 @@ import type { LoginLogQueueData } from '~server/constants'
 import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { loginLogQueue } from '~server/compat/queues'
-
-function resolveStatus(error: unknown): number {
-  if (error && typeof error === 'object') {
-    const candidate = error as { status?: number, statusCode?: number }
-    const status = candidate.status ?? candidate.statusCode
-    if (typeof status === 'number') {
-      return status
-    }
-  }
-  return 500
-}
+import { resolveErrorStatus } from '~server/lib/http-status'
 
 /**
  * 登录日志中间件：记录 IP、账号、UA 与结果后异步入队，不阻塞登录响应。
@@ -59,7 +49,7 @@ export function loginLog(): Middleware {
     }
     catch (error) {
       enqueue({
-        status: resolveStatus(error),
+        status: resolveErrorStatus(error),
         errorMsg: error instanceof Error
           ? error.message
           : String(error),

@@ -4,6 +4,7 @@ import type { IOperLogBusinessTypeEnum } from '~shared/enums'
 import { getRequestIP } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { operLogQueue } from '~server/compat/queues'
+import { resolveErrorStatus } from '~server/lib/http-status'
 import { getCurrentUser } from './context'
 
 /** 命中即视为敏感字段，其值在日志中替换为掩码 */
@@ -42,17 +43,6 @@ function serializeParams(body: unknown) {
   catch {
     return undefined
   }
-}
-
-function resolveStatus(error: unknown): number {
-  if (error && typeof error === 'object') {
-    const candidate = error as { status?: number, statusCode?: number }
-    const status = candidate.status ?? candidate.statusCode
-    if (typeof status === 'number') {
-      return status
-    }
-  }
-  return 500
 }
 
 /**
@@ -106,7 +96,7 @@ export function operLog(metadata: OperLogMetadata): Middleware {
     }
     catch (error) {
       enqueue({
-        status: resolveStatus(error),
+        status: resolveErrorStatus(error),
         errorMsg: error instanceof Error
           ? error.message
           : String(error),

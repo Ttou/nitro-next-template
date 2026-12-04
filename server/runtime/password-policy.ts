@@ -1,12 +1,12 @@
 import type { Database } from '~db/database'
 import type { SysUser } from '~db/schema'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
-import { sysConfig, sysPasswordHistory } from '~db/schema'
+import { sysPasswordHistory } from '~db/schema'
 import { db } from '~server/compat/db'
 import { verifyBcrypt } from '~server/compat/hash'
 import { ErrorEnum } from '~server/enums'
-import { YesOrNoEnum } from '~shared/enums'
+import { getSysConfigValue } from '~server/runtime/sys-config'
 
 /** 密码策略 */
 export interface PasswordPolicy {
@@ -35,23 +35,16 @@ function toNonNegativeInt(value: string | undefined, fallback: number) {
     : fallback
 }
 
-/** 读取密码历史与有效期配置 */
+/** 读取密码历史与有效期配置，走参数缓存避免每次改密都查库 */
 export async function getPasswordPolicy(): Promise<PasswordPolicy> {
-  const configs = await db
-    .select({
-      configKey: sysConfig.configKey,
-      configValue: sysConfig.configValue,
-    })
-    .from(sysConfig)
-    .where(and(
-      inArray(sysConfig.configKey, ['sys.password.historyCount', 'sys.password.expireDays']),
-      eq(sysConfig.isDelete, YesOrNoEnum.NO),
-    ))
-  const configMap = new Map(configs.map(config => [config.configKey, config.configValue]))
+  const [historyCount, expireDays] = await Promise.all([
+    getSysConfigValue('sys.password.historyCount'),
+    getSysConfigValue('sys.password.expireDays'),
+  ])
 
   return {
-    historyCount: toNonNegativeInt(configMap.get('sys.password.historyCount'), DEFAULT_HISTORY_COUNT),
-    expireDays: toNonNegativeInt(configMap.get('sys.password.expireDays'), DEFAULT_EXPIRE_DAYS),
+    historyCount: toNonNegativeInt(historyCount, DEFAULT_HISTORY_COUNT),
+    expireDays: toNonNegativeInt(expireDays, DEFAULT_EXPIRE_DAYS),
   }
 }
 

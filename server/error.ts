@@ -2,6 +2,7 @@ import type { H3Event } from 'nitro/h3'
 import { logger } from '~server/compat/logger'
 import { ErrorEnum } from '~server/enums'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
+import { resolveResponseStatus } from '~server/lib/http-status'
 
 interface ValidationIssue {
   message?: string
@@ -14,13 +15,6 @@ interface ErrorLike {
   data?: {
     issues?: ValidationIssue[]
   }
-}
-
-function resolveStatus(error: ErrorLike): number {
-  const status = error.status ?? error.statusCode
-  return typeof status === 'number' && status >= 400 && status <= 599
-    ? status
-    : 500
 }
 
 /** h3 校验失败把中文消息放在 data.issues[0]，与现有 StandardSchemaValidationPipe 对齐 */
@@ -37,7 +31,7 @@ export default async function errorHandler(error: ErrorLike, _event: H3Event): P
   const uniqueMessage = getUniqueConstraintMessage(error)
   const status = uniqueMessage
     ? 400
-    : resolveStatus(error)
+    : resolveResponseStatus(error)
   const message = uniqueMessage ?? resolveMessage(error)
 
   if (status >= 500) {

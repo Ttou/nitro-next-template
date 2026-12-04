@@ -1,5 +1,5 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { deleteCacheKeys } from '~server/runtime/cache-monitor'
+import { deleteAppCache } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { removeMonitorCacheReqSchema } from '~shared/dtos'
@@ -34,6 +34,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const { keys } = await event.req.json()
 
-    await deleteCacheKeys(keys)
+    await deleteAppCache(keys)
   },
 })

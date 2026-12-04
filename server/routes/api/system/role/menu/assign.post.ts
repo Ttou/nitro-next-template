@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
-import { permission, requireLogin } from '~server/runtime/guards'
+import { clearUserSnapshotCache, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { assignMenuForRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -71,5 +71,8 @@ export default defineValidatedHandler({
           .values(menus.map(menu => ({ roleId: dto.id, menuId: menu.id })))
       }
     })
+
+    // 角色菜单变化影响该角色下所有用户，直接清空快照
+    clearUserSnapshotCache()
   },
 })

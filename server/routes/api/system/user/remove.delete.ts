@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { requireCurrentUser } from '~server/runtime/context'
-import { permission, requireLogin } from '~server/runtime/guards'
+import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -53,5 +53,7 @@ export default defineValidatedHandler({
         updateBy: requireCurrentUser().userName,
       })
       .where(inArray(sysUser.id, oldRecords.map(item => item.id)))
+
+    oldRecords.forEach(item => invalidateUserSnapshot(item.id))
   },
 })

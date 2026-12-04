@@ -5,7 +5,7 @@ import { getXltInstance } from '~server/compat/auth'
 import { db } from '~server/compat/db'
 import { ErrorEnum } from '~server/enums'
 import { requireCurrentUser } from '~server/runtime/context'
-import { permission, requireLogin } from '~server/runtime/guards'
+import { invalidateUserSnapshot, permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { updateSystemUserAvailableReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -77,5 +77,7 @@ export default defineValidatedHandler({
     if (isAvailable === YesOrNoEnum.NO) {
       await getXltInstance().stpLogic.logoutByLoginId(id)
     }
+
+    invalidateUserSnapshot(id)
   },
 })

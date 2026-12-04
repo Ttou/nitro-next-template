@@ -1,9 +1,10 @@
-import { and, count, eq, like, notInArray } from 'drizzle-orm'
+import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost, sysUser } from '~db/schema'
 import { db } from '~server/compat/db'
 import { openAPIResponseSchema, openAPIValidatedSchema } from '~server/openapi/schema'
 import { permission, requireLogin } from '~server/runtime/guards'
+import { buildAllocatedUserCondition } from '~server/runtime/user-query'
 import { findUnallocatedUserPageForPostReqSchema, findUnallocatedUserPageForPostResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -32,33 +33,21 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const allocatedUsers = await db
-      .select({ userId: relUserPost.userId })
-      .from(relUserPost)
-      .where(eq(relUserPost.postId, rest.id))
-    const allocatedIds = allocatedUsers.map(item => item.userId)
+
+    // 条件只构造一次，列表与 count 共用；是否已关联用子查询表达，省掉一次预查询
+    const buildCondition = buildAllocatedUserCondition({
+      userName: rest.userName,
+      nickName: rest.nickName,
+      allocatedUsers: db
+        .select({ userId: relUserPost.userId })
+        .from(relUserPost)
+        .where(eq(relUserPost.postId, rest.id)),
+      allocated: false,
+    })
 
     const [data, [totalRow]] = await Promise.all([
       db.query.sysUser.findMany({
-        where: {
-          AND: [
-            allocatedIds.length > 0
-              ? {
-                  id: { notIn: allocatedIds },
-                }
-              : {},
-            rest.userName
-              ? {
-                  userName: { like: `%${rest.userName}%` },
-                }
-              : {},
-            rest.nickName
-              ? {
-                  nickName: { like: `%${rest.nickName}%` },
-                }
-              : {},
-          ],
-        },
+        where: { RAW: buildCondition },
         columns: { password: false },
         with: { posts: true },
         limit: pageSize,
@@ -69,17 +58,7 @@ export default defineValidatedHandler({
           value: count(),
         })
         .from(sysUser)
-        .where(and(
-          allocatedIds.length > 0
-            ? notInArray(sysUser.id, allocatedIds)
-            : undefined,
-          rest.userName
-            ? like(sysUser.userName, `%${rest.userName}%`)
-            : undefined,
-          rest.nickName
-            ? like(sysUser.nickName, `%${rest.nickName}%`)
-            : undefined,
-        )),
+        .where(buildCondition(sysUser)),
     ])
 
     return {

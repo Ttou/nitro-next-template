@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { clearCache } from '~server/runtime/cache-monitor'
+import { clearCache } from '~server/runtime/cache'
 import { permission, requireLogin } from '~server/runtime/guards'
 import { operLog } from '~server/runtime/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
