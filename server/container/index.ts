@@ -13,12 +13,6 @@ export { clearComponentOverrides, getContainer, overrideComponent, resolve } fro
 
 const logger = createLogger('container')
 
-/** 单个组件探活超时，避免连接异常时启动一直挂起 */
-const PROBE_TIMEOUT_MS = 5_000
-
-/** 就绪探针超时：编排层按秒级间隔轮询，必须快速返回，不能拖住调度 */
-const READY_PROBE_TIMEOUT_MS = 2_000
-
 /** 单个组件初始化超时：连接异常时快速失败并回滚，而不是让启动永久挂起 */
 const INIT_TIMEOUT_MS = 30_000
 
@@ -138,11 +132,6 @@ function withTimeout<T>(
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
-interface ProbeFailure {
-  key: string
-  error: unknown
-}
-
 /**
  * 包一层记录依赖访问的构造器。
  *
@@ -195,15 +184,8 @@ function assertDependencyOrder(list: ComponentClass[]): void {
   }
 }
 
-interface ProbeOptions {
-  /** 单个组件探活超时 */
-  timeoutMs?: number
-  /** 是否记录成功日志：就绪探针高频调用，只记录失败 */
-  logSuccess?: boolean
-}
-
 /** 子类是否覆盖了基类的生命周期钩子：未覆盖时按「无此生命周期」处理 */
-function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'probe' | 'dispose'): boolean {
+function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'dispose'): boolean {
   return Type.prototype[hook] !== Component.prototype[hook]
 }
 
@@ -234,6 +216,7 @@ function registerComponents(list: ComponentClass[]): void {
       lifetime: 'SINGLETON',
       asyncInit: async (instance: unknown) => {
         const controller = new AbortController()
+        const startedAt = performance.now()
 
         await withTimeout(
           Promise.resolve((instance as Component).asyncInit(controller.signal)),
@@ -241,6 +224,8 @@ function registerComponents(list: ComponentClass[]): void {
           `${Type.key} 初始化`,
           controller,
         )
+
+        logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
       },
       asyncInitPriority: order,
       ...(overridesHook(Type, 'dispose')
@@ -296,59 +281,6 @@ function assertLifecycleOptions(list: ComponentClass[]): void {
   }
 }
 
-/** 并行探活，返回全部失败项（不中断启动），由调用方决定是否回滚 */
-async function probeAll(
-  list: ComponentClass[],
-  { timeoutMs = PROBE_TIMEOUT_MS, logSuccess = true }: ProbeOptions = {},
-): Promise<ProbeFailure[]> {
-  const results = await Promise.all(list.map(async (Type): Promise<ProbeFailure | undefined> => {
-    if (!overridesHook(Type, 'probe')) {
-      if (logSuccess) {
-        logger.info(`${Type.key} 初始化成功`)
-      }
-      return undefined
-    }
-
-    const startedAt = performance.now()
-
-    try {
-      await withTimeout(
-        Promise.resolve((container.resolve(Type.key) as Component).probe()),
-        timeoutMs,
-        `${Type.key} 探活`,
-      )
-      if (logSuccess) {
-        logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
-      }
-      return undefined
-    }
-    catch (error) {
-      logger.error({ err: error }, logSuccess
-        ? `${Type.key} 初始化失败`
-        : `${Type.key} 健康检查失败`)
-      return { key: Type.key, error }
-    }
-  }))
-
-  return results.filter((failure): failure is ProbeFailure => failure !== undefined)
-}
-
-/**
- * 就绪探针：并行检查全部覆盖了 `probe` 的组件（DB / Redis / 对象存储），返回失败组件的 key。
- *
- * 与启动期探活共用同一套逻辑，但用更短的超时且只记录失败日志；不改动容器状态，
- * 编排层据此决定是否摘流量。
- */
-export async function probeDependencies(): Promise<string[]> {
-  if (state.current !== 'ready') {
-    return ['container']
-  }
-
-  const failures = await probeAll(components, { timeoutMs: READY_PROBE_TIMEOUT_MS, logSuccess: false })
-
-  return failures.map(failure => failure.key)
-}
-
 /** 把全部注册项固化为 undefined 并清空实例缓存，避免释放后误用残留实例 */
 function freezeRegistrations(): void {
   for (const Type of components) {
@@ -385,8 +317,8 @@ async function rollback(): Promise<void> {
 }
 
 /**
- * 按 `order` 升序初始化组件并并行探活。
- * 任一组件失败时先释放已初始化的实例，再抛出聚合错误终止启动。
+ * 按 `order` 升序初始化组件。
+ * 任一组件失败时先释放已初始化的实例，再抛出原始错误终止启动。
  */
 export async function initContainer(): Promise<void> {
   logger.info('开始初始化容器')
@@ -424,18 +356,8 @@ export async function initContainer(): Promise<void> {
     throw error
   }
 
-  // 初始化完成即视为可解析：探活阶段允许组件之间互相 resolve
+  // 初始化完成即视为可解析：运行期健康检查与请求都可以读取组件实例
   state.current = 'ready'
-
-  const failures = await probeAll(components)
-
-  if (failures.length > 0) {
-    await rollback()
-    throw new AggregateError(
-      failures.map(failure => failure.error),
-      `容器初始化失败：${failures.map(failure => failure.key).join('、')}`,
-    )
-  }
 
   logger.info('容器初始化完成')
 }

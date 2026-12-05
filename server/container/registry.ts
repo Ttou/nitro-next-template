@@ -9,7 +9,7 @@ import { HTTPError } from 'nitro/h3'
  * - `idle`：尚未调用 `initContainer`；
  * - `initializing`：`executeInit` 执行中。此时禁止 `resolve`：`static order` 只保证组件按序初始化，
  *   初始化期间解析更高 `order` 的组件会拿到尚未就绪的实例；
- * - `ready`：全部组件已完成初始化与探活；
+ * - `ready`：全部组件已完成初始化；
  * - `disposing` / `disposed`：关闭中与已关闭。此时 `resolve` 直接返回 503，
  *   避免在途请求继续拿到正在释放的连接。
  */
@@ -58,7 +58,7 @@ export function resolve<T extends Component<any>>(Type: ComponentClass<T>): T {
 
 /**
  * 测试替身：在 `initContainer` 之前用固定值替换某个组件。
- * 被替换的组件不会执行 asyncInit / probe / dispose。
+ * 被替换的组件不会执行 asyncInit / dispose。
  */
 export function overrideComponent<T>(key: string, value: T): void {
   overrides.set(key, value)

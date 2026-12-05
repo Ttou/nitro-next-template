@@ -33,14 +33,13 @@ export class Database extends Component<{ config: AppConfigService }> {
     }, { once: true })
 
     this.#client = client
+
+    // 启动自检：连不上库直接让初始化失败，由容器回滚，而不是带病启动
+    await client.execute(sql`select 1`)
   }
 
   get client(): DrizzleDb {
     return this.#client
-  }
-
-  override async probe(): Promise<unknown> {
-    return this.#client.execute(sql`select 1`)
   }
 
   override async dispose(): Promise<void> {

@@ -69,7 +69,7 @@ const LOGIN_NAMESPACE = 'login'
  * 登录安全：验证码、失败锁定、IP 封禁与邮件发送频率限制
  *
  * `SysConfigService`（order 290）与 `CacheService`（order 280）都比本组件（order 130）晚初始化，
- * 因此只能运行期 `resolve`，不能放进 `asyncInit` / `probe`。详见 `component.ts` 的 order 契约说明。
+ * 因此只能运行期 `resolve`，不能放进 `asyncInit`。详见 `component.ts` 的 order 契约说明。
  */
 export class AuthSecurityService extends Component {
   static override readonly key = 'authSecurity'

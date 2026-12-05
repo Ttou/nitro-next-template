@@ -42,14 +42,13 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
     }, { once: true })
 
     this.#client = client
+
+    // 启动自检：ioredis 默认惰性建连，ping 一次才能暴露地址 / 密码错误
+    await client.ping()
   }
 
   get client(): Redis {
     return this.#client
-  }
-
-  override async probe(): Promise<string> {
-    return this.#client.ping()
   }
 
   override async dispose(): Promise<void> {

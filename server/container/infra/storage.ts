@@ -35,6 +35,9 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
     }, { once: true })
 
     this.#client = client
+
+    // 启动自检：桶不存在或凭据错误在启动期暴露，而不是等首个上传请求
+    await client.send(new HeadBucketCommand({ Bucket: this.deps.config.value.storage.s3.bucket }))
   }
 
   get client(): S3Client {
@@ -43,10 +46,6 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
 
   get bucket(): string {
     return this.deps.config.value.storage.s3.bucket
-  }
-
-  override async probe(): Promise<unknown> {
-    return this.#client.send(new HeadBucketCommand({ Bucket: this.bucket }))
   }
 
   override dispose(): void {

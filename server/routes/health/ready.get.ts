@@ -1,5 +1,5 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { probeDependencies } from '~server/container'
+import { checkDependencies } from '~server/container/health'
 import { state } from '~server/container/registry'
 
 /**
@@ -16,7 +16,7 @@ export default defineHandler(async () => {
     })
   }
 
-  const failed = await probeDependencies()
+  const failed = await checkDependencies()
 
   if (failed.length > 0) {
     throw new HTTPError({
