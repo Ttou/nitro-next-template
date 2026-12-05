@@ -1,8 +1,9 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { MailLogService } from '~server/container/modules/mail/mail-log'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { removeMailLogs } from '~server/modules/mail/mail-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -30,6 +31,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const dto = await event.req.json()
 
-    await removeMailLogs(dto)
+    await resolve(MailLogService).remove(dto)
   },
 })

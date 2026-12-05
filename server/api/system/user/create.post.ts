@@ -7,11 +7,11 @@ import { getDb } from '~server/container/infra/db'
 import { getPublicUrl } from '~server/container/infra/mail'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { bcryptCrypto } from '~server/lib/hash'
 import { logger } from '~server/lib/logger'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { enqueueMail } from '~server/modules/mail/mail-service'
 import { createSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -121,7 +121,7 @@ export default defineValidatedHandler({
 
     // 通知邮件失败不影响账号创建，错误留给日志排查
     if (email) {
-      enqueueMail({
+      resolve(MailDispatchService).enqueue({
         mailType: 'userCreated',
         to: email,
         bizType: 'user',

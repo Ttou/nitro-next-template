@@ -1,8 +1,9 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { sendTestMail } from '~server/modules/mail/mail-service'
 import { sendTestMailReqSchema, sendTestMailResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -30,6 +31,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const { to } = await event.req.json()
 
-    return await sendTestMail(to)
+    return await resolve(MailDispatchService).sendTest(to)
   },
 })

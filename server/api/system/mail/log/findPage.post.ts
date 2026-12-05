@@ -1,7 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { MailLogService } from '~server/container/modules/mail/mail-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { findMailLogPage } from '~server/modules/mail/mail-log'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -24,6 +25,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const dto = await event.req.json()
 
-    return await findMailLogPage(dto)
+    return await resolve(MailLogService).findPage(dto)
   },
 })

@@ -1,9 +1,10 @@
 import type { SysUser } from '~db/schema'
 import type { MailService } from '~server/container/infra/mail'
 import type { XltAuth } from '~server/container/infra/xlt'
+import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
+import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { logger } from '~server/lib/logger'
-import { enqueueMail } from '~server/modules/mail/mail-service'
 
 /** 邮箱激活临时令牌有效期 */
 const EMAIL_VERIFY_TTL = '24h'
@@ -28,7 +29,7 @@ export class AuthMailService extends Component<{ xlt: XltAuth, mail: MailService
       const token = await this.deps.xlt.instance.stpLogic.createTempToken(user.id, EMAIL_VERIFY_TTL)
       const verifyUrl = `${this.deps.mail.publicUrl}/activate?token=${encodeURIComponent(token)}`
 
-      await enqueueMail({
+      await resolve(MailDispatchService).enqueue({
         mailType: 'verifyEmail',
         to: user.email!,
         bizType: 'user',
@@ -51,7 +52,7 @@ export class AuthMailService extends Component<{ xlt: XltAuth, mail: MailService
       const token = await this.deps.xlt.instance.stpLogic.createTempToken(user.id, RESET_PASSWORD_TTL)
       const resetUrl = `${this.deps.mail.publicUrl}/reset-password?token=${encodeURIComponent(token)}`
 
-      await enqueueMail({
+      await resolve(MailDispatchService).enqueue({
         mailType: 'resetPassword',
         to: user.email!,
         bizType: 'user',

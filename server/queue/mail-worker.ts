@@ -2,12 +2,13 @@ import type { Job } from 'bullmq'
 import type { MailQueueData } from '~server/lib/mail/mails'
 import { UnrecoverableError, Worker } from 'bullmq'
 import { QueueNameEnum } from '~server/constants'
-import { getMailer } from '~server/container/infra/mail'
+import { resolve } from '~server/container'
+import { MailService } from '~server/container/infra/mail'
 import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
+import { MailLogService } from '~server/container/modules/mail/mail-log'
 import { createLogger } from '~server/lib/logger'
 import { MailError } from '~server/lib/mail/mailable'
 import { MAIL_REGISTRY } from '~server/lib/mail/mails'
-import { markMailLogFailed, markMailLogSending, markMailLogSent } from '../modules/mail/mail-log'
 
 const logger = createLogger('mail')
 
@@ -22,10 +23,10 @@ function createMailProcessor() {
     const entry = MAIL_REGISTRY[mailType]
     const attempt = job.attemptsMade + 1
 
-    await markMailLogSending(logId, attempt)
+    await resolve(MailLogService).markSending(logId, attempt)
 
     try {
-      const result = await getMailer().send(entry.mail, {
+      const result = await resolve(MailService).mailer.send(entry.mail, {
         to,
         cc,
         bcc,
@@ -34,12 +35,12 @@ function createMailProcessor() {
         idempotencyKey: job.id ?? logId,
       })
 
-      await markMailLogSent(logId, result)
+      await resolve(MailLogService).markSent(logId, result)
 
       return result
     }
     catch (error) {
-      await markMailLogFailed(logId, error, attempt)
+      await resolve(MailLogService).markFailed(logId, error, attempt)
 
       if (error instanceof MailError && error.permanent) {
         logger.warn(`永久失败，停止重试：${logId}`)
