@@ -49,6 +49,7 @@ allowBuilds:
   msgpackr-extract: true
   protobufjs: true
   vue-demi: false
+
 permissions:
   drizzle-kit:
     skills: true

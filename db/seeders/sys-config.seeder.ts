@@ -1,43 +1,9 @@
 import type { Database } from '../database.ts'
-import { randomInt } from 'node:crypto'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
 import { sysConfig } from '../schema/index.ts'
 
-/** 初始密码长度：落在密码策略的 8-32 位区间内 */
-const INIT_PASSWORD_LENGTH = 16
-
-/** 每类字符各取一个，保证满足「至少三类」的密码策略 */
-const PASSWORD_CLASSES = [
-  'ABCDEFGHJKLMNPQRSTUVWXYZ',
-  'abcdefghijkmnopqrstuvwxyz',
-  '23456789',
-  '!@#$%&*',
-]
-
-/**
- * 生成随机初始密码
- *
- * 固定写死的弱口令会让所有照抄模板的部署共用同一套凭据，因此每次 seed 都随机生成，
- * 并由 `pnpm db:seed` 打印一次；管理员登录后应立即修改。
- */
-function generateInitPassword(): string {
-  const all = PASSWORD_CLASSES.join('')
-  const chars = PASSWORD_CLASSES.map(classChars => classChars[randomInt(classChars.length)])
-
-  while (chars.length < INIT_PASSWORD_LENGTH) {
-    chars.push(all[randomInt(all.length)])
-  }
-
-  // Fisher-Yates 洗牌：否则前四位永远是固定顺序的类别
-  for (let index = chars.length - 1; index > 0; index--) {
-    const swap = randomInt(index + 1)
-    const current = chars[index]!
-    chars[index] = chars[swap]!
-    chars[swap] = current
-  }
-
-  return chars.join('')
-}
+/** 固定初始密码：模板项目便于开箱即用，部署后应立即修改 */
+const INIT_PASSWORD = '123456'
 
 /**
  * 系统配置种子数据：初始化验证码、自助注册、密码策略等内置配置。
@@ -45,7 +11,7 @@ function generateInitPassword(): string {
  * 返回初始密码，供用户 Seeder 复用，避免两处不一致。
  */
 export async function seedSysConfig(db: Database) {
-  const initPassword = generateInitPassword()
+  const initPassword = INIT_PASSWORD
 
   await db.insert(sysConfig).values([
     {
@@ -70,7 +36,7 @@ export async function seedSysConfig(db: Database) {
       configValue: initPassword,
       isBuiltin: YesOrNoEnum.YES,
       isAvailable: YesOrNoEnum.YES,
-      remark: '每次 seed 随机生成；该值在配置列表中以掩码展示',
+      remark: '固定初始密码，部署后请立即修改；该值在配置列表中以掩码展示',
     },
     {
       configName: '自助注册开关',

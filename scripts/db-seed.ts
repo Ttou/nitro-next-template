@@ -32,7 +32,7 @@ async function run() {
 
     console.log('初始化数据库数据成功')
     console.log(`管理员账号：admin    初始密码：${initPassword}`)
-    console.log('初始密码仅本次打印，请登录后立即修改')
+    console.log('初始密码固定为 123456，请登录后立即修改')
   }
   finally {
     await db.$client.end()
