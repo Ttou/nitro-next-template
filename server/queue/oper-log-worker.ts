@@ -5,7 +5,7 @@ import { sysOperLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
+import { Queues } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('oper-log')
@@ -24,8 +24,8 @@ export function startOperLogWorker() {
       operateTime: new Date(operateTime),
     })
   }, {
-    prefix: getBullPrefix(),
-    connection: getBullConnection(),
+    prefix: resolve(Queues).prefix,
+    connection: resolve(Queues).connection,
     concurrency: 5,
   })
 

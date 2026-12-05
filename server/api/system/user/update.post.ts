@@ -4,7 +4,7 @@ import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUs
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
@@ -121,7 +121,7 @@ export default defineValidatedHandler({
 
     // 停用后必须强制下线，否则已签发的令牌在 7 天有效期内仍可继续访问
     if (rest.isAvailable === YesOrNoEnum.NO) {
-      await getXltInstance().stpLogic.logoutByLoginId(id)
+      await resolve(XltAuth).instance.stpLogic.logoutByLoginId(id)
     }
 
     // 角色/部门为全量覆盖，快照里的权限与数据范围需要重建

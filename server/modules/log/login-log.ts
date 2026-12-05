@@ -1,6 +1,7 @@
 import type { Middleware } from 'nitro/h3'
 import type { LoginLogQueueData } from '~server/constants'
-import { getLoginLogQueue } from '~server/container/infra/queues'
+import { resolve } from '~server/container'
+import { Queues } from '~server/container/infra/queues'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'
@@ -28,13 +29,11 @@ export function loginLog(): Middleware {
     }
 
     const enqueue = (data: Pick<LoginLogQueueData, 'status' | 'errorMsg'>) => {
-      getLoginLogQueue()
-        .add('login-log', {
-          ...base,
-          ...data,
-          costTime: Date.now() - operateTime.getTime(),
-        })
-        .catch(error => logger.error(error))
+      resolve(Queues).loginLog.add('login-log', {
+        ...base,
+        ...data,
+        costTime: Date.now() - operateTime.getTime(),
+      }).catch(error => logger.error(error))
     }
 
     try {

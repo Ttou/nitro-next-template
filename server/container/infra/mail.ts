@@ -3,7 +3,6 @@ import type { AppConfigService } from './config'
 import { isAbsolute, resolve as resolvePath } from 'node:path'
 import { cwd } from 'node:process'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { MailError } from '~server/lib/mail/mailable'
 import { Mailer as MailerImpl } from '~server/lib/mail/mailer'
@@ -62,14 +61,4 @@ export class MailService extends Component<{ config: AppConfigService }> {
   override dispose(): void {
     this.#mailer.close()
   }
-}
-
-/** @deprecated 使用 `resolve(MailService).mailer` */
-export function getMailer(): Mailer {
-  return resolve(MailService).mailer
-}
-
-/** @deprecated 使用 `resolve(MailService).publicUrl` */
-export function getPublicUrl(): string {
-  return resolve(MailService).publicUrl
 }

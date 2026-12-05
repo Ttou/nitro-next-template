@@ -9,7 +9,7 @@ import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getJobQueue } from '~server/container/infra/queues'
+import { Queues } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -25,7 +25,7 @@ export function jobSchedulerId(jobId: string) {
 
 /** 注册或覆盖调度器；ID 固定为任务主键，重启与多实例不会叠加 */
 export async function scheduleJob(job: SchedulableJob) {
-  await getJobQueue().upsertJobScheduler(
+  await resolve(Queues).job.upsertJobScheduler(
     jobSchedulerId(job.id),
     {
       pattern: job.cronExpression,
@@ -41,12 +41,12 @@ export async function scheduleJob(job: SchedulableJob) {
 }
 
 export async function unscheduleJob(jobId: string) {
-  await getJobQueue().removeJobScheduler(jobSchedulerId(jobId))
+  await resolve(Queues).job.removeJobScheduler(jobSchedulerId(jobId))
 }
 
 /** 手动触发：立即入队，执行记录由 Worker 落库 */
 export async function runJobNow(job: Pick<SysJob, 'id' | 'jobKey'>, triggerBy: string) {
-  await getJobQueue().add(job.jobKey, {
+  await resolve(Queues).job.add(job.jobKey, {
     jobId: job.id,
     triggerType: JobTriggerTypeEnum.MANUAL,
     triggerBy,
@@ -79,7 +79,7 @@ export async function syncAllJobSchedulers() {
     }
   }
 
-  const schedulers = await getJobQueue().getJobSchedulers(0, -1, true)
+  const schedulers = await resolve(Queues).job.getJobSchedulers(0, -1, true)
 
   for (const scheduler of schedulers) {
     if (!scheduler.key.startsWith(SCHEDULER_PREFIX) || desiredIds.has(scheduler.key)) {
@@ -87,7 +87,7 @@ export async function syncAllJobSchedulers() {
     }
 
     try {
-      await getJobQueue().removeJobScheduler(scheduler.key)
+      await resolve(Queues).job.removeJobScheduler(scheduler.key)
       logger.warn(`已移除无对应任务的调度器：${scheduler.key}`)
     }
     catch (error) {

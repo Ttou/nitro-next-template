@@ -4,7 +4,7 @@ import { UnrecoverableError, Worker } from 'bullmq'
 import { QueueNameEnum } from '~server/constants'
 import { resolve } from '~server/container'
 import { MailService } from '~server/container/infra/mail'
-import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
+import { Queues } from '~server/container/infra/queues'
 import { MailLogService } from '~server/container/modules/mail/mail-log'
 import { createLogger } from '~server/lib/logger'
 import { MailError } from '~server/lib/mail/mailable'
@@ -54,8 +54,8 @@ function createMailProcessor() {
 
 export function startMailWorker() {
   const worker = new Worker(QueueNameEnum.MAIL, createMailProcessor(), {
-    prefix: getBullPrefix(),
-    connection: getBullConnection(),
+    prefix: resolve(Queues).prefix,
+    connection: resolve(Queues).connection,
     concurrency: 5,
   })
 

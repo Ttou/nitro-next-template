@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
@@ -66,7 +66,7 @@ export default defineValidatedHandler({
     }).where(eq(sysUser.id, id))
 
     if (isAvailable === YesOrNoEnum.NO) {
-      await getXltInstance().stpLogic.logoutByLoginId(id)
+      await resolve(XltAuth).instance.stpLogic.logoutByLoginId(id)
     }
 
     resolve(UserSnapshotService).invalidate(id)

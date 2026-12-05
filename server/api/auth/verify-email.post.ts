@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { token } = await event.req.json()
-    const loginId = await getXltInstance().stpLogic.consumeTempToken(token)
+    const loginId = await resolve(XltAuth).instance.stpLogic.consumeTempToken(token)
 
     if (!loginId) {
       throw new HTTPError({

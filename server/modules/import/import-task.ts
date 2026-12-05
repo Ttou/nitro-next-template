@@ -1,8 +1,9 @@
 import { Buffer } from 'node:buffer'
 import { destr } from 'destr'
 import { IMPORT_TASK_PREFIX } from '~server/constants'
-import { getConfig } from '~server/container/infra/config'
-import { getRedisClient } from '~server/container/infra/redis'
+import { resolve } from '~server/container'
+import { AppConfigService } from '~server/container/infra/config'
+import { RedisClient } from '~server/container/infra/redis'
 import { logger } from '~server/lib/logger'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3'
 import { generateId, parseMs } from '~shared/utils'
@@ -64,7 +65,7 @@ const IMPORT_TASK_TTL_SECONDS = parseMs('seconds', IMPORT_TASK_TTL)
  * 归属校验因此天然先于「取走元数据 + 删除行数据」发生。
  */
 function metaKey(taskId: string, userId: string) {
-  return `${getConfig().appName}:import-task:${userId}:${taskId}`
+  return `${resolve(AppConfigService).value.appName}:import-task:${userId}:${taskId}`
 }
 
 /** 创建导入任务：行数据写对象存储，元数据写 Redis，任务绑定当前用户 */
@@ -87,7 +88,7 @@ export async function createImportTask(
     rowsKey,
   }
 
-  await getRedisClient().set(metaKey(taskId, userId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
+  await resolve(RedisClient).client.set(metaKey(taskId, userId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
 
   return taskId
 }
@@ -103,7 +104,7 @@ export async function createImportTask(
  */
 export async function consumeImportTask(taskId: string, userId: string): Promise<ImportTaskPayload | undefined> {
   const key = metaKey(taskId, userId)
-  const redis = getRedisClient()
+  const redis = resolve(RedisClient).client
   const peeked = destr<ImportTaskMeta>(await redis.get(key))
 
   if (!peeked?.rowsKey || peeked.userId !== userId) {

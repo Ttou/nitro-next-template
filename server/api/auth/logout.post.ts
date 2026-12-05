@@ -1,5 +1,6 @@
 import { defineHandler } from 'nitro/h3'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { resolve } from '~server/container'
+import { XltAuth } from '~server/container/infra/xlt'
 import { createXltHttpContext } from '~server/container/modules/auth/http-context'
 import { openAPIResponses } from '~server/lib/openapi'
 
@@ -14,7 +15,7 @@ export default defineHandler({
     },
   },
   async handler(event) {
-    const { stpLogic } = getXltInstance()
+    const { stpLogic } = resolve(XltAuth).instance
     const token = await stpLogic.getTokenValue(createXltHttpContext(event))
     await stpLogic.logout(token!)
   },

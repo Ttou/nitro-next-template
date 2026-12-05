@@ -2,7 +2,8 @@
  * 分片上传管理：创建、列举、合并与中止，分片数据由客户端凭预签名地址直写存储。
  */
 import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, ListPartsCommand } from '@aws-sdk/client-s3'
-import { getBucket, getS3Client } from '~server/container/infra/storage'
+import { resolve } from '~server/container'
+import { ObjectStorage } from '~server/container/infra/storage'
 
 /** 存储侧返回的分片信息 */
 export interface S3MultipartPart {
@@ -12,8 +13,8 @@ export interface S3MultipartPart {
 }
 
 export async function createMultipart(key: string, contentType: string) {
-  const response = await getS3Client().send(new CreateMultipartUploadCommand({
-    Bucket: getBucket(),
+  const response = await resolve(ObjectStorage).client.send(new CreateMultipartUploadCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     ContentType: contentType,
   }))
@@ -31,8 +32,8 @@ export async function listMultipartParts(key: string, uploadId: string) {
   let marker: string | undefined
 
   do {
-    const response = await getS3Client().send(new ListPartsCommand({
-      Bucket: getBucket(),
+    const response = await resolve(ObjectStorage).client.send(new ListPartsCommand({
+      Bucket: resolve(ObjectStorage).bucket,
       Key: key,
       UploadId: uploadId,
       PartNumberMarker: marker,
@@ -57,8 +58,8 @@ export async function listMultipartParts(key: string, uploadId: string) {
 }
 
 export async function completeMultipart(key: string, uploadId: string, parts: S3MultipartPart[]) {
-  await getS3Client().send(new CompleteMultipartUploadCommand({
-    Bucket: getBucket(),
+  await resolve(ObjectStorage).client.send(new CompleteMultipartUploadCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     UploadId: uploadId,
     MultipartUpload: {
@@ -72,8 +73,8 @@ export async function completeMultipart(key: string, uploadId: string, parts: S3
 
 /** 中止分片上传，已上传分片由存储服务回收 */
 export async function abortMultipart(key: string, uploadId: string) {
-  await getS3Client().send(new AbortMultipartUploadCommand({
-    Bucket: getBucket(),
+  await resolve(ObjectStorage).client.send(new AbortMultipartUploadCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     UploadId: uploadId,
   })).catch(() => {})

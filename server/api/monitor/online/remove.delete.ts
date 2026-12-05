@@ -1,5 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { resolve } from '~server/container'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
@@ -29,7 +30,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const { stpLogic } = getXltInstance()
+    const { stpLogic } = resolve(XltAuth).instance
 
     for (const id of ids) {
       await stpLogic.logoutByLoginId(id)

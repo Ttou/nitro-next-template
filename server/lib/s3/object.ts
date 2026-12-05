@@ -4,7 +4,8 @@
 import { Buffer } from 'node:buffer'
 import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
 import { chunk } from 'es-toolkit'
-import { getBucket, getS3Client } from '~server/container/infra/storage'
+import { resolve } from '~server/container'
+import { ObjectStorage } from '~server/container/infra/storage'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
 const DELETE_BATCH_SIZE = 1000
@@ -23,8 +24,8 @@ export interface ObjectStat {
 }
 
 export async function putObject(key: string, body: Uint8Array, contentType: string) {
-  await getS3Client().send(new PutObjectCommand({
-    Bucket: getBucket(),
+  await resolve(ObjectStorage).client.send(new PutObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     Body: body,
     ContentType: contentType,
@@ -32,8 +33,8 @@ export async function putObject(key: string, body: Uint8Array, contentType: stri
 }
 
 export async function getObjectBuffer(key: string) {
-  const response = await getS3Client().send(new GetObjectCommand({
-    Bucket: getBucket(),
+  const response = await resolve(ObjectStorage).client.send(new GetObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
   }))
 
@@ -42,8 +43,8 @@ export async function getObjectBuffer(key: string) {
 
 /** 读取指定字节区间，用于文件头校验 */
 export async function getObjectRange(key: string, start: number, end: number) {
-  const response = await getS3Client().send(new GetObjectCommand({
-    Bucket: getBucket(),
+  const response = await resolve(ObjectStorage).client.send(new GetObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     Range: `bytes=${start}-${end}`,
   }))
@@ -52,8 +53,8 @@ export async function getObjectRange(key: string, start: number, end: number) {
 }
 
 export async function statObject(key: string): Promise<ObjectStat> {
-  const response = await getS3Client().send(new HeadObjectCommand({
-    Bucket: getBucket(),
+  const response = await resolve(ObjectStorage).client.send(new HeadObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
   }))
 
@@ -73,8 +74,8 @@ export async function deleteObjects(keys: string | string[]) {
   ].filter(Boolean)
 
   for (const batch of chunk(unique, DELETE_BATCH_SIZE)) {
-    await getS3Client().send(new DeleteObjectsCommand({
-      Bucket: getBucket(),
+    await resolve(ObjectStorage).client.send(new DeleteObjectsCommand({
+      Bucket: resolve(ObjectStorage).bucket,
       Delete: {
         Objects: batch.map(key => ({ Key: key })),
         Quiet: true,
@@ -88,8 +89,8 @@ export async function* listAllObjects(prefix = ''): AsyncGenerator<StoredObject>
   let token: string | undefined
 
   do {
-    const response = await getS3Client().send(new ListObjectsV2Command({
-      Bucket: getBucket(),
+    const response = await resolve(ObjectStorage).client.send(new ListObjectsV2Command({
+      Bucket: resolve(ObjectStorage).bucket,
       Prefix: prefix || undefined,
       ContinuationToken: token,
       MaxKeys: 1000,

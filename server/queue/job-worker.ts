@@ -6,7 +6,7 @@ import { sysJob } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
+import { Queues } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 import { writeJobLog } from '~server/modules/job/job-log'
 import { findJobTask } from '~server/modules/job/tasks'
@@ -116,8 +116,8 @@ async function executeJob(job: Job<JobQueueData>) {
 /** 定时任务消费者：Concurrency 固定为 1，内置任务偏重，串行执行避免互相挤占 */
 export function startJobWorker() {
   const worker = new Worker<JobQueueData>(QueueNameEnum.JOB, executeJob, {
-    prefix: getBullPrefix(),
-    connection: getBullConnection(),
+    prefix: resolve(Queues).prefix,
+    connection: resolve(Queues).connection,
     concurrency: 1,
   })
 

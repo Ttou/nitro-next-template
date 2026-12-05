@@ -1,7 +1,6 @@
 import type { AppConfigService } from './config'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
@@ -86,34 +85,4 @@ export class Queues extends Component<{ config: AppConfigService }> {
   override async dispose(): Promise<void> {
     await Promise.all(Object.values(this.#queues).map(queue => queue.close()))
   }
-}
-
-/** @deprecated 使用 `resolve(Queues).connection` */
-export function getBullConnection() {
-  return resolve(Queues).connection
-}
-
-/** @deprecated 使用 `resolve(Queues).prefix` */
-export function getBullPrefix(): string {
-  return resolve(Queues).prefix
-}
-
-/** @deprecated 使用 `resolve(Queues).operLog` */
-export function getOperLogQueue(): Queue {
-  return resolve(Queues).operLog
-}
-
-/** @deprecated 使用 `resolve(Queues).loginLog` */
-export function getLoginLogQueue(): Queue {
-  return resolve(Queues).loginLog
-}
-
-/** @deprecated 使用 `resolve(Queues).mail` */
-export function getMailQueue(): Queue {
-  return resolve(Queues).mail
-}
-
-/** @deprecated 使用 `resolve(Queues).job` */
-export function getJobQueue(): Queue {
-  return resolve(Queues).job
 }

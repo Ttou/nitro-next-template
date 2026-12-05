@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { getClientIp } from '~server/lib/client-ip'
 import { verifyBcrypt } from '~server/lib/hash'
@@ -81,6 +81,6 @@ export default defineValidatedHandler({
 
     await resolve(AuthSecurityService).clearFailure(dto.userName)
 
-    return await getXltInstance().stpLogic.login(oldRecord.id)
+    return await resolve(XltAuth).instance.stpLogic.login(oldRecord.id)
   },
 })

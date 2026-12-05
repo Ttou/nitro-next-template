@@ -1,6 +1,5 @@
 import type { AppConfigService } from './config'
 import { Redis } from 'ioredis'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
@@ -51,9 +50,4 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
   override async dispose(): Promise<void> {
     await this.#client.quit()
   }
-}
-
-/** @deprecated 使用 `resolve(RedisClient).client` */
-export function getRedisClient(): Redis {
-  return resolve(RedisClient).client
 }

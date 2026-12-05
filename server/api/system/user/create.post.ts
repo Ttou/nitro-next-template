@@ -4,7 +4,7 @@ import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUs
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getPublicUrl } from '~server/container/infra/mail'
+import { MailService } from '~server/container/infra/mail'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
@@ -115,7 +115,7 @@ export default defineValidatedHandler({
         bizId: id,
         data: {
           userName: rest.nickName || userName,
-          loginUrl: `${getPublicUrl()}/login`,
+          loginUrl: `${resolve(MailService).publicUrl}/login`,
         },
       }).catch(error => logger.error(error))
     }

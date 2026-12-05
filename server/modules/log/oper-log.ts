@@ -2,7 +2,7 @@ import type { Middleware } from 'nitro/h3'
 import type { OperLogQueueData } from '~server/constants'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
 import { resolve } from '~server/container'
-import { getOperLogQueue } from '~server/container/infra/queues'
+import { Queues } from '~server/container/infra/queues'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
@@ -81,12 +81,10 @@ export function operLog(metadata: OperLogMetadata): Middleware {
 
     // 入队失败不影响业务响应，但必须消费掉 Promise，避免 unhandled rejection
     const enqueue = (data: Pick<OperLogQueueData, 'status' | 'errorMsg' | 'costTime'>) => {
-      getOperLogQueue()
-        .add('oper-log', {
-          ...params,
-          ...data,
-        })
-        .catch(error => logger.error(error))
+      resolve(Queues).operLog.add('oper-log', {
+        ...params,
+        ...data,
+      }).catch(error => logger.error(error))
     }
 
     try {

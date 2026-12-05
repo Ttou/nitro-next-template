@@ -1,7 +1,6 @@
 import type { S3ClientConfig } from '@aws-sdk/client-s3'
 import type { AppConfigService } from './config'
 import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 
 /**
@@ -46,14 +45,4 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
   override dispose(): void {
     this.#client.destroy()
   }
-}
-
-/** @deprecated 使用 `resolve(ObjectStorage).client` */
-export function getS3Client(): S3Client {
-  return resolve(ObjectStorage).client
-}
-
-/** @deprecated 使用 `resolve(ObjectStorage).bucket` */
-export function getBucket(): string {
-  return resolve(ObjectStorage).bucket
 }

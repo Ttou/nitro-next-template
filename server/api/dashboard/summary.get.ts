@@ -6,7 +6,7 @@ import { defineHandler } from 'nitro/h3'
 import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findDashboardSummaryResSchema } from '~shared/dtos'
@@ -41,7 +41,7 @@ export default defineHandler({
       countRows(sysDept, eq(sysDept.isDelete, YesOrNoEnum.NO)),
       countRows(sysPost, eq(sysPost.isDelete, YesOrNoEnum.NO)),
       countRows(sysStorageFile),
-      getXltInstance().stpLogic.getOnlineCount(),
+      resolve(XltAuth).instance.stpLogic.getOnlineCount(),
       countRows(sysLoginLog, gte(sysLoginLog.operateTime, startOfToday)),
       countRows(sysOperLog, gte(sysOperLog.operateTime, startOfToday)),
       resolve(Database).client.select({

@@ -5,13 +5,14 @@
  * 删除走 `UNLINK` 以免大键阻塞 Redis 主线程。
  */
 import { destr } from 'destr'
-import { getConfig } from '~server/container/infra/config'
-import { getRedisClient } from '~server/container/infra/redis'
+import { resolve } from '~server/container'
+import { AppConfigService } from '~server/container/infra/config'
+import { RedisClient } from '~server/container/infra/redis'
 import { logger } from '~server/lib/logger'
 
 /** 与迁移前缓存实现一致：键前缀 `${appName}:cache` */
 function cachePrefix() {
-  return [getConfig().appName, 'cache'].join(':')
+  return [resolve(AppConfigService).value.appName, 'cache'].join(':')
 }
 
 /** 拼接带全局前缀的完整缓存键，监控页按前缀扫描时也用它 */
@@ -25,7 +26,7 @@ export function cacheKey(key: string) {
 /** 读取并反序列化缓存，未命中或读取失败时返回 null */
 export async function getAppCache<T>(key: string) {
   try {
-    return destr<T>(await getRedisClient().get(cacheKey(key)))
+    return destr<T>(await resolve(RedisClient).client.get(cacheKey(key)))
   }
   catch (error) {
     logger.error(error, '缓存读取失败')
@@ -36,7 +37,7 @@ export async function getAppCache<T>(key: string) {
 /** 写入缓存；expire 直接作为 SETEX 秒数 */
 export async function setAppCache(key: string, value: unknown, expire: number) {
   try {
-    await getRedisClient().setex(cacheKey(key), expire, JSON.stringify(value))
+    await resolve(RedisClient).client.setex(cacheKey(key), expire, JSON.stringify(value))
   }
   catch (error) {
     logger.error(error, '缓存设置失败')
@@ -50,7 +51,7 @@ export async function deleteAppCache(keys: string[]) {
   }
 
   try {
-    await getRedisClient().unlink(keys.map(cacheKey))
+    await resolve(RedisClient).client.unlink(keys.map(cacheKey))
   }
   catch (error) {
     logger.error(error, '删除多个缓存失败')
@@ -67,7 +68,7 @@ export async function scanCacheKeys(pattern: string) {
     const keys: string[] = []
 
     do {
-      const [nextCursor, batch] = await getRedisClient().scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_BATCH_HINT)
+      const [nextCursor, batch] = await resolve(RedisClient).client.scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_BATCH_HINT)
       cursor = nextCursor
       keys.push(...batch)
     } while (cursor !== '0')
@@ -82,7 +83,7 @@ export async function scanCacheKeys(pattern: string) {
 
 /** pipeline 批量取值与 TTL，TTL 换算为毫秒时间戳 */
 async function getCacheEntries(keys: string[]) {
-  const pipeline = getRedisClient().pipeline()
+  const pipeline = resolve(RedisClient).client.pipeline()
 
   for (const key of keys) {
     pipeline.get(key)
@@ -132,7 +133,7 @@ export async function clearCache() {
     const keys = await scanCacheKeys(cacheKey('*'))
 
     if (keys.length > 0) {
-      await getRedisClient().unlink(keys)
+      await resolve(RedisClient).client.unlink(keys)
     }
   }
   catch (error) {

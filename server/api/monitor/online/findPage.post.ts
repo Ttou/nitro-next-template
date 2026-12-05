@@ -4,7 +4,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findMonitorOnlinePageReqSchema, findMonitorOnlinePageResSchema } from '~shared/dtos'
@@ -28,7 +28,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { page, pageSize, ...rest } = await event.req.json()
-    const ids = await getXltInstance().stpLogic.getOnlineLoginIds({ page: page - 1, pageSize })
+    const ids = await resolve(XltAuth).instance.stpLogic.getOnlineLoginIds({ page: page - 1, pageSize })
 
     const result = await resolve(Database).client.select().from(sysUser).where(and(
       inArray(sysUser.id, ids),

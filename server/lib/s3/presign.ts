@@ -3,7 +3,8 @@
  */
 import { GetObjectCommand, PutObjectCommand, UploadPartCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { getBucket, getS3Client } from '~server/container/infra/storage'
+import { resolve } from '~server/container'
+import { ObjectStorage } from '~server/container/infra/storage'
 
 /** 私密文件签名地址有效期（秒） */
 export const SIGNED_URL_EXPIRES_IN = 300
@@ -39,8 +40,8 @@ export async function signedGetUrl(key: string, options: {
     ? contentDisposition(disposition ?? 'attachment', filename)
     : undefined
 
-  return await getSignedUrl(getS3Client(), new GetObjectCommand({
-    Bucket: getBucket(),
+  return await getSignedUrl(resolve(ObjectStorage).client, new GetObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     ResponseContentDisposition: responseContentDisposition,
   }), { expiresIn })
@@ -49,8 +50,8 @@ export async function signedGetUrl(key: string, options: {
 /** 直传整个文件：返回地址与客户端必须携带的请求头 */
 export async function presignPutObject(key: string, contentType: string, expiresIn: number) {
   const headers = { 'content-type': contentType }
-  const url = await getSignedUrl(getS3Client(), new PutObjectCommand({
-    Bucket: getBucket(),
+  const url = await getSignedUrl(resolve(ObjectStorage).client, new PutObjectCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     ContentType: contentType,
   }), {
@@ -66,8 +67,8 @@ export async function presignPutObject(key: string, contentType: string, expires
 
 /** 分片预签名地址，客户端直接 PUT 分片内容 */
 export async function presignUploadPart(key: string, uploadId: string, partNumber: number, expiresIn: number) {
-  return await getSignedUrl(getS3Client(), new UploadPartCommand({
-    Bucket: getBucket(),
+  return await getSignedUrl(resolve(ObjectStorage).client, new UploadPartCommand({
+    Bucket: resolve(ObjectStorage).bucket,
     Key: key,
     UploadId: uploadId,
     PartNumber: partNumber,

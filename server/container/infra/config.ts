@@ -2,7 +2,6 @@ import { cwd, env } from 'node:process'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
@@ -297,9 +296,4 @@ export class AppConfigService extends Component {
   get value(): AppConfig {
     return this.#config
   }
-}
-
-/** @deprecated 使用 `resolve(AppConfigService).value` */
-export function getConfig(): AppConfig {
-  return resolve(AppConfigService).value
 }

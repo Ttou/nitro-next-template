@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getXltInstance } from '~server/container/infra/xlt'
+import { XltAuth } from '~server/container/infra/xlt'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -30,7 +30,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const { stpLogic } = getXltInstance()
+    const { stpLogic } = resolve(XltAuth).instance
     const loginId = await stpLogic.consumeTempToken(dto.token)
 
     if (!loginId) {

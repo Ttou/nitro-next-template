@@ -54,8 +54,3 @@ export class XltAuth extends Component<{ redis: RedisClient }> {
     return this.#instance
   }
 }
-
-/** @deprecated 使用 `resolve(XltAuth).instance` */
-export function getXltInstance(): XltInstance {
-  return resolve(XltAuth).instance
-}

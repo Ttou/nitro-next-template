@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
-import { getRedisClient } from '~server/container/infra/redis'
+import { RedisClient } from '~server/container/infra/redis'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
@@ -14,7 +14,7 @@ import { PermissionEnum } from '~shared/enums'
 
 /** 解析 Redis `INFO` 的键值行；缓存命中率按 hits / (hits + misses) 计算 */
 async function getRedisInfo() {
-  const raw = await getRedisClient().info()
+  const raw = await resolve(RedisClient).client.info()
   const fields = new Map<string, string>()
 
   for (const line of raw.split('\n')) {
@@ -42,7 +42,7 @@ async function getRedisInfo() {
     usedMemory: num('used_memory'),
     usedMemoryPeak: num('used_memory_peak'),
     maxMemory: num('maxmemory'),
-    keys: await getRedisClient().dbsize(),
+    keys: await resolve(RedisClient).client.dbsize(),
     opsPerSec: num('instantaneous_ops_per_sec'),
     totalCommands: num('total_commands_processed'),
     hitRate: hits + misses > 0
