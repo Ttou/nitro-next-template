@@ -1,5 +1,10 @@
 import { Buffer } from 'node:buffer'
 import { env } from 'node:process'
+import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
+
+/** 本地 compose 中 openobserve 的固定凭据，只允许出现在 dev 环境 */
+const DEV_TELEMETRY_USER = 'admin@example.com'
+const DEV_TELEMETRY_PASSWORD = 'Complexpass#123'
 
 /**
  * OpenObserve 遥测配置
@@ -42,8 +47,8 @@ export const telemetryConfig: TelemetryConfig = {
   enabled: env.TELEMETRY_ENABLED !== 'false',
   endpoint: (env.OPENOBSERVE_ENDPOINT || 'http://127.0.0.1:5080').replace(/\/+$/, ''),
   organization: env.OPENOBSERVE_ORG || 'default',
-  user: env.OPENOBSERVE_USER || 'admin@example.com',
-  password: env.OPENOBSERVE_PASSWORD || 'Complexpass#123',
+  user: env.OPENOBSERVE_USER || DEV_TELEMETRY_USER,
+  password: env.OPENOBSERVE_PASSWORD || DEV_TELEMETRY_PASSWORD,
   serviceName: env.OTEL_SERVICE_NAME || env.APP_NAME || 'nitro_template',
   sampleRatio: parseSampleRatio(env.OTEL_TRACES_SAMPLE_RATIO),
   logStream: env.OTEL_LOG_STREAM || 'server_logs',
@@ -51,6 +56,18 @@ export const telemetryConfig: TelemetryConfig = {
   metricStream: env.OTEL_METRIC_STREAM || 'server_metrics',
   webTraceStream: env.OTEL_WEB_TRACE_STREAM || 'web_traces',
   webLogStream: env.OTEL_WEB_LOG_STREAM || 'web_logs',
+}
+
+/**
+ * 生产环境禁止使用默认遥测凭据：与对象存储一致，漏配必须启动失败，
+ * 避免生产静默回退到本地开发凭据（OpenObserve 默认口令是公开的）。
+ */
+if (
+  APP_ENV === AppEnvEnum.PROD
+  && telemetryConfig.enabled
+  && (telemetryConfig.user === DEV_TELEMETRY_USER || telemetryConfig.password === DEV_TELEMETRY_PASSWORD)
+) {
+  throw new Error('生产环境禁止使用默认遥测凭据，请显式配置 OPENOBSERVE_USER / OPENOBSERVE_PASSWORD')
 }
 
 /** Authorization: Basic base64(user:password) */

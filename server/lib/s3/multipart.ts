@@ -1,7 +1,7 @@
 /**
  * 分片上传管理：创建、列举、合并与中止，分片数据由客户端凭预签名地址直写存储。
  */
-import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, ListPartsCommand } from '@aws-sdk/client-s3'
+import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, ListMultipartUploadsCommand, ListPartsCommand } from '@aws-sdk/client-s3'
 import { resolve } from '~server/container'
 import { ObjectStorage } from '~server/container/infra/storage'
 
@@ -10,6 +10,13 @@ export interface S3MultipartPart {
   partNumber: number
   size: number
   etag: string
+}
+
+/** 存储侧尚未完成的分片上传 */
+export interface S3MultipartUpload {
+  key: string
+  uploadId: string
+  initiated: Date
 }
 
 export async function createMultipart(key: string, contentType: string) {
@@ -78,4 +85,38 @@ export async function abortMultipart(key: string, uploadId: string) {
     Key: key,
     UploadId: uploadId,
   })).catch(() => {})
+}
+
+/** 列出全部未完成的分片上传，自动翻页，供超期回收使用 */
+export async function listMultipartUploads() {
+  const uploads: S3MultipartUpload[] = []
+  let keyMarker: string | undefined
+  let uploadIdMarker: string | undefined
+
+  do {
+    const response = await resolve(ObjectStorage).client.send(new ListMultipartUploadsCommand({
+      Bucket: resolve(ObjectStorage).bucket,
+      KeyMarker: keyMarker,
+      UploadIdMarker: uploadIdMarker,
+    }))
+
+    for (const upload of response.Uploads ?? []) {
+      if (upload.Key && upload.UploadId && upload.Initiated) {
+        uploads.push({
+          key: upload.Key,
+          uploadId: upload.UploadId,
+          initiated: upload.Initiated,
+        })
+      }
+    }
+
+    keyMarker = response.IsTruncated
+      ? response.NextKeyMarker
+      : undefined
+    uploadIdMarker = response.IsTruncated
+      ? response.NextUploadIdMarker
+      : undefined
+  } while (keyMarker || uploadIdMarker)
+
+  return uploads
 }

@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
@@ -9,6 +9,7 @@ import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
+import { softDeleteKey } from '~server/lib/soft-delete'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -36,7 +37,10 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
 
-    const oldRecords = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(inArray(sysUser.id, ids))
+    const oldRecords = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
+      inArray(sysUser.id, ids),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
@@ -44,8 +48,14 @@ export default defineValidatedHandler({
 
     await resolve(Database).client.update(sysUser).set({
       isDelete: YesOrNoEnum.YES,
+      // 唯一索引含 is_delete，软删行会占住 (key, '1')，不改写则同名账号第二次软删必然冲突
+      userName: softDeleteKey(sysUser.userName, sysUser.id),
+      email: softDeleteKey(sysUser.email, sysUser.id),
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
-    }).where(inArray(sysUser.id, oldRecords.map(item => item.id)))
+    }).where(and(
+      inArray(sysUser.id, oldRecords.map(item => item.id)),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    ))
 
     // 软删不会让已签发的令牌自动失效，必须显式踢出全部在线会话
     await resolve(XltAuth).instance.stpLogic.logoutByLoginIds(oldRecords.map(item => item.id))

@@ -109,6 +109,11 @@ export class DirectUploadService extends Component<{
   /** 完成直传：校验对象大小与文件头，按需压缩后登记文件记录 */
   async complete(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
+
+    // 认领会话：并发 complete 只有先删掉会话的一方继续，其余立即失败。
+    // 否则失败方会在 catch 里删掉成功方刚登记的对象，DB 记录变成悬挂记录。
+    await this.#claimSession(session)
+
     let key = session.key
     let contentType = session.contentType
     let size = session.size
@@ -191,8 +196,23 @@ export class DirectUploadService extends Component<{
   async abort(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
 
+    // 与 complete 互斥：会话已被对方认领时不能再删对象，否则会删掉刚登记的文件
+    await this.#claimSession(session)
+
     await deleteObjects(session.key).catch(() => {})
     await this.#clearSession(session)
+  }
+
+  /** 原子认领会话：并发 complete / abort 只有先删掉会话的一方继续 */
+  async #claimSession(session: DirectSession) {
+    if (await this.#cache().claim(session.uploadId, { namespace: DIRECT_NAMESPACE })) {
+      return
+    }
+
+    throw new HTTPError({
+      status: 409,
+      message: '上传会话正在处理或已完成',
+    })
   }
 
   /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */

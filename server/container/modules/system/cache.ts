@@ -150,6 +150,16 @@ export class CacheService extends Component<{
   }
 
   /**
+   * 原子认领：删除单个键并返回是否命中，先删到的一方获得所有权。
+   *
+   * 用于「一次性消费」场景（上传会话的 complete / abort）：并发请求里只有认领成功的一方继续，
+   * 其余立即失败，避免两个调用方同时进入后续的合并、登记与对象删除。
+   */
+  async claim(key: string, options?: CacheKeyOptions): Promise<boolean> {
+    return (await this.deps.redis.client.unlink(this.key(key, options))) > 0
+  }
+
+  /**
    * 计数器自增并返回自增后的值；首次自增时按 `ttlSeconds` 设置过期。
    *
    * 限流窗口靠它实现：过期时间只在第一次写入时设置，窗口内后续自增不会续期，

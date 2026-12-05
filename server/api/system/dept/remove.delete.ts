@@ -9,6 +9,7 @@ import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
+import { softDeleteKey } from '~server/lib/soft-delete'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -90,8 +91,13 @@ export default defineValidatedHandler({
 
     await resolve(Database).client.update(sysDept).set({
       isDelete: YesOrNoEnum.YES,
+      // 唯一索引含 is_delete，软删行会占住 (key, '1')，不改写则同一 deptKey 第二次软删必然冲突
+      deptKey: softDeleteKey(sysDept.deptKey, sysDept.id),
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
-    }).where(inArray(sysDept.id, deptIds))
+    }).where(and(
+      inArray(sysDept.id, deptIds),
+      eq(sysDept.isDelete, YesOrNoEnum.NO),
+    ))
 
     // 部门被软删，数据范围缓存立即失效
     resolve(DataScopeService).invalidateDeptTree()

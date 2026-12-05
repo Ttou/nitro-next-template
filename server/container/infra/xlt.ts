@@ -27,14 +27,18 @@ export class XltAuth extends Component<{ redis: RedisClient }> {
     /**
      * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：
      * 历史上签发的就是 UUID 令牌，沿用同一策略以保持已有令牌兼容。
+     *
+     * 访问令牌 TTL 必须与 refresh TTL 对齐：UUID 模式下 `refreshToken` 先读 `tokenKey(token)`，
+     * 而该键在登录与刷新时都按访问令牌 TTL 写入（`@xlt-token/core` 2.5.0），
+     * 一旦访问 TTL 短于 refresh TTL，超过访问 TTL 后刷新必然 `TOKEN_INVALID`，refresh 窗口形同虚设。
      */
     this.#instance = createXltInstance({
       config: {
-        timeout: '7d',
+        timeout: '30d',
         lifecycle: {
           expiration: {
             mode: 'fixed',
-            ttl: '7d',
+            ttl: '30d',
           },
           refresh: {
             enabled: true,

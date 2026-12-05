@@ -9,6 +9,7 @@ import { RequestContext } from '~server/container/modules/auth/request-context'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
+import { softDeleteKey } from '~server/lib/soft-delete'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -52,12 +53,21 @@ export default defineValidatedHandler({
     await resolve(Database).client.transaction(async (tx) => {
       await tx
         .update(sysDictType)
-        .set({ isDelete: YesOrNoEnum.YES, updateBy })
+        // 唯一索引含 is_delete，软删行会占住 (key, '1')，不改写则同一 dictType 第二次软删必然冲突
+        .set({
+          isDelete: YesOrNoEnum.YES,
+          dictType: softDeleteKey(sysDictType.dictType, sysDictType.id),
+          updateBy,
+        })
         .where(inArray(sysDictType.id, dictTypeIds))
 
       await tx
         .update(sysDictData)
-        .set({ isDelete: YesOrNoEnum.YES, updateBy })
+        .set({
+          isDelete: YesOrNoEnum.YES,
+          dictValue: softDeleteKey(sysDictData.dictValue, sysDictData.id),
+          updateBy,
+        })
         .where(and(
           inArray(sysDictData.dictType, dictTypes),
           eq(sysDictData.isDelete, YesOrNoEnum.NO),

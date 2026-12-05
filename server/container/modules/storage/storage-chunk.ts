@@ -205,6 +205,10 @@ export class ChunkUploadService extends Component<{
       }
     }
 
+    // 认领会话：并发 complete 只有先删掉会话的一方继续，其余立即失败。
+    // 否则失败方会在 catch 里删掉成功方刚登记的对象，DB 记录变成悬挂记录。
+    await this.#claimSession(session)
+
     try {
       await completeMultipart(session.key, session.s3UploadId, parts)
 
@@ -252,7 +256,21 @@ export class ChunkUploadService extends Component<{
   async abort(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
 
+    // 与 complete 互斥：会话已被对方认领时不能再删对象，否则会删掉刚登记的文件
+    await this.#claimSession(session)
     await this.#abortSession(session)
+  }
+
+  /** 原子认领会话：并发 complete / abort 只有先删掉会话的一方继续 */
+  async #claimSession(session: ChunkSession) {
+    if (await this.#cache().claim(session.uploadId, { namespace: UPLOAD_NAMESPACE })) {
+      return
+    }
+
+    throw new HTTPError({
+      status: 409,
+      message: '上传会话正在处理或已完成',
+    })
   }
 
   #sessionKey(uploadId: string): string {

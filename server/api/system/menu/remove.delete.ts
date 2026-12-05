@@ -8,6 +8,7 @@ import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
+import { softDeleteKey } from '~server/lib/soft-delete'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -78,7 +79,12 @@ export default defineValidatedHandler({
 
     await resolve(Database).client.update(sysMenu).set({
       isDelete: YesOrNoEnum.YES,
+      // 唯一索引含 is_delete，软删行会占住 (key, '1')，不改写则同一 menuKey 第二次软删必然冲突
+      menuKey: softDeleteKey(sysMenu.menuKey, sysMenu.id),
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
-    }).where(inArray(sysMenu.id, menuIds))
+    }).where(and(
+      inArray(sysMenu.id, menuIds),
+      eq(sysMenu.isDelete, YesOrNoEnum.NO),
+    ))
   },
 })

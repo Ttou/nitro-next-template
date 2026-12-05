@@ -7,15 +7,15 @@ import { ErrorEnum } from '~server/constants/enums'
  * 索引名在 drizzle schema 中显式声明，这里按索引名匹配对应业务提示。
  */
 const UNIQUE_CONSTRAINT_MESSAGES = [
-  ['sys_user_user_name_unique', ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR],
-  ['sys_user_email_unique', ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR],
-  ['sys_role_role_key_unique', ErrorEnum.ROLE_EXIST_ERROR],
-  ['sys_post_post_key_unique', ErrorEnum.POST_EXIST_ERROR],
-  ['sys_dept_dept_key_unique', ErrorEnum.DEPT_EXIST_ERROR],
-  ['sys_config_config_key_unique', ErrorEnum.CONFIG_EXIST_ERROR],
-  ['sys_menu_menu_key_unique', ErrorEnum.MENU_EXIST_ERROR],
-  ['sys_dict_type_dict_type_unique', ErrorEnum.DICT_TYPE_EXIST_ERROR],
-  ['sys_dict_data_dict_type_dict_value_unique', ErrorEnum.DICT_VALUE_EXIST_ERROR],
+  ['sys_user_user_name_is_delete_unique', ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR],
+  ['sys_user_email_is_delete_unique', ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR],
+  ['sys_role_role_key_is_delete_unique', ErrorEnum.ROLE_EXIST_ERROR],
+  ['sys_post_post_key_is_delete_unique', ErrorEnum.POST_EXIST_ERROR],
+  ['sys_dept_dept_key_is_delete_unique', ErrorEnum.DEPT_EXIST_ERROR],
+  ['sys_config_config_key_is_delete_unique', ErrorEnum.CONFIG_EXIST_ERROR],
+  ['sys_menu_menu_key_is_delete_unique', ErrorEnum.MENU_EXIST_ERROR],
+  ['sys_dict_type_dict_type_is_delete_unique', ErrorEnum.DICT_TYPE_EXIST_ERROR],
+  ['sys_dict_data_dict_type_dict_value_is_delete_unique', ErrorEnum.DICT_VALUE_EXIST_ERROR],
   ['sys_notice_read_user_id_notice_id_unique', ErrorEnum.DATA_EXIST_ERROR],
   ['sys_storage_file_key_unique', ErrorEnum.DATA_EXIST_ERROR],
 ] as const
