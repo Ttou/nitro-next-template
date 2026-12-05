@@ -1,5 +1,7 @@
 # 开发环境默认配置（入库）：只放本地无敏感值的默认项。
 # 敏感信息（SMTP 密码、S3/OpenObserve 凭证等）一律通过环境变量覆盖。
+# 例外：下方 storage.s3 的凭据是本地 RustFS 容器的固定账号（与 docker-compose.yml 一致），
+# 仅用于开箱即用，不对应任何真实环境；生产配置不提供该兜底，缺失即启动失败。
 appName: nitro_template
 redis:
   host: 127.0.0.1
@@ -24,6 +26,9 @@ storage:
     publicUrl: http://127.0.0.1:9000/nitro-template
     bucket: nitro-template
     region: us-east-1
+    # 本地 RustFS 容器固定凭据，可用 S3_ACCESS_KEY / S3_SECRET_KEY 覆盖
+    accessKeyId: rustfsadmin
+    secretAccessKey: rustfsadmin
 storage-cleanup:
   retentionDays: 7
   dryRun: true

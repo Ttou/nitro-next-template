@@ -54,15 +54,42 @@ const mailSchema = z.object({
   }
 })
 
-/** 对象存储连接信息，访问密钥只允许来自环境变量覆盖 */
+/** 本地开发容器（RustFS）的固定凭据，只允许出现在 dev 配置里 */
+const DEV_S3_CREDENTIAL = 'rustfsadmin'
+
+/**
+ * 对象存储连接信息，访问密钥只允许来自环境变量覆盖。
+ *
+ * 凭据不给默认值：漏配必须启动失败，避免生产静默回退到本地开发凭据；
+ * 生产即使被外部注入该默认值也会校验失败（见下方 superRefine）。
+ */
 const storageS3Schema = z.object({
   endpoint: z.string().min(1),
   /** 浏览器可访问的公开地址，仅 public 前缀匿名可读 */
   publicUrl: z.string().min(1),
   bucket: z.string().min(1),
   region: z.string().min(1).default('us-east-1'),
-  accessKeyId: z.string().min(1).default('rustfsadmin'),
-  secretAccessKey: z.string().min(1).default('rustfsadmin'),
+  accessKeyId: z.string().min(1),
+  secretAccessKey: z.string().min(1),
+}).superRefine((s3, ctx) => {
+  if (APP_ENV !== AppEnvEnum.PROD) {
+    return
+  }
+
+  const pairs = [
+    { path: 'accessKeyId', value: s3.accessKeyId, env: 'S3_ACCESS_KEY' },
+    { path: 'secretAccessKey', value: s3.secretAccessKey, env: 'S3_SECRET_KEY' },
+  ] as const
+
+  for (const { path, value, env: envName } of pairs) {
+    if (value === DEV_S3_CREDENTIAL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path],
+        message: `生产环境禁止使用默认存储凭据，请显式配置 ${envName}`,
+      })
+    }
+  }
 })
 
 /** 孤儿文件清理任务配置：调度由 sys_job 管理，这里只保留执行参数 */
