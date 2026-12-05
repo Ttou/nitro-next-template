@@ -86,20 +86,20 @@ function renderTags(names?: string[]) {
   }, () => name)))
 }
 
-// 角色/岗位下拉数量有限，用较大 pageSize 一次性取全，避免额外分页请求
+// 角色/岗位下拉数据量小，走不分页的 list 接口一次取全
 onMounted(async () => {
-  const [rolePage, postPage, deptList] = await Promise.all([
-    Apis.SystemRole.findPage({
-      data: { page: 1, pageSize: 1000 },
+  const [roles, posts, deptList] = await Promise.all([
+    Apis.SystemRole.findList({
+      data: {},
     }),
-    Apis.SystemPost.findPage({
-      data: { page: 1, pageSize: 1000 },
+    Apis.SystemPost.findList({
+      data: {},
     }),
     Apis.SystemDept.findList({ data: {} }),
   ])
 
-  roleOptions.value = rolePage.data.map(item => ({ label: item.roleName, value: item.id }))
-  postOptions.value = postPage.data.map(item => ({ label: item.postName, value: item.id }))
+  roleOptions.value = roles.map(item => ({ label: item.roleName, value: item.id }))
+  postOptions.value = posts.map(item => ({ label: item.postName, value: item.id }))
   deptTreeOptions.value = mapDeptOptions(listToTree(deptList))
 })
 

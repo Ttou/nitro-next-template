@@ -1180,6 +1180,20 @@ export interface IFindSystemPostPageReqDto {
    */
   endTime?: string | null;
 }
+export interface IFindSystemPostListReqDto {
+  /**
+   * 岗位标识
+   */
+  postKey?: string | null;
+  /**
+   * 岗位名称
+   */
+  postName?: string | null;
+  /**
+   * 是否可用
+   */
+  isAvailable?: ('0' | '1') | null;
+}
 export interface IUpdateSystemPostReqDto {
   /**
    * 岗位名称
@@ -1291,6 +1305,20 @@ export interface IFindSystemRolePageReqDto {
    * 结束时间
    */
   endTime?: string | null;
+}
+export interface IFindSystemRoleListReqDto {
+  /**
+   * 角色名称
+   */
+  roleName?: string | null;
+  /**
+   * 角色标识
+   */
+  roleKey?: string | null;
+  /**
+   * 是否可用
+   */
+  isAvailable?: ('0' | '1') | null;
 }
 export interface IAssignMenuForRoleReqDto {
   /**
@@ -8653,6 +8681,62 @@ declare global {
       /**
        * ---
        *
+       * [POST] 查询岗位列表
+       *
+       * **path:** /api/system/post/findList
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 岗位标识
+       *   postKey?: string | null
+       *   // 岗位名称
+       *   postName?: string | null
+       *   // 是否可用
+       *   isAvailable?: ('0' | '1') | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy?: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy?: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 岗位键值
+       *   postKey: string
+       *   // 岗位名称
+       *   postName: string
+       *   // 是否可用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark?: string | null
+       * }>
+       * ```
+       */
+      findList<
+        Config extends Alova2MethodConfig<ISysPostEntityExcludeRelationDto[]> & {
+          data: IFindSystemPostListReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ISysPostEntityExcludeRelationDto[], 'SystemPost.findList', Config>;
+      /**
+       * ---
+       *
        * [POST] 查询岗位分页列表
        *
        * **path:** /api/system/post/findPage
@@ -9229,6 +9313,64 @@ declare global {
       exportTemplate<Config extends Alova2MethodConfig<Blob>>(
         config?: Config
       ): Alova2Method<Blob, 'SystemRole.exportTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询角色列表
+       *
+       * **path:** /api/system/role/findList
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 角色名称
+       *   roleName?: string | null
+       *   // 角色标识
+       *   roleKey?: string | null
+       *   // 是否可用
+       *   isAvailable?: ('0' | '1') | null
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy?: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy?: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 角色键值
+       *   roleKey: string
+       *   // 角色名称
+       *   roleName: string
+       *   // 数据范围
+       *   dataScope: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
+       *   // 是否可用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark?: string | null
+       * }>
+       * ```
+       */
+      findList<
+        Config extends Alova2MethodConfig<ISysRoleEntityExcludeRelationDto[]> & {
+          data: IFindSystemRoleListReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<ISysRoleEntityExcludeRelationDto[], 'SystemRole.findList', Config>;
       /**
        * ---
        *
