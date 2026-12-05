@@ -1,7 +1,64 @@
+import type { JobsOptions } from 'bullmq'
 import type { AppConfigService } from './app-config'
 import { Queue } from 'bullmq'
 import { Component } from '~server/container/component'
-import { QueueForRegister, QueueNameEnum } from '~server/core/constants'
+import { QueueNameEnum } from '~server/core/constants'
+
+interface QueueRegisterOptions {
+  name: string
+  defaultJobOptions?: JobsOptions
+}
+
+/** 队列注册配置：邮件队列重试次数与失败保留时间更长，定时任务不重试 */
+const QueueForRegister: QueueRegisterOptions[] = QueueNameEnum.toList().map(item => ({
+  name: item.value,
+  defaultJobOptions: item.value === QueueNameEnum.JOB
+    ? {
+        // 执行记录落库，失败不自动重试，避免同一任务重复产生副作用
+        attempts: 1,
+        removeOnComplete: {
+          age: 24 * 60 * 60,
+          count: 1000,
+        },
+        removeOnFail: {
+          age: 7 * 24 * 60 * 60,
+          count: 1000,
+        },
+      }
+    : item.value === QueueNameEnum.MAIL
+      ? {
+          // 邮件走外部 SMTP，失败后多给几次退避重试
+          attempts: 5,
+          backoff: {
+            type: 'exponential',
+            delay: 5000,
+          },
+          removeOnComplete: {
+            age: 2 * 24 * 60 * 60,
+            count: 1000,
+          },
+          removeOnFail: {
+            age: 7 * 24 * 60 * 60,
+            count: 1000,
+          },
+        }
+      : {
+          attempts: 3,
+          backoff: {
+            type: 'exponential',
+            delay: 1000,
+          },
+          removeOnComplete: {
+          // KeepJobs.age 单位为秒
+            age: 2 * 24 * 60 * 60,
+            count: 100,
+          },
+          removeOnFail: {
+            age: 5 * 24 * 60 * 60,
+            count: 100,
+          },
+        },
+}))
 
 const defaultJobOptions = new Map(
   QueueForRegister.map(item => [item.name, item.defaultJobOptions]),
