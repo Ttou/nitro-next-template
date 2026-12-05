@@ -40,7 +40,7 @@
     "@xlt-token/core": "2.5.0",
     "@xlt-token/store-redis": "2.5.0",
     "alova": "3.5.5",
-    "awilix": "14.0.1",
+    "awilix": "13.0.7",
     "awilix-manager": "7.2.0",
     "bullmq": "6.7.10",
     "c12": "4.0.0-rc.4",
