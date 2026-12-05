@@ -1,7 +1,7 @@
 /**
  * S3 兼容存储的配置读取与对象地址拼接；客户端实例由 storageProvider 管理。
  */
-import { getConfig } from '~server/infra/config'
+import { getConfig } from '~server/container/infra/config'
 
 export function getStorageS3() {
   return getConfig().storage.s3

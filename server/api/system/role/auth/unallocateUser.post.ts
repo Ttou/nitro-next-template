@@ -1,7 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'

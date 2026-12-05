@@ -4,7 +4,7 @@
 import { Buffer } from 'node:buffer'
 import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
 import { chunk } from 'es-toolkit'
-import { getBucket, getS3Client } from '~server/infra/storage'
+import { getBucket, getS3Client } from '~server/container/infra/storage'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
 const DELETE_BATCH_SIZE = 1000

@@ -1,7 +1,7 @@
 import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole, sysUser } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { buildAllocatedUserCondition } from '~server/modules/auth/user-query'

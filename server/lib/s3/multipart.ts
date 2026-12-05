@@ -2,7 +2,7 @@
  * 分片上传管理：创建、列举、合并与中止，分片数据由客户端凭预签名地址直写存储。
  */
 import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, ListPartsCommand } from '@aws-sdk/client-s3'
-import { getBucket, getS3Client } from '~server/infra/storage'
+import { getBucket, getS3Client } from '~server/container/infra/storage'
 
 /** 存储侧返回的分片信息 */
 export interface S3MultipartPart {

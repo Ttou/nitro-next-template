@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm'
 import { eq, inArray, or } from 'drizzle-orm'
 import { relUserDept, sysDept, sysUser } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 

@@ -3,7 +3,7 @@ import type { EnqueueMailInput } from '~server/lib/mail/mails'
 import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
 import { sysMailLog } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { MailStatusEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 

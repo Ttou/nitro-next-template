@@ -1,9 +1,8 @@
 import type { StpInterface, XltInstance } from '@xlt-token/core'
-import type { Redis } from 'ioredis'
-import type { InfraProvider } from '~server/lib/provider-registry'
+import type { RedisClient } from './redis'
 import { createXltInstance } from '@xlt-token/core'
 import { IORedisStore } from '@xlt-token/store-redis'
-import { resolveInfra } from '~server/lib/provider-registry'
+import { resolve } from '~server/container'
 import { getCurrentUser } from '~server/modules/auth/context'
 
 /** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
@@ -16,16 +15,21 @@ const stpInterface: StpInterface = {
   },
 }
 
-export const xltProvider: InfraProvider<XltInstance, { redis: Redis }> = {
-  key: 'xlt',
-  name: 'XLT',
-  order: 50,
-  create({ redis }) {
+/** xlt-token 会话与权限校验：会话存储复用 Redis 单例 */
+export class XltAuth {
+  static readonly key = 'xlt'
+  static readonly order = 50
+
+  #instance!: XltInstance
+
+  constructor(private readonly deps: { redis: RedisClient }) {}
+
+  async asyncInit(): Promise<void> {
     /**
      * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：
      * 历史上签发的就是 UUID 令牌，沿用同一策略以保持已有令牌兼容。
      */
-    return createXltInstance({
+    this.#instance = createXltInstance({
       config: {
         timeout: '7d',
         lifecycle: {
@@ -42,12 +46,17 @@ export const xltProvider: InfraProvider<XltInstance, { redis: Redis }> = {
           },
         },
       },
-      store: new IORedisStore(redis),
+      store: new IORedisStore(this.deps.redis.client),
       stpInterface,
     })
-  },
+  }
+
+  get instance(): XltInstance {
+    return this.#instance
+  }
 }
 
+/** @deprecated 使用 `resolve(XltAuth).instance` */
 export function getXltInstance(): XltInstance {
-  return resolveInfra(xltProvider)
+  return resolve(XltAuth).instance
 }

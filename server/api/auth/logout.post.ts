@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { getXltInstance } from '~server/infra/xlt'
+import { getXltInstance } from '~server/container/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/modules/auth/http-context'
 

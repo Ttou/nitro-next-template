@@ -1,7 +1,7 @@
 import { and, count, desc, eq, exists, like, notExists } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere, readNoticeSubquery } from '~server/modules/notice/notices'

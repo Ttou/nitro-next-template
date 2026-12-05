@@ -5,8 +5,8 @@
  * 删除走 `UNLINK` 以免大键阻塞 Redis 主线程。
  */
 import { destr } from 'destr'
-import { getConfig } from '~server/infra/config'
-import { getRedisClient } from '~server/infra/redis'
+import { getConfig } from '~server/container/infra/config'
+import { getRedisClient } from '~server/container/infra/redis'
 import { logger } from '~server/lib/logger'
 
 /** 与迁移前缓存实现一致：键前缀 `${appName}:cache` */

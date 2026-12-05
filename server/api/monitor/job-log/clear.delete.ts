@@ -1,6 +1,6 @@
 import { defineHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'

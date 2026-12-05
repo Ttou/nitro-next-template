@@ -1,7 +1,7 @@
 import type { MailSendResult } from '~server/lib/mail/mailable'
 import type { EnqueueMailInput, MailType } from '~server/lib/mail/mails'
-import { getMailer } from '~server/infra/mail'
-import { getMailQueue } from '~server/infra/queues'
+import { getMailer } from '~server/container/infra/mail'
+import { getMailQueue } from '~server/container/infra/queues'
 import { isMailType, MAIL_REGISTRY, MAIL_SAMPLE_DATA } from '~server/lib/mail/mails'
 import { createQueuedLog, markMailLogFailed, markMailLogSent, setMailLogSubject } from './mail-log'
 

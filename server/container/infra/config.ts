@@ -1,10 +1,9 @@
-import type { InfraProvider } from '~server/lib/provider-registry'
 import { cwd, env } from 'node:process'
 import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { createLogger } from '~server/lib/logger'
-import { resolveInfra } from '~server/lib/provider-registry'
 
 const logger = createLogger('config')
 
@@ -260,11 +259,19 @@ function envOverrides(): Record<string, unknown> {
   return pruneEmptyObjects(overrides)
 }
 
-export const configProvider: InfraProvider<AppConfig, Record<string, never>> = {
-  key: 'config',
-  name: 'Config',
-  order: 0,
-  async create() {
+/**
+ * 应用配置：加载根目录 `.config.{dev,prod}.yaml`，环境变量覆盖后经 schema 校验。
+ *
+ * 配置加载是异步的，因此放在 `asyncInit`；其他组件通过构造函数注入本实例，
+ * 在自己的 `asyncInit` 里读取 `value`（order 更小的组件先完成初始化）。
+ */
+export class AppConfigService {
+  static readonly key = 'config'
+  static readonly order = 0
+
+  #config!: AppConfig
+
+  async asyncInit(): Promise<void> {
     const { config, configFile } = await loadConfig<AppConfig>({
       cwd: cwd(),
       // 不带扩展名，由 c12 按 .yaml/.yml 等扩展名探测
@@ -283,10 +290,15 @@ export const configProvider: InfraProvider<AppConfig, Record<string, never>> = {
 
     logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
 
-    return config
-  },
+    this.#config = config
+  }
+
+  get value(): AppConfig {
+    return this.#config
+  }
 }
 
+/** @deprecated 使用 `resolve(AppConfigService).value` */
 export function getConfig(): AppConfig {
-  return resolveInfra(configProvider)
+  return resolve(AppConfigService).value
 }

@@ -7,8 +7,8 @@
  */
 import type { Redis } from 'ioredis'
 import { EventEmitter } from 'node:events'
-import { getConfig } from '~server/infra/config'
-import { getRedisClient } from '~server/infra/redis'
+import { getConfig } from '~server/container/infra/config'
+import { getRedisClient } from '~server/container/infra/redis'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('notice-stream')

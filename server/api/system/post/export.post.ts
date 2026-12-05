@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { permission } from '~server/modules/auth/guards'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'

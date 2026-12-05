@@ -1,7 +1,7 @@
 import type { Middleware } from 'nitro/h3'
 import type { OperLogQueueData } from '~server/constants'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
-import { getOperLogQueue } from '~server/infra/queues'
+import { getOperLogQueue } from '~server/container/infra/queues'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'

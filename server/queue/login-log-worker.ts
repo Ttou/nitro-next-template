@@ -3,8 +3,8 @@ import type { LoginLogQueueData } from '~server/constants'
 import { Worker } from 'bullmq'
 import { sysLoginLog } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
-import { getDb } from '~server/infra/db'
-import { getBullConnection, getBullPrefix } from '~server/infra/queues'
+import { getDb } from '~server/container/infra/db'
+import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('login-log')

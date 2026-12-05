@@ -1,6 +1,6 @@
 import type { IJobRunStatusEnum, IJobTriggerTypeEnum } from '~shared/enums'
 import { sysJobLog } from '~db/schema'
-import { getDb } from '~server/infra/db'
+import { getDb } from '~server/container/infra/db'
 
 export interface WriteJobLogInput {
   jobId: string
