@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_MENU_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '菜单管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemMenuController_update',
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, menuKey, ...rest } = await event.req.json()
+    const { id, menuKey, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysMenu.id }).from(sysMenu).where(and(
       eq(sysMenu.id, id),
       eq(sysMenu.menuKey, menuKey),
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysMenu).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysMenu.id, id))
   },

@@ -75,7 +75,7 @@ export class ImportTaskService extends Component<{ cache: CacheService }> {
   }
 
   /** 创建导入任务：行数据写对象存储，元数据写 Redis，任务绑定当前用户 */
-  async create(
+  async createTask(
     module: ImportTaskModule,
     rows: Record<string, unknown>[],
     headers: string[],
@@ -113,7 +113,7 @@ export class ImportTaskService extends Component<{ cache: CacheService }> {
    * 保证同一个任务不会被两个 SSE 连接同时消费；读对象失败时保留对象，
    * 由孤儿清理任务按保留期回收。
    */
-  async consume(taskId: string, userId: string): Promise<ImportTaskPayload | undefined> {
+  async consumeTask(taskId: string, userId: string): Promise<ImportTaskPayload | undefined> {
     const key = this.#metaKey(taskId, userId)
     const options = { namespace: IMPORT_TASK_NAMESPACE }
     const peeked = await this.deps.cache.get<ImportTaskMeta>(key, options)

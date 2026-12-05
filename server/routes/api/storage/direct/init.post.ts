@@ -33,6 +33,6 @@ export default defineValidatedHandler({
       windowSeconds: WINDOW_SECONDS,
     })
 
-    return await resolve(DirectUploadService).init(await event.req.json())
+    return await resolve(DirectUploadService).initSession(await event.req.json())
   },
 })

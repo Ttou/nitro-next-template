@@ -17,7 +17,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemUserController_export',
@@ -34,6 +34,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const { data } = await resolve(UserQueryService).findPage(await event.req.json())
 
-    return await resolve(ExcelService).export(event, exportSystemUserExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemUserExcel(), data)
   },
 })

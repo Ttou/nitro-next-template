@@ -45,7 +45,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
   }
 
   /** 复刻 ContextService.setCurrentUser 的快照构造，只取鉴权需要的列；仅未删除且可用的用户能取到快照 */
-  async load(loginId: string): Promise<ContextCurrentUser> {
+  async loadUser(loginId: string): Promise<ContextCurrentUser> {
     const cached = this.#readCached(loginId)
 
     if (cached) {
@@ -95,12 +95,12 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
       })
     }
 
-    const { roles, depts, ...rest } = user
+    const { roles, depts, ...remainingFields } = user
     const roleList = [...roles]
 
     const snapshot: ContextCurrentUser = {
-      id: rest.id,
-      userName: rest.userName,
+      id: remainingFields.id,
+      userName: remainingFields.userName,
       permissions: uniqBy(roleList.flatMap(role => [...role.menus]), menu => menu.menuKey).map(menu => menu.menuKey),
       roles: roleList.map(role => role.roleKey),
       passwordExpired: await this.deps.passwordPolicy.isExpired(user),

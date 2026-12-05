@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     body: updateCurrentUserPasswordReqSchema(),
   },
   middleware: [
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '个人中心',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'CurrentUserController.updatePassword',

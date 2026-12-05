@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemRoleController_export',
@@ -34,11 +34,11 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildRoleCondition(rest)(sysRole)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildRoleCondition(remainingFields)(sysRole)
 
     const data = await resolve(Database).client.select().from(sysRole).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await resolve(ExcelService).export(event, exportSystemRoleExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemRoleExcel(), data)
   },
 })

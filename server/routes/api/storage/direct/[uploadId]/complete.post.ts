@@ -9,7 +9,7 @@ import { OperLogBusinessTypeEnum } from '~shared/enums'
 /** 完成小文件直传：校验对象后登记文件记录 */
 export default defineHandler({
   middleware: [
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPLOAD,
       method: 'StorageController_directComplete',
@@ -49,6 +49,6 @@ export default defineHandler({
       })
     }
 
-    return await resolve(DirectUploadService).complete(parsed.data.uploadId)
+    return await resolve(DirectUploadService).completeUpload(parsed.data.uploadId)
   },
 })

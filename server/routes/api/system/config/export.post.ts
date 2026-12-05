@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '配置管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemConfigController_export',
@@ -35,11 +35,11 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildConfigCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildConfigCondition(remainingFields)
 
     const data = await resolve(Database).client.select().from(sysConfig).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await resolve(ExcelService).export(event, exportSystemConfigExcel(), data.map(maskConfigValue))
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemConfigExcel(), data.map(maskConfigValue))
   },
 })

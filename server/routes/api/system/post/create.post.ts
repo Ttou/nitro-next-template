@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemPostController_create',

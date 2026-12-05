@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_RUN),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.OTHER,
       method: 'MonitorJobController_run',

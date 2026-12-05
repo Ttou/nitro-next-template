@@ -18,7 +18,7 @@ const MAX_IMPORT_SIZE = 10 * 1024 * 1024
 export default defineHandler({
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_IMPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '配置管理',
       businessType: OperLogBusinessTypeEnum.IMPORT,
       method: 'SystemConfigController_importTemplate',
@@ -55,7 +55,7 @@ export default defineHandler({
     })
     const excel = importSystemConfigExcel()
     const rows = await resolve(ExcelService).readRows(excel, Readable.from(file.data))
-    const taskId = await resolve(ImportTaskService).create(
+    const taskId = await resolve(ImportTaskService).createTask(
       'config',
       rows,
       resolve(ExcelService).getHeaders(excel),

@@ -10,7 +10,7 @@ import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 export default defineHandler({
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_CLEAR),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '缓存监控',
       businessType: OperLogBusinessTypeEnum.CLEAN,
       method: 'MonitorCacheController_clear',

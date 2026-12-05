@@ -26,20 +26,20 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
+    const { page, pageSize, ...remainingFields } = await event.req.json()
     const where = and(
-      rest.noticeTitle
-        ? like(sysNotice.noticeTitle, `%${rest.noticeTitle}%`)
+      remainingFields.noticeTitle
+        ? like(sysNotice.noticeTitle, `%${remainingFields.noticeTitle}%`)
         : undefined,
-      rest.noticeType
-        ? eq(sysNotice.noticeType, rest.noticeType)
+      remainingFields.noticeType
+        ? eq(sysNotice.noticeType, remainingFields.noticeType)
         : undefined,
-      rest.status
-        ? eq(sysNotice.status, rest.status)
+      remainingFields.status
+        ? eq(sysNotice.status, remainingFields.status)
         : undefined,
-      rest.beginTime
-        ? and(gte(sysNotice.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
-            ? lte(sysNotice.createdAt, parseFilterTime(rest.endTime, 'end'))
+      remainingFields.beginTime
+        ? and(gte(sysNotice.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
+            ? lte(sysNotice.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
             : undefined)
         : undefined,
       eq(sysNotice.isDelete, YesOrNoEnum.NO),

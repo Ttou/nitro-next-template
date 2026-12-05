@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemDeptController_update',
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, deptKey, ...rest } = await event.req.json()
+    const { id, deptKey, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysDept.id }).from(sysDept).where(and(
       eq(sysDept.id, id),
       eq(sysDept.deptKey, deptKey),
@@ -49,7 +49,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysDept).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysDept.id, id))
 

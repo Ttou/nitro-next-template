@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemPostController_export',
@@ -34,11 +34,11 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildPostCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildPostCondition(remainingFields)
 
     const data = await resolve(Database).client.select().from(sysPost).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await resolve(ExcelService).export(event, exportSystemPostExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemPostExcel(), data)
   },
 })

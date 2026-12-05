@@ -20,7 +20,7 @@ export default defineValidatedHandler({
     query: storageUploadQuerySchema(),
   },
   middleware: [
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPLOAD,
       method: 'StorageController_upload',

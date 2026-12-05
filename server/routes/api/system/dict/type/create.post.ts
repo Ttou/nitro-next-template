@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemDictTypeController_create',

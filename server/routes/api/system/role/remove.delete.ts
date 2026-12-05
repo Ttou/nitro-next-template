@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemRoleController_remove',

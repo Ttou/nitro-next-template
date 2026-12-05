@@ -89,7 +89,7 @@ export class ExcelService extends Component {
   static override readonly order = 360
 
   /** 下载头沿用既有约定，返回 Web 流供 h3 直接下发 */
-  async export(event: H3Event, definition: IExcelDefinition, data: unknown[]) {
+  async exportWorkbook(event: H3Event, definition: IExcelDefinition, data: unknown[]) {
     const fileName = definition.fileName ?? defaultFileName()
     const stream = new PassThrough()
 

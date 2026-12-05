@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色分配菜单',
       businessType: OperLogBusinessTypeEnum.GRANT,
       method: 'SystemRoleMenuController_assign',

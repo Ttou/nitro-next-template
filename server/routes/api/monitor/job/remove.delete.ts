@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'MonitorJobController_remove',

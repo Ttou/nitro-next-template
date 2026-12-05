@@ -231,22 +231,22 @@ export class StorageFileService extends Component<{ db: Database, requestContext
 
   /** 分页查询文件，附带上传者名称与预览 / 缩略图地址 */
   async findPage(dto: FindStorageFilePageReqDto) {
-    const { page, pageSize, ...rest } = dto
+    const { page, pageSize, ...remainingFields } = dto
     const db = this.deps.db.client
 
     const where = and(
-      rest.originalName
-        ? like(sysStorageFile.originalName, `%${rest.originalName}%`)
+      remainingFields.originalName
+        ? like(sysStorageFile.originalName, `%${remainingFields.originalName}%`)
         : undefined,
-      rest.biz
-        ? eq(sysStorageFile.biz, rest.biz)
+      remainingFields.biz
+        ? eq(sysStorageFile.biz, remainingFields.biz)
         : undefined,
-      rest.visibility
-        ? eq(sysStorageFile.visibility, rest.visibility)
+      remainingFields.visibility
+        ? eq(sysStorageFile.visibility, remainingFields.visibility)
         : undefined,
-      rest.beginTime
-        ? and(gte(sysStorageFile.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
-            ? lte(sysStorageFile.createdAt, parseFilterTime(rest.endTime, 'end'))
+      remainingFields.beginTime
+        ? and(gte(sysStorageFile.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
+            ? lte(sysStorageFile.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
             : undefined)
         : undefined,
     )
@@ -296,7 +296,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
   }
 
   /** 删除文件记录与对应对象，对象删除失败由孤儿清理兜底 */
-  async remove(dto: RemoveReqDto) {
+  async removeFiles(dto: RemoveReqDto) {
     const db = this.deps.db.client
     const records = await db
       .select({

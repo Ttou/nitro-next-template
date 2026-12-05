@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: storageImageCropReqSchema(),
   },
   middleware: [
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'StorageController_cropImage',

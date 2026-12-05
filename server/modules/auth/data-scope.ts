@@ -71,7 +71,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
    * 任一角色为「全部数据」时返回 null 表示不受限；
    * 否则取并集：本人、自定义部门、本部门、本部门及以下。
    */
-  async getFilter(): Promise<(table: UserTable) => SQL | null> {
+  async buildUserFilter(): Promise<(table: UserTable) => SQL | null> {
     const user = this.deps.requestContext.requireCurrentUser()
 
     if (user.dataScopes.some(item => item.scope === DataScopeEnum.ALL)) {
@@ -142,7 +142,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
       return
     }
 
-    const filter = await this.getFilter()
+    const filter = await this.buildUserFilter()
     const [record] = await this.deps.db.client
       .select({ id: sysUser.id })
       .from(sysUser)

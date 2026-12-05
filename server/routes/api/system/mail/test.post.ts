@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_MAIL_TEST),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '邮件服务',
       businessType: OperLogBusinessTypeEnum.OTHER,
       method: 'SystemMailController_test',

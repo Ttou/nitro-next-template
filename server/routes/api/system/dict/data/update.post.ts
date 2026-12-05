@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典数据',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemDictDataController_update',
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, dictValue, ...rest } = await event.req.json()
+    const { id, dictValue, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysDictData.id, dictType: sysDictData.dictType }).from(sysDictData).where(and(
       eq(sysDictData.id, id),
       eq(sysDictData.dictValue, dictValue),
@@ -49,13 +49,13 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysDictData).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysDictData.id, id))
 
     // 更新可能把字典数据改挂到其他字典类型，旧、新类型的缓存都要失效
     await resolve(CacheService).delete([
-      ...new Set([oldRecord.dictType, rest.dictType]),
+      ...new Set([oldRecord.dictType, remainingFields.dictType]),
     ].map(systemDictCacheKey))
   },
 })

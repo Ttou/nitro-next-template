@@ -38,7 +38,7 @@ export default defineValidatedHandler({
     body: loginReqSchema(),
   },
   middleware: [
-    LoginLogService.loginLog(),
+    LoginLogService.withLoginLog(),
   ],
   meta: {
     openAPI: {

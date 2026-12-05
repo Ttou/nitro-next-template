@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '通知公告',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemNoticeController_remove',

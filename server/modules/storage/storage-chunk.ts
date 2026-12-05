@@ -60,7 +60,7 @@ export class ChunkUploadService extends Component<{
    * 内容命中秒传时直接复用已有文件；同指纹会话仍有效时续传并同步已上传分片，
    * 否则中止旧会话后新建上传任务。
    */
-  async init(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
+  async initSession(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
     const ownerId = this.deps.requestContext.requireCurrentUser().id
     const cache = this.#cache()
     const options = { namespace: UPLOAD_NAMESPACE }
@@ -170,7 +170,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 合并分片：校验分片完整性后合并，再按文件头校验类型并登记 */
-  async complete(uploadId: string) {
+  async completeUpload(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
     const parts = await listMultipartParts(session.key, session.s3UploadId)
       .catch(() => {
@@ -253,7 +253,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 中止分片上传，回收存储侧已上传分片 */
-  async abort(uploadId: string) {
+  async abortUpload(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
 
     // 与 complete 互斥：会话已被对方认领时不能再删对象，否则会删掉刚登记的文件
@@ -332,26 +332,26 @@ export class ChunkUploadService extends Component<{
 
   /** 从 Redis hash 还原会话 */
   async #getSession(uploadId: string): Promise<ChunkSession | undefined> {
-    const hash = await this.#cache().hgetAll(uploadId, { namespace: UPLOAD_NAMESPACE })
+    const sessionFields = await this.#cache().hgetAll(uploadId, { namespace: UPLOAD_NAMESPACE })
 
-    if (!hash) {
+    if (!sessionFields) {
       return undefined
     }
 
     return {
-      uploadId: hash.uploadId!,
-      ownerId: hash.ownerId!,
-      fingerprint: hash.fingerprint!,
-      fileName: hash.fileName!,
-      size: Number(hash.size),
-      chunkSize: Number(hash.chunkSize),
-      totalChunks: Number(hash.totalChunks),
-      visibility: hash.visibility! as IStorageVisibilityEnum,
-      biz: hash.biz! as IStorageBizEnum,
-      key: hash.key!,
-      contentType: hash.contentType!,
-      s3UploadId: hash.s3UploadId!,
-      hash: hash.hash || undefined,
+      uploadId: sessionFields.uploadId!,
+      ownerId: sessionFields.ownerId!,
+      fingerprint: sessionFields.fingerprint!,
+      fileName: sessionFields.fileName!,
+      size: Number(sessionFields.size),
+      chunkSize: Number(sessionFields.chunkSize),
+      totalChunks: Number(sessionFields.totalChunks),
+      visibility: sessionFields.visibility! as IStorageVisibilityEnum,
+      biz: sessionFields.biz! as IStorageBizEnum,
+      key: sessionFields.key!,
+      contentType: sessionFields.contentType!,
+      s3UploadId: sessionFields.s3UploadId!,
+      hash: sessionFields.hash || undefined,
     }
   }
 

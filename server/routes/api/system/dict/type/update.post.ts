@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemDictTypeController_update',
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, dictType, ...rest } = await event.req.json()
+    const { id, dictType, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysDictType.id }).from(sysDictType).where(and(
       eq(sysDictType.id, id),
       eq(sysDictType.dictType, dictType),
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysDictType).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysDictType.id, id))
   },

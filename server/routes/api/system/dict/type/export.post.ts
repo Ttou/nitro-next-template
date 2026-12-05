@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemDictTypeController_export',
@@ -34,11 +34,11 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildDictTypeCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildDictTypeCondition(remainingFields)
 
     const data = await resolve(Database).client.select().from(sysDictType).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await resolve(ExcelService).export(event, exportSystemDictTypeExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemDictTypeExcel(), data)
   },
 })

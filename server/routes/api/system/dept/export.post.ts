@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemDeptController_export',
@@ -60,6 +60,6 @@ export default defineValidatedHandler({
         : '',
     }))
 
-    return await resolve(ExcelService).export(event, exportSystemDeptExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemDeptExcel(), data)
   },
 })

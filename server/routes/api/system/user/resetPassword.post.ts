@@ -27,7 +27,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemUserController_resetPassword',

@@ -27,13 +27,13 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
+    const { page, pageSize, ...remainingFields } = await event.req.json()
 
     // 条件只构造一次，列表与 count 共用；是否已关联用子查询表达，省掉一次预查询
     const buildCondition = resolve(UserQueryService).buildAllocatedCondition({
-      userName: rest.userName,
-      nickName: rest.nickName,
-      allocatedUsers: resolve(Database).client.select({ userId: relUserRole.userId }).from(relUserRole).where(eq(relUserRole.roleId, rest.id)),
+      userName: remainingFields.userName,
+      nickName: remainingFields.nickName,
+      allocatedUsers: resolve(Database).client.select({ userId: relUserRole.userId }).from(relUserRole).where(eq(relUserRole.roleId, remainingFields.id)),
       allocated: false,
     })
 

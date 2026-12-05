@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemRoleController_update',
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, roleKey, deptIds, ...rest } = await event.req.json()
+    const { id, roleKey, deptIds, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
       eq(sysRole.id, id),
       eq(sysRole.roleKey, roleKey),
@@ -57,7 +57,7 @@ export default defineValidatedHandler({
       await tx
         .update(sysRole)
         .set({
-          ...rest,
+          ...remainingFields,
           updateBy,
         })
         .where(eq(sysRole.id, id))

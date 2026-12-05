@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_MAIL_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '邮件服务',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemMailController_remove',

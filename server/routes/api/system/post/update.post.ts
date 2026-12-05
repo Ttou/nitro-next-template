@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemPostController_update',
@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, postKey, ...rest } = await event.req.json()
+    const { id, postKey, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(and(
       eq(sysPost.id, id),
       eq(sysPost.postKey, postKey),
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysPost).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysPost.id, id))
   },

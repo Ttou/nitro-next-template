@@ -27,8 +27,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildLoginLogCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildLoginLogCondition(remainingFields)
 
     const [data, [totalRow]] = await Promise.all([
       resolve(Database).client.select().from(sysLoginLog).where(where).orderBy(desc(sysLoginLog.operateTime)).limit(pageSize).offset((page - 1) * pageSize),

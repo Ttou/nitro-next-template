@@ -20,29 +20,29 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
    * 关系查询会把表别名成 `d0`，所以条件按「传入哪张表就基于哪张表」构造。
    */
   async findPage(dto: FindSystemUserPageReqDto) {
-    const { page, pageSize, deptId, ...rest } = dto
-    const dataScope = await this.deps.dataScope.getFilter()
+    const { page, pageSize, deptId, ...remainingFields } = dto
+    const dataScope = await this.deps.dataScope.buildUserFilter()
     const db = this.deps.db.client
 
     // and() 在参数全空时返回 undefined，关系查询的 RAW 回调不接受，这里兜底成恒真条件
     const buildCondition = (table: UserTable): SQL => and(
-      rest.userName
-        ? like(table.userName, `%${rest.userName}%`)
+      remainingFields.userName
+        ? like(table.userName, `%${remainingFields.userName}%`)
         : undefined,
-      rest.nickName
-        ? like(table.nickName, `%${rest.nickName}%`)
+      remainingFields.nickName
+        ? like(table.nickName, `%${remainingFields.nickName}%`)
         : undefined,
-      rest.phone
-        ? like(table.phone, `%${rest.phone}%`)
+      remainingFields.phone
+        ? like(table.phone, `%${remainingFields.phone}%`)
         : undefined,
-      rest.email
-        ? like(table.email, `%${rest.email}%`)
+      remainingFields.email
+        ? like(table.email, `%${remainingFields.email}%`)
         : undefined,
-      rest.sex
-        ? eq(table.sex, rest.sex)
+      remainingFields.sex
+        ? eq(table.sex, remainingFields.sex)
         : undefined,
-      rest.isAvailable
-        ? eq(table.isAvailable, rest.isAvailable)
+      remainingFields.isAvailable
+        ? eq(table.isAvailable, remainingFields.isAvailable)
         : undefined,
       eq(table.isDelete, YesOrNoEnum.NO),
       dataScope(table) ?? undefined,

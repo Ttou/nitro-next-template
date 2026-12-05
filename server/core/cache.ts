@@ -73,7 +73,7 @@ export class CacheService extends Component<{
    * 在 handler 的 `middleware` 数组里引用即可，且必须排在权限校验之后：
    * 命中缓存时不会再执行权限中间件之后的任何逻辑，顺序颠倒会把缓存响应发给未授权请求。
    */
-  static cache(options: CacheMiddlewareOptions): Middleware {
+  static withCache(options: CacheMiddlewareOptions): Middleware {
     return (event, next) => resolve(CacheService).serveCached(event, next, options)
   }
 
@@ -106,7 +106,7 @@ export class CacheService extends Component<{
   }
 
   /** 拼接带全局前缀的完整缓存键，监控页按前缀扫描时也用它 */
-  key(key: string, options?: CacheKeyOptions): string {
+  buildKey(key: string, options?: CacheKeyOptions): string {
     return [
       this.#prefix(options?.namespace),
       key,
@@ -116,7 +116,7 @@ export class CacheService extends Component<{
   /** 读取并反序列化缓存，未命中或读取失败时返回 null */
   async get<T>(key: string, options?: CacheKeyOptions): Promise<T | null> {
     try {
-      return destr<T>(await this.deps.redis.client.get(this.key(key, options)))
+      return destr<T>(await this.deps.redis.client.get(this.buildKey(key, options)))
     }
     catch (error) {
       this.logger.error(error, '缓存读取失败')
@@ -127,7 +127,7 @@ export class CacheService extends Component<{
   /** 写入缓存；expire 直接作为 SETEX 秒数 */
   async set(key: string, value: unknown, expire: number, options?: CacheKeyOptions): Promise<void> {
     try {
-      await this.deps.redis.client.setex(this.key(key, options), expire, JSON.stringify(value))
+      await this.deps.redis.client.setex(this.buildKey(key, options), expire, JSON.stringify(value))
     }
     catch (error) {
       this.logger.error(error, '缓存设置失败')
@@ -141,7 +141,7 @@ export class CacheService extends Component<{
     }
 
     try {
-      await this.deps.redis.client.unlink(keys.map(key => this.key(key, options)))
+      await this.deps.redis.client.unlink(keys.map(key => this.buildKey(key, options)))
     }
     catch (error) {
       this.logger.error(error, '删除多个缓存失败')
@@ -155,7 +155,7 @@ export class CacheService extends Component<{
    * 其余立即失败，避免两个调用方同时进入后续的合并、登记与对象删除。
    */
   async claim(key: string, options?: CacheKeyOptions): Promise<boolean> {
-    return (await this.deps.redis.client.unlink(this.key(key, options))) > 0
+    return (await this.deps.redis.client.unlink(this.buildKey(key, options))) > 0
   }
 
   /**
@@ -165,7 +165,7 @@ export class CacheService extends Component<{
    * 计数到点自然归零。`ttlSeconds` 省略时键永不过期，调用方需自行删除。
    */
   async incr(key: string, ttlSeconds?: number, options?: CacheKeyOptions): Promise<number> {
-    const fullKey = this.key(key, options)
+    const fullKey = this.buildKey(key, options)
     const value = await this.deps.redis.client.incr(fullKey)
 
     if (value === 1 && ttlSeconds !== undefined) {
@@ -181,7 +181,7 @@ export class CacheService extends Component<{
    * 不做归一化：锁定剩余时长、验证码有效期等判断都要区分「不存在」与「永不过期」。
    */
   async ttl(key: string, options?: CacheKeyOptions): Promise<number> {
-    return this.deps.redis.client.ttl(this.key(key, options))
+    return this.deps.redis.client.ttl(this.buildKey(key, options))
   }
 
   /**
@@ -191,7 +191,7 @@ export class CacheService extends Component<{
    */
   async setIfAbsent(key: string, value: unknown, ttlSeconds: number, options?: CacheKeyOptions): Promise<boolean> {
     const result = await this.deps.redis.client.set(
-      this.key(key, options),
+      this.buildKey(key, options),
       JSON.stringify(value),
       'EX',
       ttlSeconds,
@@ -207,7 +207,7 @@ export class CacheService extends Component<{
    * 并发调用只有一个能拿到值，其余拿到 null，天然实现「只能消费一次」。
    */
   async getdel<T>(key: string, options?: CacheKeyOptions): Promise<T | null> {
-    const raw = await this.deps.redis.client.getdel(this.key(key, options))
+    const raw = await this.deps.redis.client.getdel(this.buildKey(key, options))
 
     return raw === null
       ? null
@@ -216,7 +216,7 @@ export class CacheService extends Component<{
 
   /** 写入 hash 并设置过期，用于上传会话等多字段状态；字段值必须是字符串 */
   async hset(key: string, fields: Record<string, string>, ttlSeconds?: number, options?: CacheKeyOptions): Promise<void> {
-    const fullKey = this.key(key, options)
+    const fullKey = this.buildKey(key, options)
     const multi = this.deps.redis.client.multi().hset(fullKey, fields)
 
     if (ttlSeconds !== undefined) {
@@ -228,10 +228,10 @@ export class CacheService extends Component<{
 
   /** 读取 hash，键不存在时返回 null（空 hash 与不存在无法区分，统一按不存在处理） */
   async hgetAll(key: string, options?: CacheKeyOptions): Promise<Record<string, string> | null> {
-    const hash = await this.deps.redis.client.hgetall(this.key(key, options))
+    const fields = await this.deps.redis.client.hgetall(this.buildKey(key, options))
 
-    return hash && Object.keys(hash).length > 0
-      ? hash
+    return fields && Object.keys(fields).length > 0
+      ? fields
       : null
   }
 
@@ -348,7 +348,7 @@ export class CacheService extends Component<{
   async clear(): Promise<void> {
     try {
       // 清空必须扫完整个前缀，不能受监控页的扫描上限约束
-      const keys = await this.scanKeys(this.key('*'), Number.POSITIVE_INFINITY)
+      const keys = await this.scanKeys(this.buildKey('*'), Number.POSITIVE_INFINITY)
 
       if (keys.length > 0) {
         await this.deps.redis.client.unlink(keys)

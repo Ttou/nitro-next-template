@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '配置管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemConfigController_update',
@@ -35,7 +35,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, configKey, ...rest } = await event.req.json()
+    const { id, configKey, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysConfig.id }).from(sysConfig).where(and(
       eq(sysConfig.id, id),
       eq(sysConfig.configKey, configKey),
@@ -50,10 +50,10 @@ export default defineValidatedHandler({
     }
 
     // 敏感键在列表里是掩码：表单原样提交时保留库中现值，避免把掩码写进配置
-    const { configValue, ...others } = rest
+    const { configValue, ...others } = remainingFields
     const values = SENSITIVE_CONFIG_KEYS.has(configKey) && configValue === CONFIG_VALUE_MASK
       ? others
-      : rest
+      : remainingFields
 
     await resolve(Database).client.update(sysConfig).set({
       ...values,

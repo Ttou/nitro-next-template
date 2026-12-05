@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_OPER_LOG_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '操作日志',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'MonitorOperLogController_export',
@@ -35,11 +35,11 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page: _page, pageSize: _pageSize, ...rest } = await event.req.json()
-    const where = buildOperLogCondition(rest)
+    const { page: _page, pageSize: _pageSize, ...remainingFields } = await event.req.json()
+    const where = buildOperLogCondition(remainingFields)
 
     const data = await resolve(Database).client.select().from(sysOperLog).where(where).orderBy(desc(sysOperLog.operateTime))
 
-    return await resolve(ExcelService).export(event, exportMonitorOperLogExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportMonitorOperLogExcel(), data)
   },
 })

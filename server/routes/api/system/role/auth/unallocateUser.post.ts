@@ -17,7 +17,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色分配用户',
       businessType: OperLogBusinessTypeEnum.GRANT,
       method: 'SystemRoleAuthController_unallocateUser',

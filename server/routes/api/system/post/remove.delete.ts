@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemPostController_remove',

@@ -27,16 +27,16 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
+    const { page, pageSize, ...remainingFields } = await event.req.json()
     const ids = await resolve(XltAuth).instance.stpLogic.getOnlineLoginIds({ page: page - 1, pageSize })
 
     const result = await resolve(Database).client.select().from(sysUser).where(and(
       inArray(sysUser.id, ids),
-      rest.userName
-        ? like(sysUser.userName, `%${rest.userName}%`)
+      remainingFields.userName
+        ? like(sysUser.userName, `%${remainingFields.userName}%`)
         : undefined,
-      rest.nickName
-        ? like(sysUser.nickName, `%${rest.nickName}%`)
+      remainingFields.nickName
+        ? like(sysUser.nickName, `%${remainingFields.nickName}%`)
         : undefined,
     ))
 

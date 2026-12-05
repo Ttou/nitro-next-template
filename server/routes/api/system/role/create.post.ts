@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemRoleController_create',
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { roleKey, deptIds, ...rest } = await event.req.json()
+    const { roleKey, deptIds, ...remainingFields } = await event.req.json()
     // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同 key 角色不占用名额
     const [oldRecord] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
       eq(sysRole.isDelete, YesOrNoEnum.NO),
@@ -60,10 +60,10 @@ export default defineValidatedHandler({
       await tx
         .insert(sysRole)
         .values({
-          ...rest,
+          ...remainingFields,
           id,
           roleKey,
-          isAvailable: rest.isAvailable ?? YesOrNoEnum.YES,
+          isAvailable: remainingFields.isAvailable ?? YesOrNoEnum.YES,
           createBy,
         })
 

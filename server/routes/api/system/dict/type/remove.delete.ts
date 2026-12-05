@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemDictTypeController_remove',

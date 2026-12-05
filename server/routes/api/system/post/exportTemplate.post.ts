@@ -21,6 +21,6 @@ export default defineHandler({
     },
   },
   async handler(event) {
-    return await resolve(ExcelService).export(event, importSystemPostExcel(), [])
+    return await resolve(ExcelService).exportWorkbook(event, importSystemPostExcel(), [])
   },
 })

@@ -26,8 +26,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildDictTypeCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildDictTypeCondition(remainingFields)
 
     const [data, [totalRow]] = await Promise.all([
       resolve(Database).client.select().from(sysDictType).where(where).orderBy(desc(sysDictType.createdAt)).limit(pageSize).offset((page - 1) * pageSize),

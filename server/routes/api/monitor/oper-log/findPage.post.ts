@@ -26,8 +26,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildOperLogCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildOperLogCondition(remainingFields)
 
     const [data, [totalRow]] = await Promise.all([
       resolve(Database).client.select().from(sysOperLog).where(where).orderBy(desc(sysOperLog.operateTime)).limit(pageSize).offset((page - 1) * pageSize),

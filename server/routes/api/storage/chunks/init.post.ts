@@ -33,6 +33,6 @@ export default defineValidatedHandler({
       windowSeconds: WINDOW_SECONDS,
     })
 
-    return await resolve(ChunkUploadService).init(await event.req.json())
+    return await resolve(ChunkUploadService).initSession(await event.req.json())
   },
 })

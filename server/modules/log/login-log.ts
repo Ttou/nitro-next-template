@@ -9,13 +9,13 @@ import { resolveErrorStatus } from '~server/lib/http-status'
 /**
  * 登录日志中间件：记录 IP、账号、UA 与结果后异步入队，不阻塞登录响应。
  *
- * `loginLog` 是静态工厂，把 resolve 推迟到请求期（路由模块在启动期加载）。
+ * `withLoginLog` 是静态工厂，把 resolve 推迟到请求期（路由模块在启动期加载）。
  */
 export class LoginLogService extends Component<{ queues: QueueRegistry }> {
   static override readonly key = 'loginLog'
   static override readonly order = 330
 
-  static loginLog(): Middleware {
+  static withLoginLog(): Middleware {
     return (event, next) => resolve(LoginLogService).record(event, next)
   }
 

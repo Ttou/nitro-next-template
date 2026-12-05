@@ -26,10 +26,10 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
+    const { page, pageSize, ...remainingFields } = await event.req.json()
 
     // 关系查询会别名表，条件按传入的表构造
-    const buildCondition = buildRoleCondition(rest)
+    const buildCondition = buildRoleCondition(remainingFields)
 
     const [data, [totalRow]] = await Promise.all([
       resolve(Database).client.query.sysRole.findMany({

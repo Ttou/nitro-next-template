@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { key, page, pageSize } = await event.req.json()
-    let pattern = resolve(CacheService).key(key ?? '*')
+    let pattern = resolve(CacheService).buildKey(key ?? '*')
 
     if (!pattern.endsWith(':*')) {
       pattern += ':*'

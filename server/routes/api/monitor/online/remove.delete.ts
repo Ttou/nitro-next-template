@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_ONLINE_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '在线用户',
       businessType: OperLogBusinessTypeEnum.FORCE,
       method: 'MonitorOnlineController_remove',

@@ -72,7 +72,7 @@ export class AuthGuard extends Component<{
         })
       }
 
-      const user = await this.deps.userSnapshot.load(loginResult.loginId)
+      const user = await this.deps.userSnapshot.loadUser(loginResult.loginId)
       this.deps.requestContext.setCurrentUser(user)
       this.#assertPasswordNotExpired(event.url.pathname, user)
 

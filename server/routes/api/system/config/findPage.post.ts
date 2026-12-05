@@ -27,8 +27,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildConfigCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildConfigCondition(remainingFields)
 
     const [data, [totalRow]] = await Promise.all([
       resolve(Database).client.select().from(sysConfig).where(where).orderBy(desc(sysConfig.createdAt)).limit(pageSize).offset((page - 1) * pageSize),

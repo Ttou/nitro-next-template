@@ -49,14 +49,14 @@ function serializeParams(body: unknown) {
 /**
  * 操作日志中间件：记录操作人、脱敏入参与耗时后异步入队。
  *
- * `operLog` 是静态工厂：路由模块在启动期加载，早于容器初始化，
+ * `withOperLog` 是静态工厂：路由模块在启动期加载，早于容器初始化，
  * 因此工厂只返回闭包，把 `resolve(OperLogService)` 推迟到请求期。
  */
 export class OperLogService extends Component<{ queues: QueueRegistry, requestContext: RequestContext }> {
   static override readonly key = 'operLog'
   static override readonly order = 320
 
-  static operLog(metadata: OperLogMetadata): Middleware {
+  static withOperLog(metadata: OperLogMetadata): Middleware {
     return (event, next) => resolve(OperLogService).record(event, next, metadata)
   }
 

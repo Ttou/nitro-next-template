@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     query: findSystemDictDetailByKeyReqSchema(),
   },
   middleware: [
-    CacheService.cache({
+    CacheService.withCache({
       // 中间件先于 query 校验执行，这里用原始值构造键；非法入参进不了 handler，也不会写缓存
       key: event => systemDictCacheKey(String(getQuery<{ dictType?: string }>(event).dictType ?? '')),
       ttl: DICT_CACHE_TTL,

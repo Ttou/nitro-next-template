@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_MENU_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '菜单管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemMenuController_remove',

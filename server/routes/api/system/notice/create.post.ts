@@ -17,7 +17,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '通知公告',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemNoticeController_create',

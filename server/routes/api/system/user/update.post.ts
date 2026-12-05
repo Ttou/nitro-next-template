@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemUserController_update',
@@ -36,7 +36,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, userName, roleIds, deptIds, postIds, ...rest } = await event.req.json()
+    const { id, userName, roleIds, deptIds, postIds, ...remainingFields } = await event.req.json()
 
     const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
       eq(sysUser.id, id),
@@ -57,17 +57,17 @@ export default defineValidatedHandler({
     await dataScope.assertRolesGrantable(roleIds)
 
     // 与 updateAvailable 保持一致：不允许通过编辑表单把当前登录用户改成停用，避免自锁
-    if (resolve(RequestContext).requireCurrentUser().id === id && rest.isAvailable === YesOrNoEnum.NO) {
+    if (resolve(RequestContext).requireCurrentUser().id === id && remainingFields.isAvailable === YesOrNoEnum.NO) {
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR),
       })
     }
 
-    if (rest.email) {
+    if (remainingFields.email) {
       const [emailConflict] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
         ne(sysUser.id, id),
-        eq(sysUser.email, rest.email),
+        eq(sysUser.email, remainingFields.email),
         eq(sysUser.isDelete, YesOrNoEnum.NO),
       )).limit(1)
 
@@ -99,7 +99,7 @@ export default defineValidatedHandler({
       await tx
         .update(sysUser)
         .set({
-          ...rest,
+          ...remainingFields,
           updateBy,
         })
         .where(eq(sysUser.id, id))
@@ -128,7 +128,7 @@ export default defineValidatedHandler({
     })
 
     // 停用后必须强制下线，否则已签发的令牌在 7 天有效期内仍可继续访问
-    if (rest.isAvailable === YesOrNoEnum.NO) {
+    if (remainingFields.isAvailable === YesOrNoEnum.NO) {
       await resolve(XltAuth).instance.stpLogic.logoutByLoginId(id)
     }
 

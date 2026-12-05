@@ -40,6 +40,6 @@ export default defineHandler({
       })
     }
 
-    await resolve(ChunkUploadService).abort(parsed.data.uploadId)
+    await resolve(ChunkUploadService).abortUpload(parsed.data.uploadId)
   },
 })

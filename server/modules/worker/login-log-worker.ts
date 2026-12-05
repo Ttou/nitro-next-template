@@ -20,10 +20,10 @@ export class LoginLogWorker extends QueueWorker<LoginLogQueueData, {
 
   async process(job: Job<LoginLogQueueData>): Promise<void> {
     // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
-    const { ip, operateTime, ...rest } = job.data
+    const { ip, operateTime, ...remainingFields } = job.data
 
     await this.deps.db.client.insert(sysLoginLog).values({
-      ...rest,
+      ...remainingFields,
       ip,
       // 待接入第三方 IP 归属地服务后替换
       location: '内网IP',

@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'StorageController_remove',
@@ -29,6 +29,6 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    await resolve(StorageFileService).remove(await event.req.json())
+    await resolve(StorageFileService).removeFiles(await event.req.json())
   },
 })

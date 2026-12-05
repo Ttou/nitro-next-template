@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '配置管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemConfigController_create',

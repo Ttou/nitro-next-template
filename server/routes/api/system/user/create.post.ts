@@ -23,7 +23,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_CREATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemUserController_create',
@@ -38,7 +38,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { userName, email, roleIds, deptIds, postIds, ...rest } = await event.req.json()
+    const { userName, email, roleIds, deptIds, postIds, ...remainingFields } = await event.req.json()
 
     // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同名账号不占用名额
     const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
@@ -58,7 +58,7 @@ export default defineValidatedHandler({
       })
     }
 
-    const password = await bcryptCrypto(rest.password)
+    const password = await bcryptCrypto(remainingFields.password)
     const [roles, depts, posts] = await Promise.all([
       resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
         inArray(sysRole.id, roleIds),
@@ -80,13 +80,13 @@ export default defineValidatedHandler({
       await tx
         .insert(sysUser)
         .values({
-          ...rest,
+          ...remainingFields,
           id,
           userName,
           email,
           password,
           passwordUpdatedAt: new Date(),
-          isAvailable: rest.isAvailable ?? YesOrNoEnum.YES,
+          isAvailable: remainingFields.isAvailable ?? YesOrNoEnum.YES,
           isDelete: YesOrNoEnum.NO,
           createBy,
         })
@@ -118,7 +118,7 @@ export default defineValidatedHandler({
         bizType: 'user',
         bizId: id,
         data: {
-          userName: rest.nickName || userName,
+          userName: remainingFields.nickName || userName,
           loginUrl: `${resolve(MailerService).publicUrl}/login`,
         },
       }).catch(error => resolve(LoggerService).for('user-create').error(error))

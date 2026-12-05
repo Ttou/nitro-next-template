@@ -25,7 +25,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemUserController_updateAvailable',

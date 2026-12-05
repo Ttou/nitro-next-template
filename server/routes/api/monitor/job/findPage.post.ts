@@ -27,8 +27,8 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { page, pageSize, ...rest } = await event.req.json()
-    const where = buildJobCondition(rest)
+    const { page, pageSize, ...remainingFields } = await event.req.json()
+    const where = buildJobCondition(remainingFields)
 
     const [rows, [totalRow]] = await Promise.all([
       resolve(Database).client.select().from(sysJob).where(where).orderBy(desc(sysJob.createdAt)).limit(pageSize).offset((page - 1) * pageSize),

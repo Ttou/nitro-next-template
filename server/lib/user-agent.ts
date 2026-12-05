@@ -11,6 +11,6 @@ import { UAParser } from 'ua-parser-js'
  */
 export function parseUserAgent(userAgent: string): UserAgentSerDto {
   // ua 是原始字符串，不需要展开
-  const { ua, ...rest } = UAParser(userAgent)
-  return toCamelCaseKeys(flattenObject(rest as Record<string, unknown>)) as UserAgentSerDto
+  const { ua, ...remainingFields } = UAParser(userAgent)
+  return toCamelCaseKeys(flattenObject(remainingFields as Record<string, unknown>)) as UserAgentSerDto
 }

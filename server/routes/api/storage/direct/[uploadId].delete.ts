@@ -40,6 +40,6 @@ export default defineHandler({
       })
     }
 
-    await resolve(DirectUploadService).abort(parsed.data.uploadId)
+    await resolve(DirectUploadService).abortUpload(parsed.data.uploadId)
   },
 })

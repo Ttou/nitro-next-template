@@ -200,7 +200,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 5. 异步任务与监控
 
-- 登录成功/失败由 `loginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `operLog()` 中间件投入 `oper_log` 队列。
+- 登录成功/失败由 `withLoginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `withOperLog()` 中间件投入 `oper_log` 队列。
 - 原生 BullMQ `Worker` 在容器中注册（`server/modules/worker/*`），随容器初始化启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
 - 定时任务由 BullMQ Job Scheduler 驱动：`sys_job` 保存 Cron 与启停状态，进程启动时把启用记录同步为调度器，`sys_job_log` 记录每次执行的触发方式、状态、耗时与结果摘要。管理端提供增删改查、启停与手动执行；任务处理器在 `server/modules/job/job-tasks.ts` 注册，新增任务只需注册处理器即可配置调度。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。

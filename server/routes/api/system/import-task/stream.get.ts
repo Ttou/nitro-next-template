@@ -20,7 +20,7 @@ const HEARTBEAT_INTERVAL = 15_000
 export default defineHandler({
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
-    const task = await resolve(ImportTaskService).consume(taskId, resolve(RequestContext).requireCurrentUser().id)
+    const task = await resolve(ImportTaskService).consumeTask(taskId, resolve(RequestContext).requireCurrentUser().id)
 
     if (!task) {
       throw new HTTPError({

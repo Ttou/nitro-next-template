@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'MonitorJobController_update',
@@ -39,7 +39,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, jobKey, ...rest } = await event.req.json()
+    const { id, jobKey, ...remainingFields } = await event.req.json()
 
     const [oldRecord] = await resolve(Database).client.select({
       id: sysJob.id,
@@ -57,9 +57,9 @@ export default defineValidatedHandler({
       })
     }
 
-    assertValidCron(rest.cronExpression)
+    assertValidCron(remainingFields.cronExpression)
 
-    const isAvailable = rest.isAvailable ?? oldRecord.isAvailable
+    const isAvailable = remainingFields.isAvailable ?? oldRecord.isAvailable
 
     if (isAvailable === YesOrNoEnum.YES && !findJobTask(jobKey)) {
       throw new HTTPError({
@@ -69,7 +69,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysJob).set({
-      ...rest,
+      ...remainingFields,
       isAvailable,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysJob.id, id))
@@ -78,7 +78,7 @@ export default defineValidatedHandler({
       await resolve(JobSchedulerService).schedule({
         id,
         jobKey,
-        cronExpression: rest.cronExpression,
+        cronExpression: remainingFields.cronExpression,
       })
     }
     else {

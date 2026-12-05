@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_EXPORT),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '字典数据',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemDictDataController_export',
@@ -46,6 +46,6 @@ export default defineValidatedHandler({
       eq(sysDictData.isDelete, YesOrNoEnum.NO),
     ))
 
-    return await resolve(ExcelService).export(event, exportSystemDictDataExcel(), data)
+    return await resolve(ExcelService).exportWorkbook(event, exportSystemDictDataExcel(), data)
   },
 })

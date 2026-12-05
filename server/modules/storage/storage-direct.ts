@@ -52,7 +52,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 初始化直传：命中秒传直接返回已有文件，否则下发预签名 PUT 地址 */
-  async init(dto: StorageDirectInitReqDto): Promise<StorageDirectSessionResDto> {
+  async initSession(dto: StorageDirectInitReqDto): Promise<StorageDirectSessionResDto> {
     const ownerId = this.deps.requestContext.requireCurrentUser().id
 
     // 秒传：同用户上传过相同内容时直接返回已有文件
@@ -107,7 +107,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 完成直传：校验对象大小与文件头，按需压缩后登记文件记录 */
-  async complete(uploadId: string) {
+  async completeUpload(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
 
     // 认领会话：并发 complete 只有先删掉会话的一方继续，其余立即失败。
@@ -193,7 +193,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 取消直传：删除可能已写入的对象并清理会话 */
-  async abort(uploadId: string) {
+  async abortUpload(uploadId: string) {
     const session = await this.#assertOwnedSession(uploadId)
 
     // 与 complete 互斥：会话已被对方认领时不能再删对象，否则会删掉刚登记的文件
@@ -217,16 +217,16 @@ export class DirectUploadService extends Component<{
 
   /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */
   async #assertOwnedSession(uploadId: string): Promise<DirectSession> {
-    const hash = await this.#cache().hgetAll(uploadId, { namespace: DIRECT_NAMESPACE })
+    const sessionFields = await this.#cache().hgetAll(uploadId, { namespace: DIRECT_NAMESPACE })
 
-    if (!hash) {
+    if (!sessionFields) {
       throw new HTTPError({
         status: 400,
         message: '上传会话不存在或已过期',
       })
     }
 
-    if (hash.ownerId !== this.deps.requestContext.requireCurrentUser().id) {
+    if (sessionFields.ownerId !== this.deps.requestContext.requireCurrentUser().id) {
       throw new HTTPError({
         status: 400,
         message: '无权操作该上传会话',
@@ -234,16 +234,16 @@ export class DirectUploadService extends Component<{
     }
 
     return {
-      uploadId: hash.uploadId!,
-      ownerId: hash.ownerId!,
-      fileName: hash.fileName!,
-      size: Number(hash.size),
-      key: hash.key!,
-      contentType: hash.contentType!,
-      visibility: hash.visibility! as IStorageVisibilityEnum,
-      biz: hash.biz! as IStorageBizEnum,
-      hash: hash.hash || undefined,
-      compress: hash.compress === '1',
+      uploadId: sessionFields.uploadId!,
+      ownerId: sessionFields.ownerId!,
+      fileName: sessionFields.fileName!,
+      size: Number(sessionFields.size),
+      key: sessionFields.key!,
+      contentType: sessionFields.contentType!,
+      visibility: sessionFields.visibility! as IStorageVisibilityEnum,
+      biz: sessionFields.biz! as IStorageBizEnum,
+      hash: sessionFields.hash || undefined,
+      compress: sessionFields.compress === '1',
     }
   }
 

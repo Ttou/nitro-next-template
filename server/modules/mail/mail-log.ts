@@ -110,22 +110,22 @@ export class MailLogService extends Component<{ db: Database }> {
 
   /** 分页查询邮件日志，支持按收件人、类型、状态与时间范围过滤 */
   async findPage(dto: FindSystemMailLogPageReqDto) {
-    const { page, pageSize, ...rest } = dto
+    const { page, pageSize, ...remainingFields } = dto
     const db = this.deps.db.client
 
     const where = and(
-      rest.toAddress
-        ? like(sysMailLog.toAddress, `%${rest.toAddress}%`)
+      remainingFields.toAddress
+        ? like(sysMailLog.toAddress, `%${remainingFields.toAddress}%`)
         : undefined,
-      rest.mailType
-        ? eq(sysMailLog.mailType, rest.mailType)
+      remainingFields.mailType
+        ? eq(sysMailLog.mailType, remainingFields.mailType)
         : undefined,
-      rest.status
-        ? eq(sysMailLog.status, rest.status)
+      remainingFields.status
+        ? eq(sysMailLog.status, remainingFields.status)
         : undefined,
-      rest.beginTime
-        ? and(gte(sysMailLog.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
-            ? lte(sysMailLog.createdAt, parseFilterTime(rest.endTime, 'end'))
+      remainingFields.beginTime
+        ? and(gte(sysMailLog.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
+            ? lte(sysMailLog.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
             : undefined)
         : undefined,
     )

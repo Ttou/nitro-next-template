@@ -77,7 +77,7 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
   /** 新密码不能与当前密码或最近 N 次历史密码相同 */
   async assertNotReused(user: Pick<SysUser, 'id' | 'password'>, newPassword: string): Promise<void> {
     const { historyCount } = await this.getPolicy()
-    const hashes = [user.password]
+    const passwordHashes = [user.password]
 
     if (historyCount > 0) {
       const histories = await this.deps.db.client
@@ -87,13 +87,13 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
         .orderBy(desc(sysPasswordHistory.createdAt), desc(sysPasswordHistory.id))
         .limit(historyCount)
 
-      hashes.push(...histories.map(history => history.passwordHash))
+      passwordHashes.push(...histories.map(history => history.passwordHash))
     }
 
-    for (const hash of hashes) {
+    for (const passwordHash of passwordHashes) {
       const isReused = await verifyBcrypt({
         password: newPassword,
-        hash,
+        hash: passwordHash,
       })
 
       if (isReused) {

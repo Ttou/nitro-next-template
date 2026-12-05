@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_REMOVE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemDeptController_remove',

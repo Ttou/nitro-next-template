@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
-    OperLogService.operLog({
+    OperLogService.withOperLog({
       title: '通知公告',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemNoticeController_update',
@@ -34,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { id, ...rest } = await event.req.json()
+    const { id, ...remainingFields } = await event.req.json()
     const [oldRecord] = await resolve(Database).client.select({ id: sysNotice.id }).from(sysNotice).where(and(
       eq(sysNotice.id, id),
       eq(sysNotice.isDelete, YesOrNoEnum.NO),
@@ -48,7 +48,7 @@ export default defineValidatedHandler({
     }
 
     await resolve(Database).client.update(sysNotice).set({
-      ...rest,
+      ...remainingFields,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysNotice.id, id))
 
