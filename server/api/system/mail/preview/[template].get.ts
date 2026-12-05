@@ -1,4 +1,4 @@
-import { defineHandler, getRouterParam, HTTPError, setResponseHeader } from 'nitro/h3'
+import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/constants/enums'
 import { openAPIResponses } from '~server/lib/openapi'
 import { previewMail } from '~server/modules/mail/mail-service'
@@ -39,7 +39,7 @@ export default defineHandler({
       })
     }
 
-    setResponseHeader(event, 'content-type', 'text/html; charset=utf-8')
+    event.res.headers.set('content-type', 'text/html; charset=utf-8')
 
     return message.html
   },

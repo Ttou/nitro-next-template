@@ -3,7 +3,6 @@ import type { z } from 'zod'
 import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
 import { Column, Stream } from 'documonster/excel'
-import { setResponseHeaders } from 'nitro/h3'
 import { logger } from '~server/lib/logger'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -80,10 +79,8 @@ export async function exportExcel(event: H3Event, definition: IExcelDefinition, 
   const fileName = definition.fileName ?? defaultFileName()
   const stream = new PassThrough()
 
-  setResponseHeaders(event, {
-    'content-type': XLSX_CONTENT_TYPE,
-    'content-disposition': `attachment; filename=${encodeURIComponent(fileName)}`,
-  })
+  event.res.headers.set('content-type', XLSX_CONTENT_TYPE)
+  event.res.headers.set('content-disposition', `attachment; filename=${encodeURIComponent(fileName)}`)
 
   createWorkbook(stream, definition, data).catch((error) => {
     logger.error(error, '导出大文件失败')

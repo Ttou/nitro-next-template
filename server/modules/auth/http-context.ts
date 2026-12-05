@@ -1,6 +1,5 @@
 import type { H3Event } from 'nitro/h3'
 import { createExpressContext } from '@xlt-token/core'
-import { setResponseHeader } from 'nitro/h3'
 
 /**
  * 把 h3 事件包装成 xlt 的 HttpContext，对齐既有 HTTP 上下文语义。
@@ -15,7 +14,7 @@ export function createXltHttpContext(event: H3Event) {
     },
     {
       setHeader(name: string, value: string) {
-        setResponseHeader(event, name, value)
+        event.res.headers.set(name, value)
       },
       cookie() {},
     },

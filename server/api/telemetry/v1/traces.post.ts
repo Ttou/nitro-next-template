@@ -1,4 +1,4 @@
-import { defineHandler, setResponseStatus } from 'nitro/h3'
+import { defineHandler } from 'nitro/h3'
 import { forwardTelemetry } from '~server/telemetry/ingest'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
 
@@ -7,5 +7,5 @@ export default defineHandler(async (event) => {
   await forwardTelemetry('v1/traces', await event.req.json(), {
     'stream-name': telemetryConfig.webTraceStream,
   })
-  setResponseStatus(event, 204)
+  event.res.status = 204
 })
