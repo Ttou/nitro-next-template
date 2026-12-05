@@ -10,4 +10,4 @@ export const YesOrNoEnum = Enum({
 
 export const YesOrNoEnumValues = YesOrNoEnum.values
 
-export type IYesOrNoEnum = typeof YesOrNoEnum.valueType
+export type IYesOrNoEnumValue = typeof YesOrNoEnum.valueType

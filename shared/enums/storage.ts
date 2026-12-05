@@ -10,7 +10,7 @@ export const StorageVisibilityEnum = Enum({
 
 export const StorageVisibilityEnumValues = StorageVisibilityEnum.values
 
-export type IStorageVisibilityEnum = typeof StorageVisibilityEnum.valueType
+export type IStorageVisibilityEnumValue = typeof StorageVisibilityEnum.valueType
 
 export const StorageBizEnum = Enum({
   AVATAR: { label: '头像', value: 'avatars' },
@@ -21,4 +21,4 @@ export const StorageBizEnum = Enum({
 
 export const StorageBizEnumValues = StorageBizEnum.values
 
-export type IStorageBizEnum = typeof StorageBizEnum.valueType
+export type IStorageBizEnumValue = typeof StorageBizEnum.valueType

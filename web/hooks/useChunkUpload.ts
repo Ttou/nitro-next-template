@@ -1,4 +1,4 @@
-import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import type { StorageChunkInitReqDto, StorageUploadResDto } from '~web/apis/globals'
 import { ref } from 'vue'
 import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
@@ -9,8 +9,8 @@ const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024
 
 /** 分片上传参数，未传时按私有附件处理 */
 export interface ChunkUploadOptions {
-  visibility?: IStorageVisibilityEnum
-  biz?: IStorageBizEnum
+  visibility?: IStorageVisibilityEnumValue
+  biz?: IStorageBizEnumValue
   chunkSize?: number
 }
 

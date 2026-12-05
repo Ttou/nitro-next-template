@@ -11,4 +11,6 @@ export const AppEnvEnum = Enum({
   PROD: 'prod',
 })
 
-export const APP_ENV = env.APP_ENV as typeof AppEnvEnum.valueType
+export type IAppEnvEnumValue = typeof AppEnvEnum.valueType
+
+export const APP_ENV = env.APP_ENV as IAppEnvEnumValue

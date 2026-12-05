@@ -13,4 +13,4 @@ export const MenuTypeEnum = Enum({
 
 export const MenuTypeEnumValues = MenuTypeEnum.values
 
-export type IMenuTypeEnum = typeof MenuTypeEnum.valueType
+export type IMenuTypeEnumValue = typeof MenuTypeEnum.valueType

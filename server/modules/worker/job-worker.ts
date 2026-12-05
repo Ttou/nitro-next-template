@@ -2,7 +2,7 @@ import type { Job } from 'bullmq'
 import type { Database } from '~server/core/database'
 import type { QueueRegistry } from '~server/core/queue-registry'
 import type { JobLogService } from '~server/modules/job/job-log'
-import type { IJobTriggerTypeEnum } from '~shared/enums'
+import type { IJobTriggerTypeEnumValue } from '~shared/enums'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { QueueWorker } from '~server/container/queue-worker'
@@ -15,7 +15,7 @@ export interface JobQueueData {
   /** sys_job 主键 */
   jobId: string
   /** 自动调度或手动触发 */
-  triggerType: IJobTriggerTypeEnum
+  triggerType: IJobTriggerTypeEnumValue
   /** 手动触发人用户名 */
   triggerBy?: string
 }

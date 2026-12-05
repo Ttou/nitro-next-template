@@ -1,6 +1,6 @@
 import type { H3Event } from 'nitro/h3'
 import type { SysUserEntityExcludeRelationDto } from '~shared/dtos'
-import type { IDataScopeEnum } from '~shared/enums'
+import type { IDataScopeEnumValue } from '~shared/enums'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { Component } from '~server/container/component'
 
@@ -15,7 +15,7 @@ export type ContextCurrentUser = Pick<SysUserEntityExcludeRelationDto, 'id' | 'u
   /** 密码是否已过期，过期时仅放行改密等白名单接口 */
   passwordExpired: boolean
   /** 数据权限范围，按角色维度记录可访问的部门 */
-  dataScopes: { scope: IDataScopeEnum, deptIds: string[] }[]
+  dataScopes: { scope: IDataScopeEnumValue, deptIds: string[] }[]
 }
 
 interface RequestStore {

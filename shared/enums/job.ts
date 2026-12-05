@@ -10,7 +10,7 @@ export const JobTriggerTypeEnum = Enum({
 
 export const JobTriggerTypeEnumValues = JobTriggerTypeEnum.values
 
-export type IJobTriggerTypeEnum = typeof JobTriggerTypeEnum.valueType
+export type IJobTriggerTypeEnumValue = typeof JobTriggerTypeEnum.valueType
 
 export const JobRunStatusEnum = Enum({
   SUCCESS: { label: '成功', value: 'success' },
@@ -19,4 +19,4 @@ export const JobRunStatusEnum = Enum({
 
 export const JobRunStatusEnumValues = JobRunStatusEnum.values
 
-export type IJobRunStatusEnum = typeof JobRunStatusEnum.valueType
+export type IJobRunStatusEnumValue = typeof JobRunStatusEnum.valueType

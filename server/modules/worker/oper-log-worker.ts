@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import type { Database } from '~server/core/database'
 import type { QueueRegistry } from '~server/core/queue-registry'
-import type { IOperLogBusinessTypeEnum } from '~shared/enums'
+import type { IOperLogBusinessTypeEnumValue } from '~shared/enums'
 import { sysOperLog } from '~db/schema'
 import { QueueWorker } from '~server/container/queue-worker'
 import { QueueNameEnum } from '~server/core/constants'
@@ -11,7 +11,7 @@ export interface OperLogQueueData {
   /** 操作模块名，如「用户管理」 */
   title: string
   /** 业务类型（新增、修改、删除等） */
-  businessType: IOperLogBusinessTypeEnum
+  businessType: IOperLogBusinessTypeEnumValue
   /** 控制器.方法名 */
   method: string
   /** HTTP 请求方法 */

@@ -18,4 +18,4 @@ export const OperLogBusinessTypeEnum = Enum({
 
 export const OperLogBusinessTypeEnumValues = OperLogBusinessTypeEnum.values
 
-export type IOperLogBusinessTypeEnum = typeof OperLogBusinessTypeEnum.valueType
+export type IOperLogBusinessTypeEnumValue = typeof OperLogBusinessTypeEnum.valueType

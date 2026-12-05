@@ -485,7 +485,7 @@ docker compose --profile app up -d --build
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改 schema 并执行 `pnpm db:generate` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
-- 枚举统一用 `enum-plus` 定义，导出 `XxxEnum` 与 `XxxEnumValues`（取值数组供 DTO / drizzle 使用）。
+- 枚举统一用 `enum-plus` 定义，导出 `XxxEnum`、`XxxEnumValues` 与 `IXxxEnumValue`（取值联合类型，供类型标注使用）。
 - 配置由 c12 读取根目录 `.config.{dev,prod}.yaml`，敏感项与部署差异通过环境变量在 `server/core/app-config.ts` 覆盖，再由 Zod schema 校验。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server` 及服务端运行时库（`drizzle-orm`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。

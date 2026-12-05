@@ -1,5 +1,5 @@
 import type { Database } from '~server/core/database'
-import type { IJobRunStatusEnum, IJobTriggerTypeEnum } from '~shared/enums'
+import type { IJobRunStatusEnumValue, IJobTriggerTypeEnumValue } from '~shared/enums'
 import { sysJobLog } from '~db/schema'
 import { Component } from '~server/container/component'
 
@@ -7,8 +7,8 @@ export interface WriteJobLogInput {
   jobId: string
   jobName: string
   jobKey: string
-  triggerType: IJobTriggerTypeEnum
-  status: IJobRunStatusEnum
+  triggerType: IJobTriggerTypeEnumValue
+  status: IJobRunStatusEnumValue
   triggerBy?: string
   startedAt: Date
   endedAt: Date

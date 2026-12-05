@@ -15,4 +15,4 @@ export const DataScopeEnum = Enum({
 
 export const DataScopeEnumValues = DataScopeEnum.values
 
-export type IDataScopeEnum = typeof DataScopeEnum.valueType
+export type IDataScopeEnumValue = typeof DataScopeEnum.valueType

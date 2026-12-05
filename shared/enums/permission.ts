@@ -137,4 +137,4 @@ export const PermissionEnum = Enum({
 
 export const PermissionEnumValues = PermissionEnum.values
 
-export type IPermissionEnum = typeof PermissionEnum.valueType
+export type IPermissionEnumValue = typeof PermissionEnum.valueType

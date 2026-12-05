@@ -1,10 +1,10 @@
 import type { Directive, ShallowRef } from 'vue'
-import type { IPermissionEnum } from '~shared/enums'
+import type { IPermissionEnumValue } from '~shared/enums'
 import { shallowRef, watchEffect } from 'vue'
 import { useUserStore } from '~web/store'
 
 /** 单个权限标识或权限数组，取值来自 shared/enums/permission.ts 的 PermissionEnum */
-export type PermissionValue = IPermissionEnum | IPermissionEnum[]
+export type PermissionValue = IPermissionEnumValue | IPermissionEnumValue[]
 /** 多权限时的匹配策略：`every` 全部拥有，`some` 任一拥有 */
 export type PermissionMode = 'every' | 'some'
 

@@ -5,7 +5,7 @@ import type { SysStorageFile } from '~db/schema'
 import type { Database } from '~server/core/database'
 import type { RequestContext } from '~server/modules/auth/request-context'
 import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, StorageUploadQueryDto } from '~shared/dtos'
-import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import { createHash } from 'node:crypto'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { and, count, desc, eq, inArray, like } from 'drizzle-orm'
@@ -64,8 +64,8 @@ export interface UploadRecord {
   originalName: string
   contentType: string
   size: number
-  visibility: IStorageVisibilityEnum
-  biz: IStorageBizEnum
+  visibility: IStorageVisibilityEnumValue
+  biz: IStorageBizEnumValue
   /** 文件内容 SHA-256，压缩后的文件不记录原始哈希 */
   hash?: string | null
 }
@@ -105,8 +105,8 @@ export class StorageFileService extends Component<{ db: Database, requestContext
   async findReusableFile(params: {
     hash: string
     size: number
-    visibility: IStorageVisibilityEnum
-    biz: IStorageBizEnum
+    visibility: IStorageVisibilityEnumValue
+    biz: IStorageBizEnumValue
     ownerId: string
   }) {
     const [record] = await this.deps.db.client
@@ -174,7 +174,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
    * 压缩后体积未变小则保留原文件，避免小图反而变大；解码失败同样保留原文件。
    * 超大图在解码前按文件头拦截，探测不到的格式解码后再校验一次。
    */
-  async compressImage(file: UploadSource, visibility: IStorageVisibilityEnum, biz: IStorageBizEnum): Promise<UploadSource> {
+  async compressImage(file: UploadSource, visibility: IStorageVisibilityEnumValue, biz: IStorageBizEnumValue): Promise<UploadSource> {
     if (!COMPRESSIBLE_IMAGE_TYPES.has(file.contentType)) {
       return file
     }

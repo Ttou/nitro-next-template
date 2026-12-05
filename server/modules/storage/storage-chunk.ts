@@ -3,7 +3,7 @@
  */
 import type { RequestContext } from '~server/modules/auth/request-context'
 import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
-import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
@@ -31,8 +31,8 @@ interface ChunkSession {
   size: number
   chunkSize: number
   totalChunks: number
-  visibility: IStorageVisibilityEnum
-  biz: IStorageBizEnum
+  visibility: IStorageVisibilityEnumValue
+  biz: IStorageBizEnumValue
   /** 对象键与元数据在初始化时确定，分片由客户端直传 */
   key: string
   contentType: string
@@ -346,8 +346,8 @@ export class ChunkUploadService extends Component<{
       size: Number(sessionFields.size),
       chunkSize: Number(sessionFields.chunkSize),
       totalChunks: Number(sessionFields.totalChunks),
-      visibility: sessionFields.visibility! as IStorageVisibilityEnum,
-      biz: sessionFields.biz! as IStorageBizEnum,
+      visibility: sessionFields.visibility! as IStorageVisibilityEnumValue,
+      biz: sessionFields.biz! as IStorageBizEnumValue,
       key: sessionFields.key!,
       contentType: sessionFields.contentType!,
       s3UploadId: sessionFields.s3UploadId!,

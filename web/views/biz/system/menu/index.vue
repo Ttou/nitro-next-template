@@ -4,7 +4,7 @@
  * 列配置按菜单类型动态隐藏字段：按钮类型不显示路由、组件、跳转、图标、缓存等。
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
-import type { IMenuTypeEnum } from '~shared/enums'
+import type { IMenuTypeEnumValue } from '~shared/enums'
 import type { SysMenuEntityExcludeRelationDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { computed, h, ref, unref } from 'vue'
@@ -19,7 +19,7 @@ const selectedIds = ref<string[]>([])
 const tree = ref<SysMenuEntityExcludeRelationDto[]>([])
 
 /** 目录与按钮不需要配置缓存、外链 */
-const folderOrButtonTypes: IMenuTypeEnum[] = [MenuTypeEnum.FOLDER, MenuTypeEnum.BUTTON]
+const folderOrButtonTypes: IMenuTypeEnumValue[] = [MenuTypeEnum.FOLDER, MenuTypeEnum.BUTTON]
 
 // 新增/编辑共用列配置，menuType 决定表单字段的可见性
 const columns = computed<PlusColumn[]>(() => [

@@ -10,7 +10,7 @@ export const NoticeTypeEnum = Enum({
 
 export const NoticeTypeEnumValues = NoticeTypeEnum.values
 
-export type INoticeTypeEnum = typeof NoticeTypeEnum.valueType
+export type INoticeTypeEnumValue = typeof NoticeTypeEnum.valueType
 
 export const NoticeStatusEnum = Enum({
   NORMAL: { label: '正常', value: '0' },
@@ -19,4 +19,4 @@ export const NoticeStatusEnum = Enum({
 
 export const NoticeStatusEnumValues = NoticeStatusEnum.values
 
-export type INoticeStatusEnum = typeof NoticeStatusEnum.valueType
+export type INoticeStatusEnumValue = typeof NoticeStatusEnum.valueType

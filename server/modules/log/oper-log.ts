@@ -2,7 +2,7 @@ import type { H3Event, Middleware } from 'nitro/h3'
 import type { QueueRegistry } from '~server/core/queue-registry'
 import type { RequestContext } from '~server/modules/auth/request-context'
 import type { OperLogQueueData } from '~server/modules/worker/oper-log-worker'
-import type { IOperLogBusinessTypeEnum } from '~shared/enums'
+import type { IOperLogBusinessTypeEnumValue } from '~shared/enums'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { getClientIp } from '~server/lib/client-ip'
@@ -17,7 +17,7 @@ export interface OperLogMetadata {
   /** 操作模块名，如「用户管理」 */
   title: string
   /** 业务类型（新增、修改、删除等） */
-  businessType: IOperLogBusinessTypeEnum
+  businessType: IOperLogBusinessTypeEnumValue
   /** 控制器.方法名，用于日志检索 */
   method: string
 }

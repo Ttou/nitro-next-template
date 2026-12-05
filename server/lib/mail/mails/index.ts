@@ -1,4 +1,4 @@
-import type { IMailTypeEnum } from '~shared/enums'
+import type { IMailTypeEnumValue } from '~shared/enums'
 import type { Mailable } from '../mailable'
 import { ResetPasswordMail } from './reset-password'
 import { TestMail } from './test'
@@ -32,7 +32,7 @@ const registry = {
     mail: new TestMail(),
     template: 'test',
   },
-} satisfies Record<IMailTypeEnum, MailRegistryEntry>
+} satisfies Record<IMailTypeEnumValue, MailRegistryEntry>
 
 export const MAIL_REGISTRY: Record<keyof typeof registry, MailRegistryEntry> = registry
 

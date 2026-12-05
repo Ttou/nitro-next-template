@@ -12,7 +12,7 @@ export const MailTypeEnum = Enum({
 
 export const MailTypeEnumValues = MailTypeEnum.values
 
-export type IMailTypeEnum = typeof MailTypeEnum.valueType
+export type IMailTypeEnumValue = typeof MailTypeEnum.valueType
 
 /**
  * 邮件发送状态
@@ -26,4 +26,4 @@ export const MailStatusEnum = Enum({
 
 export const MailStatusEnumValues = MailStatusEnum.values
 
-export type IMailStatusEnum = typeof MailStatusEnum.valueType
+export type IMailStatusEnumValue = typeof MailStatusEnum.valueType

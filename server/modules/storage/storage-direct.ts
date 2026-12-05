@@ -3,7 +3,7 @@
  */
 import type { RequestContext } from '~server/modules/auth/request-context'
 import type { StorageDirectInitReqDto, StorageDirectSessionResDto } from '~shared/dtos'
-import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
@@ -30,8 +30,8 @@ interface DirectSession {
   size: number
   key: string
   contentType: string
-  visibility: IStorageVisibilityEnum
-  biz: IStorageBizEnum
+  visibility: IStorageVisibilityEnumValue
+  biz: IStorageBizEnumValue
   /** 文件内容 SHA-256，压缩上传时不记录 */
   hash?: string
   /** 完成直传后是否压缩图片 */
@@ -240,8 +240,8 @@ export class DirectUploadService extends Component<{
       size: Number(sessionFields.size),
       key: sessionFields.key!,
       contentType: sessionFields.contentType!,
-      visibility: sessionFields.visibility! as IStorageVisibilityEnum,
-      biz: sessionFields.biz! as IStorageBizEnum,
+      visibility: sessionFields.visibility! as IStorageVisibilityEnumValue,
+      biz: sessionFields.biz! as IStorageBizEnumValue,
       hash: sessionFields.hash || undefined,
       compress: sessionFields.compress === '1',
     }
