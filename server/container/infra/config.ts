@@ -3,9 +3,6 @@ import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
-
-const logger = createLogger('config')
 
 // #region 配置形状与启动期校验
 /** TCP 端口 */
@@ -287,7 +284,11 @@ function envOverrides(): Record<string, unknown> {
  */
 export class AppConfigService extends Component {
   static override readonly key = 'config'
-  static override readonly order = 0
+  /**
+   * 比日志组件（order 0）晚一步：`asyncInit` 里要写启动日志。
+   * 其余组件都依赖配置，order 均大于 1。
+   */
+  static override readonly order = 1
 
   #config!: AppConfig
 
@@ -308,7 +309,7 @@ export class AppConfigService extends Component {
       schema: appConfigSchema,
     })
 
-    logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
+    this.logger.info(`env=${appEnv} file=${configFile ?? '(none)'}`)
 
     this.#config = config
   }

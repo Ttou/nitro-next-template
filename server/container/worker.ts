@@ -1,10 +1,7 @@
 import type { Job } from 'bullmq'
 import type { Queues } from './infra/queues'
 import { Worker } from 'bullmq'
-import { createLogger } from '~server/lib/logger'
 import { Component } from './component'
-
-const logger = createLogger('worker')
 
 /**
  * 队列消费者组件基类
@@ -42,7 +39,7 @@ export abstract class QueueWorker<T, D extends { queues: Queues } = { queues: Qu
         return
       }
       this.#connectionErrorLogged = true
-      logger.error({ err: error }, `${this.workerName} Worker 连接异常`)
+      this.logger.error({ err: error }, `${this.workerName} Worker 连接异常`)
     })
 
     this.#worker.on('ready', () => {
@@ -50,7 +47,7 @@ export abstract class QueueWorker<T, D extends { queues: Queues } = { queues: Qu
     })
 
     this.#worker.on('failed', (job, error) => {
-      logger.error(`${this.workerName} 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
+      this.logger.error(`${this.workerName} 任务失败 job=${job?.id ?? '-'}: ${error.message}`)
     })
   }
 

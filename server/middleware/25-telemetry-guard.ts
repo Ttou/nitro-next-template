@@ -2,11 +2,9 @@ import type { H3Event } from 'nitro/h3'
 import { assertBodySize, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
+import { LoggerService } from '~server/container/infra/logger'
 import { CacheService } from '~server/container/modules/system/cache'
 import { getClientIp } from '~server/lib/client-ip'
-import { createLogger } from '~server/lib/logger'
-
-const logger = createLogger('telemetry-guard')
 
 /** 单次上报体积上限：OTLP JSON 批量上报远小于此，超出直接拒绝 */
 const MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -63,7 +61,7 @@ export default async function telemetryGuard(event: H3Event, next: () => unknown
       throw error
     }
 
-    logger.warn({ err: error }, '遥测限流不可用，本次仅做体积校验')
+    resolve(LoggerService).for('telemetry-guard').warn({ err: error }, '遥测限流不可用，本次仅做体积校验')
   }
 
   return next()

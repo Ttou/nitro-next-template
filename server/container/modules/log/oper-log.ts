@@ -7,7 +7,6 @@ import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
-import { logger } from '~server/lib/logger'
 
 /** 命中即视为敏感字段，其值在日志中替换为掩码 */
 const SENSITIVE_KEY_PATTERN = /password|token|secret|credential/i
@@ -94,7 +93,7 @@ export class OperLogService extends Component<{ queues: Queues, requestContext: 
       this.deps.queues.operLog.add('oper-log', {
         ...params,
         ...data,
-      }).catch(error => logger.error(error))
+      }).catch(error => this.logger.error(error))
     }
 
     try {

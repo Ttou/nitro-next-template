@@ -3,7 +3,6 @@ import { Buffer } from 'node:buffer'
 import { destr } from 'destr'
 import { IMPORT_TASK_PREFIX } from '~server/constants'
 import { Component } from '~server/container/component'
-import { logger } from '~server/lib/logger'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3'
 import { generateId, parseMs } from '~shared/utils'
 
@@ -132,7 +131,7 @@ export class ImportTaskService extends Component<{ cache: CacheService }> {
     const text = (await getObjectBuffer(meta.rowsKey)).toString('utf8')
 
     await deleteObjects(meta.rowsKey).catch((error) => {
-      logger.warn(error, `导入任务行数据清理失败：${meta.rowsKey}`)
+      this.logger.warn(error, `导入任务行数据清理失败：${meta.rowsKey}`)
     })
 
     return {

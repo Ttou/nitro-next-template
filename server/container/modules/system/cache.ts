@@ -11,7 +11,6 @@ import type { RedisClient } from '~server/container/infra/redis'
 import { destr } from 'destr'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
-import { logger } from '~server/lib/logger'
 import { parseMs } from '~shared/utils'
 
 /** 单次 SCAN 建议返回量，减少大库下的往返次数 */
@@ -120,7 +119,7 @@ export class CacheService extends Component<{
       return destr<T>(await this.deps.redis.client.get(this.key(key, options)))
     }
     catch (error) {
-      logger.error(error, '缓存读取失败')
+      this.logger.error(error, '缓存读取失败')
       return null
     }
   }
@@ -131,7 +130,7 @@ export class CacheService extends Component<{
       await this.deps.redis.client.setex(this.key(key, options), expire, JSON.stringify(value))
     }
     catch (error) {
-      logger.error(error, '缓存设置失败')
+      this.logger.error(error, '缓存设置失败')
     }
   }
 
@@ -145,7 +144,7 @@ export class CacheService extends Component<{
       await this.deps.redis.client.unlink(keys.map(key => this.key(key, options)))
     }
     catch (error) {
-      logger.error(error, '删除多个缓存失败')
+      this.logger.error(error, '删除多个缓存失败')
     }
   }
 
@@ -254,13 +253,13 @@ export class CacheService extends Component<{
       } while (cursor !== '0' && keys.length < limit)
 
       if (cursor !== '0' && keys.length >= limit) {
-        logger.warn(`SCAN 达到上限（${limit} 个键），结果不完整：${pattern}`)
+        this.logger.warn(`SCAN 达到上限（${limit} 个键），结果不完整：${pattern}`)
       }
 
       return keys
     }
     catch (error) {
-      logger.error(error, 'SCAN 操作失败')
+      this.logger.error(error, 'SCAN 操作失败')
       return []
     }
   }
@@ -282,7 +281,7 @@ export class CacheService extends Component<{
     const results = await pipeline.exec()
 
     if (!results) {
-      logger.error('缓存 pipeline 未返回结果')
+      this.logger.error('缓存 pipeline 未返回结果')
       return []
     }
 
@@ -294,7 +293,7 @@ export class CacheService extends Component<{
       const [ttlError, ttl] = results[index * 2 + 1] ?? []
 
       if (getError || ttlError) {
-        logger.error(getError ?? ttlError, `读取缓存失败：${key}`)
+        this.logger.error(getError ?? ttlError, `读取缓存失败：${key}`)
         return
       }
 
@@ -356,7 +355,7 @@ export class CacheService extends Component<{
       }
     }
     catch (error) {
-      logger.error(error, '清空缓存失败')
+      this.logger.error(error, '清空缓存失败')
     }
   }
 }

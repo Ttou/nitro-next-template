@@ -10,10 +10,7 @@ import type { Queues } from '~server/container/infra/queues'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
 import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
-
-const logger = createLogger('job')
 
 const SCHEDULER_PREFIX = 'job-'
 
@@ -86,7 +83,7 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
         await this.schedule(job)
       }
       catch (error) {
-        logger.error({ err: error, jobKey: job.jobKey }, '注册定时任务失败')
+        this.logger.error({ err: error, jobKey: job.jobKey }, '注册定时任务失败')
       }
     }
 
@@ -99,13 +96,13 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
 
       try {
         await this.deps.queues.job.removeJobScheduler(scheduler.key)
-        logger.warn(`已移除无对应任务的调度器：${scheduler.key}`)
+        this.logger.warn(`已移除无对应任务的调度器：${scheduler.key}`)
       }
       catch (error) {
-        logger.error({ err: error, scheduler: scheduler.key }, '移除遗留调度器失败')
+        this.logger.error({ err: error, scheduler: scheduler.key }, '移除遗留调度器失败')
       }
     }
 
-    logger.info(`定时任务同步完成：启用 ${enabledJobs.length} 个`)
+    this.logger.info(`定时任务同步完成：启用 ${enabledJobs.length} 个`)
   }
 }

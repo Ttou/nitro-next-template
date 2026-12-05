@@ -1,7 +1,6 @@
-import { createLogger } from '~server/lib/logger'
+import { resolve } from '~server/container'
+import { LoggerService } from '~server/container/infra/logger'
 import { basicAuthHeader, telemetryConfig } from '~server/telemetry/telemetry.config'
-
-const logger = createLogger('telemetry-ingest')
 
 /** 转发超时（毫秒）：OpenObserve 挂起时不能让上报请求长期占住连接与内存 */
 const FORWARD_TIMEOUT_MS = 5_000
@@ -30,11 +29,11 @@ export async function forwardTelemetry(
 
     // 不检查状态就会把 4xx/5xx 当成功：凭证失效、流不存在等问题会一直静默
     if (!response.ok) {
-      logger.warn({ path, status: response.status }, '遥测转发返回非成功状态')
+      resolve(LoggerService).for('telemetry-ingest').warn({ path, status: response.status }, '遥测转发返回非成功状态')
     }
   }
   catch (error) {
     // 遥测链路不可用时不影响前端请求
-    logger.warn({ err: error, path }, '遥测转发失败')
+    resolve(LoggerService).for('telemetry-ingest').warn({ err: error, path }, '遥测转发失败')
   }
 }

@@ -8,10 +8,7 @@ import { sysJob } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
 import { findJobTask } from '~server/container/modules/job/tasks'
 import { QueueWorker } from '~server/container/worker'
-import { createLogger } from '~server/lib/logger'
 import { JobRunStatusEnum, YesOrNoEnum } from '~shared/enums'
-
-const logger = createLogger('job')
 
 const MAX_MESSAGE_LENGTH = 4000
 const MAX_ERROR_LENGTH = 8000
@@ -118,7 +115,7 @@ export class JobWorker extends QueueWorker<JobQueueData, {
         })
       }
       catch (logError) {
-        logger.error({ err: logError, jobKey: record.jobKey }, '写入执行日志失败')
+        this.logger.error({ err: logError, jobKey: record.jobKey }, '写入执行日志失败')
       }
 
       throw error

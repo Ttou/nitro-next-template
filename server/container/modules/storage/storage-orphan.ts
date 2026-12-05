@@ -8,10 +8,7 @@ import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
 import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/constants'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
 import { abortMultipart, deleteObjects, listAllObjects, listMultipartUploads } from '~server/lib/s3'
-
-const logger = createLogger('storage-orphan')
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */
 const DELETE_BATCH_SIZE = 1000
@@ -194,7 +191,7 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
 
     if (dryRun) {
       const samples = orphanKeys.slice(0, 5)
-      logger.info(`[dryRun] ${JSON.stringify(result)}${samples.length > 0
+      this.logger.info(`[dryRun] ${JSON.stringify(result)}${samples.length > 0
         ? `，示例 key：${samples.join(', ')}`
         : ''}`)
       return result
@@ -224,7 +221,7 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
       result.abortedUploads += 1
     }
 
-    logger.info(`清理完成：${JSON.stringify(result)}`)
+    this.logger.info(`清理完成：${JSON.stringify(result)}`)
 
     return result
   }

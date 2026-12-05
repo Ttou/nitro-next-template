@@ -5,7 +5,6 @@ import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
-import { logger } from '~server/lib/logger'
 
 /**
  * 登录日志中间件：记录 IP、账号、UA 与结果后异步入队，不阻塞登录响应。
@@ -42,7 +41,7 @@ export class LoginLogService extends Component<{ queues: Queues }> {
         ...base,
         ...data,
         costTime: Date.now() - operateTime.getTime(),
-      }).catch(error => logger.error(error))
+      }).catch(error => this.logger.error(error))
     }
 
     try {

@@ -3,7 +3,6 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import { relations } from '~db/relations'
 import { Component } from '~server/container/component'
-import { logger } from '~server/lib/logger'
 
 type DrizzleDb = ReturnType<typeof drizzle<typeof relations>>
 
@@ -22,7 +21,7 @@ export class Database extends Component<{ config: AppConfigService }> {
       relations,
       logger: debug
         ? {
-            logQuery: (query: string) => logger.debug(query),
+            logQuery: (query: string) => this.logger.debug(query),
           }
         : false,
     })

@@ -2,9 +2,6 @@ import type { AppConfigService } from './config'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
-
-const logger = createLogger('queue')
 
 const defaultJobOptions = new Map(
   QueueForRegister.map(item => [item.name, item.defaultJobOptions]),
@@ -65,7 +62,7 @@ export class Queues extends Component<{ config: AppConfigService }> {
         return
       }
       this.#connectionErrorLogged = true
-      logger.warn({ err: error }, 'Redis 连接异常，正在自动重试')
+      this.logger.warn({ err: error }, 'Redis 连接异常，正在自动重试')
     })
 
     return queue

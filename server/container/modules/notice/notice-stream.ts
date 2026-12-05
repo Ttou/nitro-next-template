@@ -14,9 +14,6 @@ import { EventEmitter } from 'node:events'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
-
-const logger = createLogger('notice-stream')
 
 export type NoticeStreamEventType = 'created' | 'updated' | 'removed'
 
@@ -55,7 +52,7 @@ export class NoticeStreamService extends Component<{
 
     this.#pending ??= (async () => {
       const client = this.deps.redis.client.duplicate()
-      client.on('error', error => logger.error(error, '通知公告订阅连接异常'))
+      client.on('error', error => this.logger.error(error, '通知公告订阅连接异常'))
       client.on('message', (channel, message) => {
         if (channel === this.#channel()) {
           this.#emitter.emit('change', message)
@@ -64,7 +61,7 @@ export class NoticeStreamService extends Component<{
 
       await client.subscribe(this.#channel())
       this.#subscriber = client
-      logger.info('已建立共享订阅连接')
+      this.logger.info('已建立共享订阅连接')
     })().finally(() => {
       this.#pending = undefined
     })
@@ -104,7 +101,7 @@ export class NoticeStreamService extends Component<{
       await this.deps.redis.client.publish(this.#channel(), JSON.stringify({ type }))
     }
     catch (error) {
-      logger.warn(error, '通知公告变更事件推送失败')
+      this.logger.warn(error, '通知公告变更事件推送失败')
     }
   }
 
@@ -114,7 +111,7 @@ export class NoticeStreamService extends Component<{
     this.#subscriber = undefined
 
     if (subscriber) {
-      await subscriber.quit().catch(error => logger.warn(error, '通知公告订阅连接关闭失败'))
+      await subscriber.quit().catch(error => this.logger.warn(error, '通知公告订阅连接关闭失败'))
     }
 
     this.#emitter.removeAllListeners()

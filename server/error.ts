@@ -3,7 +3,13 @@ import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { resolveResponseStatus } from '~server/lib/http-status'
-import { logger } from '~server/lib/logger'
+import { logger as rootLogger } from '~server/lib/logger'
+
+/**
+ * 错误出口的日志器：可能早于容器初始化（插件启动失败）就要记录，
+ * 因此基于根 logger 建子实例，不依赖容器。
+ */
+const logger = rootLogger.child({ context: 'error' })
 
 interface ValidationIssue {
   message?: string

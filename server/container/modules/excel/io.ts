@@ -5,7 +5,6 @@ import { PassThrough, Readable } from 'node:stream'
 import { Column, Stream } from 'documonster/excel'
 import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
-import { logger } from '~server/lib/logger'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BATCH_SIZE = 1000
@@ -98,7 +97,7 @@ export class ExcelService extends Component {
     event.res.headers.set('content-disposition', `attachment; filename=${encodeURIComponent(fileName)}`)
 
     createWorkbook(stream, definition, data).catch((error) => {
-      logger.error(error, '导出大文件失败')
+      this.logger.error(error, '导出大文件失败')
       stream.destroy(error)
     })
 

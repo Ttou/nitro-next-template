@@ -4,13 +4,13 @@ import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUs
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
+import { LoggerService } from '~server/container/infra/logger'
 import { MailService } from '~server/container/infra/mail'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { bcryptCrypto } from '~server/lib/hash'
-import { logger } from '~server/lib/logger'
 import { openAPIResponses } from '~server/lib/openapi'
 import { createSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -121,7 +121,7 @@ export default defineValidatedHandler({
           userName: rest.nickName || userName,
           loginUrl: `${resolve(MailService).publicUrl}/login`,
         },
-      }).catch(error => logger.error(error))
+      }).catch(error => resolve(LoggerService).for('user-create').error(error))
     }
   },
 })

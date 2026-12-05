@@ -4,7 +4,6 @@ import type { XltAuth } from '~server/container/infra/xlt'
 import { Component } from '~server/container/component'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { resolve } from '~server/container/registry'
-import { logger } from '~server/lib/logger'
 
 /** 邮箱激活临时令牌有效期 */
 const EMAIL_VERIFY_TTL = '24h'
@@ -42,7 +41,7 @@ export class AuthMailService extends Component<{ xlt: XltAuth, mail: MailService
       })
     }
     catch (error) {
-      logger.error(error)
+      this.logger.error(error)
     }
   }
 
@@ -65,7 +64,7 @@ export class AuthMailService extends Component<{ xlt: XltAuth, mail: MailService
       })
     }
     catch (error) {
-      logger.error(error)
+      this.logger.error(error)
     }
   }
 }

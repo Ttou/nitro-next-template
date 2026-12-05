@@ -6,11 +6,8 @@ import type { MailQueueData } from '~server/lib/mail/mails'
 import { UnrecoverableError } from 'bullmq'
 import { QueueNameEnum } from '~server/constants'
 import { QueueWorker } from '~server/container/worker'
-import { createLogger } from '~server/lib/logger'
 import { MailError } from '~server/lib/mail/mailable'
 import { MAIL_REGISTRY } from '~server/lib/mail/mails'
-
-const logger = createLogger('mail')
 
 /**
  * 邮件发送消费者：渲染并投递邮件，同步更新发送日志。
@@ -55,7 +52,7 @@ export class MailWorker extends QueueWorker<MailQueueData, {
       await this.deps.mailLog.markFailed(logId, error, attempt)
 
       if (error instanceof MailError && error.permanent) {
-        logger.warn(`永久失败，停止重试：${logId}`)
+        this.logger.warn(`永久失败，停止重试：${logId}`)
         throw new UnrecoverableError(error.message)
       }
 

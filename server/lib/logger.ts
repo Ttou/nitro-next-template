@@ -44,7 +44,13 @@ function createStreams(): StreamEntry[] {
   return streams
 }
 
-/** 进程级 pino 单例：请求日志与业务日志共用 */
+/**
+ * 进程级 pino 单例：请求日志与业务日志共用。
+ *
+ * 业务侧不要直接引用它，统一走容器里的 `LoggerService`：
+ * 组件用基类的 `this.logger`，非组件模块用 `resolve(LoggerService).for('...')`。
+ * 只有容器启动期（provider 尚未创建）才直接 `child()` 出引导日志。
+ */
 export const logger = pino({
   messageKey: 'msg',
   timestamp: pino.stdTimeFunctions.epochTime,
@@ -66,11 +72,3 @@ export const logger = pino({
   },
   mixin: traceContextMixin,
 }, pino.multistream(createStreams()))
-
-/**
- * 模块级子 logger：context 作为结构化字段随每条日志输出，
- * 开发态由 messageFormat 渲染为 `[context]` 前缀，无需再手写。
- */
-export function createLogger(context: string) {
-  return logger.child({ context })
-}

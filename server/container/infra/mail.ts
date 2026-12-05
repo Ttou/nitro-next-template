@@ -41,7 +41,7 @@ export class MailService extends Component<{ config: AppConfigService }> {
     const { mail } = this.deps.config.value
 
     if (mail.transport === 'log') {
-      return new LogMailTransport()
+      return new LogMailTransport(this.logger)
     }
     if (!mail.smtp) {
       throw new MailError('smtp 传输缺少连接配置')

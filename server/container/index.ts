@@ -1,7 +1,7 @@
 import type { ComponentClass } from './component'
 import { asClass, asValue } from 'awilix'
 import { AwilixManager } from 'awilix-manager'
-import { createLogger } from '~server/lib/logger'
+import { logger as rootLogger } from '~server/lib/logger'
 import { Component } from './component'
 import { container, initialized, overrides, state } from './registry'
 
@@ -11,7 +11,8 @@ import { container, initialized, overrides, state } from './registry'
  */
 export { clearComponentOverrides, getContainer, overrideComponent, resolve } from './registry'
 
-const logger = createLogger('container')
+/** 引导日志：容器组件尚未创建，直接基于根 logger 建子实例 */
+const logger = rootLogger.child({ context: 'container' })
 
 /** 单个组件初始化超时：连接异常时快速失败并回滚，而不是让启动永久挂起 */
 const INIT_TIMEOUT_MS = 30_000

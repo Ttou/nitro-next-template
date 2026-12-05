@@ -1,3 +1,6 @@
+import type { Logger } from 'pino'
+import type { LoggerService } from './infra/logger'
+
 /**
  * 容器组件基类
  *
@@ -35,8 +38,23 @@ export abstract class Component<Deps = Record<string, never>> {
   /** 注入的依赖，属性名对应被依赖组件的 `static key` */
   protected readonly deps: Deps
 
+  /** 组件专属子 logger，首次访问时按 `static key` 创建并缓存 */
+  #logger?: Logger
+
   constructor(deps: Deps) {
     this.deps = deps
+  }
+
+  /**
+   * 组件专属 logger：context 取 `static key`，每个组件一个实例。
+   *
+   * 走 cradle（`this.deps.logger`）而不是 `resolve()`：`resolve` 在初始化期间会直接抛错，
+   * 而本方法需要在 `asyncInit` 里可用。`LoggerService` 的 order 为 0，满足依赖顺序契约。
+   */
+  protected get logger(): Logger {
+    this.#logger ??= (this.deps as unknown as { logger: LoggerService }).logger.for((this.constructor as unknown as { key: string }).key)
+
+    return this.#logger
   }
 
   /**

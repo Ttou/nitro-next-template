@@ -1,9 +1,6 @@
 import type { AppConfigService } from './config'
 import { Redis } from 'ioredis'
 import { Component } from '~server/container/component'
-import { createLogger } from '~server/lib/logger'
-
-const logger = createLogger('redis')
 
 /** 给启动自检加预算：ioredis 失败后会无限重试，没有上限就会拖到容器级 30s 超时 */
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
@@ -42,7 +39,7 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
         return
       }
       this.#connectionErrorLogged = true
-      logger.warn({ err: error }, '连接异常，正在自动重试')
+      this.logger.warn({ err: error }, '连接异常，正在自动重试')
     })
 
     client.on('ready', () => {

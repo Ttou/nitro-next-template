@@ -1,10 +1,8 @@
 import type { Transporter } from 'nodemailer'
+import type { Logger } from 'pino'
 import type { MailMessage } from './mailable'
 import nodemailer from 'nodemailer'
-import { createLogger } from '~server/lib/logger'
 import { MailError } from './mailable'
-
-const logger = createLogger('mail')
 
 export interface TransportResult {
   accepted: string[]
@@ -23,10 +21,12 @@ export interface MailTransport {
  * 避免把含令牌的链接写进常规日志
  */
 export class LogMailTransport implements MailTransport {
+  constructor(private readonly logger: Logger) {}
+
   async send(message: MailMessage): Promise<TransportResult> {
-    logger.info(`"${message.subject}" to ${message.to.join(', ')}`)
+    this.logger.info(`"${message.subject}" to ${message.to.join(', ')}`)
     if (message.text) {
-      logger.debug(message.text)
+      this.logger.debug(message.text)
     }
     return { accepted: message.to }
   }

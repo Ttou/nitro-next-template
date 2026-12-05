@@ -16,7 +16,6 @@ import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
 import { parseFilterTime } from '~server/lib/date-range'
 import { probeImageSize } from '~server/lib/image-size'
-import { logger } from '~server/lib/logger'
 import { publicObjectUrl, SIGNED_URL_EXPIRES_IN, signedGetUrl } from '~server/lib/s3'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3/object'
 import { PermissionEnum, StorageVisibilityEnum } from '~shared/enums'
@@ -187,7 +186,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
       const probed = probeImageSize(source)
 
       if (probed && exceedsPixelLimit(probed)) {
-        logger.warn(`图片像素数超限（${probed.width}×${probed.height}），保留原文件不压缩`)
+        this.logger.warn(`图片像素数超限（${probed.width}×${probed.height}），保留原文件不压缩`)
         return file
       }
 
@@ -195,7 +194,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
 
       // AVIF / HEIC 等格式探测不到头部，解码后补一次校验
       if (exceedsPixelLimit(image)) {
-        logger.warn(`图片像素数超限（${image.width}×${image.height}），保留原文件不压缩`)
+        this.logger.warn(`图片像素数超限（${image.width}×${image.height}），保留原文件不压缩`)
         return file
       }
 
@@ -225,7 +224,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     }
     catch (error) {
       // 解码失败时保留原文件，不因压缩能力导致上传失败
-      logger.warn(`图片压缩失败，保留原文件：${(error as Error).message}`)
+      this.logger.warn(`图片压缩失败，保留原文件：${(error as Error).message}`)
       return file
     }
   }
@@ -324,7 +323,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     }
     catch (error) {
       // 记录已删除，残留对象由孤儿清理任务兜底
-      logger.warn(`删除存储对象失败：${(error as Error).message}`)
+      this.logger.warn(`删除存储对象失败：${(error as Error).message}`)
     }
   }
 
