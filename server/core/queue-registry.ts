@@ -1,4 +1,5 @@
 import type { JobsOptions } from 'bullmq'
+import type { IQueueNameEnumValue } from '~server/core/constants'
 import type { AppConfigService } from './app-config'
 import { Queue } from 'bullmq'
 import { Component } from '~server/container/component'
@@ -69,7 +70,7 @@ export class QueueRegistry extends Component<{ config: AppConfigService }> {
   static override readonly key = 'queues'
   static override readonly order = 40
 
-  #queues!: Record<'operLog' | 'loginLog' | 'mail' | 'job', Queue>
+  #queues!: Record<IQueueNameEnumValue, Queue>
 
   /** 队列共享同一 Redis，断线期间只提示一次，避免每个队列重复刷屏 */
   #connectionErrorLogged = false
@@ -94,10 +95,10 @@ export class QueueRegistry extends Component<{ config: AppConfigService }> {
 
   override async asyncInit(signal?: AbortSignal): Promise<void> {
     this.#queues = {
-      operLog: this.#createQueue(QueueNameEnum.OPER_LOG),
-      loginLog: this.#createQueue(QueueNameEnum.LOGIN_LOG),
-      mail: this.#createQueue(QueueNameEnum.MAIL),
-      job: this.#createQueue(QueueNameEnum.JOB),
+      [QueueNameEnum.OPER_LOG]: this.#createQueue(QueueNameEnum.OPER_LOG),
+      [QueueNameEnum.LOGIN_LOG]: this.#createQueue(QueueNameEnum.LOGIN_LOG),
+      [QueueNameEnum.MAIL]: this.#createQueue(QueueNameEnum.MAIL),
+      [QueueNameEnum.JOB]: this.#createQueue(QueueNameEnum.JOB),
     }
 
     // 初始化超时被中止时关闭全部队列连接，避免回滚之后仍持有 Redis 连接
@@ -126,19 +127,19 @@ export class QueueRegistry extends Component<{ config: AppConfigService }> {
   }
 
   get operLog(): Queue {
-    return this.#queues.operLog
+    return this.#queues[QueueNameEnum.OPER_LOG]
   }
 
   get loginLog(): Queue {
-    return this.#queues.loginLog
+    return this.#queues[QueueNameEnum.LOGIN_LOG]
   }
 
   get mail(): Queue {
-    return this.#queues.mail
+    return this.#queues[QueueNameEnum.MAIL]
   }
 
   get job(): Queue {
-    return this.#queues.job
+    return this.#queues[QueueNameEnum.JOB]
   }
 
   override async dispose(): Promise<void> {

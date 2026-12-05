@@ -13,3 +13,5 @@ export const QueueNameEnum = Enum({
   /** 定时任务 */
   JOB: 'scheduled_job',
 } as const)
+
+export type IQueueNameEnumValue = typeof QueueNameEnum.valueType
