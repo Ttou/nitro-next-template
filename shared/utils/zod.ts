@@ -5,7 +5,7 @@ import { z } from 'zod'
  *
  * `id` 为 OpenAPI 组件名，必填且全局唯一；其余字段原样透传给 zod 的 `.meta()`
  */
-export interface SchemaMeta {
+export interface ISchemaMeta {
   /** 组件名，同时作为注册表的键 */
   id: string
   /** 标题 */
@@ -64,12 +64,12 @@ const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
  * ```ts
  * export const loginReqSchema = defineSchema(
  *   z.object({ userName: z.string() }),
- *   { id: 'LoginReqDto', description: '登录请求' },
+ *   { id: 'ILoginReqDto', description: '登录请求' },
  * )
  * export type LoginReqDto = z.infer<typeof loginReqSchema>
  * ```
  */
-export function defineSchema<T extends z.ZodType>(schema: T, meta: SchemaMeta): T {
+export function defineSchema<T extends z.ZodType>(schema: T, meta: ISchemaMeta): T {
   const { id, ...rest } = meta
 
   if (!COMPONENT_ID_PATTERN.test(id)) {

@@ -6,7 +6,7 @@ import type { QueueRegistry } from '~server/core/queue-registry'
  *
  * 启动、增删改、启停与手动执行都经由此模块，保证 Redis 中的调度器与 sys_job 一致。
  */
-import type { JobQueueData } from '~server/modules/worker/job-worker'
+import type { IJobQueueData } from '~server/modules/worker/job-worker'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { Component } from '~server/container/component'
@@ -14,7 +14,7 @@ import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
 
 const SCHEDULER_PREFIX = 'job-'
 
-type SchedulableJob = Pick<SysJob, 'id' | 'jobKey' | 'cronExpression'>
+type ISchedulableJob = Pick<SysJob, 'id' | 'jobKey' | 'cronExpression'>
 
 /** 定时任务调度：BullMQ 排期与数据库真相源对齐 */
 export class JobSchedulerService extends Component<{ db: Database, queues: QueueRegistry }> {
@@ -34,7 +34,7 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
   }
 
   /** 注册或覆盖调度器；ID 固定为任务主键，重启与多实例不会叠加 */
-  async schedule(job: SchedulableJob) {
+  async schedule(job: ISchedulableJob) {
     await this.deps.queues.job.upsertJobScheduler(
       this.schedulerId(job.id),
       { pattern: job.cronExpression },
@@ -43,7 +43,7 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
         data: {
           jobId: job.id,
           triggerType: JobTriggerTypeEnum.AUTO,
-        } satisfies JobQueueData,
+        } satisfies IJobQueueData,
       },
     )
   }
@@ -58,7 +58,7 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
       jobId: job.id,
       triggerType: JobTriggerTypeEnum.MANUAL,
       triggerBy,
-    } satisfies JobQueueData)
+    } satisfies IJobQueueData)
   }
 
   /**

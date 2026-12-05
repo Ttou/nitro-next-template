@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemDictDataReqDto } from '~web/apis/globals'
+import type { ICreateSystemDictDataReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemDictDataReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   dictType: ComputedRef<string>
   columns: ComputedRef<PlusColumn[]>
@@ -15,7 +15,7 @@ interface UseCreateParams {
 /**
  * 字典数据新增抽屉：提交时自动补上当前字典类型 dictType，成功后刷新列表。
  */
-export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, dictType, columns }: IUseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -42,7 +42,7 @@ export function useCreate({ pageInstance, dictType, columns }: UseCreateParams) 
       createConfirmLoading.value = true
 
       await Apis.SystemDictData.create({
-        data: toPayload<CreateSystemDictDataReqDto>({
+        data: toPayload<ICreateSystemDictDataReqDto>({
           ...values,
           dictType: unref(dictType),
         }),

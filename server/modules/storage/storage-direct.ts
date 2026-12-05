@@ -2,7 +2,7 @@
  * 小文件直传服务：下发预签名 PUT 地址，完成后校验对象并登记文件记录。
  */
 import type { RequestContext } from '~server/modules/auth/request-context'
-import type { StorageDirectInitReqDto, StorageDirectSessionResDto } from '~shared/dtos'
+import type { IStorageDirectInitReqDto, IStorageDirectSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
@@ -23,7 +23,7 @@ const UPLOAD_URL_EXPIRES_IN = 15 * 60
 /** 直传会话的键命名空间，完整键为 `${appName}:upload:direct:{uploadId}` */
 const DIRECT_NAMESPACE = 'upload:direct'
 
-interface DirectSession {
+interface IDirectSession {
   uploadId: string
   ownerId: string
   fileName: string
@@ -52,7 +52,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 初始化直传：命中秒传直接返回已有文件，否则下发预签名 PUT 地址 */
-  async initSession(dto: StorageDirectInitReqDto): Promise<StorageDirectSessionResDto> {
+  async initSession(dto: IStorageDirectInitReqDto): Promise<IStorageDirectSessionResDto> {
     const ownerId = this.deps.requestContext.requireCurrentUser().id
 
     // 秒传：同用户上传过相同内容时直接返回已有文件
@@ -81,7 +81,7 @@ export class DirectUploadService extends Component<{
     const { contentType, extension } = resolveUploadContentType(dto.contentType)
     const key = buildStorageKey(dto.visibility, dto.biz, generateId(), extension)
     const presigned = await presignPutObject(key, contentType, UPLOAD_URL_EXPIRES_IN)
-    const session: DirectSession = {
+    const session: IDirectSession = {
       uploadId,
       ownerId,
       fileName: dto.fileName,
@@ -204,7 +204,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 原子认领会话：并发 complete / abort 只有先删掉会话的一方继续 */
-  async #claimSession(session: DirectSession) {
+  async #claimSession(session: IDirectSession) {
     if (await this.#cache().claim(session.uploadId, { namespace: DIRECT_NAMESPACE })) {
       return
     }
@@ -216,7 +216,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */
-  async #assertOwnedSession(uploadId: string): Promise<DirectSession> {
+  async #assertOwnedSession(uploadId: string): Promise<IDirectSession> {
     const sessionFields = await this.#cache().hgetAll(uploadId, { namespace: DIRECT_NAMESPACE })
 
     if (!sessionFields) {
@@ -248,7 +248,7 @@ export class DirectUploadService extends Component<{
   }
 
   /** 序列化为 Redis hash 字段，数值与布尔统一转字符串 */
-  #toHash(session: DirectSession) {
+  #toHash(session: IDirectSession) {
     return {
       uploadId: session.uploadId,
       ownerId: session.ownerId,
@@ -265,7 +265,7 @@ export class DirectUploadService extends Component<{
     }
   }
 
-  async #clearSession(session: DirectSession) {
+  async #clearSession(session: IDirectSession) {
     await this.#cache().delete([session.uploadId], { namespace: DIRECT_NAMESPACE })
   }
 }

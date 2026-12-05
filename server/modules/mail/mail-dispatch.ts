@@ -1,7 +1,7 @@
 import type { MailerService } from '~server/core/mailer'
 import type { QueueRegistry } from '~server/core/queue-registry'
-import type { MailSendResult } from '~server/lib/mail/mailable'
-import type { EnqueueMailInput, MailType } from '~server/lib/mail/mails'
+import type { IMailSendResult } from '~server/lib/mail/mailable'
+import type { IEnqueueMailInput, IMailType } from '~server/lib/mail/mails'
 import type { MailLogService } from './mail-log'
 import { Component } from '~server/container/component'
 import { isMailType, MAIL_REGISTRY, MAIL_SAMPLE_DATA } from '~server/lib/mail/mails'
@@ -17,7 +17,7 @@ export class MailDispatchService extends Component<{
   static override readonly order = 270
 
   /** 业务统一入口：落日志、渲染校验主题、投递队列 */
-  async enqueue(input: EnqueueMailInput) {
+  async enqueue(input: IEnqueueMailInput) {
     const entry = MAIL_REGISTRY[input.mailType]
     const log = await this.deps.mailLog.createQueued(input, entry.template)
 
@@ -46,7 +46,7 @@ export class MailDispatchService extends Component<{
   }
 
   /** 同步发送测试邮件，用于管理端连通性验证 */
-  async sendTest(to: string): Promise<MailSendResult> {
+  async sendTest(to: string): Promise<IMailSendResult> {
     const entry = MAIL_REGISTRY.test
     const data = MAIL_SAMPLE_DATA.test
     const log = await this.deps.mailLog.createQueued({
@@ -78,9 +78,9 @@ export class MailDispatchService extends Component<{
 
   /** 开发环境预览模板，使用内置示例数据；参数既可以是邮件类型，也可以是模板名 */
   async preview(templateOrType: string) {
-    const mailType: MailType | undefined = isMailType(templateOrType)
+    const mailType: IMailType | undefined = isMailType(templateOrType)
       ? templateOrType
-      : (Object.keys(MAIL_REGISTRY) as MailType[])
+      : (Object.keys(MAIL_REGISTRY) as IMailType[])
           .find(key => MAIL_REGISTRY[key].template === templateOrType)
 
     if (!mailType) {

@@ -88,13 +88,13 @@ type Alova2Method<
       >
     : never;
 
-export interface ForgotPasswordReqDto {
+export interface IForgotPasswordReqDto {
   /**
    * 注册邮箱
    */
   email: string;
 }
-export interface LoginReqDto {
+export interface ILoginReqDto {
   /**
    * 账号
    */
@@ -112,7 +112,7 @@ export interface LoginReqDto {
    */
   captchaValue?: string | null;
 }
-export interface RegisterReqDto {
+export interface IRegisterReqDto {
   /**
    * 账号
    */
@@ -138,13 +138,13 @@ export interface RegisterReqDto {
    */
   captchaValue?: string | null;
 }
-export interface ResendVerificationReqDto {
+export interface IResendVerificationReqDto {
   /**
    * 注册邮箱
    */
   email: string;
 }
-export interface ResetPasswordReqDto {
+export interface IResetPasswordReqDto {
   /**
    * 重置令牌
    */
@@ -158,13 +158,13 @@ export interface ResetPasswordReqDto {
    */
   confirmPassword: string;
 }
-export interface VerifyEmailReqDto {
+export interface IVerifyEmailReqDto {
   /**
    * 激活令牌
    */
   token: string;
 }
-export interface FindCurrentUserNoticePageReqDto {
+export interface IFindCurrentUserNoticePageReqDto {
   /**
    * 页码
    */
@@ -186,7 +186,7 @@ export interface FindCurrentUserNoticePageReqDto {
    */
   isRead?: boolean;
 }
-export interface ReadCurrentUserNoticesReqDto {
+export interface IReadCurrentUserNoticesReqDto {
   /**
    * 通知ID列表
    */
@@ -196,7 +196,7 @@ export interface ReadCurrentUserNoticesReqDto {
    */
   all?: boolean;
 }
-export interface UpdateCurrentUserPasswordReqDto {
+export interface IUpdateCurrentUserPasswordReqDto {
   /**
    * 旧密码
    */
@@ -210,7 +210,7 @@ export interface UpdateCurrentUserPasswordReqDto {
    */
   confirmPassword: string;
 }
-export interface UpdateCurrentUserProfileReqDto {
+export interface IUpdateCurrentUserProfileReqDto {
   /**
    * 昵称
    */
@@ -232,13 +232,13 @@ export interface UpdateCurrentUserProfileReqDto {
    */
   avatar?: string | null;
 }
-export interface VerifyCurrentUserPasswordReqDto {
+export interface IVerifyCurrentUserPasswordReqDto {
   /**
    * 密码
    */
   password: string;
 }
-export interface FindMonitorCachePageReqDto {
+export interface IFindMonitorCachePageReqDto {
   /**
    * 页码
    */
@@ -252,13 +252,13 @@ export interface FindMonitorCachePageReqDto {
    */
   key?: string | null;
 }
-export interface RemoveMonitorCacheReqDto {
+export interface IRemoveMonitorCacheReqDto {
   /**
    * 缓存键数组
    */
   keys: string[];
 }
-export interface FindMonitorJobLogPageReqDto {
+export interface IFindMonitorJobLogPageReqDto {
   /**
    * 页码
    */
@@ -292,13 +292,13 @@ export interface FindMonitorJobLogPageReqDto {
    */
   endTime?: string | null;
 }
-export interface RemoveReqDto {
+export interface IRemoveReqDto {
   /**
    * 主键数组
    */
   ids: string[];
 }
-export interface CreateMonitorJobReqDto {
+export interface ICreateMonitorJobReqDto {
   /**
    * 任务名称
    */
@@ -320,7 +320,7 @@ export interface CreateMonitorJobReqDto {
    */
   remark?: string | null;
 }
-export interface FindMonitorJobPageReqDto {
+export interface IFindMonitorJobPageReqDto {
   /**
    * 页码
    */
@@ -350,13 +350,13 @@ export interface FindMonitorJobPageReqDto {
    */
   endTime?: string | null;
 }
-export interface RunMonitorJobReqDto {
+export interface IRunMonitorJobReqDto {
   /**
    * ID
    */
   id: string;
 }
-export interface UpdateMonitorJobAvailableReqDto {
+export interface IUpdateMonitorJobAvailableReqDto {
   /**
    * ID
    */
@@ -366,7 +366,7 @@ export interface UpdateMonitorJobAvailableReqDto {
    */
   isAvailable: '0' | '1';
 }
-export interface UpdateMonitorJobReqDto {
+export interface IUpdateMonitorJobReqDto {
   /**
    * 任务名称
    */
@@ -392,7 +392,7 @@ export interface UpdateMonitorJobReqDto {
    */
   id: string;
 }
-export interface FindMonitorLoginLogPageReqDto {
+export interface IFindMonitorLoginLogPageReqDto {
   /**
    * 页码
    */
@@ -418,7 +418,7 @@ export interface FindMonitorLoginLogPageReqDto {
    */
   endTime?: string | null;
 }
-export interface FindMonitorOnlinePageReqDto {
+export interface IFindMonitorOnlinePageReqDto {
   /**
    * 页码
    */
@@ -436,7 +436,7 @@ export interface FindMonitorOnlinePageReqDto {
    */
   nickName?: string | null;
 }
-export interface FindMonitorOperLogPageReqDto {
+export interface IFindMonitorOperLogPageReqDto {
   /**
    * 页码
    */
@@ -466,13 +466,13 @@ export interface FindMonitorOperLogPageReqDto {
    */
   endTime?: string | null;
 }
-export interface FindMonitorOperLogDetailReqDto {
+export interface IFindMonitorOperLogDetailReqDto {
   /**
    * 日志ID
    */
   id: string;
 }
-export interface StorageChunkInitReqDto {
+export interface IStorageChunkInitReqDto {
   /**
    * 文件指纹，用于断点续传
    */
@@ -506,7 +506,7 @@ export interface StorageChunkInitReqDto {
    */
   biz?: 'avatars' | 'images' | 'documents' | 'attachments';
 }
-export interface StorageDirectInitReqDto {
+export interface IStorageDirectInitReqDto {
   /**
    * 文件名
    */
@@ -536,7 +536,7 @@ export interface StorageDirectInitReqDto {
    */
   compress?: boolean;
 }
-export interface FindStorageFilePageReqDto {
+export interface IFindStorageFilePageReqDto {
   /**
    * 页码
    */
@@ -566,7 +566,7 @@ export interface FindStorageFilePageReqDto {
    */
   endTime?: string | null;
 }
-export interface CreateSystemConfigReqDto {
+export interface ICreateSystemConfigReqDto {
   /**
    * 参数名称
    */
@@ -592,7 +592,7 @@ export interface CreateSystemConfigReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemConfigPageReqDto {
+export interface IFindSystemConfigPageReqDto {
   /**
    * 页码
    */
@@ -626,7 +626,7 @@ export interface FindSystemConfigPageReqDto {
    */
   endTime?: string | null;
 }
-export interface UpdateSystemConfigReqDto {
+export interface IUpdateSystemConfigReqDto {
   /**
    * 参数名称
    */
@@ -656,7 +656,7 @@ export interface UpdateSystemConfigReqDto {
    */
   id: string;
 }
-export interface CreateSystemDeptReqDto {
+export interface ICreateSystemDeptReqDto {
   /**
    * 父部门ID
    */
@@ -678,7 +678,7 @@ export interface CreateSystemDeptReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemDeptListReqDto {
+export interface IFindSystemDeptListReqDto {
   /**
    * 部门名称
    */
@@ -692,7 +692,7 @@ export interface FindSystemDeptListReqDto {
    */
   isAvailable?: ('0' | '1') | null;
 }
-export interface UpdateSystemDeptReqDto {
+export interface IUpdateSystemDeptReqDto {
   /**
    * 父部门ID
    */
@@ -718,7 +718,7 @@ export interface UpdateSystemDeptReqDto {
    */
   id: string;
 }
-export interface CreateSystemDictDataReqDto {
+export interface ICreateSystemDictDataReqDto {
   /**
    * 字典标签
    */
@@ -740,7 +740,7 @@ export interface CreateSystemDictDataReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemDictDataListReqDto {
+export interface IFindSystemDictDataListReqDto {
   /**
    * 字典类型
    */
@@ -754,7 +754,7 @@ export interface FindSystemDictDataListReqDto {
    */
   isAvailable?: ('0' | '1') | null;
 }
-export interface UpdateSystemDictDataReqDto {
+export interface IUpdateSystemDictDataReqDto {
   /**
    * 字典标签
    */
@@ -780,7 +780,7 @@ export interface UpdateSystemDictDataReqDto {
    */
   id: string;
 }
-export interface CreateSystemDictTypeReqDto {
+export interface ICreateSystemDictTypeReqDto {
   /**
    * 字典名称
    */
@@ -798,7 +798,7 @@ export interface CreateSystemDictTypeReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemDictTypePageReqDto {
+export interface IFindSystemDictTypePageReqDto {
   /**
    * 页码
    */
@@ -828,7 +828,7 @@ export interface FindSystemDictTypePageReqDto {
    */
   endTime?: string | null;
 }
-export interface UpdateSystemDictTypeReqDto {
+export interface IUpdateSystemDictTypeReqDto {
   /**
    * 字典名称
    */
@@ -850,7 +850,7 @@ export interface UpdateSystemDictTypeReqDto {
    */
   id: string;
 }
-export interface FindSystemMailLogPageReqDto {
+export interface IFindSystemMailLogPageReqDto {
   /**
    * 页码
    */
@@ -880,13 +880,13 @@ export interface FindSystemMailLogPageReqDto {
    */
   endTime?: string | null;
 }
-export interface SendTestMailReqDto {
+export interface ISendTestMailReqDto {
   /**
    * 收件邮箱
    */
   to: string;
 }
-export interface CreateSystemMenuReqDto {
+export interface ICreateSystemMenuReqDto {
   /**
    * 父菜单ID
    */
@@ -944,7 +944,7 @@ export interface CreateSystemMenuReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemMenuListReqDto {
+export interface IFindSystemMenuListReqDto {
   /**
    * 菜单名称
    */
@@ -958,7 +958,7 @@ export interface FindSystemMenuListReqDto {
    */
   isAvailable?: ('0' | '1') | null;
 }
-export interface UpdateSystemMenuReqDto {
+export interface IUpdateSystemMenuReqDto {
   /**
    * 父菜单ID
    */
@@ -1020,7 +1020,7 @@ export interface UpdateSystemMenuReqDto {
    */
   id: string;
 }
-export interface CreateSystemNoticeReqDto {
+export interface ICreateSystemNoticeReqDto {
   /**
    * 公告标题
    */
@@ -1042,7 +1042,7 @@ export interface CreateSystemNoticeReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemNoticePageReqDto {
+export interface IFindSystemNoticePageReqDto {
   /**
    * 页码
    */
@@ -1072,7 +1072,7 @@ export interface FindSystemNoticePageReqDto {
    */
   endTime?: string | null;
 }
-export interface UpdateSystemNoticeReqDto {
+export interface IUpdateSystemNoticeReqDto {
   /**
    * 公告标题
    */
@@ -1098,7 +1098,7 @@ export interface UpdateSystemNoticeReqDto {
    */
   id: string;
 }
-export interface AllocateUserForPostReqDto {
+export interface IAllocateUserForPostReqDto {
   /**
    * 岗位ID
    */
@@ -1108,7 +1108,7 @@ export interface AllocateUserForPostReqDto {
    */
   ids: string[];
 }
-export interface FindAllocatedUserPageForPostReqDto {
+export interface IFindAllocatedUserPageForPostReqDto {
   /**
    * 页码
    */
@@ -1130,9 +1130,9 @@ export interface FindAllocatedUserPageForPostReqDto {
    */
   nickName?: string | null;
 }
-export type FindUnallocatedUserPageForPostReqDto = FindAllocatedUserPageForPostReqDto;
-export type UnallocateUserForPostReqDto = AllocateUserForPostReqDto;
-export interface CreateSystemPostReqDto {
+export type IFindUnallocatedUserPageForPostReqDto = IFindAllocatedUserPageForPostReqDto;
+export type IUnallocateUserForPostReqDto = IAllocateUserForPostReqDto;
+export interface ICreateSystemPostReqDto {
   /**
    * 岗位名称
    */
@@ -1150,7 +1150,7 @@ export interface CreateSystemPostReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemPostPageReqDto {
+export interface IFindSystemPostPageReqDto {
   /**
    * 页码
    */
@@ -1180,7 +1180,7 @@ export interface FindSystemPostPageReqDto {
    */
   endTime?: string | null;
 }
-export interface UpdateSystemPostReqDto {
+export interface IUpdateSystemPostReqDto {
   /**
    * 岗位名称
    */
@@ -1202,7 +1202,7 @@ export interface UpdateSystemPostReqDto {
    */
   id: string;
 }
-export interface AllocateUserForRoleReqDto {
+export interface IAllocateUserForRoleReqDto {
   /**
    * 角色ID
    */
@@ -1212,7 +1212,7 @@ export interface AllocateUserForRoleReqDto {
    */
   ids: string[];
 }
-export interface FindAllocatedUserPageForRoleReqDto {
+export interface IFindAllocatedUserPageForRoleReqDto {
   /**
    * 页码
    */
@@ -1234,9 +1234,9 @@ export interface FindAllocatedUserPageForRoleReqDto {
    */
   nickName?: string | null;
 }
-export type FindUnallocatedUserPageForRoleReqDto = FindAllocatedUserPageForRoleReqDto;
-export type UnallocateUserForRoleReqDto = AllocateUserForRoleReqDto;
-export interface CreateSystemRoleReqDto {
+export type IFindUnallocatedUserPageForRoleReqDto = IFindAllocatedUserPageForRoleReqDto;
+export type IUnallocateUserForRoleReqDto = IAllocateUserForRoleReqDto;
+export interface ICreateSystemRoleReqDto {
   /**
    * 角色名称
    */
@@ -1262,7 +1262,7 @@ export interface CreateSystemRoleReqDto {
    */
   remark?: string | null;
 }
-export interface FindSystemRolePageReqDto {
+export interface IFindSystemRolePageReqDto {
   /**
    * 页码
    */
@@ -1292,7 +1292,7 @@ export interface FindSystemRolePageReqDto {
    */
   endTime?: string | null;
 }
-export interface AssignMenuForRoleReqDto {
+export interface IAssignMenuForRoleReqDto {
   /**
    * 角色ID
    */
@@ -1302,13 +1302,13 @@ export interface AssignMenuForRoleReqDto {
    */
   menuIds: string[];
 }
-export interface FindAssignedMenuForRoleReqDto {
+export interface IFindAssignedMenuForRoleReqDto {
   /**
    * 角色ID
    */
   id: string;
 }
-export interface UpdateSystemRoleReqDto {
+export interface IUpdateSystemRoleReqDto {
   /**
    * 角色名称
    */
@@ -1338,7 +1338,7 @@ export interface UpdateSystemRoleReqDto {
    */
   id: string;
 }
-export interface CreateSystemUserReqDto {
+export interface ICreateSystemUserReqDto {
   /**
    * 用户名
    */
@@ -1384,7 +1384,7 @@ export interface CreateSystemUserReqDto {
    */
   postIds?: string[];
 }
-export interface FindSystemUserPageReqDto {
+export interface IFindSystemUserPageReqDto {
   /**
    * 页码
    */
@@ -1422,7 +1422,7 @@ export interface FindSystemUserPageReqDto {
    */
   deptId?: string;
 }
-export interface ResetSystemUserPasswordReqDto {
+export interface IResetSystemUserPasswordReqDto {
   /**
    * ID
    */
@@ -1432,7 +1432,7 @@ export interface ResetSystemUserPasswordReqDto {
    */
   password: string;
 }
-export interface UpdateSystemUserReqDto {
+export interface IUpdateSystemUserReqDto {
   /**
    * 用户名
    */
@@ -1478,7 +1478,7 @@ export interface UpdateSystemUserReqDto {
    */
   id: string;
 }
-export interface UpdateSystemUserAvailableReqDto {
+export interface IUpdateSystemUserAvailableReqDto {
   /**
    * ID
    */
@@ -1488,13 +1488,13 @@ export interface UpdateSystemUserAvailableReqDto {
    */
   isAvailable: '0' | '1';
 }
-export interface AuthLoginOptionsResDto {
+export interface IAuthLoginOptionsResDto {
   /**
    * 是否启用登录验证码
    */
   captchaEnabled: boolean;
 }
-export interface AuthPublicKeyResDto {
+export interface IAuthPublicKeyResDto {
   /**
    * 加密算法
    */
@@ -1504,7 +1504,7 @@ export interface AuthPublicKeyResDto {
    */
   publicKey: string;
 }
-export interface AuthRegisterOptionsResDto {
+export interface IAuthRegisterOptionsResDto {
   /**
    * 是否开启自助注册
    */
@@ -1514,7 +1514,7 @@ export interface AuthRegisterOptionsResDto {
    */
   captchaEnabled: boolean;
 }
-export interface CaptchaImageResDto {
+export interface ICaptchaImageResDto {
   /**
    * 验证码ID
    */
@@ -1524,7 +1524,7 @@ export interface CaptchaImageResDto {
    */
   captchaImage: string;
 }
-export interface SysMenuEntityExcludeRelationDto {
+export interface ISysMenuEntityExcludeRelationDto {
   /**
    * 主键
    */
@@ -1606,7 +1606,7 @@ export interface SysMenuEntityExcludeRelationDto {
    */
   remark?: string | null;
 }
-export interface SysRoleEntityWithMenusRelation {
+export interface ISysRoleEntityWithMenusRelation {
   /**
    * 主键
    */
@@ -1654,9 +1654,9 @@ export interface SysRoleEntityWithMenusRelation {
   /**
    * 菜单列表
    */
-  menus: SysMenuEntityExcludeRelationDto[];
+  menus: ISysMenuEntityExcludeRelationDto[];
 }
-export interface SysDeptEntityExcludeRelationDto {
+export interface ISysDeptEntityExcludeRelationDto {
   /**
    * 主键
    */
@@ -1702,7 +1702,7 @@ export interface SysDeptEntityExcludeRelationDto {
    */
   remark?: string | null;
 }
-export interface CurrentUserGetInfoResDto {
+export interface ICurrentUserGetInfoResDto {
   /**
    * 主键
    */
@@ -1770,17 +1770,17 @@ export interface CurrentUserGetInfoResDto {
   /**
    * 角色列表
    */
-  roles: SysRoleEntityWithMenusRelation[];
+  roles: ISysRoleEntityWithMenusRelation[];
   /**
    * 部门列表
    */
-  depts: SysDeptEntityExcludeRelationDto[];
+  depts: ISysDeptEntityExcludeRelationDto[];
   /**
    * 密码是否已过期，需先修改密码
    */
   passwordExpired: boolean;
 }
-export interface CurrentUserNoticeItemDto {
+export interface ICurrentUserNoticeItemDto {
   /**
    * 主键
    */
@@ -1830,7 +1830,7 @@ export interface CurrentUserNoticeItemDto {
    */
   isRead: boolean;
 }
-export interface CurrentUserFindNoticesResDto {
+export interface ICurrentUserFindNoticesResDto {
   /**
    * 公告总数
    */
@@ -1842,9 +1842,9 @@ export interface CurrentUserFindNoticesResDto {
   /**
    * 公告列表
    */
-  data: CurrentUserNoticeItemDto[];
+  data: ICurrentUserNoticeItemDto[];
 }
-export interface CurrentUserGetProfileResDto {
+export interface ICurrentUserGetProfileResDto {
   /**
    * 主键
    */
@@ -1910,7 +1910,7 @@ export interface CurrentUserGetProfileResDto {
    */
   remark?: string | null;
 }
-export interface FindDashboardSummaryResDto {
+export interface IFindDashboardSummaryResDto {
   /**
    * 统计概览
    */
@@ -1978,7 +1978,7 @@ export interface FindDashboardSummaryResDto {
     operateTime: string;
   }>;
 }
-export interface FindMonitorServerInfoResDto {
+export interface IFindMonitorServerInfoResDto {
   /**
    * 服务器信息
    */
@@ -2157,7 +2157,7 @@ export interface FindMonitorServerInfoResDto {
     databaseSize: number;
   };
 }
-export interface StorageImageCropReqDto {
+export interface IStorageImageCropReqDto {
   /**
    * 裁剪起点 X
    */
@@ -2175,37 +2175,37 @@ export interface StorageImageCropReqDto {
    */
   height: number;
 }
-export interface ForgotPasswordResDto {
+export interface IForgotPasswordResDto {
   /**
    * 提示信息
    */
   message: string;
 }
-export interface RegisterResDto {
+export interface IRegisterResDto {
   /**
    * 提示信息
    */
   message: string;
 }
-export interface ResendVerificationResDto {
+export interface IResendVerificationResDto {
   /**
    * 提示信息
    */
   message: string;
 }
-export interface ResetPasswordResDto {
+export interface IResetPasswordResDto {
   /**
    * 提示信息
    */
   message: string;
 }
-export interface VerifyEmailResDto {
+export interface IVerifyEmailResDto {
   /**
    * 提示信息
    */
   message: string;
 }
-export interface FindCurrentUserNoticePageResDto {
+export interface IFindCurrentUserNoticePageResDto {
   /**
    * 页码
    */
@@ -2225,15 +2225,15 @@ export interface FindCurrentUserNoticePageResDto {
   /**
    * 公告列表
    */
-  data: CurrentUserNoticeItemDto[];
+  data: ICurrentUserNoticeItemDto[];
 }
-export interface ReadCurrentUserNoticesResDto {
+export interface IReadCurrentUserNoticesResDto {
   /**
    * 未读公告数
    */
   unreadTotal: number;
 }
-export interface FindMonitorCachePageItemResDto {
+export interface IFindMonitorCachePageItemResDto {
   /**
    * 缓存键
    */
@@ -2243,7 +2243,7 @@ export interface FindMonitorCachePageItemResDto {
    */
   ttl: number | null;
 }
-export interface FindMonitorCachePageResDto {
+export interface IFindMonitorCachePageResDto {
   /**
    * 页码
    */
@@ -2259,9 +2259,9 @@ export interface FindMonitorCachePageResDto {
   /**
    * 分页数据
    */
-  data: FindMonitorCachePageItemResDto[];
+  data: IFindMonitorCachePageItemResDto[];
 }
-export interface SysJobLogEntityDto {
+export interface ISysJobLogEntityDto {
   /**
    * 主键
    */
@@ -2311,7 +2311,7 @@ export interface SysJobLogEntityDto {
    */
   costTime: number;
 }
-export interface FindMonitorJobLogPageResDto {
+export interface IFindMonitorJobLogPageResDto {
   /**
    * 页码
    */
@@ -2327,9 +2327,9 @@ export interface FindMonitorJobLogPageResDto {
   /**
    * 分页数据
    */
-  data: SysJobLogEntityDto[];
+  data: ISysJobLogEntityDto[];
 }
-export interface SysJobEntityDto {
+export interface ISysJobEntityDto {
   /**
    * 主键
    */
@@ -2379,7 +2379,7 @@ export interface SysJobEntityDto {
    */
   nextRunAt?: string | null;
 }
-export interface FindMonitorJobPageResDto {
+export interface IFindMonitorJobPageResDto {
   /**
    * 页码
    */
@@ -2395,9 +2395,9 @@ export interface FindMonitorJobPageResDto {
   /**
    * 分页数据
    */
-  data: SysJobEntityDto[];
+  data: ISysJobEntityDto[];
 }
-export interface UserAgentSerDto {
+export interface IUserAgentSerDto {
   /**
    * 浏览器名称
    */
@@ -2447,7 +2447,7 @@ export interface UserAgentSerDto {
    */
   osVersion?: string;
 }
-export interface SysLoginLogEntityDto {
+export interface ISysLoginLogEntityDto {
   /**
    * 主键
    */
@@ -2471,7 +2471,7 @@ export interface SysLoginLogEntityDto {
   /**
    * 用户代理解析
    */
-  userAgentParsed: UserAgentSerDto;
+  userAgentParsed: IUserAgentSerDto;
   /**
    * 请求状态
    */
@@ -2489,7 +2489,7 @@ export interface SysLoginLogEntityDto {
    */
   costTime: number;
 }
-export interface FindMonitorLoginLogPageResDto {
+export interface IFindMonitorLoginLogPageResDto {
   /**
    * 页码
    */
@@ -2505,9 +2505,9 @@ export interface FindMonitorLoginLogPageResDto {
   /**
    * 分页数据
    */
-  data: SysLoginLogEntityDto[];
+  data: ISysLoginLogEntityDto[];
 }
-export interface FindMonitorOnlinePageItemResDto {
+export interface IFindMonitorOnlinePageItemResDto {
   /**
    * 主键
    */
@@ -2573,7 +2573,7 @@ export interface FindMonitorOnlinePageItemResDto {
    */
   remark?: string | null;
 }
-export interface FindMonitorOnlinePageResDto {
+export interface IFindMonitorOnlinePageResDto {
   /**
    * 页码
    */
@@ -2589,9 +2589,9 @@ export interface FindMonitorOnlinePageResDto {
   /**
    * 分页数据
    */
-  data: FindMonitorOnlinePageItemResDto[];
+  data: IFindMonitorOnlinePageItemResDto[];
 }
-export interface SysOperLogEntityDto {
+export interface ISysOperLogEntityDto {
   /**
    * 主键
    */
@@ -2649,8 +2649,8 @@ export interface SysOperLogEntityDto {
    */
   costTime: number;
 }
-export type FindMonitorOperLogDetailResDto = SysOperLogEntityDto;
-export interface FindMonitorOperLogPageResDto {
+export type IFindMonitorOperLogDetailResDto = ISysOperLogEntityDto;
+export interface IFindMonitorOperLogPageResDto {
   /**
    * 页码
    */
@@ -2666,9 +2666,9 @@ export interface FindMonitorOperLogPageResDto {
   /**
    * 分页数据
    */
-  data: SysOperLogEntityDto[];
+  data: ISysOperLogEntityDto[];
 }
-export interface StorageUploadResDto {
+export interface IStorageUploadResDto {
   /**
    * 文件记录 ID
    */
@@ -2686,7 +2686,7 @@ export interface StorageUploadResDto {
    */
   url: string | null;
 }
-export interface StorageChunkSessionResDto {
+export interface IStorageChunkSessionResDto {
   /**
    * 上传会话 ID
    */
@@ -2714,9 +2714,9 @@ export interface StorageChunkSessionResDto {
   /**
    * 秒传命中的文件
    */
-  file?: StorageUploadResDto;
+  file?: IStorageUploadResDto;
 }
-export interface StorageDirectSessionResDto {
+export interface IStorageDirectSessionResDto {
   /**
    * 是否命中秒传
    */
@@ -2724,7 +2724,7 @@ export interface StorageDirectSessionResDto {
   /**
    * 秒传命中的文件
    */
-  file?: StorageUploadResDto;
+  file?: IStorageUploadResDto;
   /**
    * 上传会话 ID
    */
@@ -2742,7 +2742,7 @@ export interface StorageDirectSessionResDto {
    */
   expiresIn?: number | null;
 }
-export interface FindStorageFilePageResDto {
+export interface IFindStorageFilePageResDto {
   /**
    * 页码
    */
@@ -2821,7 +2821,7 @@ export interface FindStorageFilePageResDto {
     url: string | null;
   }>;
 }
-export interface SysConfigEntityDto {
+export interface ISysConfigEntityDto {
   /**
    * 主键
    */
@@ -2871,7 +2871,7 @@ export interface SysConfigEntityDto {
    */
   remark?: string | null;
 }
-export interface FindSystemConfigPageResDto {
+export interface IFindSystemConfigPageResDto {
   /**
    * 页码
    */
@@ -2887,7 +2887,7 @@ export interface FindSystemConfigPageResDto {
   /**
    * 分页数据
    */
-  data: SysConfigEntityDto[];
+  data: ISysConfigEntityDto[];
 }
 export interface ImportTaskStartResDto {
   /**
@@ -2895,7 +2895,7 @@ export interface ImportTaskStartResDto {
    */
   taskId: string;
 }
-export interface SysDictDataEntityDto {
+export interface ISysDictDataEntityDto {
   /**
    * 主键
    */
@@ -2941,7 +2941,7 @@ export interface SysDictDataEntityDto {
    */
   remark?: string | null;
 }
-export interface SysDictTypeEntityDto {
+export interface ISysDictTypeEntityDto {
   /**
    * 主键
    */
@@ -2983,7 +2983,7 @@ export interface SysDictTypeEntityDto {
    */
   remark?: string | null;
 }
-export interface FindSystemDictTypePageResDto {
+export interface IFindSystemDictTypePageResDto {
   /**
    * 页码
    */
@@ -2999,9 +2999,9 @@ export interface FindSystemDictTypePageResDto {
   /**
    * 分页数据
    */
-  data: SysDictTypeEntityDto[];
+  data: ISysDictTypeEntityDto[];
 }
-export interface SysMailLogEntityDto {
+export interface ISysMailLogEntityDto {
   /**
    * 主键
    */
@@ -3079,7 +3079,7 @@ export interface SysMailLogEntityDto {
    */
   sentAt?: string | null;
 }
-export interface FindSystemMailLogPageResDto {
+export interface IFindSystemMailLogPageResDto {
   /**
    * 页码
    */
@@ -3095,9 +3095,9 @@ export interface FindSystemMailLogPageResDto {
   /**
    * 分页数据
    */
-  data: SysMailLogEntityDto[];
+  data: ISysMailLogEntityDto[];
 }
-export interface SendTestMailResDto {
+export interface ISendTestMailResDto {
   /**
    * Message-ID
    */
@@ -3115,7 +3115,7 @@ export interface SendTestMailResDto {
    */
   attempts: number;
 }
-export interface SysNoticeEntityDto {
+export interface ISysNoticeEntityDto {
   /**
    * 主键
    */
@@ -3161,7 +3161,7 @@ export interface SysNoticeEntityDto {
    */
   remark?: string | null;
 }
-export interface FindSystemNoticePageResDto {
+export interface IFindSystemNoticePageResDto {
   /**
    * 页码
    */
@@ -3177,9 +3177,9 @@ export interface FindSystemNoticePageResDto {
   /**
    * 分页数据
    */
-  data: SysNoticeEntityDto[];
+  data: ISysNoticeEntityDto[];
 }
-export interface SysPostEntityExcludeRelationDto {
+export interface ISysPostEntityExcludeRelationDto {
   /**
    * 主键
    */
@@ -3221,7 +3221,7 @@ export interface SysPostEntityExcludeRelationDto {
    */
   remark?: string | null;
 }
-export interface SysUserEntityWithPostsDto {
+export interface ISysUserEntityWithPostsDto {
   /**
    * 主键
    */
@@ -3289,9 +3289,9 @@ export interface SysUserEntityWithPostsDto {
   /**
    * 岗位列表
    */
-  posts: SysPostEntityExcludeRelationDto[];
+  posts: ISysPostEntityExcludeRelationDto[];
 }
-export interface FindAllocatedUserPageForPostResDto {
+export interface IFindAllocatedUserPageForPostResDto {
   /**
    * 页码
    */
@@ -3307,9 +3307,9 @@ export interface FindAllocatedUserPageForPostResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityWithPostsDto[];
+  data: ISysUserEntityWithPostsDto[];
 }
-export interface FindUnallocatedUserPageForPostResDto {
+export interface IFindUnallocatedUserPageForPostResDto {
   /**
    * 页码
    */
@@ -3325,9 +3325,9 @@ export interface FindUnallocatedUserPageForPostResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityWithPostsDto[];
+  data: ISysUserEntityWithPostsDto[];
 }
-export interface FindSystemPostPageResDto {
+export interface IFindSystemPostPageResDto {
   /**
    * 页码
    */
@@ -3343,9 +3343,9 @@ export interface FindSystemPostPageResDto {
   /**
    * 分页数据
    */
-  data: SysPostEntityExcludeRelationDto[];
+  data: ISysPostEntityExcludeRelationDto[];
 }
-export interface SysRoleEntityExcludeRelationDto {
+export interface ISysRoleEntityExcludeRelationDto {
   /**
    * 主键
    */
@@ -3391,7 +3391,7 @@ export interface SysRoleEntityExcludeRelationDto {
    */
   remark?: string | null;
 }
-export interface SysUserEntityWithRolesDto {
+export interface ISysUserEntityWithRolesDto {
   /**
    * 主键
    */
@@ -3459,9 +3459,9 @@ export interface SysUserEntityWithRolesDto {
   /**
    * 角色列表
    */
-  roles: SysRoleEntityExcludeRelationDto[];
+  roles: ISysRoleEntityExcludeRelationDto[];
 }
-export interface FindAllocatedUserPageForRoleResDto {
+export interface IFindAllocatedUserPageForRoleResDto {
   /**
    * 页码
    */
@@ -3477,9 +3477,9 @@ export interface FindAllocatedUserPageForRoleResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityWithRolesDto[];
+  data: ISysUserEntityWithRolesDto[];
 }
-export interface FindUnallocatedUserPageForRoleResDto {
+export interface IFindUnallocatedUserPageForRoleResDto {
   /**
    * 页码
    */
@@ -3495,9 +3495,9 @@ export interface FindUnallocatedUserPageForRoleResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityWithRolesDto[];
+  data: ISysUserEntityWithRolesDto[];
 }
-export interface SysRoleEntityWithDeptsRelationDto {
+export interface ISysRoleEntityWithDeptsRelationDto {
   /**
    * 主键
    */
@@ -3545,9 +3545,9 @@ export interface SysRoleEntityWithDeptsRelationDto {
   /**
    * 自定义数据范围部门列表
    */
-  depts: SysDeptEntityExcludeRelationDto[];
+  depts: ISysDeptEntityExcludeRelationDto[];
 }
-export interface FindSystemRolePageResDto {
+export interface IFindSystemRolePageResDto {
   /**
    * 页码
    */
@@ -3563,9 +3563,9 @@ export interface FindSystemRolePageResDto {
   /**
    * 分页数据
    */
-  data: SysRoleEntityWithDeptsRelationDto[];
+  data: ISysRoleEntityWithDeptsRelationDto[];
 }
-export interface SysUserEntityWithRelationsNoPasswordDto {
+export interface ISysUserEntityWithRelationsNoPasswordDto {
   /**
    * 主键
    */
@@ -3633,17 +3633,17 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 角色列表
    */
-  roles: SysRoleEntityExcludeRelationDto[];
+  roles: ISysRoleEntityExcludeRelationDto[];
   /**
    * 部门列表
    */
-  depts: SysDeptEntityExcludeRelationDto[];
+  depts: ISysDeptEntityExcludeRelationDto[];
   /**
    * 岗位列表
    */
-  posts: SysPostEntityExcludeRelationDto[];
+  posts: ISysPostEntityExcludeRelationDto[];
 }
-export interface FindSystemUserPageResDto {
+export interface IFindSystemUserPageResDto {
   /**
    * 页码
    */
@@ -3659,9 +3659,9 @@ export interface FindSystemUserPageResDto {
   /**
    * 分页数据
    */
-  data: SysUserEntityWithRelationsNoPasswordDto[];
+  data: ISysUserEntityWithRelationsNoPasswordDto[];
 }
-export interface StorageChunkPartUrlResDto {
+export interface IStorageChunkPartUrlResDto {
   /**
    * 分片上传预签名地址
    */
@@ -3671,7 +3671,7 @@ export interface StorageChunkPartUrlResDto {
    */
   expiresIn: number;
 }
-export interface StorageFileUrlResDto {
+export interface IStorageFileUrlResDto {
   /**
    * 文件访问地址
    */
@@ -3712,12 +3712,12 @@ declare global {
        * ```
        */
       forgotPassword<
-        Config extends Alova2MethodConfig<ForgotPasswordResDto> & {
-          data: ForgotPasswordReqDto;
+        Config extends Alova2MethodConfig<IForgotPasswordResDto> & {
+          data: IForgotPasswordReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<ForgotPasswordResDto, 'Auth.forgotPassword', Config>;
+      ): Alova2Method<IForgotPasswordResDto, 'Auth.forgotPassword', Config>;
       /**
        * ---
        *
@@ -3735,9 +3735,9 @@ declare global {
        * }
        * ```
        */
-      getLoginOptions<Config extends Alova2MethodConfig<AuthLoginOptionsResDto>>(
+      getLoginOptions<Config extends Alova2MethodConfig<IAuthLoginOptionsResDto>>(
         config?: Config
-      ): Alova2Method<AuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
+      ): Alova2Method<IAuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
       /**
        * ---
        *
@@ -3770,7 +3770,7 @@ declare global {
        */
       login<
         Config extends Alova2MethodConfig<string> & {
-          data: LoginReqDto;
+          data: ILoginReqDto;
         }
       >(
         config: Config
@@ -3809,9 +3809,9 @@ declare global {
        * }
        * ```
        */
-      getPublicKey<Config extends Alova2MethodConfig<AuthPublicKeyResDto>>(
+      getPublicKey<Config extends Alova2MethodConfig<IAuthPublicKeyResDto>>(
         config?: Config
-      ): Alova2Method<AuthPublicKeyResDto, 'Auth.getPublicKey', Config>;
+      ): Alova2Method<IAuthPublicKeyResDto, 'Auth.getPublicKey', Config>;
       /**
        * ---
        *
@@ -3846,9 +3846,9 @@ declare global {
        * }
        * ```
        */
-      getRegisterOptions<Config extends Alova2MethodConfig<AuthRegisterOptionsResDto>>(
+      getRegisterOptions<Config extends Alova2MethodConfig<IAuthRegisterOptionsResDto>>(
         config?: Config
-      ): Alova2Method<AuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
+      ): Alova2Method<IAuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
       /**
        * ---
        *
@@ -3887,12 +3887,12 @@ declare global {
        * ```
        */
       register<
-        Config extends Alova2MethodConfig<RegisterResDto> & {
-          data: RegisterReqDto;
+        Config extends Alova2MethodConfig<IRegisterResDto> & {
+          data: IRegisterReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<RegisterResDto, 'Auth.register', Config>;
+      ): Alova2Method<IRegisterResDto, 'Auth.register', Config>;
       /**
        * ---
        *
@@ -3921,12 +3921,12 @@ declare global {
        * ```
        */
       resendVerification<
-        Config extends Alova2MethodConfig<ResendVerificationResDto> & {
-          data: ResendVerificationReqDto;
+        Config extends Alova2MethodConfig<IResendVerificationResDto> & {
+          data: IResendVerificationReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<ResendVerificationResDto, 'Auth.resendVerification', Config>;
+      ): Alova2Method<IResendVerificationResDto, 'Auth.resendVerification', Config>;
       /**
        * ---
        *
@@ -3959,12 +3959,12 @@ declare global {
        * ```
        */
       resetPassword<
-        Config extends Alova2MethodConfig<ResetPasswordResDto> & {
-          data: ResetPasswordReqDto;
+        Config extends Alova2MethodConfig<IResetPasswordResDto> & {
+          data: IResetPasswordReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<ResetPasswordResDto, 'Auth.resetPassword', Config>;
+      ): Alova2Method<IResetPasswordResDto, 'Auth.resetPassword', Config>;
       /**
        * ---
        *
@@ -3993,12 +3993,12 @@ declare global {
        * ```
        */
       verifyEmail<
-        Config extends Alova2MethodConfig<VerifyEmailResDto> & {
-          data: VerifyEmailReqDto;
+        Config extends Alova2MethodConfig<IVerifyEmailResDto> & {
+          data: IVerifyEmailReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<VerifyEmailResDto, 'Auth.verifyEmail', Config>;
+      ): Alova2Method<IVerifyEmailResDto, 'Auth.verifyEmail', Config>;
     };
     Captcha: {
       /**
@@ -4020,9 +4020,9 @@ declare global {
        * }
        * ```
        */
-      image<Config extends Alova2MethodConfig<CaptchaImageResDto>>(
+      image<Config extends Alova2MethodConfig<ICaptchaImageResDto>>(
         config?: Config
-      ): Alova2Method<CaptchaImageResDto, 'Captcha.image', Config>;
+      ): Alova2Method<ICaptchaImageResDto, 'Captcha.image', Config>;
     };
     CurrentUser: {
       /**
@@ -4173,9 +4173,9 @@ declare global {
        * }
        * ```
        */
-      getInfo<Config extends Alova2MethodConfig<CurrentUserGetInfoResDto>>(
+      getInfo<Config extends Alova2MethodConfig<ICurrentUserGetInfoResDto>>(
         config?: Config
-      ): Alova2Method<CurrentUserGetInfoResDto, 'CurrentUser.getInfo', Config>;
+      ): Alova2Method<ICurrentUserGetInfoResDto, 'CurrentUser.getInfo', Config>;
       /**
        * ---
        *
@@ -4224,9 +4224,9 @@ declare global {
        * }
        * ```
        */
-      findNotices<Config extends Alova2MethodConfig<CurrentUserFindNoticesResDto>>(
+      findNotices<Config extends Alova2MethodConfig<ICurrentUserFindNoticesResDto>>(
         config?: Config
-      ): Alova2Method<CurrentUserFindNoticesResDto, 'CurrentUser.findNotices', Config>;
+      ): Alova2Method<ICurrentUserFindNoticesResDto, 'CurrentUser.findNotices', Config>;
       /**
        * ---
        *
@@ -4298,12 +4298,12 @@ declare global {
        * ```
        */
       findNoticePage<
-        Config extends Alova2MethodConfig<FindCurrentUserNoticePageResDto> & {
-          data: FindCurrentUserNoticePageReqDto;
+        Config extends Alova2MethodConfig<IFindCurrentUserNoticePageResDto> & {
+          data: IFindCurrentUserNoticePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindCurrentUserNoticePageResDto, 'CurrentUser.findNoticePage', Config>;
+      ): Alova2Method<IFindCurrentUserNoticePageResDto, 'CurrentUser.findNoticePage', Config>;
       /**
        * ---
        *
@@ -4336,12 +4336,12 @@ declare global {
        * ```
        */
       readNotices<
-        Config extends Alova2MethodConfig<ReadCurrentUserNoticesResDto> & {
-          data: ReadCurrentUserNoticesReqDto;
+        Config extends Alova2MethodConfig<IReadCurrentUserNoticesResDto> & {
+          data: IReadCurrentUserNoticesReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<ReadCurrentUserNoticesResDto, 'CurrentUser.readNotices', Config>;
+      ): Alova2Method<IReadCurrentUserNoticesResDto, 'CurrentUser.readNotices', Config>;
       /**
        * ---
        *
@@ -4389,9 +4389,9 @@ declare global {
        * }
        * ```
        */
-      getProfile<Config extends Alova2MethodConfig<CurrentUserGetProfileResDto>>(
+      getProfile<Config extends Alova2MethodConfig<ICurrentUserGetProfileResDto>>(
         config?: Config
-      ): Alova2Method<CurrentUserGetProfileResDto, 'CurrentUser.getProfile', Config>;
+      ): Alova2Method<ICurrentUserGetProfileResDto, 'CurrentUser.getProfile', Config>;
       /**
        * ---
        *
@@ -4422,7 +4422,7 @@ declare global {
        */
       updatePassword<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateCurrentUserPasswordReqDto;
+          data: IUpdateCurrentUserPasswordReqDto;
         }
       >(
         config: Config
@@ -4461,7 +4461,7 @@ declare global {
        */
       updateProfile<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateCurrentUserProfileReqDto;
+          data: IUpdateCurrentUserProfileReqDto;
         }
       >(
         config: Config
@@ -4492,7 +4492,7 @@ declare global {
        */
       verifyPassword<
         Config extends Alova2MethodConfig<null> & {
-          data: VerifyCurrentUserPasswordReqDto;
+          data: IVerifyCurrentUserPasswordReqDto;
         }
       >(
         config: Config
@@ -4550,9 +4550,9 @@ declare global {
        * }
        * ```
        */
-      summary<Config extends Alova2MethodConfig<FindDashboardSummaryResDto>>(
+      summary<Config extends Alova2MethodConfig<IFindDashboardSummaryResDto>>(
         config?: Config
-      ): Alova2Method<FindDashboardSummaryResDto, 'Dashboard.summary', Config>;
+      ): Alova2Method<IFindDashboardSummaryResDto, 'Dashboard.summary', Config>;
     };
     MonitorCache: {
       /**
@@ -4651,12 +4651,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorCachePageResDto> & {
-          data: FindMonitorCachePageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorCachePageResDto> & {
+          data: IFindMonitorCachePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorCachePageResDto, 'MonitorCache.findPage', Config>;
+      ): Alova2Method<IFindMonitorCachePageResDto, 'MonitorCache.findPage', Config>;
       /**
        * ---
        *
@@ -4685,7 +4685,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveMonitorCacheReqDto;
+          data: IRemoveMonitorCacheReqDto;
         }
       >(
         config: Config
@@ -4784,12 +4784,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorJobLogPageResDto> & {
-          data: FindMonitorJobLogPageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorJobLogPageResDto> & {
+          data: IFindMonitorJobLogPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
+      ): Alova2Method<IFindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
       /**
        * ---
        *
@@ -4818,7 +4818,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -4859,7 +4859,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateMonitorJobReqDto;
+          data: ICreateMonitorJobReqDto;
         }
       >(
         config: Config
@@ -4937,12 +4937,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorJobPageResDto> & {
-          data: FindMonitorJobPageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorJobPageResDto> & {
+          data: IFindMonitorJobPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
+      ): Alova2Method<IFindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
       /**
        * ---
        *
@@ -4962,9 +4962,9 @@ declare global {
        * }>
        * ```
        */
-      findTaskOptions<Config extends Alova2MethodConfig<FindMonitorJobTaskOptionsResDto[]>>(
+      findTaskOptions<Config extends Alova2MethodConfig<IFindMonitorJobTaskOptionsResDto[]>>(
         config?: Config
-      ): Alova2Method<FindMonitorJobTaskOptionsResDto[], 'MonitorJob.findTaskOptions', Config>;
+      ): Alova2Method<IFindMonitorJobTaskOptionsResDto[], 'MonitorJob.findTaskOptions', Config>;
       /**
        * ---
        *
@@ -4993,7 +4993,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -5024,7 +5024,7 @@ declare global {
        */
       run<
         Config extends Alova2MethodConfig<null> & {
-          data: RunMonitorJobReqDto;
+          data: IRunMonitorJobReqDto;
         }
       >(
         config: Config
@@ -5057,7 +5057,7 @@ declare global {
        */
       toggleAvailable<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateMonitorJobAvailableReqDto;
+          data: IUpdateMonitorJobAvailableReqDto;
         }
       >(
         config: Config
@@ -5098,7 +5098,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateMonitorJobReqDto;
+          data: IUpdateMonitorJobReqDto;
         }
       >(
         config: Config
@@ -5158,7 +5158,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindMonitorLoginLogPageReqDto;
+          data: IFindMonitorLoginLogPageReqDto;
         }
       >(
         config: Config
@@ -5255,12 +5255,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorLoginLogPageResDto> & {
-          data: FindMonitorLoginLogPageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorLoginLogPageResDto> & {
+          data: IFindMonitorLoginLogPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorLoginLogPageResDto, 'MonitorLoginLog.findPage', Config>;
+      ): Alova2Method<IFindMonitorLoginLogPageResDto, 'MonitorLoginLog.findPage', Config>;
       /**
        * ---
        *
@@ -5289,7 +5289,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -5371,12 +5371,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorOnlinePageResDto> & {
-          data: FindMonitorOnlinePageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorOnlinePageResDto> & {
+          data: IFindMonitorOnlinePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorOnlinePageResDto, 'MonitorOnline.findPage', Config>;
+      ): Alova2Method<IFindMonitorOnlinePageResDto, 'MonitorOnline.findPage', Config>;
       /**
        * ---
        *
@@ -5405,7 +5405,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -5467,7 +5467,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindMonitorOperLogPageReqDto;
+          data: IFindMonitorOperLogPageReqDto;
         }
       >(
         config: Config
@@ -5526,12 +5526,12 @@ declare global {
        * ```
        */
       findOne<
-        Config extends Alova2MethodConfig<FindMonitorOperLogDetailResDto> & {
-          data: FindMonitorOperLogDetailReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorOperLogDetailResDto> & {
+          data: IFindMonitorOperLogDetailReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorOperLogDetailResDto, 'MonitorOperLog.findOne', Config>;
+      ): Alova2Method<IFindMonitorOperLogDetailResDto, 'MonitorOperLog.findOne', Config>;
       /**
        * ---
        *
@@ -5609,12 +5609,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindMonitorOperLogPageResDto> & {
-          data: FindMonitorOperLogPageReqDto;
+        Config extends Alova2MethodConfig<IFindMonitorOperLogPageResDto> & {
+          data: IFindMonitorOperLogPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindMonitorOperLogPageResDto, 'MonitorOperLog.findPage', Config>;
+      ): Alova2Method<IFindMonitorOperLogPageResDto, 'MonitorOperLog.findPage', Config>;
       /**
        * ---
        *
@@ -5643,7 +5643,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -5758,9 +5758,9 @@ declare global {
        * }
        * ```
        */
-      info<Config extends Alova2MethodConfig<FindMonitorServerInfoResDto>>(
+      info<Config extends Alova2MethodConfig<IFindMonitorServerInfoResDto>>(
         config?: Config
-      ): Alova2Method<FindMonitorServerInfoResDto, 'MonitorServer.info', Config>;
+      ): Alova2Method<IFindMonitorServerInfoResDto, 'MonitorServer.info', Config>;
     };
     Storage: {
       /**
@@ -5833,7 +5833,7 @@ declare global {
        * ```
        */
       chunkComplete<
-        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+        Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
              * 上传会话 ID
@@ -5843,7 +5843,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<StorageUploadResDto, 'Storage.chunkComplete', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'Storage.chunkComplete', Config>;
       /**
        * ---
        *
@@ -5884,7 +5884,7 @@ declare global {
        * ```
        */
       chunkPartUrl<
-        Config extends Alova2MethodConfig<StorageChunkPartUrlResDto> & {
+        Config extends Alova2MethodConfig<IStorageChunkPartUrlResDto> & {
           pathParams: {
             /**
              * 上传会话 ID
@@ -5900,7 +5900,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<StorageChunkPartUrlResDto, 'Storage.chunkPartUrl', Config>;
+      ): Alova2Method<IStorageChunkPartUrlResDto, 'Storage.chunkPartUrl', Config>;
       /**
        * ---
        *
@@ -5966,12 +5966,12 @@ declare global {
        * ```
        */
       chunkInit<
-        Config extends Alova2MethodConfig<StorageChunkSessionResDto> & {
-          data: StorageChunkInitReqDto;
+        Config extends Alova2MethodConfig<IStorageChunkSessionResDto> & {
+          data: IStorageChunkInitReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<StorageChunkSessionResDto, 'Storage.chunkInit', Config>;
+      ): Alova2Method<IStorageChunkSessionResDto, 'Storage.chunkInit', Config>;
       /**
        * ---
        *
@@ -6042,7 +6042,7 @@ declare global {
        * ```
        */
       directComplete<
-        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+        Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
              * 上传会话 ID
@@ -6052,7 +6052,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<StorageUploadResDto, 'Storage.directComplete', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'Storage.directComplete', Config>;
       /**
        * ---
        *
@@ -6112,12 +6112,12 @@ declare global {
        * ```
        */
       directInit<
-        Config extends Alova2MethodConfig<StorageDirectSessionResDto> & {
-          data: StorageDirectInitReqDto;
+        Config extends Alova2MethodConfig<IStorageDirectSessionResDto> & {
+          data: IStorageDirectInitReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<StorageDirectSessionResDto, 'Storage.directInit', Config>;
+      ): Alova2Method<IStorageDirectSessionResDto, 'Storage.directInit', Config>;
       /**
        * ---
        *
@@ -6158,7 +6158,7 @@ declare global {
        * ```
        */
       getFileUrl<
-        Config extends Alova2MethodConfig<StorageFileUrlResDto> & {
+        Config extends Alova2MethodConfig<IStorageFileUrlResDto> & {
           pathParams: {
             /**
              * 文件记录 ID
@@ -6174,7 +6174,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<StorageFileUrlResDto, 'Storage.getFileUrl', Config>;
+      ): Alova2Method<IStorageFileUrlResDto, 'Storage.getFileUrl', Config>;
       /**
        * ---
        *
@@ -6254,12 +6254,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindStorageFilePageResDto> & {
-          data: FindStorageFilePageReqDto;
+        Config extends Alova2MethodConfig<IFindStorageFilePageResDto> & {
+          data: IFindStorageFilePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindStorageFilePageResDto, 'Storage.findPage', Config>;
+      ): Alova2Method<IFindStorageFilePageResDto, 'Storage.findPage', Config>;
       /**
        * ---
        *
@@ -6288,7 +6288,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -6343,18 +6343,18 @@ declare global {
        * ```
        */
       cropImage<
-        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+        Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
              * 文件记录 ID
              */
             id: string;
           };
-          data: StorageImageCropReqDto;
+          data: IStorageImageCropReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<StorageUploadResDto, 'Storage.cropImage', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'Storage.cropImage', Config>;
       /**
        * ---
        *
@@ -6402,7 +6402,7 @@ declare global {
        * ```
        */
       upload<
-        Config extends Alova2MethodConfig<StorageUploadResDto> & {
+        Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           params: {
             /**
              * 可见性，默认 private
@@ -6423,7 +6423,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<StorageUploadResDto, 'Storage.upload', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'Storage.upload', Config>;
     };
     SystemConfig: {
       /**
@@ -6462,7 +6462,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemConfigReqDto;
+          data: ICreateSystemConfigReqDto;
         }
       >(
         config: Config
@@ -6507,7 +6507,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemConfigPageReqDto;
+          data: IFindSystemConfigPageReqDto;
         }
       >(
         config: Config
@@ -6579,7 +6579,7 @@ declare global {
        * ```
        */
       findByKey<
-        Config extends Alova2MethodConfig<SysConfigEntityDto> & {
+        Config extends Alova2MethodConfig<ISysConfigEntityDto> & {
           params: {
             /**
              * 参数键名
@@ -6589,7 +6589,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<SysConfigEntityDto, 'SystemConfig.findByKey', Config>;
+      ): Alova2Method<ISysConfigEntityDto, 'SystemConfig.findByKey', Config>;
       /**
        * ---
        *
@@ -6665,12 +6665,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemConfigPageResDto> & {
-          data: FindSystemConfigPageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemConfigPageResDto> & {
+          data: IFindSystemConfigPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemConfigPageResDto, 'SystemConfig.findPage', Config>;
+      ): Alova2Method<IFindSystemConfigPageResDto, 'SystemConfig.findPage', Config>;
       /**
        * ---
        *
@@ -6734,7 +6734,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -6777,7 +6777,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemConfigReqDto;
+          data: IUpdateSystemConfigReqDto;
         }
       >(
         config: Config
@@ -6818,7 +6818,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemDeptReqDto;
+          data: ICreateSystemDeptReqDto;
         }
       >(
         config: Config
@@ -6853,7 +6853,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemDeptListReqDto;
+          data: IFindSystemDeptListReqDto;
         }
       >(
         config: Config
@@ -6927,12 +6927,12 @@ declare global {
        * ```
        */
       findList<
-        Config extends Alova2MethodConfig<SysDeptEntityExcludeRelationDto[]> & {
-          data: FindSystemDeptListReqDto;
+        Config extends Alova2MethodConfig<ISysDeptEntityExcludeRelationDto[]> & {
+          data: IFindSystemDeptListReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<SysDeptEntityExcludeRelationDto[], 'SystemDept.findList', Config>;
+      ): Alova2Method<ISysDeptEntityExcludeRelationDto[], 'SystemDept.findList', Config>;
       /**
        * ---
        *
@@ -6996,7 +6996,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -7037,7 +7037,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemDeptReqDto;
+          data: IUpdateSystemDeptReqDto;
         }
       >(
         config: Config
@@ -7078,7 +7078,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemDictDataReqDto;
+          data: ICreateSystemDictDataReqDto;
         }
       >(
         config: Config
@@ -7113,7 +7113,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemDictDataListReqDto;
+          data: IFindSystemDictDataListReqDto;
         }
       >(
         config: Config
@@ -7187,12 +7187,12 @@ declare global {
        * ```
        */
       findList<
-        Config extends Alova2MethodConfig<SysDictDataEntityDto[]> & {
-          data: FindSystemDictDataListReqDto;
+        Config extends Alova2MethodConfig<ISysDictDataEntityDto[]> & {
+          data: IFindSystemDictDataListReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<SysDictDataEntityDto[], 'SystemDictData.findList', Config>;
+      ): Alova2Method<ISysDictDataEntityDto[], 'SystemDictData.findList', Config>;
       /**
        * ---
        *
@@ -7256,7 +7256,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -7297,7 +7297,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemDictDataReqDto;
+          data: IUpdateSystemDictDataReqDto;
         }
       >(
         config: Config
@@ -7336,7 +7336,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemDictTypeReqDto;
+          data: ICreateSystemDictTypeReqDto;
         }
       >(
         config: Config
@@ -7379,7 +7379,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemDictTypePageReqDto;
+          data: IFindSystemDictTypePageReqDto;
         }
       >(
         config: Config
@@ -7449,7 +7449,7 @@ declare global {
        * ```
        */
       findByKey<
-        Config extends Alova2MethodConfig<SysDictDataEntityDto[]> & {
+        Config extends Alova2MethodConfig<ISysDictDataEntityDto[]> & {
           params: {
             /**
              * 字典类型
@@ -7459,7 +7459,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<SysDictDataEntityDto[], 'SystemDictType.findByKey', Config>;
+      ): Alova2Method<ISysDictDataEntityDto[], 'SystemDictType.findByKey', Config>;
       /**
        * ---
        *
@@ -7529,12 +7529,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemDictTypePageResDto> & {
-          data: FindSystemDictTypePageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemDictTypePageResDto> & {
+          data: IFindSystemDictTypePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemDictTypePageResDto, 'SystemDictType.findPage', Config>;
+      ): Alova2Method<IFindSystemDictTypePageResDto, 'SystemDictType.findPage', Config>;
       /**
        * ---
        *
@@ -7598,7 +7598,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -7637,7 +7637,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemDictTypeReqDto;
+          data: IUpdateSystemDictTypeReqDto;
         }
       >(
         config: Config
@@ -7731,12 +7731,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemMailLogPageResDto> & {
-          data: FindSystemMailLogPageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemMailLogPageResDto> & {
+          data: IFindSystemMailLogPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemMailLogPageResDto, 'SystemMail.findPage', Config>;
+      ): Alova2Method<IFindSystemMailLogPageResDto, 'SystemMail.findPage', Config>;
       /**
        * ---
        *
@@ -7765,7 +7765,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -7838,12 +7838,12 @@ declare global {
        * ```
        */
       test<
-        Config extends Alova2MethodConfig<SendTestMailResDto> & {
-          data: SendTestMailReqDto;
+        Config extends Alova2MethodConfig<ISendTestMailResDto> & {
+          data: ISendTestMailReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<SendTestMailResDto, 'SystemMail.test', Config>;
+      ): Alova2Method<ISendTestMailResDto, 'SystemMail.test', Config>;
     };
     SystemMenu: {
       /**
@@ -7898,7 +7898,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemMenuReqDto;
+          data: ICreateSystemMenuReqDto;
         }
       >(
         config: Config
@@ -7973,12 +7973,12 @@ declare global {
        * ```
        */
       findList<
-        Config extends Alova2MethodConfig<SysMenuEntityExcludeRelationDto[]> & {
-          data: FindSystemMenuListReqDto;
+        Config extends Alova2MethodConfig<ISysMenuEntityExcludeRelationDto[]> & {
+          data: IFindSystemMenuListReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<SysMenuEntityExcludeRelationDto[], 'SystemMenu.findList', Config>;
+      ): Alova2Method<ISysMenuEntityExcludeRelationDto[], 'SystemMenu.findList', Config>;
       /**
        * ---
        *
@@ -8007,7 +8007,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -8066,7 +8066,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemMenuReqDto;
+          data: IUpdateSystemMenuReqDto;
         }
       >(
         config: Config
@@ -8107,7 +8107,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemNoticeReqDto;
+          data: ICreateSystemNoticeReqDto;
         }
       >(
         config: Config
@@ -8183,12 +8183,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemNoticePageResDto> & {
-          data: FindSystemNoticePageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemNoticePageResDto> & {
+          data: IFindSystemNoticePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemNoticePageResDto, 'SystemNotice.findPage', Config>;
+      ): Alova2Method<IFindSystemNoticePageResDto, 'SystemNotice.findPage', Config>;
       /**
        * ---
        *
@@ -8217,7 +8217,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -8258,7 +8258,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemNoticeReqDto;
+          data: IUpdateSystemNoticeReqDto;
         }
       >(
         config: Config
@@ -8295,7 +8295,7 @@ declare global {
        */
       allocateUser<
         Config extends Alova2MethodConfig<null> & {
-          data: AllocateUserForPostReqDto;
+          data: IAllocateUserForPostReqDto;
         }
       >(
         config: Config
@@ -8402,12 +8402,12 @@ declare global {
        * ```
        */
       findAllocatedUserPage<
-        Config extends Alova2MethodConfig<FindAllocatedUserPageForPostResDto> & {
-          data: FindAllocatedUserPageForPostReqDto;
+        Config extends Alova2MethodConfig<IFindAllocatedUserPageForPostResDto> & {
+          data: IFindAllocatedUserPageForPostReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindAllocatedUserPageForPostResDto, 'SystemPostAuth.findAllocatedUserPage', Config>;
+      ): Alova2Method<IFindAllocatedUserPageForPostResDto, 'SystemPostAuth.findAllocatedUserPage', Config>;
       /**
        * ---
        *
@@ -8510,12 +8510,12 @@ declare global {
        * ```
        */
       findUnallocatedUserPage<
-        Config extends Alova2MethodConfig<FindUnallocatedUserPageForPostResDto> & {
-          data: FindUnallocatedUserPageForPostReqDto;
+        Config extends Alova2MethodConfig<IFindUnallocatedUserPageForPostResDto> & {
+          data: IFindUnallocatedUserPageForPostReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindUnallocatedUserPageForPostResDto, 'SystemPostAuth.findUnallocatedUserPage', Config>;
+      ): Alova2Method<IFindUnallocatedUserPageForPostResDto, 'SystemPostAuth.findUnallocatedUserPage', Config>;
       /**
        * ---
        *
@@ -8546,7 +8546,7 @@ declare global {
        */
       unallocateUser<
         Config extends Alova2MethodConfig<null> & {
-          data: UnallocateUserForPostReqDto;
+          data: IUnallocateUserForPostReqDto;
         }
       >(
         config: Config
@@ -8585,7 +8585,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemPostReqDto;
+          data: ICreateSystemPostReqDto;
         }
       >(
         config: Config
@@ -8628,7 +8628,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemPostPageReqDto;
+          data: IFindSystemPostPageReqDto;
         }
       >(
         config: Config
@@ -8719,12 +8719,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemPostPageResDto> & {
-          data: FindSystemPostPageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemPostPageResDto> & {
+          data: IFindSystemPostPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemPostPageResDto, 'SystemPost.findPage', Config>;
+      ): Alova2Method<IFindSystemPostPageResDto, 'SystemPost.findPage', Config>;
       /**
        * ---
        *
@@ -8788,7 +8788,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -8827,7 +8827,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemPostReqDto;
+          data: IUpdateSystemPostReqDto;
         }
       >(
         config: Config
@@ -8864,7 +8864,7 @@ declare global {
        */
       allocateUser<
         Config extends Alova2MethodConfig<null> & {
-          data: AllocateUserForRoleReqDto;
+          data: IAllocateUserForRoleReqDto;
         }
       >(
         config: Config
@@ -8973,12 +8973,12 @@ declare global {
        * ```
        */
       findAllocatedUserPage<
-        Config extends Alova2MethodConfig<FindAllocatedUserPageForRoleResDto> & {
-          data: FindAllocatedUserPageForRoleReqDto;
+        Config extends Alova2MethodConfig<IFindAllocatedUserPageForRoleResDto> & {
+          data: IFindAllocatedUserPageForRoleReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindAllocatedUserPageForRoleResDto, 'SystemRoleAuth.findAllocatedUserPage', Config>;
+      ): Alova2Method<IFindAllocatedUserPageForRoleResDto, 'SystemRoleAuth.findAllocatedUserPage', Config>;
       /**
        * ---
        *
@@ -9083,12 +9083,12 @@ declare global {
        * ```
        */
       findUnallocatedUserPage<
-        Config extends Alova2MethodConfig<FindUnallocatedUserPageForRoleResDto> & {
-          data: FindUnallocatedUserPageForRoleReqDto;
+        Config extends Alova2MethodConfig<IFindUnallocatedUserPageForRoleResDto> & {
+          data: IFindUnallocatedUserPageForRoleReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindUnallocatedUserPageForRoleResDto, 'SystemRoleAuth.findUnallocatedUserPage', Config>;
+      ): Alova2Method<IFindUnallocatedUserPageForRoleResDto, 'SystemRoleAuth.findUnallocatedUserPage', Config>;
       /**
        * ---
        *
@@ -9119,7 +9119,7 @@ declare global {
        */
       unallocateUser<
         Config extends Alova2MethodConfig<null> & {
-          data: UnallocateUserForRoleReqDto;
+          data: IUnallocateUserForRoleReqDto;
         }
       >(
         config: Config
@@ -9164,7 +9164,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemRoleReqDto;
+          data: ICreateSystemRoleReqDto;
         }
       >(
         config: Config
@@ -9207,7 +9207,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemRolePageReqDto;
+          data: IFindSystemRolePageReqDto;
         }
       >(
         config: Config
@@ -9327,12 +9327,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemRolePageResDto> & {
-          data: FindSystemRolePageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemRolePageResDto> & {
+          data: IFindSystemRolePageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemRolePageResDto, 'SystemRole.findPage', Config>;
+      ): Alova2Method<IFindSystemRolePageResDto, 'SystemRole.findPage', Config>;
       /**
        * ---
        *
@@ -9396,7 +9396,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -9441,7 +9441,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemRoleReqDto;
+          data: IUpdateSystemRoleReqDto;
         }
       >(
         config: Config
@@ -9478,7 +9478,7 @@ declare global {
        */
       assign<
         Config extends Alova2MethodConfig<null> & {
-          data: AssignMenuForRoleReqDto;
+          data: IAssignMenuForRoleReqDto;
         }
       >(
         config: Config
@@ -9509,7 +9509,7 @@ declare global {
        */
       assigned<
         Config extends Alova2MethodConfig<string[]> & {
-          data: FindAssignedMenuForRoleReqDto;
+          data: IFindAssignedMenuForRoleReqDto;
         }
       >(
         config: Config
@@ -9568,7 +9568,7 @@ declare global {
        */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateSystemUserReqDto;
+          data: ICreateSystemUserReqDto;
         }
       >(
         config: Config
@@ -9615,7 +9615,7 @@ declare global {
        */
       export<
         Config extends Alova2MethodConfig<Blob> & {
-          data: FindSystemUserPageReqDto;
+          data: IFindSystemUserPageReqDto;
         }
       >(
         config: Config
@@ -9801,12 +9801,12 @@ declare global {
        * ```
        */
       findPage<
-        Config extends Alova2MethodConfig<FindSystemUserPageResDto> & {
-          data: FindSystemUserPageReqDto;
+        Config extends Alova2MethodConfig<IFindSystemUserPageResDto> & {
+          data: IFindSystemUserPageReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<FindSystemUserPageResDto, 'SystemUser.findPage', Config>;
+      ): Alova2Method<IFindSystemUserPageResDto, 'SystemUser.findPage', Config>;
       /**
        * ---
        *
@@ -9870,7 +9870,7 @@ declare global {
        */
       remove<
         Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
+          data: IRemoveReqDto;
         }
       >(
         config: Config
@@ -9903,7 +9903,7 @@ declare global {
        */
       resetPassword<
         Config extends Alova2MethodConfig<null> & {
-          data: ResetSystemUserPasswordReqDto;
+          data: IResetSystemUserPasswordReqDto;
         }
       >(
         config: Config
@@ -9960,7 +9960,7 @@ declare global {
        */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemUserReqDto;
+          data: IUpdateSystemUserReqDto;
         }
       >(
         config: Config
@@ -9993,7 +9993,7 @@ declare global {
        */
       updateAvailable<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateSystemUserAvailableReqDto;
+          data: IUpdateSystemUserAvailableReqDto;
         }
       >(
         config: Config

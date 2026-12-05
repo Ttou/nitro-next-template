@@ -6,14 +6,14 @@ import { resolve } from '~server/container'
 import { ObjectStorage } from '~server/core/object-storage'
 
 /** 存储侧返回的分片信息 */
-interface S3MultipartPart {
+interface IS3MultipartPart {
   partNumber: number
   size: number
   etag: string
 }
 
 /** 存储侧尚未完成的分片上传 */
-interface S3MultipartUpload {
+interface IS3MultipartUpload {
   key: string
   uploadId: string
   initiated: Date
@@ -35,7 +35,7 @@ export async function createMultipart(key: string, contentType: string) {
 
 /** 列出已上传分片，自动翻页，供断点续传与合并前校验使用 */
 export async function listMultipartParts(key: string, uploadId: string) {
-  const parts: S3MultipartPart[] = []
+  const parts: IS3MultipartPart[] = []
   let marker: string | undefined
 
   do {
@@ -64,7 +64,7 @@ export async function listMultipartParts(key: string, uploadId: string) {
   return parts.sort((a, b) => a.partNumber - b.partNumber)
 }
 
-export async function completeMultipart(key: string, uploadId: string, parts: S3MultipartPart[]) {
+export async function completeMultipart(key: string, uploadId: string, parts: IS3MultipartPart[]) {
   await resolve(ObjectStorage).client.send(new CompleteMultipartUploadCommand({
     Bucket: resolve(ObjectStorage).bucket,
     Key: key,
@@ -89,7 +89,7 @@ export async function abortMultipart(key: string, uploadId: string) {
 
 /** 列出全部未完成的分片上传，自动翻页，供超期回收使用 */
 export async function listMultipartUploads() {
-  const uploads: S3MultipartUpload[] = []
+  const uploads: IS3MultipartUpload[] = []
   let keyMarker: string | undefined
   let uploadIdMarker: string | undefined
 

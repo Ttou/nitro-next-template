@@ -4,7 +4,7 @@
 import type { SysStorageFile } from '~db/schema'
 import type { Database } from '~server/core/database'
 import type { RequestContext } from '~server/modules/auth/request-context'
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, StorageUploadQueryDto } from '~shared/dtos'
+import type { IFindStorageFilePageReqDto, IRemoveReqDto, IStorageImageCropReqDto, IStorageUploadQueryDto } from '~shared/dtos'
 import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import { createHash } from 'node:crypto'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
@@ -59,7 +59,7 @@ function exceedsPixelLimit(size: { width: number, height: number }): boolean {
   return size.width * size.height > MAX_IMAGE_PIXELS
 }
 
-export interface UploadRecord {
+export interface IUploadRecord {
   key: string
   originalName: string
   contentType: string
@@ -70,7 +70,7 @@ export interface UploadRecord {
   hash?: string | null
 }
 
-export interface UploadSource {
+export interface IUploadSource {
   key: string
   contentType: string
   size: number
@@ -82,7 +82,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
   static override readonly order = 200
 
   /** 登记已落盘的单文件，按需压缩图片 */
-  async uploadStoredFile(file: UploadSource & { originalName: string }, dto: StorageUploadQueryDto) {
+  async uploadStoredFile(file: IUploadSource & { originalName: string }, dto: IStorageUploadQueryDto) {
     const normalized = dto.compress
       ? await this.compressImage(file, dto.visibility, dto.biz)
       : file
@@ -142,7 +142,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
    *
    * 单文件上传与分片合并共用；数据库写入失败时回收对象，避免孤儿文件。
    */
-  async registerUpload(file: UploadRecord) {
+  async registerUpload(file: IUploadRecord) {
     const currentUser = this.deps.requestContext.requireCurrentUser()
     const record = {
       id: generateId(),
@@ -174,7 +174,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
    * 压缩后体积未变小则保留原文件，避免小图反而变大；解码失败同样保留原文件。
    * 超大图在解码前按文件头拦截，探测不到的格式解码后再校验一次。
    */
-  async compressImage(file: UploadSource, visibility: IStorageVisibilityEnumValue, biz: IStorageBizEnumValue): Promise<UploadSource> {
+  async compressImage(file: IUploadSource, visibility: IStorageVisibilityEnumValue, biz: IStorageBizEnumValue): Promise<IUploadSource> {
     if (!COMPRESSIBLE_IMAGE_TYPES.has(file.contentType)) {
       return file
     }
@@ -230,7 +230,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
   }
 
   /** 分页查询文件，附带上传者名称与预览 / 缩略图地址 */
-  async findPage(dto: FindStorageFilePageReqDto) {
+  async findPage(dto: IFindStorageFilePageReqDto) {
     const { page, pageSize, ...remainingFields } = dto
     const db = this.deps.db.client
 
@@ -292,7 +292,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
   }
 
   /** 删除文件记录与对应对象，对象删除失败由孤儿清理兜底 */
-  async removeFiles(dto: RemoveReqDto) {
+  async removeFiles(dto: IRemoveReqDto) {
     const db = this.deps.db.client
     const records = await db
       .select({
@@ -373,7 +373,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
    *
    * 裁剪结果统一编码为 WebP 并登记为新文件，原文件保留。
    */
-  async cropImage(id: string, rect: StorageImageCropReqDto) {
+  async cropImage(id: string, rect: IStorageImageCropReqDto) {
     const [record] = await this.deps.db.client
       .select()
       .from(sysStorageFile)

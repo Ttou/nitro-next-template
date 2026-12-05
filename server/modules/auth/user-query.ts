@@ -1,7 +1,7 @@
 import type { SQL, SQLWrapper } from 'drizzle-orm'
 import type { Database } from '~server/core/database'
-import type { FindSystemUserPageReqDto } from '~shared/dtos'
-import type { DataScopeService, UserTable } from './data-scope'
+import type { IFindSystemUserPageReqDto } from '~shared/dtos'
+import type { DataScopeService, IUserTable } from './data-scope'
 import { and, count, eq, inArray, like, notInArray, sql } from 'drizzle-orm'
 import { relUserDept, sysUser } from '~db/schema'
 import { Component } from '~server/container/component'
@@ -19,13 +19,13 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
    * 之前两边各写一遍，改动漏掉一处就会出现「列表有数据但 total 为 0」。
    * 关系查询会把表别名成 `d0`，所以条件按「传入哪张表就基于哪张表」构造。
    */
-  async findPage(dto: FindSystemUserPageReqDto) {
+  async findPage(dto: IFindSystemUserPageReqDto) {
     const { page, pageSize, deptId, ...remainingFields } = dto
     const dataScope = await this.deps.dataScope.buildUserFilter()
     const db = this.deps.db.client
 
     // and() 在参数全空时返回 undefined，关系查询的 RAW 回调不接受，这里兜底成恒真条件
-    const buildCondition = (table: UserTable): SQL => and(
+    const buildCondition = (table: IUserTable): SQL => and(
       remainingFields.userName
         ? like(table.userName, `%${remainingFields.userName}%`)
         : undefined,
@@ -94,10 +94,10 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
     /** 关联用户 ID 子查询 */
     allocatedUsers: SQLWrapper
     allocated: boolean
-  }): (table: UserTable) => SQL {
+  }): (table: IUserTable) => SQL {
     const { userName, nickName, allocatedUsers, allocated } = options
 
-    return (table: UserTable): SQL => and(
+    return (table: IUserTable): SQL => and(
       userName
         ? like(table.userName, `%${userName}%`)
         : undefined,

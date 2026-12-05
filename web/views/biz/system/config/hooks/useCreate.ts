@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemConfigReqDto } from '~web/apis/globals'
+import type { ICreateSystemConfigReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemConfigReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,9 +14,9 @@ interface UseCreateParams {
 /**
  * 系统参数新增抽屉：提交成功后关闭并刷新列表。
  */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, columns }: IUseCreateParams) {
   const createVisible = ref(false)
-  const createValues = ref<CreateSystemConfigReqDto>(emptyPayload())
+  const createValues = ref<ICreateSystemConfigReqDto>(emptyPayload())
   const createConfirmLoading = ref(false)
 
   const createDrawerProps = computed(() => ({
@@ -41,7 +41,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.SystemConfig.create({
-        data: toPayload<CreateSystemConfigReqDto>(values),
+        data: toPayload<ICreateSystemConfigReqDto>(values),
       })
 
       createValues.value = Object.create({})

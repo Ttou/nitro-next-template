@@ -7,7 +7,7 @@ import { QueueWorker } from '~server/container/queue-worker'
 import { QueueNameEnum } from '~server/core/constants'
 
 /** 操作日志队列任务数据 */
-export interface OperLogQueueData {
+export interface IOperLogQueueData {
   /** 操作模块名，如「用户管理」 */
   title: string
   /** 业务类型（新增、修改、删除等） */
@@ -35,7 +35,7 @@ export interface OperLogQueueData {
 }
 
 /** 操作日志消费者：落库，失败交由 BullMQ 重试 */
-export class OperLogWorker extends QueueWorker<OperLogQueueData, {
+export class OperLogWorker extends QueueWorker<IOperLogQueueData, {
   db: Database
   queues: QueueRegistry
 }> {
@@ -46,7 +46,7 @@ export class OperLogWorker extends QueueWorker<OperLogQueueData, {
   readonly queueName = QueueNameEnum.OPER_LOG
   readonly concurrency = 5
 
-  async process(job: Job<OperLogQueueData>): Promise<void> {
+  async process(job: Job<IOperLogQueueData>): Promise<void> {
     // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
     const { operIp, operateTime, ...remainingFields } = job.data
 

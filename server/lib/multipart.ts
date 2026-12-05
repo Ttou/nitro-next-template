@@ -5,13 +5,13 @@ import { assertBodySize, HTTPError } from 'nitro/h3'
 /** xlsx 文件头：ZIP 容器签名 */
 const ZIP_MAGIC = Buffer.from([0x50, 0x4B, 0x03, 0x04])
 
-interface ReceivedFile {
+interface IReceivedFile {
   filename: string
   contentType: string
   data: Buffer
 }
 
-interface ReceiveUploadOptions {
+interface IReceiveUploadOptions {
   /** 表单字段名，默认 file */
   field?: string
   /** 单文件字节上限 */
@@ -35,7 +35,7 @@ function assertSize(size: number, maxSize: number) {
 }
 
 /** 解析 multipart 单文件上传；体积与 xlsx 文件头在此处校验 */
-export async function receiveUpload(event: H3Event, options: ReceiveUploadOptions): Promise<ReceivedFile> {
+export async function receiveUpload(event: H3Event, options: IReceiveUploadOptions): Promise<IReceivedFile> {
   const { field = 'file', maxSize, xlsxOnly = false, missingMessage = '请上传文件' } = options
 
   // 给请求体套上流式上限：无 content-length 的 chunked 请求也会在超限时中断读取

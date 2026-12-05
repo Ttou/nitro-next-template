@@ -1,4 +1,4 @@
-import type { ComponentClass } from './component'
+import type { IComponentClass } from './component'
 import { asClass, asValue } from 'awilix'
 import { AwilixManager } from 'awilix-manager'
 import { logger as rootLogger } from '~server/lib/logger'
@@ -29,7 +29,7 @@ const INIT_TIMEOUT_MS = 30_000
 const DISPOSE_PRIORITY_FACTOR = -1
 
 let manager: AwilixManager | undefined
-let components: ComponentClass[] = []
+let components: IComponentClass[] = []
 
 /**
  * 组件在构造与初始化期间实际访问过的依赖（记录到启动完成）。
@@ -45,7 +45,7 @@ const componentModules = import.meta.glob<Record<string, unknown>>(
 )
 
 /** 只有继承自 Component 的导出才是组件，函数与常量导出（getter、纯工具）不参与注册 */
-function isComponentClass(value: unknown): value is ComponentClass {
+function isComponentClass(value: unknown): value is IComponentClass {
   return typeof value === 'function' && value.prototype instanceof Component
 }
 
@@ -53,8 +53,8 @@ function isComponentClass(value: unknown): value is ComponentClass {
  * 按导出约定收集 container 目录下的全部组件，新增组件无需集中登记。
  * 同 order 时按 key 排序，保证注册顺序稳定。
  */
-export function collectComponents(): ComponentClass[] {
-  const collected: ComponentClass[] = []
+export function collectComponents(): IComponentClass[] {
+  const collected: IComponentClass[] = []
 
   for (const module of Object.values(componentModules)) {
     for (const value of Object.values(module)) {
@@ -73,7 +73,7 @@ export function collectComponents(): ComponentClass[] {
  * TS 不支持抽象静态成员，`static key` 缺失在编译期拦不住；重复 key 会被 awilix
  * 静默覆盖（后注册者胜），两者都必须在这里显式失败，并报出具体文件便于定位。
  */
-function assertValidComponents(list: ComponentClass[]): void {
+function assertValidComponents(list: IComponentClass[]): void {
   const keyToFile = new Map<string, string>()
 
   for (const [file, module] of Object.entries(componentModules)) {
@@ -112,7 +112,7 @@ function assertValidComponents(list: ComponentClass[]): void {
  *
  * 只包装注册用的类，元数据校验仍针对原始类；`overrides` 替换的组件不参与记录。
  */
-function trackDependencies(Type: ComponentClass): ComponentClass {
+function trackDependencies(Type: IComponentClass): IComponentClass {
   const accessed = new Set<string>()
   startupDeps.set(Type.key, accessed)
 
@@ -129,7 +129,7 @@ function trackDependencies(Type: ComponentClass): ComponentClass {
     }
   }
 
-  return Tracked as unknown as ComponentClass
+  return Tracked as unknown as IComponentClass
 }
 
 /**
@@ -138,7 +138,7 @@ function trackDependencies(Type: ComponentClass): ComponentClass {
  * 违反时该依赖只完成了构造、未执行 `asyncInit`，拿到的是半初始化实例；
  * 这类问题只在特定启动顺序下暴露，必须在启动期直接失败。
  */
-function assertDependencyOrder(list: ComponentClass[]): void {
+function assertDependencyOrder(list: IComponentClass[]): void {
   const orderByKey = new Map(list.map(Type => [Type.key, Type.order ?? 0]))
 
   for (const Type of list) {
@@ -160,7 +160,7 @@ function assertDependencyOrder(list: ComponentClass[]): void {
 }
 
 /** 子类是否覆盖了基类的生命周期钩子：未覆盖时按「无此生命周期」处理 */
-function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'dispose'): boolean {
+function overridesHook(Type: IComponentClass, hook: 'asyncInit' | 'dispose'): boolean {
   return Type.prototype[hook] !== Component.prototype[hook]
 }
 
@@ -177,7 +177,7 @@ function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'dispose'): boo
  * 注意：生命周期选项必须传给 `asClass` 的第二个参数，传给 `container.register`
  * 的第三个参数会被静默丢弃。
  */
-function registerComponents(list: ComponentClass[]): void {
+function registerComponents(list: IComponentClass[]): void {
   for (const Type of list) {
     if (overrides.has(Type.key)) {
       container.register(Type.key, asValue(overrides.get(Type.key)))
@@ -225,7 +225,7 @@ function registerComponents(list: ComponentClass[]): void {
  * awilix-manager 会退回默认值 1，初始化顺序变成「按 key 字母序」、释放顺序不再与初始化相反，
  * 表现为 worker 可能在数据库连接关闭之后才释放。这类问题只在关闭期暴露，必须在启动期拦住。
  */
-function assertLifecycleOptions(list: ComponentClass[]): void {
+function assertLifecycleOptions(list: IComponentClass[]): void {
   for (const Type of list) {
     if (overrides.has(Type.key)) {
       continue

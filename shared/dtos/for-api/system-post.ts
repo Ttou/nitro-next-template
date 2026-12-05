@@ -15,28 +15,28 @@ export const findSystemPostPageReqSchema = lazySchema(() => defineSchema(pageReq
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemPostPageReqDto' }))
+}), { id: 'IFindSystemPostPageReqDto' }))
 
-export type FindSystemPostPageReqDto = z.infer<ReturnType<typeof findSystemPostPageReqSchema>>
+export type IFindSystemPostPageReqDto = z.infer<ReturnType<typeof findSystemPostPageReqSchema>>
 
-export const findSystemPostPageResSchema = lazySchema(() => pageResSchema('FindSystemPostPageResDto', sysPostEntityExcludeRelationSchema()))
+export const findSystemPostPageResSchema = lazySchema(() => pageResSchema('IFindSystemPostPageResDto', sysPostEntityExcludeRelationSchema()))
 
-export type FindSystemPostPageResDto = z.infer<ReturnType<typeof findSystemPostPageResSchema>>
+export type IFindSystemPostPageResDto = z.infer<ReturnType<typeof findSystemPostPageResSchema>>
 
 export const createSystemPostReqSchema = lazySchema(() => defineSchema(z.object({
   postName: requiredText('岗位名称不能为空').describe('岗位名称'),
   postKey: requiredText('岗位标识不能为空').describe('岗位标识'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemPostReqDto' }))
+}), { id: 'ICreateSystemPostReqDto' }))
 
-export type CreateSystemPostReqDto = z.infer<ReturnType<typeof createSystemPostReqSchema>>
+export type ICreateSystemPostReqDto = z.infer<ReturnType<typeof createSystemPostReqSchema>>
 
 export const updateSystemPostReqSchema = lazySchema(() => defineSchema(createSystemPostReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemPostReqDto' }))
+}), { id: 'IUpdateSystemPostReqDto' }))
 
-export type UpdateSystemPostReqDto = z.infer<ReturnType<typeof updateSystemPostReqSchema>>
+export type IUpdateSystemPostReqDto = z.infer<ReturnType<typeof updateSystemPostReqSchema>>
 
 /**
  * 导入系统岗位响应传输对象

@@ -3,13 +3,13 @@
  * 服务器监控页：展示当前服务节点的系统、进程、Redis 与 MySQL 运行指标。
  * 数据为手动刷新实时采集，不做轮询。
  */
-import type { FindMonitorServerInfoResDto } from '~web/apis/globals'
+import type { IFindMonitorServerInfoResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { computed, onMounted, ref } from 'vue'
 
 const loading = ref(false)
-const info = ref<FindMonitorServerInfoResDto | null>(null)
+const info = ref<IFindMonitorServerInfoResDto | null>(null)
 const updatedAt = ref<number>()
 
 const updatedAtText = computed(() => (updatedAt.value

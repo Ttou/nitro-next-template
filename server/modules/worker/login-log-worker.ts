@@ -6,7 +6,7 @@ import { QueueWorker } from '~server/container/queue-worker'
 import { QueueNameEnum } from '~server/core/constants'
 
 /** 登录日志队列任务数据 */
-export interface LoginLogQueueData {
+export interface ILoginLogQueueData {
   /** 客户端 IP，消费时据此解析归属地 */
   ip: string
   /** 登录账号 */
@@ -24,7 +24,7 @@ export interface LoginLogQueueData {
 }
 
 /** 登录日志消费者：落库，失败交由 BullMQ 重试 */
-export class LoginLogWorker extends QueueWorker<LoginLogQueueData, {
+export class LoginLogWorker extends QueueWorker<ILoginLogQueueData, {
   db: Database
   queues: QueueRegistry
 }> {
@@ -35,7 +35,7 @@ export class LoginLogWorker extends QueueWorker<LoginLogQueueData, {
   readonly queueName = QueueNameEnum.LOGIN_LOG
   readonly concurrency = 5
 
-  async process(job: Job<LoginLogQueueData>): Promise<void> {
+  async process(job: Job<ILoginLogQueueData>): Promise<void> {
     // BullMQ 以 JSON 序列化任务数据，Date 到消费端已是 ISO 字符串，插入前需还原
     const { ip, operateTime, ...remainingFields } = job.data
 

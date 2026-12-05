@@ -2,13 +2,13 @@ import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 
-interface UseRemoveParams {
+interface IUseRemoveParams {
   pageInstance: Ref<PlusPageInstance>
   selectedIds: Ref<string[]>
 }
 
 /** 定时任务删除：单条直接删除，批量删除需确认且校验选中项 */
-export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
+export function useRemove({ pageInstance, selectedIds }: IUseRemoveParams) {
   function handleRemove(ids: string[]) {
     Apis.MonitorJob.remove({
       data: { ids },

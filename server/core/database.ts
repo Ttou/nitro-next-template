@@ -4,14 +4,14 @@ import { drizzle } from 'drizzle-orm/mysql2'
 import { relations } from '~db/relations'
 import { Component } from '~server/container/component'
 
-type DrizzleDb = ReturnType<typeof drizzle<typeof relations>>
+type IDrizzleDb = ReturnType<typeof drizzle<typeof relations>>
 
 /** Drizzle 单例：请求、队列消费者与脚本共用同一连接池 */
 export class Database extends Component<{ config: AppConfigService }> {
   static override readonly key = 'db'
   static override readonly order = 10
 
-  #client!: DrizzleDb
+  #client!: IDrizzleDb
 
   override async asyncInit(signal?: AbortSignal): Promise<void> {
     const { connection, debug } = this.deps.config.value.drizzle
@@ -37,7 +37,7 @@ export class Database extends Component<{ config: AppConfigService }> {
     await client.execute(sql`select 1`)
   }
 
-  get client(): DrizzleDb {
+  get client(): IDrizzleDb {
     return this.#client
   }
 

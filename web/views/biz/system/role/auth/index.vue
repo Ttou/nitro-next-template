@@ -4,7 +4,7 @@
  * 角色 id 由角色列表页通过路由 query 传入。
  */
 import type { PlusPageProps } from 'plus-pro-components'
-import type { FindAllocatedUserPageForRoleReqDto } from '~web/apis/globals'
+import type { IFindAllocatedUserPageForRoleReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
@@ -130,7 +130,7 @@ const pageProps = computed<PlusPageProps>(() => {
     },
     request: async (params) => {
       return await Apis.SystemRoleAuth.findAllocatedUserPage({
-        data: toPayload<FindAllocatedUserPageForRoleReqDto>({
+        data: toPayload<IFindAllocatedUserPageForRoleReqDto>({
           id: unref(id),
           ...params,
         }),

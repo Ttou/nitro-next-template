@@ -2,7 +2,7 @@ import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 
-interface UseRemoveParams {
+interface IUseRemoveParams {
   pageInstance: Ref<PlusPageInstance>
   selectedIds: Ref<string[]>
 }
@@ -10,7 +10,7 @@ interface UseRemoveParams {
 /**
  * 系统参数删除：单条直接删除，批量删除需确认且校验选中项，成功后刷新列表。
  */
-export function useRemove({ pageInstance, selectedIds }: UseRemoveParams) {
+export function useRemove({ pageInstance, selectedIds }: IUseRemoveParams) {
   function handleRemove(ids: string[]) {
     Apis.SystemConfig.remove({
       data: { ids },

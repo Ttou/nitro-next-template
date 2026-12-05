@@ -1,7 +1,7 @@
-import type { Mailable } from '../mailable'
+import type { IMailable } from '../mailable'
 
 /** 邮箱激活邮件的模板数据 */
-interface VerifyEmailMailData {
+interface IVerifyEmailMailData {
   /** 收件人展示名 */
   userName: string
   /** 激活链接 */
@@ -11,8 +11,8 @@ interface VerifyEmailMailData {
 }
 
 /** 邮箱激活邮件模板 */
-export class VerifyEmailMail implements Mailable<VerifyEmailMailData> {
-  render(data: VerifyEmailMailData) {
+export class VerifyEmailMail implements IMailable<IVerifyEmailMailData> {
+  render(data: IVerifyEmailMailData) {
     return {
       subject: '激活账号',
       template: 'verify-email',

@@ -6,14 +6,14 @@ import JsonEditorVue from 'json-editor-vue'
 import { computed, h, ref, unref } from 'vue'
 import { formatTime } from '~shared/utils'
 
-interface UseDetailParams {
+interface IUseDetailParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
 /**
  * 缓存详情弹窗：在列表列基础上覆盖 key/ttl 的展示方式，并追加只读 JSON 查看器。
  */
-export function useDetail({ columns }: UseDetailParams) {
+export function useDetail({ columns }: IUseDetailParams) {
   const detailVisible = ref(false)
   const detailValues = ref<Record<string, any>>({})
 

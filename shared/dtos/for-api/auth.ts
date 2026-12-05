@@ -15,9 +15,9 @@ export const loginReqSchema = lazySchema(() => defineSchema(z.object({
   password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
   captchaId: optionalText('验证码编号不能为空').describe('验证码编号'),
   captchaValue: optionalText('验证码值不能为空').describe('验证码值'),
-}), { id: 'LoginReqDto' }))
+}), { id: 'ILoginReqDto' }))
 
-export type LoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
+export type ILoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
 
 /**
  * 注册选项响应传输对象
@@ -25,9 +25,9 @@ export type LoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
 export const authRegisterOptionsResSchema = lazySchema(() => defineSchema(z.object({
   enabled: z.boolean().describe('是否开启自助注册'),
   captchaEnabled: z.boolean().describe('是否启用注册验证码'),
-}), { id: 'AuthRegisterOptionsResDto' }))
+}), { id: 'IAuthRegisterOptionsResDto' }))
 
-export type AuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOptionsResSchema>>
+export type IAuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOptionsResSchema>>
 
 /**
  * 自助注册请求传输对象
@@ -42,54 +42,54 @@ export const registerReqSchema = lazySchema(() => defineSchema(z.object({
   password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
   captchaId: optionalText('验证码编号不能为空').describe('验证码编号'),
   captchaValue: optionalText('验证码值不能为空').describe('验证码值'),
-}), { id: 'RegisterReqDto' }))
+}), { id: 'IRegisterReqDto' }))
 
-export type RegisterReqDto = z.infer<ReturnType<typeof registerReqSchema>>
+export type IRegisterReqDto = z.infer<ReturnType<typeof registerReqSchema>>
 
 /**
  * 自助注册响应传输对象
  */
 export const registerResSchema = lazySchema(() => defineSchema(z.object({
   message: z.string().describe('提示信息'),
-}), { id: 'RegisterResDto' }))
+}), { id: 'IRegisterResDto' }))
 
-export type RegisterResDto = z.infer<ReturnType<typeof registerResSchema>>
+export type IRegisterResDto = z.infer<ReturnType<typeof registerResSchema>>
 
 /**
  * 邮箱激活请求传输对象
  */
 export const verifyEmailReqSchema = lazySchema(() => defineSchema(z.object({
   token: requiredText('激活令牌不能为空').describe('激活令牌'),
-}), { id: 'VerifyEmailReqDto' }))
+}), { id: 'IVerifyEmailReqDto' }))
 
-export type VerifyEmailReqDto = z.infer<ReturnType<typeof verifyEmailReqSchema>>
+export type IVerifyEmailReqDto = z.infer<ReturnType<typeof verifyEmailReqSchema>>
 
 /**
  * 邮箱激活响应传输对象
  */
 export const verifyEmailResSchema = lazySchema(() => defineSchema(z.object({
   message: z.string().describe('提示信息'),
-}), { id: 'VerifyEmailResDto' }))
+}), { id: 'IVerifyEmailResDto' }))
 
-export type VerifyEmailResDto = z.infer<ReturnType<typeof verifyEmailResSchema>>
+export type IVerifyEmailResDto = z.infer<ReturnType<typeof verifyEmailResSchema>>
 
 /**
  * 重发激活邮件请求传输对象
  */
 export const resendVerificationReqSchema = lazySchema(() => defineSchema(z.object({
   email: emailText('邮箱格式不正确').describe('注册邮箱'),
-}), { id: 'ResendVerificationReqDto' }))
+}), { id: 'IResendVerificationReqDto' }))
 
-export type ResendVerificationReqDto = z.infer<ReturnType<typeof resendVerificationReqSchema>>
+export type IResendVerificationReqDto = z.infer<ReturnType<typeof resendVerificationReqSchema>>
 
 /**
  * 重发激活邮件响应传输对象
  */
 export const resendVerificationResSchema = lazySchema(() => defineSchema(z.object({
   message: z.string().describe('提示信息'),
-}), { id: 'ResendVerificationResDto' }))
+}), { id: 'IResendVerificationResDto' }))
 
-export type ResendVerificationResDto = z.infer<ReturnType<typeof resendVerificationResSchema>>
+export type IResendVerificationResDto = z.infer<ReturnType<typeof resendVerificationResSchema>>
 
 /**
  * 登录公钥响应传输对象
@@ -97,27 +97,27 @@ export type ResendVerificationResDto = z.infer<ReturnType<typeof resendVerificat
 export const authPublicKeyResSchema = lazySchema(() => defineSchema(z.object({
   algorithm: z.string().describe('加密算法').meta({ example: 'RSA-OAEP-256' }),
   publicKey: z.string().describe('公钥（SPKI DER 的 Base64）').meta({ example: '' }),
-}), { id: 'AuthPublicKeyResDto' }))
+}), { id: 'IAuthPublicKeyResDto' }))
 
-export type AuthPublicKeyResDto = z.infer<ReturnType<typeof authPublicKeyResSchema>>
+export type IAuthPublicKeyResDto = z.infer<ReturnType<typeof authPublicKeyResSchema>>
 
 /**
  * 登录选项响应传输对象
  */
 export const authLoginOptionsResSchema = lazySchema(() => defineSchema(z.object({
   captchaEnabled: z.boolean().describe('是否启用登录验证码'),
-}), { id: 'AuthLoginOptionsResDto' }))
+}), { id: 'IAuthLoginOptionsResDto' }))
 
-export type AuthLoginOptionsResDto = z.infer<ReturnType<typeof authLoginOptionsResSchema>>
+export type IAuthLoginOptionsResDto = z.infer<ReturnType<typeof authLoginOptionsResSchema>>
 
 /**
  * 忘记密码请求传输对象
  */
 export const forgotPasswordReqSchema = lazySchema(() => defineSchema(z.object({
   email: emailText('邮箱格式不正确').describe('注册邮箱'),
-}), { id: 'ForgotPasswordReqDto' }))
+}), { id: 'IForgotPasswordReqDto' }))
 
-export type ForgotPasswordReqDto = z.infer<ReturnType<typeof forgotPasswordReqSchema>>
+export type IForgotPasswordReqDto = z.infer<ReturnType<typeof forgotPasswordReqSchema>>
 
 /**
  * 忘记密码响应传输对象
@@ -126,9 +126,9 @@ export type ForgotPasswordReqDto = z.infer<ReturnType<typeof forgotPasswordReqSc
  */
 export const forgotPasswordResSchema = lazySchema(() => defineSchema(z.object({
   message: z.string().describe('提示信息'),
-}), { id: 'ForgotPasswordResDto' }))
+}), { id: 'IForgotPasswordResDto' }))
 
-export type ForgotPasswordResDto = z.infer<ReturnType<typeof forgotPasswordResSchema>>
+export type IForgotPasswordResDto = z.infer<ReturnType<typeof forgotPasswordResSchema>>
 
 /**
  * 重置密码请求传输对象
@@ -140,15 +140,15 @@ export const resetPasswordReqSchema = lazySchema(() => defineSchema(z.object({
 }).refine(value => value.newPassword === value.confirmPassword, {
   error: '两次输入的密码不一致',
   path: ['confirmPassword'],
-}), { id: 'ResetPasswordReqDto' }))
+}), { id: 'IResetPasswordReqDto' }))
 
-export type ResetPasswordReqDto = z.infer<ReturnType<typeof resetPasswordReqSchema>>
+export type IResetPasswordReqDto = z.infer<ReturnType<typeof resetPasswordReqSchema>>
 
 /**
  * 重置密码响应传输对象
  */
 export const resetPasswordResSchema = lazySchema(() => defineSchema(z.object({
   message: z.string().describe('提示信息'),
-}), { id: 'ResetPasswordResDto' }))
+}), { id: 'IResetPasswordResDto' }))
 
-export type ResetPasswordResDto = z.infer<ReturnType<typeof resetPasswordResSchema>>
+export type IResetPasswordResDto = z.infer<ReturnType<typeof resetPasswordResSchema>>

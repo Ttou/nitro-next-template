@@ -28,7 +28,7 @@ export const pageReqSchema = lazySchema(() => z.object({
     .meta({ default: 20 }),
 }))
 
-export type PageReqDto = z.infer<ReturnType<typeof pageReqSchema>>
+export type IPageReqDto = z.infer<ReturnType<typeof pageReqSchema>>
 
 /**
  * 分页响应 schema

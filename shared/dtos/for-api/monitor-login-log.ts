@@ -15,10 +15,10 @@ export const findMonitorLoginLogPageReqSchema = lazySchema(() => defineSchema(pa
   nickName: optionalText().describe('昵称'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindMonitorLoginLogPageReqDto' }))
+}), { id: 'IFindMonitorLoginLogPageReqDto' }))
 
-export type FindMonitorLoginLogPageReqDto = z.infer<ReturnType<typeof findMonitorLoginLogPageReqSchema>>
+export type IFindMonitorLoginLogPageReqDto = z.infer<ReturnType<typeof findMonitorLoginLogPageReqSchema>>
 
-export const findMonitorLoginLogPageResSchema = lazySchema(() => pageResSchema('FindMonitorLoginLogPageResDto', sysLoginLogEntitySchema()))
+export const findMonitorLoginLogPageResSchema = lazySchema(() => pageResSchema('IFindMonitorLoginLogPageResDto', sysLoginLogEntitySchema()))
 
-export type FindMonitorLoginLogPageResDto = z.infer<ReturnType<typeof findMonitorLoginLogPageResSchema>>
+export type IFindMonitorLoginLogPageResDto = z.infer<ReturnType<typeof findMonitorLoginLogPageResSchema>>

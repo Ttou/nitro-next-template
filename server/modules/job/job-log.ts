@@ -3,7 +3,7 @@ import type { IJobRunStatusEnumValue, IJobTriggerTypeEnumValue } from '~shared/e
 import { sysJobLog } from '~db/schema'
 import { Component } from '~server/container/component'
 
-export interface WriteJobLogInput {
+export interface IWriteJobLogInput {
   jobId: string
   jobName: string
   jobKey: string
@@ -23,7 +23,7 @@ export class JobLogService extends Component<{ db: Database }> {
   static override readonly order = 340
 
   /** 写入一条执行记录，由 Worker 在任务结束后调用 */
-  async write(input: WriteJobLogInput) {
+  async write(input: IWriteJobLogInput) {
     await this.deps.db.client.insert(sysJobLog).values(input)
   }
 }

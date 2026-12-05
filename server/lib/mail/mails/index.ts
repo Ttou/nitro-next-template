@@ -1,5 +1,5 @@
 import type { IMailTypeEnumValue } from '~shared/enums'
-import type { Mailable } from '../mailable'
+import type { IMailable } from '../mailable'
 import { ResetPasswordMail } from './reset-password'
 import { TestMail } from './test'
 import { UserCreatedMail } from './user-created'
@@ -10,8 +10,8 @@ import { VerifyEmailMail } from './verify-email'
  *
  * `satisfies` 保证枚举值与注册项一一对应，新增类型时漏注册会直接编译失败。
  */
-interface MailRegistryEntry {
-  mail: Mailable<any>
+interface IMailRegistryEntry {
+  mail: IMailable<any>
   template: string
 }
 
@@ -32,18 +32,18 @@ const registry = {
     mail: new TestMail(),
     template: 'test',
   },
-} satisfies Record<IMailTypeEnumValue, MailRegistryEntry>
+} satisfies Record<IMailTypeEnumValue, IMailRegistryEntry>
 
-export const MAIL_REGISTRY: Record<keyof typeof registry, MailRegistryEntry> = registry
+export const MAIL_REGISTRY: Record<keyof typeof registry, IMailRegistryEntry> = registry
 
-export type MailType = keyof typeof MAIL_REGISTRY
+export type IMailType = keyof typeof MAIL_REGISTRY
 
-export function isMailType(value: string): value is MailType {
+export function isMailType(value: string): value is IMailType {
   return value in MAIL_REGISTRY
 }
 
 /** 预览用示例数据，仅用于开发环境模板走查，不含真实令牌 */
-export const MAIL_SAMPLE_DATA: Record<MailType, unknown> = {
+export const MAIL_SAMPLE_DATA: Record<IMailType, unknown> = {
   resetPassword: {
     userName: '张三',
     resetUrl: 'https://example.com/reset-password?token=preview-token',
@@ -64,11 +64,11 @@ export const MAIL_SAMPLE_DATA: Record<MailType, unknown> = {
 }
 
 /** 邮件队列任务 */
-export interface MailQueueData {
+export interface IMailQueueData {
   /** 对应邮件日志记录的主键 */
   logId: string
   /** 邮件类型，决定使用哪个模板 */
-  mailType: MailType
+  mailType: IMailType
   to: string | string[]
   cc?: string[]
   bcc?: string[]
@@ -79,7 +79,7 @@ export interface MailQueueData {
 }
 
 /** 业务入队参数 */
-export interface EnqueueMailInput extends Omit<MailQueueData, 'logId'> {
+export interface IEnqueueMailInput extends Omit<IMailQueueData, 'logId'> {
   bizType?: string
   bizId?: string
 }

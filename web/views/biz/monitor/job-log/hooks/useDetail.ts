@@ -1,5 +1,5 @@
 import type { PlusColumn, PlusDialogProps, PlusFormProps } from 'plus-pro-components'
-import type { SysJobLogEntityDto } from '~web/apis/globals'
+import type { ISysJobLogEntityDto } from '~web/apis/globals'
 import { ElTag } from 'element-plus'
 import { computed, h, ref, unref } from 'vue'
 import { JobRunStatusEnum, JobTriggerTypeEnum } from '~shared/enums'
@@ -8,7 +8,7 @@ import { formatTime } from '~shared/utils'
 /** 调度日志详情：只读展示状态、耗时与完整结果/失败堆栈 */
 export function useDetail() {
   const detailVisible = ref(false)
-  const detailValues = ref<Partial<SysJobLogEntityDto>>({})
+  const detailValues = ref<Partial<ISysJobLogEntityDto>>({})
 
   const columns = computed<PlusColumn[]>(() => [
     {
@@ -99,7 +99,7 @@ export function useDetail() {
     columns: unref(columns),
   }))
 
-  function showDetail(params: Partial<SysJobLogEntityDto>) {
+  function showDetail(params: Partial<ISysJobLogEntityDto>) {
     Object.assign(detailValues.value, params)
     detailVisible.value = true
   }

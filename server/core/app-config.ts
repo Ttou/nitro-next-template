@@ -141,7 +141,7 @@ export const appConfigSchema = z.object({
   'storage-cleanup': storageCleanupSchema,
 })
 
-export type AppConfig = z.infer<typeof appConfigSchema>
+export type IAppConfig = z.infer<typeof appConfigSchema>
 // #endregion
 
 const appEnv = APP_ENV === AppEnvEnum.PROD
@@ -157,20 +157,20 @@ function readEnv(name: string): string | undefined {
 }
 
 /** 环境变量值的解析方式，缺省按字符串处理 */
-type EnvParser = (raw: string) => unknown
+type IEnvParser = (raw: string) => unknown
 
-const asNumber: EnvParser = raw => Number(raw)
+const asNumber: IEnvParser = raw => Number(raw)
 /** 只有显式 true 才算开启 */
-const asBoolean: EnvParser = raw => raw === 'true'
+const asBoolean: IEnvParser = raw => raw === 'true'
 /** 只有显式 false 才算关闭 */
-const asBooleanUnlessFalse: EnvParser = raw => raw !== 'false'
+const asBooleanUnlessFalse: IEnvParser = raw => raw !== 'false'
 
-interface EnvOverride {
+interface IEnvOverride {
   /** 环境变量名 */
   env: string
   /** 配置路径，点号分隔 */
   path: string
-  parse?: EnvParser
+  parse?: IEnvParser
 }
 
 /**
@@ -179,7 +179,7 @@ interface EnvOverride {
  * 新增一项只需加一行；敏感值（SMTP 密码、S3 密钥等）只允许走这里覆盖，
  * 不入库、不进 YAML。
  */
-const ENV_OVERRIDES: EnvOverride[] = [
+const ENV_OVERRIDES: IEnvOverride[] = [
   { env: 'APP_NAME', path: 'appName' },
 
   { env: 'REDIS_HOST', path: 'redis.host' },
@@ -290,10 +290,10 @@ export class AppConfigService extends Component {
    */
   static override readonly order = 1
 
-  #config!: AppConfig
+  #config!: IAppConfig
 
   override async asyncInit(): Promise<void> {
-    const { config, configFile } = await loadConfig<AppConfig>({
+    const { config, configFile } = await loadConfig<IAppConfig>({
       cwd: cwd(),
       // 不带扩展名，由 c12 按 .yaml/.yml 等扩展名探测
       configFile: `.config.${appEnv}`,
@@ -305,7 +305,7 @@ export class AppConfigService extends Component {
       rcFile: false,
       packageJson: false,
       // 覆盖值是局部片段，最终由 c12 与 YAML 合并后再经 schema 校验
-      overrides: envOverrides() as AppConfig,
+      overrides: envOverrides() as IAppConfig,
       schema: appConfigSchema,
     })
 
@@ -314,7 +314,7 @@ export class AppConfigService extends Component {
     this.#config = config
   }
 
-  get value(): AppConfig {
+  get value(): IAppConfig {
     return this.#config
   }
 }

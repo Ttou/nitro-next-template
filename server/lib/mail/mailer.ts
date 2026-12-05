@@ -1,19 +1,19 @@
-import type { Mailable, MailMessage, MailSendResult, SenderOptions } from './mailable'
+import type { IMailable, IMailMessage, IMailSendResult, ISenderOptions } from './mailable'
 import type { MailRenderer } from './renderer'
-import type { MailTransport } from './transport'
+import type { IMailTransport } from './transport'
 import { randomUUID } from 'node:crypto'
 import { htmlToText } from './html-to-text'
 import { MailError } from './mailable'
 import { toRecipients } from './recipients'
 
-interface MailerOptions {
+interface IMailerOptions {
   from: string
   replyTo?: string
-  transport: MailTransport
+  transport: IMailTransport
   renderer?: MailRenderer
 }
 
-interface RenderedMessage {
+interface IRenderedMessage {
   subject: string
   template?: string
   html?: string
@@ -32,10 +32,10 @@ function senderDomain(from: string) {
 export class Mailer {
   private readonly from: string
   private readonly replyTo?: string
-  private readonly transport: MailTransport
+  private readonly transport: IMailTransport
   private readonly renderer?: MailRenderer
 
-  constructor(options: MailerOptions) {
+  constructor(options: IMailerOptions) {
     this.from = options.from
     this.replyTo = options.replyTo
     this.transport = options.transport
@@ -43,7 +43,7 @@ export class Mailer {
   }
 
   /** 只渲染不发送，用于回填日志主题与开发态预览 */
-  async render<T>(type: Mailable<T>, options: { data: T, locale?: string, to?: string[] }): Promise<RenderedMessage> {
+  async render<T>(type: IMailable<T>, options: { data: T, locale?: string, to?: string[] }): Promise<IRenderedMessage> {
     const rendered = await type.render(options.data, {
       locale: options.locale,
       to: options.to,
@@ -93,7 +93,7 @@ export class Mailer {
     this.transport.close?.()
   }
 
-  async send<T>(type: Mailable<T>, options: SenderOptions<T>): Promise<MailSendResult> {
+  async send<T>(type: IMailable<T>, options: ISenderOptions<T>): Promise<IMailSendResult> {
     const rendered = await this.render(type, {
       data: options.data,
       locale: options.locale,
@@ -108,7 +108,7 @@ export class Mailer {
     }
 
     const idempotencyKey = options.idempotencyKey
-    const message: MailMessage = {
+    const message: IMailMessage = {
       from: this.from,
       to,
       ...(cc?.length && { cc }),

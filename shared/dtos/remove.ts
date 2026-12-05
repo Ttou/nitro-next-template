@@ -7,6 +7,6 @@ import { uuidArray } from './zod'
  */
 export const removeReqSchema = lazySchema(() => defineSchema(z.object({
   ids: uuidArray('主键格式不正确', '主键数组不能为空').describe('主键数组'),
-}), { id: 'RemoveReqDto' }))
+}), { id: 'IRemoveReqDto' }))
 
-export type RemoveReqDto = z.infer<ReturnType<typeof removeReqSchema>>
+export type IRemoveReqDto = z.infer<ReturnType<typeof removeReqSchema>>

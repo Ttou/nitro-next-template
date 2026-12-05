@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemDictDataReqDto } from '~web/apis/globals'
+import type { IUpdateSystemDictDataReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemDictDataReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   dictType: ComputedRef<string>
   columns: ComputedRef<PlusColumn[]>
@@ -15,7 +15,7 @@ interface UseUpdateParams {
 /**
  * 字典数据编辑抽屉：回显行数据，提交时补上当前字典类型，成功后刷新列表。
  */
-export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, dictType, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
@@ -33,7 +33,7 @@ export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) 
     },
   }))
 
-  function showUpdate(params: Partial<UpdateSystemDictDataReqDto>) {
+  function showUpdate(params: Partial<IUpdateSystemDictDataReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true
   }
@@ -43,7 +43,7 @@ export function useUpdate({ pageInstance, dictType, columns }: UseUpdateParams) 
       updateConfirmLoading.value = true
 
       await Apis.SystemDictData.update({
-        data: toPayload<UpdateSystemDictDataReqDto>({
+        data: toPayload<IUpdateSystemDictDataReqDto>({
           ...values,
           dictType: unref(dictType),
         }),

@@ -9,13 +9,13 @@ import { ErrorEnum } from '~server/core/constants/enums'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
 /** 用户表：关系查询会把表别名成 d0，条件必须基于传入的别名表构造 */
-export type UserTable = typeof sysUser
+export type IUserTable = typeof sysUser
 
 /** 部门父子关系缓存有效期：部门结构变更极少，30 秒足以摊平高并发下的重复全表查询 */
 const DEPT_TREE_TTL_MS = 30 * 1000
 
 /** 部门父子关系：部门 id -> 直接子部门 id 列表 */
-type DeptChildrenMap = Map<string, string[]>
+type IDeptChildrenMap = Map<string, string[]>
 
 /** 当前用户的数据权限范围 */
 export class DataScopeService extends Component<{ db: Database, requestContext: RequestContext }> {
@@ -23,7 +23,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
   static override readonly order = 160
 
   /** 部门树缓存，带过期时间；仅本进程有效，多实例各自缓存 */
-  #deptChildren: { map: DeptChildrenMap, expiresAt: number } | undefined
+  #deptChildren: { map: IDeptChildrenMap, expiresAt: number } | undefined
 
   /** 部门增删改后主动失效缓存，避免 30 秒窗口内继续按旧结构算可见范围 */
   invalidateDeptTree(): void {
@@ -31,7 +31,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
   }
 
   /** 读取部门父子关系，命中缓存则直接返回，否则全表查询一次并写入缓存 */
-  async #getDeptChildren(): Promise<DeptChildrenMap> {
+  async #getDeptChildren(): Promise<IDeptChildrenMap> {
     const cached = this.#deptChildren
 
     if (cached && cached.expiresAt > Date.now()) {
@@ -45,7 +45,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
       })
       .from(sysDept)
       .where(eq(sysDept.isDelete, YesOrNoEnum.NO))
-    const childrenMap: DeptChildrenMap = new Map()
+    const childrenMap: IDeptChildrenMap = new Map()
 
     for (const dept of allDepts) {
       if (dept.parentId) {
@@ -71,7 +71,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
    * 任一角色为「全部数据」时返回 null 表示不受限；
    * 否则取并集：本人、自定义部门、本部门、本部门及以下。
    */
-  async buildUserFilter(): Promise<(table: UserTable) => SQL | null> {
+  async buildUserFilter(): Promise<(table: IUserTable) => SQL | null> {
     const user = this.deps.requestContext.requireCurrentUser()
 
     if (user.dataScopes.some(item => item.scope === DataScopeEnum.ALL)) {

@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemDictTypeReqDto } from '~web/apis/globals'
+import type { IUpdateSystemDictTypeReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemDictTypeReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,7 +14,7 @@ interface UseUpdateParams {
 /**
  * 字典类型编辑抽屉：回显行数据，提交成功后关闭并刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
@@ -32,7 +32,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     },
   }))
 
-  function showUpdate(params: Partial<UpdateSystemDictTypeReqDto>) {
+  function showUpdate(params: Partial<IUpdateSystemDictTypeReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true
   }
@@ -42,7 +42,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemDictType.update({
-        data: toPayload<UpdateSystemDictTypeReqDto>(values),
+        data: toPayload<IUpdateSystemDictTypeReqDto>(values),
       })
 
       updateValues.value = Object.create({})

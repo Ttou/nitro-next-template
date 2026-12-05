@@ -1,21 +1,21 @@
 import type { PlusColumn, PlusDialogProps, PlusFormProps } from 'plus-pro-components'
 import type { ComputedRef } from 'vue'
-import type { SysLoginLogEntityDto } from '~web/apis/globals'
+import type { ISysLoginLogEntityDto } from '~web/apis/globals'
 import { ElTag, ElText } from 'element-plus'
 import { omit } from 'es-toolkit'
 import { computed, h, ref, unref } from 'vue'
 import { formatTime } from '~shared/utils'
 
-interface UseDetailParams {
+interface IUseDetailParams {
   columns: ComputedRef<PlusColumn[]>
 }
 
 /**
  * 登录日志详情弹窗：把状态码、操作时间等列替换为标签/格式化时间展示。
  */
-export function useDetail({ columns }: UseDetailParams) {
+export function useDetail({ columns }: IUseDetailParams) {
   const detailVisible = ref(false)
-  const detailValues = ref<Partial<SysLoginLogEntityDto>>({})
+  const detailValues = ref<Partial<ISysLoginLogEntityDto>>({})
 
   const detailDialogProps = computed<PlusDialogProps>(() => ({
     title: '登录详情',

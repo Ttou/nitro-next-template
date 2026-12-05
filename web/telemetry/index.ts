@@ -231,7 +231,7 @@ function observe(type: string, onEntries: (entries: PerformanceEntryList) => voi
   }
 }
 
-interface WebLogRecord {
+interface IWebLogRecord {
   level: 'error'
   msg: string
   stack?: string
@@ -245,7 +245,7 @@ interface WebLogRecord {
   span_id?: string
 }
 
-let logBuffer: WebLogRecord[] = []
+let logBuffer: IWebLogRecord[] = []
 let logTimer: number | undefined
 
 function setupErrorLogs(): void {
@@ -299,7 +299,7 @@ function traceFields(): { trace_id?: string, span_id?: string } {
   return { trace_id: traceId, span_id: spanId }
 }
 
-function enqueueLog(record: WebLogRecord): void {
+function enqueueLog(record: IWebLogRecord): void {
   logBuffer.push(record)
 
   if (logBuffer.length >= LOG_BATCH_SIZE) {

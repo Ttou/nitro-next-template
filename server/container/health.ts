@@ -16,7 +16,7 @@ import { resolve, state } from './registry'
 /** 单个依赖检查超时：编排层按秒级轮询，必须快速返回 */
 const READY_CHECK_TIMEOUT_MS = 2_000
 
-interface DependencyCheck {
+interface IDependencyCheck {
   key: string
   run: () => Promise<unknown>
 }
@@ -27,7 +27,7 @@ export async function checkDependencies(): Promise<string[]> {
     return ['container']
   }
 
-  const checks: DependencyCheck[] = [
+  const checks: IDependencyCheck[] = [
     {
       key: 'db',
       run: () => resolve(Database).client.execute(sql`select 1`),

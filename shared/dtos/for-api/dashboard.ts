@@ -25,6 +25,6 @@ export const findDashboardSummaryResSchema = lazySchema(() => defineSchema(z.obj
     status: z.number().int().describe('登录状态'),
     operateTime: dateTimeField('登录时间'),
   })).describe('最近登录记录'),
-}), { id: 'FindDashboardSummaryResDto' }))
+}), { id: 'IFindDashboardSummaryResDto' }))
 
-export type FindDashboardSummaryResDto = z.infer<ReturnType<typeof findDashboardSummaryResSchema>>
+export type IFindDashboardSummaryResDto = z.infer<ReturnType<typeof findDashboardSummaryResSchema>>

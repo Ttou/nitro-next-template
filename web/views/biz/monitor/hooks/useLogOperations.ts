@@ -3,14 +3,14 @@ import type { Ref } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { download, getPageParams, getSearchParams } from '~web/utils'
 
-interface LogOperationApis {
+interface ILogOperationApis {
   remove: (options: { data: { ids: string[] } }) => Promise<unknown>
   clear: () => Promise<unknown>
   export: (options: { responseType: 'blob', data: Record<string, any> }) => Promise<Blob | Response>
 }
 
-interface UseLogOperationsParams {
-  apis: LogOperationApis
+interface IUseLogOperationsParams {
+  apis: ILogOperationApis
   pageInstance: Ref<PlusPageInstance>
   selectedIds: Ref<string[]>
   buildParams: (params: Record<string, any>) => Record<string, any>
@@ -19,7 +19,7 @@ interface UseLogOperationsParams {
 /**
  * 日志类页面通用操作：删除、清空、导出共用同一套确认与刷新逻辑，通过 apis 注入具体接口。
  */
-export function useLogOperations({ apis, pageInstance, selectedIds, buildParams }: UseLogOperationsParams) {
+export function useLogOperations({ apis, pageInstance, selectedIds, buildParams }: IUseLogOperationsParams) {
   function remove(ids: string[]) {
     apis.remove({
       data: { ids },

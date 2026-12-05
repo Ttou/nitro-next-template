@@ -18,9 +18,9 @@ export const updateCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(
 }).refine(dto => dto.confirmPassword === dto.newPassword, {
   error: '两次密码不一致',
   path: ['confirmPassword'],
-}), { id: 'UpdateCurrentUserPasswordReqDto' }))
+}), { id: 'IUpdateCurrentUserPasswordReqDto' }))
 
-export type UpdateCurrentUserPasswordReqDto = z.infer<ReturnType<typeof updateCurrentUserPasswordReqSchema>>
+export type IUpdateCurrentUserPasswordReqDto = z.infer<ReturnType<typeof updateCurrentUserPasswordReqSchema>>
 
 /**
  * 更新当前用户个人信息请求体
@@ -31,25 +31,25 @@ export const updateCurrentUserProfileReqSchema = lazySchema(() => defineSchema(z
   phone: phoneText().nullish().transform(value => value ?? undefined).describe('手机号码'),
   email: emailText().nullish().transform(value => value ?? undefined).describe('邮箱'),
   avatar: optionalText().describe('头像'),
-}), { id: 'UpdateCurrentUserProfileReqDto' }))
+}), { id: 'IUpdateCurrentUserProfileReqDto' }))
 
-export type UpdateCurrentUserProfileReqDto = z.infer<ReturnType<typeof updateCurrentUserProfileReqSchema>>
+export type IUpdateCurrentUserProfileReqDto = z.infer<ReturnType<typeof updateCurrentUserProfileReqSchema>>
 
 /**
  * 校验当前用户密码请求体（锁屏解锁）
  */
 export const verifyCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
   password: requiredText('密码不能为空').describe('密码'),
-}), { id: 'VerifyCurrentUserPasswordReqDto' }))
+}), { id: 'IVerifyCurrentUserPasswordReqDto' }))
 
-export type VerifyCurrentUserPasswordReqDto = z.infer<ReturnType<typeof verifyCurrentUserPasswordReqSchema>>
+export type IVerifyCurrentUserPasswordReqDto = z.infer<ReturnType<typeof verifyCurrentUserPasswordReqSchema>>
 
 /**
  * 当前用户的角色（含菜单）
  */
 const sysRoleEntityWithMenusRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
   menus: z.array(sysMenuEntityExcludeRelationSchema()).describe('菜单列表'),
-}), { id: 'SysRoleEntityWithMenusRelation' }))
+}), { id: 'ISysRoleEntityWithMenusRelation' }))
 
 /**
  * 当前用户信息响应传输对象
@@ -58,25 +58,25 @@ export const currentUserGetInfoResSchema = lazySchema(() => defineSchema(sysUser
   roles: z.array(sysRoleEntityWithMenusRelationSchema()).describe('角色列表'),
   depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('部门列表'),
   passwordExpired: z.boolean().describe('密码是否已过期，需先修改密码'),
-}), { id: 'CurrentUserGetInfoResDto' }))
+}), { id: 'ICurrentUserGetInfoResDto' }))
 
-export type CurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetInfoResSchema>>
+export type ICurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetInfoResSchema>>
 
 /**
  * 当前用户个人信息响应传输对象
  */
-export const currentUserGetProfileResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'CurrentUserGetProfileResDto' }))
+export const currentUserGetProfileResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'ICurrentUserGetProfileResDto' }))
 
-export type CurrentUserGetProfileResDto = z.infer<ReturnType<typeof currentUserGetProfileResSchema>>
+export type ICurrentUserGetProfileResDto = z.infer<ReturnType<typeof currentUserGetProfileResSchema>>
 
 /**
  * 当前用户可见的公告（含已读状态）
  */
 export const currentUserNoticeItemSchema = lazySchema(() => defineSchema(sysNoticeEntitySchema().extend({
   isRead: z.boolean().describe('当前用户是否已读'),
-}), { id: 'CurrentUserNoticeItemDto' }))
+}), { id: 'ICurrentUserNoticeItemDto' }))
 
-export type CurrentUserNoticeItemDto = z.infer<ReturnType<typeof currentUserNoticeItemSchema>>
+export type ICurrentUserNoticeItemDto = z.infer<ReturnType<typeof currentUserNoticeItemSchema>>
 
 /**
  * 头部通知角标响应传输对象
@@ -85,9 +85,9 @@ export const currentUserFindNoticesResSchema = lazySchema(() => defineSchema(z.o
   total: z.number().describe('公告总数'),
   unreadTotal: z.number().describe('未读公告数'),
   data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
-}), { id: 'CurrentUserFindNoticesResDto' }))
+}), { id: 'ICurrentUserFindNoticesResDto' }))
 
-export type CurrentUserFindNoticesResDto = z.infer<ReturnType<typeof currentUserFindNoticesResSchema>>
+export type ICurrentUserFindNoticesResDto = z.infer<ReturnType<typeof currentUserFindNoticesResSchema>>
 
 /**
  * 收件箱分页请求
@@ -96,9 +96,9 @@ export const findCurrentUserNoticePageReqSchema = lazySchema(() => defineSchema(
   noticeTitle: optionalText().describe('公告标题'),
   noticeType: optionalEnumOf(NoticeTypeEnumValues, '公告类型枚举值不正确').describe('公告类型'),
   isRead: z.boolean().optional().describe('是否已读'),
-}), { id: 'FindCurrentUserNoticePageReqDto' }))
+}), { id: 'IFindCurrentUserNoticePageReqDto' }))
 
-export type FindCurrentUserNoticePageReqDto = z.infer<ReturnType<typeof findCurrentUserNoticePageReqSchema>>
+export type IFindCurrentUserNoticePageReqDto = z.infer<ReturnType<typeof findCurrentUserNoticePageReqSchema>>
 
 /**
  * 收件箱分页响应
@@ -109,9 +109,9 @@ export const findCurrentUserNoticePageResSchema = lazySchema(() => defineSchema(
   total: z.number().describe('总数'),
   unreadTotal: z.number().describe('未读公告数'),
   data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
-}), { id: 'FindCurrentUserNoticePageResDto' }))
+}), { id: 'IFindCurrentUserNoticePageResDto' }))
 
-export type FindCurrentUserNoticePageResDto = z.infer<ReturnType<typeof findCurrentUserNoticePageResSchema>>
+export type IFindCurrentUserNoticePageResDto = z.infer<ReturnType<typeof findCurrentUserNoticePageResSchema>>
 
 /**
  * 标记通知已读请求
@@ -122,15 +122,15 @@ export const readCurrentUserNoticesReqSchema = lazySchema(() => defineSchema(z.o
 }).refine(value => value.all || value.ids.length > 0, {
   error: '请选择要标记的通知',
   path: ['ids'],
-}), { id: 'ReadCurrentUserNoticesReqDto' }))
+}), { id: 'IReadCurrentUserNoticesReqDto' }))
 
-export type ReadCurrentUserNoticesReqDto = z.infer<ReturnType<typeof readCurrentUserNoticesReqSchema>>
+export type IReadCurrentUserNoticesReqDto = z.infer<ReturnType<typeof readCurrentUserNoticesReqSchema>>
 
 /**
  * 标记通知已读响应
  */
 export const readCurrentUserNoticesResSchema = lazySchema(() => defineSchema(z.object({
   unreadTotal: z.number().describe('未读公告数'),
-}), { id: 'ReadCurrentUserNoticesResDto' }))
+}), { id: 'IReadCurrentUserNoticesResDto' }))
 
-export type ReadCurrentUserNoticesResDto = z.infer<ReturnType<typeof readCurrentUserNoticesResSchema>>
+export type IReadCurrentUserNoticesResDto = z.infer<ReturnType<typeof readCurrentUserNoticesResSchema>>

@@ -12,11 +12,11 @@
     "build:server": "cross-env APP_ENV=prod nitro build",
     "gen:apis": "alova gen -f",
     "gen:secrets": "jiti scripts/gen-secrets",
-    "db:init": "jiti scripts/db-init.ts",
+    "db:init": "jiti scripts/db-init",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:seed": "jiti scripts/db-seed.ts"
+    "db:seed": "jiti scripts/db-seed"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1184.0",

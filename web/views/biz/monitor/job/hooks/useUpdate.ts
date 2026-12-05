@@ -1,20 +1,20 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateMonitorJobReqDto } from '~web/apis/globals'
+import type { IUpdateMonitorJobReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateMonitorJobReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
 
 /** 定时任务编辑抽屉：jobKey 不可修改，提交成功后关闭并刷新列表 */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
-  const updateValues = ref<UpdateMonitorJobReqDto>(emptyPayload())
+  const updateValues = ref<IUpdateMonitorJobReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
   const updateDrawerProps = computed(() => ({
@@ -30,7 +30,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     },
   }))
 
-  function showUpdate(params: Partial<UpdateMonitorJobReqDto>) {
+  function showUpdate(params: Partial<IUpdateMonitorJobReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true
   }
@@ -40,7 +40,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.MonitorJob.update({
-        data: toPayload<UpdateMonitorJobReqDto>(values),
+        data: toPayload<IUpdateMonitorJobReqDto>(values),
       })
 
       updateValues.value = Object.create({})

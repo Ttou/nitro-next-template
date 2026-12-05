@@ -1,5 +1,5 @@
 import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
-import type { StorageChunkInitReqDto, StorageUploadResDto } from '~web/apis/globals'
+import type { IStorageChunkInitReqDto, IStorageUploadResDto } from '~web/apis/globals'
 import { ref } from 'vue'
 import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
 import { hashFile } from '~web/utils'
@@ -8,7 +8,7 @@ import { hashFile } from '~web/utils'
 const DEFAULT_CHUNK_SIZE = 5 * 1024 * 1024
 
 /** 分片上传参数，未传时按私有附件处理 */
-export interface ChunkUploadOptions {
+export interface IChunkUploadOptions {
   visibility?: IStorageVisibilityEnumValue
   biz?: IStorageBizEnumValue
   chunkSize?: number
@@ -36,7 +36,7 @@ export function useChunkUpload() {
       : 0
   }
 
-  async function upload(file: File, options: ChunkUploadOptions = {}): Promise<StorageUploadResDto> {
+  async function upload(file: File, options: IChunkUploadOptions = {}): Promise<IStorageUploadResDto> {
     uploading.value = true
     fileName.value = file.name
     totalBytes.value = file.size
@@ -45,7 +45,7 @@ export function useChunkUpload() {
 
     try {
       const hash = await hashFile(file)
-      const data: StorageChunkInitReqDto = {
+      const data: IStorageChunkInitReqDto = {
         fingerprint: `${file.name}:${file.size}:${file.lastModified}`,
         fileName: file.name,
         size: file.size,

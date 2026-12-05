@@ -4,20 +4,20 @@ import { ElNotification } from 'element-plus'
 import { ref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
 
-interface UseToggleAvailableParams {
+interface IUseToggleAvailableParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
-interface ToggleAvailableParams {
+interface IToggleAvailableParams {
   row: { id: string, isAvailable: string }
   value: boolean
 }
 
 /** 定时任务启停开关：先乐观更新行状态，请求失败时回滚，成功后刷新列表 */
-export function useToggleAvailable({ pageInstance }: UseToggleAvailableParams) {
+export function useToggleAvailable({ pageInstance }: IUseToggleAvailableParams) {
   const togglingId = ref('')
 
-  async function toggleAvailable({ row, value }: ToggleAvailableParams) {
+  async function toggleAvailable({ row, value }: IToggleAvailableParams) {
     const previous = row.isAvailable
     const next = value ? YesOrNoEnum.YES : YesOrNoEnum.NO
 

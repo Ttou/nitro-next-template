@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
-import type { CurrentUserGetInfoResDto, LoginReqDto } from '~web/apis/globals'
+import type { ICurrentUserGetInfoResDto, ILoginReqDto } from '~web/apis/globals'
 import { uniqBy } from 'es-toolkit'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
@@ -12,7 +12,7 @@ import { createMenus, encryptPassword, listToTree } from '~web/utils'
  *
  * 接口返回的账号档案（去掉角色关联，部门直接取 `depts`），角色名用于头部署名展示
  */
-export type CurrentUserInfo = Omit<CurrentUserGetInfoResDto, 'roles'> & { roleNames: string[] }
+export type ICurrentUserInfo = Omit<ICurrentUserGetInfoResDto, 'roles'> & { roleNames: string[] }
 
 /**
  * 当前登录用户状态
@@ -25,7 +25,7 @@ export const useUserStore = defineStore(
   'user',
   () => {
     /** 用户信息（昵称、头像、部门、角色名等），未登录时为 undefined */
-    const user = ref<CurrentUserInfo>()
+    const user = ref<ICurrentUserInfo>()
     /** 访问令牌，持久化到 localStorage，供请求拦截器与 SSE 复用 */
     const token = ref('')
     /** 动态路由表，由菜单生成，登录后注册到 router */
@@ -45,7 +45,7 @@ export const useUserStore = defineStore(
     }
 
     /** 登录：先用服务端公钥加密密码再提交，成功后写入令牌 */
-    async function login(data: LoginReqDto) {
+    async function login(data: ILoginReqDto) {
       const result = await Apis.Auth.login({
         data: {
           ...data,

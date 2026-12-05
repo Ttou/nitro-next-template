@@ -1,7 +1,7 @@
 import type { H3Event, Middleware } from 'nitro/h3'
 import type { QueueRegistry } from '~server/core/queue-registry'
 import type { RequestContext } from '~server/modules/auth/request-context'
-import type { OperLogQueueData } from '~server/modules/worker/oper-log-worker'
+import type { IOperLogQueueData } from '~server/modules/worker/oper-log-worker'
 import type { IOperLogBusinessTypeEnumValue } from '~shared/enums'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
@@ -13,7 +13,7 @@ const SENSITIVE_KEY_PATTERN = /password|token|secret|credential/i
 /** 请求体序列化后的最大保留长度（字符），超出部分截断 */
 const MAX_PARAM_LENGTH = 2000
 
-export interface OperLogMetadata {
+export interface IOperLogMetadata {
   /** 操作模块名，如「用户管理」 */
   title: string
   /** 业务类型（新增、修改、删除等） */
@@ -56,11 +56,11 @@ export class OperLogService extends Component<{ queues: QueueRegistry, requestCo
   static override readonly key = 'operLog'
   static override readonly order = 320
 
-  static withOperLog(metadata: OperLogMetadata): Middleware {
+  static withOperLog(metadata: IOperLogMetadata): Middleware {
     return (event, next) => resolve(OperLogService).record(event, next, metadata)
   }
 
-  async record(event: H3Event, next: () => unknown, metadata: OperLogMetadata): Promise<unknown> {
+  async record(event: H3Event, next: () => unknown, metadata: IOperLogMetadata): Promise<unknown> {
     const operateTime = new Date()
     const requestMethod = event.req.method
     const contentType = event.req.headers.get('content-type') ?? ''
@@ -76,7 +76,7 @@ export class OperLogService extends Component<{ queues: QueueRegistry, requestCo
       }
     }
 
-    const params: Omit<OperLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
+    const params: Omit<IOperLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
       title: metadata.title,
       businessType: metadata.businessType,
       method: metadata.method,
@@ -89,7 +89,7 @@ export class OperLogService extends Component<{ queues: QueueRegistry, requestCo
     }
 
     // 入队失败不影响业务响应，但必须消费掉 Promise，避免 unhandled rejection
-    const enqueue = (data: Pick<OperLogQueueData, 'status' | 'errorMsg' | 'costTime'>) => {
+    const enqueue = (data: Pick<IOperLogQueueData, 'status' | 'errorMsg' | 'costTime'>) => {
       this.deps.queues.operLog.add('oper-log', {
         ...params,
         ...data,

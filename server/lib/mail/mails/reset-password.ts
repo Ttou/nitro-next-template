@@ -1,7 +1,7 @@
-import type { Mailable } from '../mailable'
+import type { IMailable } from '../mailable'
 
 /** 重置密码邮件的模板数据 */
-interface ResetPasswordMailData {
+interface IResetPasswordMailData {
   /** 收件人展示名 */
   userName: string
   /** 含一次性令牌的重置链接 */
@@ -11,8 +11,8 @@ interface ResetPasswordMailData {
 }
 
 /** 重置密码邮件模板 */
-export class ResetPasswordMail implements Mailable<ResetPasswordMailData> {
-  render(data: ResetPasswordMailData) {
+export class ResetPasswordMail implements IMailable<IResetPasswordMailData> {
+  render(data: IResetPasswordMailData) {
     return {
       subject: '重置密码',
       template: 'reset-password',

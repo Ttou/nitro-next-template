@@ -4,7 +4,7 @@
  * 岗位 id 由岗位列表页通过路由 query 传入。
  */
 import type { PlusPageProps } from 'plus-pro-components'
-import type { FindAllocatedUserPageForPostReqDto } from '~web/apis/globals'
+import type { IFindAllocatedUserPageForPostReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
@@ -129,7 +129,7 @@ const pageProps = computed<PlusPageProps>(() => {
     },
     request: async (params) => {
       return await Apis.SystemPostAuth.findAllocatedUserPage({
-        data: toPayload<FindAllocatedUserPageForPostReqDto>({
+        data: toPayload<IFindAllocatedUserPageForPostReqDto>({
           id: unref(id),
           ...params,
         }),

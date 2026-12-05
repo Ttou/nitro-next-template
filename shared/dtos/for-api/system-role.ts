@@ -15,22 +15,22 @@ export const findSystemRolePageReqSchema = lazySchema(() => defineSchema(pageReq
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemRolePageReqDto' }))
+}), { id: 'IFindSystemRolePageReqDto' }))
 
-export type FindSystemRolePageReqDto = z.infer<ReturnType<typeof findSystemRolePageReqSchema>>
+export type IFindSystemRolePageReqDto = z.infer<ReturnType<typeof findSystemRolePageReqSchema>>
 
 /**
  * 系统角色（含自定义数据范围部门）
  */
 export const sysRoleEntityWithDeptsRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
   depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('自定义数据范围部门列表'),
-}), { id: 'SysRoleEntityWithDeptsRelationDto' }))
+}), { id: 'ISysRoleEntityWithDeptsRelationDto' }))
 
-export type SysRoleEntityWithDeptsRelationDto = z.infer<ReturnType<typeof sysRoleEntityWithDeptsRelationSchema>>
+export type ISysRoleEntityWithDeptsRelationDto = z.infer<ReturnType<typeof sysRoleEntityWithDeptsRelationSchema>>
 
-export const findSystemRolePageResSchema = lazySchema(() => pageResSchema('FindSystemRolePageResDto', sysRoleEntityWithDeptsRelationSchema()))
+export const findSystemRolePageResSchema = lazySchema(() => pageResSchema('IFindSystemRolePageResDto', sysRoleEntityWithDeptsRelationSchema()))
 
-export type FindSystemRolePageResDto = z.infer<ReturnType<typeof findSystemRolePageResSchema>>
+export type IFindSystemRolePageResDto = z.infer<ReturnType<typeof findSystemRolePageResSchema>>
 
 export const createSystemRoleReqSchema = lazySchema(() => defineSchema(z.object({
   roleName: requiredText('角色名称不能为空').describe('角色名称'),
@@ -39,15 +39,15 @@ export const createSystemRoleReqSchema = lazySchema(() => defineSchema(z.object(
   deptIds: z.array(uuid('部门ID格式不正确')).default([]).describe('自定义数据范围部门ID列表'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemRoleReqDto' }))
+}), { id: 'ICreateSystemRoleReqDto' }))
 
-export type CreateSystemRoleReqDto = z.infer<ReturnType<typeof createSystemRoleReqSchema>>
+export type ICreateSystemRoleReqDto = z.infer<ReturnType<typeof createSystemRoleReqSchema>>
 
 export const updateSystemRoleReqSchema = lazySchema(() => defineSchema(createSystemRoleReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemRoleReqDto' }))
+}), { id: 'IUpdateSystemRoleReqDto' }))
 
-export type UpdateSystemRoleReqDto = z.infer<ReturnType<typeof updateSystemRoleReqSchema>>
+export type IUpdateSystemRoleReqDto = z.infer<ReturnType<typeof updateSystemRoleReqSchema>>
 
 /**
  * 导入系统角色响应传输对象

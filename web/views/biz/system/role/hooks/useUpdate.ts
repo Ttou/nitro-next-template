@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemRoleReqDto } from '~web/apis/globals'
+import type { IUpdateSystemRoleReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemRoleReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,9 +14,9 @@ interface UseUpdateParams {
 /**
  * 系统角色编辑抽屉：回显时把部门对象拍平为 deptIds，提交成功后刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
-  const updateValues = ref<UpdateSystemRoleReqDto>(emptyPayload())
+  const updateValues = ref<IUpdateSystemRoleReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
   const updateDrawerProps = computed(() => ({
@@ -33,7 +33,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   }))
 
   /** 打开编辑抽屉并回显：depts 仅保留 id 提交，避免回传完整部门对象 */
-  function showUpdate(row: Partial<UpdateSystemRoleReqDto> & { depts?: { id: string }[] }) {
+  function showUpdate(row: Partial<IUpdateSystemRoleReqDto> & { depts?: { id: string }[] }) {
     const { depts = [], ...rest } = row
 
     Object.assign(updateValues.value, {
@@ -48,7 +48,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemRole.update({
-        data: toPayload<UpdateSystemRoleReqDto>(values),
+        data: toPayload<IUpdateSystemRoleReqDto>(values),
       })
 
       updateValues.value = Object.create({})

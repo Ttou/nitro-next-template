@@ -11,7 +11,7 @@ import { findJobTask } from '~server/modules/job/job-tasks'
 import { JobRunStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 /** 定时任务队列任务数据 */
-export interface JobQueueData {
+export interface IJobQueueData {
   /** sys_job 主键 */
   jobId: string
   /** 自动调度或手动触发 */
@@ -52,7 +52,7 @@ function formatError(error: unknown) {
 }
 
 /** 定时任务消费者：Concurrency 固定为 1，内置任务偏重，串行执行避免互相挤占 */
-export class JobWorker extends QueueWorker<JobQueueData, {
+export class JobWorker extends QueueWorker<IJobQueueData, {
   db: Database
   queues: QueueRegistry
   jobLog: JobLogService
@@ -65,7 +65,7 @@ export class JobWorker extends QueueWorker<JobQueueData, {
   readonly concurrency = 1
 
   /** 执行一条任务并落库执行记录，异常继续抛给 BullMQ 标记失败 */
-  async process(job: Job<JobQueueData>): Promise<unknown> {
+  async process(job: Job<IJobQueueData>): Promise<unknown> {
     const [record] = await this.deps.db.client.select({
       id: sysJob.id,
       jobName: sysJob.jobName,

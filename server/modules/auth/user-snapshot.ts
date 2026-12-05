@@ -1,6 +1,6 @@
 import type { Database } from '~server/core/database'
 import type { PasswordPolicyService } from './password-policy'
-import type { ContextCurrentUser } from './request-context'
+import type { IContextCurrentUser } from './request-context'
 import { uniqBy } from 'es-toolkit'
 import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
@@ -22,8 +22,8 @@ const USER_SNAPSHOT_TTL_MS = 5_000
 /** 缓存条目上限，超出后按写入顺序淘汰最早的一条，避免异常流量撑爆内存 */
 const USER_SNAPSHOT_MAX_ENTRIES = 5_000
 
-interface SnapshotEntry {
-  value: ContextCurrentUser
+interface ISnapshotEntry {
+  value: IContextCurrentUser
   expiresAt: number
 }
 
@@ -32,7 +32,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
   static override readonly key = 'userSnapshot'
   static override readonly order = 120
 
-  #cache = new Map<string, SnapshotEntry>()
+  #cache = new Map<string, ISnapshotEntry>()
 
   /** 主动失效单个用户的快照：改密、停用、删除、调整角色后调用 */
   invalidate(userId: string): void {
@@ -45,7 +45,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
   }
 
   /** 复刻 ContextService.setCurrentUser 的快照构造，只取鉴权需要的列；仅未删除且可用的用户能取到快照 */
-  async loadUser(loginId: string): Promise<ContextCurrentUser> {
+  async loadUser(loginId: string): Promise<IContextCurrentUser> {
     const cached = this.#readCached(loginId)
 
     if (cached) {
@@ -98,7 +98,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
     const { roles, depts, ...remainingFields } = user
     const roleList = [...roles]
 
-    const snapshot: ContextCurrentUser = {
+    const snapshot: IContextCurrentUser = {
       id: remainingFields.id,
       userName: remainingFields.userName,
       permissions: uniqBy(roleList.flatMap(role => [...role.menus]), menu => menu.menuKey).map(menu => menu.menuKey),
@@ -116,7 +116,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
     return snapshot
   }
 
-  #readCached(loginId: string): ContextCurrentUser | undefined {
+  #readCached(loginId: string): IContextCurrentUser | undefined {
     const entry = this.#cache.get(loginId)
 
     if (!entry) {
@@ -131,7 +131,7 @@ export class UserSnapshotService extends Component<{ db: Database, passwordPolic
     return entry.value
   }
 
-  #writeCached(loginId: string, value: ContextCurrentUser): void {
+  #writeCached(loginId: string, value: IContextCurrentUser): void {
     if (this.#cache.size >= USER_SNAPSHOT_MAX_ENTRIES && !this.#cache.has(loginId)) {
       const oldest = this.#cache.keys().next().value
 

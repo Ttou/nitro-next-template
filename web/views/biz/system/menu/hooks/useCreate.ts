@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemMenuReqDto } from '~web/apis/globals'
+import type { ICreateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemMenuReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
   getTree: () => Promise<void>
@@ -15,9 +15,9 @@ interface UseCreateParams {
 /**
  * 系统菜单新增抽屉：打开前刷新菜单树供上级菜单选择，提交成功后刷新列表。
  */
-export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
+export function useCreate({ pageInstance, columns, getTree }: IUseCreateParams) {
   const createVisible = ref(false)
-  const createValues = ref<CreateSystemMenuReqDto>(emptyPayload())
+  const createValues = ref<ICreateSystemMenuReqDto>(emptyPayload())
   const createConfirmLoading = ref(false)
 
   const createDrawerProps = computed(() => ({
@@ -52,7 +52,7 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.SystemMenu.create({
-        data: toPayload<CreateSystemMenuReqDto>(values),
+        data: toPayload<ICreateSystemMenuReqDto>(values),
       })
 
       createValues.value = Object.create({})

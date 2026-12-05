@@ -6,7 +6,7 @@
 import type { FormInstance } from 'element-plus'
 import type { PlusColumn } from 'plus-pro-components'
 
-import type { LoginReqDto } from '~web/apis/globals'
+import type { ILoginReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
@@ -28,7 +28,7 @@ const loading = ref(false)
 const captchaEnabled = ref(true)
 const registerEnabled = ref(false)
 const formRef = useTemplateRef('formRef')
-const formModel = ref<LoginReqDto>({
+const formModel = ref<ILoginReqDto>({
   userName: '',
   password: '',
   captchaId: '',

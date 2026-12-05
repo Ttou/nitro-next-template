@@ -15,10 +15,10 @@ export const findMonitorJobLogPageReqSchema = lazySchema(() => defineSchema(page
   status: optionalEnumOf(JobRunStatusEnumValues, '执行状态枚举值不正确').describe('执行状态'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindMonitorJobLogPageReqDto' }))
+}), { id: 'IFindMonitorJobLogPageReqDto' }))
 
-export type FindMonitorJobLogPageReqDto = z.infer<ReturnType<typeof findMonitorJobLogPageReqSchema>>
+export type IFindMonitorJobLogPageReqDto = z.infer<ReturnType<typeof findMonitorJobLogPageReqSchema>>
 
-export const findMonitorJobLogPageResSchema = lazySchema(() => pageResSchema('FindMonitorJobLogPageResDto', sysJobLogEntitySchema()))
+export const findMonitorJobLogPageResSchema = lazySchema(() => pageResSchema('IFindMonitorJobLogPageResDto', sysJobLogEntitySchema()))
 
-export type FindMonitorJobLogPageResDto = z.infer<ReturnType<typeof findMonitorJobLogPageResSchema>>
+export type IFindMonitorJobLogPageResDto = z.infer<ReturnType<typeof findMonitorJobLogPageResSchema>>

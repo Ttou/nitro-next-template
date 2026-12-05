@@ -7,7 +7,7 @@ const MIN_RETRY_DELAY = 3_000
 /** 重连最大间隔 */
 const MAX_RETRY_DELAY = 30_000
 
-interface UseNoticeStreamOptions {
+interface IUseNoticeStreamOptions {
   /** 收到服务端推送的变更信号后触发，调用方需自行重新拉取数据 */
   onNotice: () => void | Promise<void>
 }
@@ -18,7 +18,7 @@ interface UseNoticeStreamOptions {
  * 使用 fetch 读取事件流而非 EventSource，以便复用 `Authorization` 请求头；
  * 服务端只推送变更信号，客户端收到后重新拉取列表，保证数据一致。
  */
-export function useNoticeStream(options: UseNoticeStreamOptions) {
+export function useNoticeStream(options: IUseNoticeStreamOptions) {
   const userStore = useUserStore()
 
   let controller: AbortController | undefined

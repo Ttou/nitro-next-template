@@ -17,9 +17,9 @@ export const findSystemUserPageReqSchema = lazySchema(() => defineSchema(pageReq
   sex: optionalText().describe('性别'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
   deptId: uuid('部门ID格式不正确').optional().describe('部门ID'),
-}), { id: 'FindSystemUserPageReqDto' }))
+}), { id: 'IFindSystemUserPageReqDto' }))
 
-export type FindSystemUserPageReqDto = z.infer<ReturnType<typeof findSystemUserPageReqSchema>>
+export type IFindSystemUserPageReqDto = z.infer<ReturnType<typeof findSystemUserPageReqSchema>>
 
 /**
  * 系统用户（含角色 / 部门 / 岗位，不含密码）
@@ -28,13 +28,13 @@ export const sysUserEntityWithRelationsNoPasswordSchema = lazySchema(() => defin
   roles: z.array(sysRoleEntityExcludeRelationSchema()).describe('角色列表'),
   depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('部门列表'),
   posts: z.array(sysPostEntityExcludeRelationSchema()).describe('岗位列表'),
-}), { id: 'SysUserEntityWithRelationsNoPasswordDto' }))
+}), { id: 'ISysUserEntityWithRelationsNoPasswordDto' }))
 
-export type SysUserEntityWithRelationsNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityWithRelationsNoPasswordSchema>>
+export type ISysUserEntityWithRelationsNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityWithRelationsNoPasswordSchema>>
 
-export const findSystemUserPageResSchema = lazySchema(() => pageResSchema('FindSystemUserPageResDto', sysUserEntityWithRelationsNoPasswordSchema()))
+export const findSystemUserPageResSchema = lazySchema(() => pageResSchema('IFindSystemUserPageResDto', sysUserEntityWithRelationsNoPasswordSchema()))
 
-export type FindSystemUserPageResDto = z.infer<ReturnType<typeof findSystemUserPageResSchema>>
+export type IFindSystemUserPageResDto = z.infer<ReturnType<typeof findSystemUserPageResSchema>>
 
 export const createSystemUserReqSchema = lazySchema(() => defineSchema(z.object({
   userName: requiredText('用户名不能为空').describe('用户名'),
@@ -48,9 +48,9 @@ export const createSystemUserReqSchema = lazySchema(() => defineSchema(z.object(
   roleIds: z.array(uuid('角色ID格式不正确')).default([]).describe('角色ID列表'),
   deptIds: z.array(uuid('部门ID格式不正确')).default([]).describe('部门ID列表'),
   postIds: z.array(uuid('岗位ID格式不正确')).default([]).describe('岗位ID列表'),
-}), { id: 'CreateSystemUserReqDto' }))
+}), { id: 'ICreateSystemUserReqDto' }))
 
-export type CreateSystemUserReqDto = z.infer<ReturnType<typeof createSystemUserReqSchema>>
+export type ICreateSystemUserReqDto = z.infer<ReturnType<typeof createSystemUserReqSchema>>
 
 /**
  * 编辑用户请求体
@@ -62,9 +62,9 @@ export const updateSystemUserReqSchema = lazySchema(() => defineSchema(createSys
   password: true,
 }).extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemUserReqDto' }))
+}), { id: 'IUpdateSystemUserReqDto' }))
 
-export type UpdateSystemUserReqDto = z.infer<ReturnType<typeof updateSystemUserReqSchema>>
+export type IUpdateSystemUserReqDto = z.infer<ReturnType<typeof updateSystemUserReqSchema>>
 
 /**
  * 重置用户密码请求体
@@ -74,9 +74,9 @@ export type UpdateSystemUserReqDto = z.infer<ReturnType<typeof updateSystemUserR
 export const resetSystemUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('ID'),
   password: passwordText().describe('新密码'),
-}), { id: 'ResetSystemUserPasswordReqDto' }))
+}), { id: 'IResetSystemUserPasswordReqDto' }))
 
-export type ResetSystemUserPasswordReqDto = z.infer<ReturnType<typeof resetSystemUserPasswordReqSchema>>
+export type IResetSystemUserPasswordReqDto = z.infer<ReturnType<typeof resetSystemUserPasswordReqSchema>>
 
 /**
  * 启用/禁用用户请求体
@@ -84,9 +84,9 @@ export type ResetSystemUserPasswordReqDto = z.infer<ReturnType<typeof resetSyste
 export const updateSystemUserAvailableReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('ID'),
   isAvailable: enumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-}), { id: 'UpdateSystemUserAvailableReqDto' }))
+}), { id: 'IUpdateSystemUserAvailableReqDto' }))
 
-export type UpdateSystemUserAvailableReqDto = z.infer<ReturnType<typeof updateSystemUserAvailableReqSchema>>
+export type IUpdateSystemUserAvailableReqDto = z.infer<ReturnType<typeof updateSystemUserAvailableReqSchema>>
 
 /**
  * 导入系统用户响应传输对象

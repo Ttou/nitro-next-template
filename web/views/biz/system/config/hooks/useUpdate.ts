@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemConfigReqDto } from '~web/apis/globals'
+import type { IUpdateSystemConfigReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemConfigReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,9 +14,9 @@ interface UseUpdateParams {
 /**
  * 系统参数编辑抽屉：回显行数据，提交成功后关闭并刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
-  const updateValues = ref<UpdateSystemConfigReqDto>(emptyPayload())
+  const updateValues = ref<IUpdateSystemConfigReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
   const updateDrawerProps = computed(() => ({
@@ -32,7 +32,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
     },
   }))
 
-  function showUpdate(params: Partial<UpdateSystemConfigReqDto>) {
+  function showUpdate(params: Partial<IUpdateSystemConfigReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true
   }
@@ -42,7 +42,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemConfig.update({
-        data: toPayload<UpdateSystemConfigReqDto>(values),
+        data: toPayload<IUpdateSystemConfigReqDto>(values),
       })
 
       updateValues.value = Object.create({})

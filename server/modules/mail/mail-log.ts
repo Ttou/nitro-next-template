@@ -1,7 +1,7 @@
 import type { Database } from '~server/core/database'
-import type { MailSendResult } from '~server/lib/mail/mailable'
-import type { EnqueueMailInput } from '~server/lib/mail/mails'
-import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
+import type { IMailSendResult } from '~server/lib/mail/mailable'
+import type { IEnqueueMailInput } from '~server/lib/mail/mails'
+import type { IFindSystemMailLogPageReqDto, IRemoveReqDto } from '~shared/dtos'
 import { and, count, desc, eq, inArray, like } from 'drizzle-orm'
 import { sysMailLog } from '~db/schema'
 import { Component } from '~server/container/component'
@@ -33,7 +33,7 @@ export class MailLogService extends Component<{ db: Database }> {
   static override readonly order = 260
 
   /** 入队前先落一条待发送日志，记录收件人与模板 */
-  async createQueued(input: EnqueueMailInput, template: string) {
+  async createQueued(input: IEnqueueMailInput, template: string) {
     const id = generateId()
 
     await this.deps.db.client
@@ -80,7 +80,7 @@ export class MailLogService extends Component<{ db: Database }> {
   }
 
   /** 标记发送成功，记录服务商返回的消息 ID 与发送时间 */
-  async markSent(id: string, result: MailSendResult) {
+  async markSent(id: string, result: IMailSendResult) {
     await this.deps.db.client
       .update(sysMailLog)
       .set({
@@ -109,7 +109,7 @@ export class MailLogService extends Component<{ db: Database }> {
   }
 
   /** 分页查询邮件日志，支持按收件人、类型、状态与时间范围过滤 */
-  async findPage(dto: FindSystemMailLogPageReqDto) {
+  async findPage(dto: IFindSystemMailLogPageReqDto) {
     const { page, pageSize, ...remainingFields } = dto
     const db = this.deps.db.client
 
@@ -151,7 +151,7 @@ export class MailLogService extends Component<{ db: Database }> {
   }
 
   /** 批量删除邮件日志 */
-  async remove(dto: RemoveReqDto) {
+  async remove(dto: IRemoveReqDto) {
     await this.deps.db.client
       .delete(sysMailLog)
       .where(inArray(sysMailLog.id, dto.ids))

@@ -1,17 +1,17 @@
 import type { Transporter } from 'nodemailer'
 import type { Logger } from 'pino'
-import type { MailMessage } from './mailable'
+import type { IMailMessage } from './mailable'
 import nodemailer from 'nodemailer'
 import { MailError } from './mailable'
 
-interface TransportResult {
+interface ITransportResult {
   accepted: string[]
   providerMessageId?: string
   response?: string
 }
 
-export interface MailTransport {
-  send: (message: MailMessage) => Promise<TransportResult>
+export interface IMailTransport {
+  send: (message: IMailMessage) => Promise<ITransportResult>
   /** 释放连接池等资源，日志传输无需实现 */
   close?: () => void
 }
@@ -20,10 +20,10 @@ export interface MailTransport {
  * 开发环境日志传输：只记录收件人与主题，正文在 debug 级别输出，
  * 避免把含令牌的链接写进常规日志
  */
-export class LogMailTransport implements MailTransport {
+export class LogMailTransport implements IMailTransport {
   constructor(private readonly logger: Logger) {}
 
-  async send(message: MailMessage): Promise<TransportResult> {
+  async send(message: IMailMessage): Promise<ITransportResult> {
     this.logger.info(`"${message.subject}" to ${message.to.join(', ')}`)
     if (message.text) {
       this.logger.debug(message.text)
@@ -32,7 +32,7 @@ export class LogMailTransport implements MailTransport {
   }
 }
 
-interface SmtpTransportConfig {
+interface ISmtpTransportConfig {
   host: string
   port: number
   secure: boolean
@@ -50,10 +50,10 @@ function isPermanentSmtpError(error: unknown) {
 }
 
 /** SMTP 传输：单例连接池，错误统一包装为 MailError 交给队列决定是否重试 */
-export class SmtpMailTransport implements MailTransport {
+export class SmtpMailTransport implements IMailTransport {
   private readonly transporter: Transporter
 
-  constructor(config: SmtpTransportConfig) {
+  constructor(config: ISmtpTransportConfig) {
     this.transporter = nodemailer.createTransport({
       host: config.host,
       port: config.port,
@@ -66,7 +66,7 @@ export class SmtpMailTransport implements MailTransport {
     })
   }
 
-  async send(message: MailMessage): Promise<TransportResult> {
+  async send(message: IMailMessage): Promise<ITransportResult> {
     try {
       const info = await this.transporter.sendMail({
         from: message.from,

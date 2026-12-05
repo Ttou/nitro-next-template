@@ -1,6 +1,6 @@
 import type { H3Event, Middleware } from 'nitro/h3'
 import type { QueueRegistry } from '~server/core/queue-registry'
-import type { LoginLogQueueData } from '~server/modules/worker/login-log-worker'
+import type { ILoginLogQueueData } from '~server/modules/worker/login-log-worker'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { getClientIp } from '~server/lib/client-ip'
@@ -21,7 +21,7 @@ export class LoginLogService extends Component<{ queues: QueueRegistry }> {
 
   async record(event: H3Event, next: () => unknown): Promise<unknown> {
     const operateTime = new Date()
-    const base: Omit<LoginLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
+    const base: Omit<ILoginLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
       ip: getClientIp(event),
       userName: '',
       userAgent: event.req.headers.get('user-agent') ?? '',
@@ -36,7 +36,7 @@ export class LoginLogService extends Component<{ queues: QueueRegistry }> {
       // 请求体非法时留给校验层报错，日志里账号留空
     }
 
-    const enqueue = (data: Pick<LoginLogQueueData, 'status' | 'errorMsg'>) => {
+    const enqueue = (data: Pick<ILoginLogQueueData, 'status' | 'errorMsg'>) => {
       this.deps.queues.loginLog.add('login-log', {
         ...base,
         ...data,

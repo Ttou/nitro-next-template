@@ -17,13 +17,13 @@ export const findSystemNoticePageReqSchema = lazySchema(() => defineSchema(pageR
   status: optionalEnumOf(NoticeStatusEnumValues, '状态枚举值不正确').describe('状态'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemNoticePageReqDto' }))
+}), { id: 'IFindSystemNoticePageReqDto' }))
 
-export type FindSystemNoticePageReqDto = z.infer<ReturnType<typeof findSystemNoticePageReqSchema>>
+export type IFindSystemNoticePageReqDto = z.infer<ReturnType<typeof findSystemNoticePageReqSchema>>
 
-export const findSystemNoticePageResSchema = lazySchema(() => pageResSchema('FindSystemNoticePageResDto', sysNoticeEntitySchema()))
+export const findSystemNoticePageResSchema = lazySchema(() => pageResSchema('IFindSystemNoticePageResDto', sysNoticeEntitySchema()))
 
-export type FindSystemNoticePageResDto = z.infer<ReturnType<typeof findSystemNoticePageResSchema>>
+export type IFindSystemNoticePageResDto = z.infer<ReturnType<typeof findSystemNoticePageResSchema>>
 
 /**
  * 新增通知公告请求
@@ -34,15 +34,15 @@ export const createSystemNoticeReqSchema = lazySchema(() => defineSchema(z.objec
   noticeContent: requiredText('公告内容不能为空').describe('公告内容'),
   status: optionalEnumOf(NoticeStatusEnumValues, '状态枚举值不正确').describe('状态'),
   remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemNoticeReqDto' }))
+}), { id: 'ICreateSystemNoticeReqDto' }))
 
-export type CreateSystemNoticeReqDto = z.infer<ReturnType<typeof createSystemNoticeReqSchema>>
+export type ICreateSystemNoticeReqDto = z.infer<ReturnType<typeof createSystemNoticeReqSchema>>
 
 /**
  * 修改通知公告请求，在新增字段基础上补充主键
  */
 export const updateSystemNoticeReqSchema = lazySchema(() => defineSchema(createSystemNoticeReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemNoticeReqDto' }))
+}), { id: 'IUpdateSystemNoticeReqDto' }))
 
-export type UpdateSystemNoticeReqDto = z.infer<ReturnType<typeof updateSystemNoticeReqSchema>>
+export type IUpdateSystemNoticeReqDto = z.infer<ReturnType<typeof updateSystemNoticeReqSchema>>

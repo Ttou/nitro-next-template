@@ -11,9 +11,9 @@ export const findSystemDeptListReqSchema = lazySchema(() => defineSchema(z.objec
   deptName: optionalText().describe('部门名称'),
   deptKey: optionalText().describe('部门标识'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
-}), { id: 'FindSystemDeptListReqDto' }))
+}), { id: 'IFindSystemDeptListReqDto' }))
 
-export type FindSystemDeptListReqDto = z.infer<ReturnType<typeof findSystemDeptListReqSchema>>
+export type IFindSystemDeptListReqDto = z.infer<ReturnType<typeof findSystemDeptListReqSchema>>
 
 export const createSystemDeptReqSchema = lazySchema(() => defineSchema(z.object({
   parentId: uuid('父部门ID格式不正确').nullish().transform(value => value ?? undefined).describe('父部门ID'),
@@ -21,15 +21,15 @@ export const createSystemDeptReqSchema = lazySchema(() => defineSchema(z.object(
   deptKey: requiredText('部门标识不能为空').describe('部门标识'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
   remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemDeptReqDto' }))
+}), { id: 'ICreateSystemDeptReqDto' }))
 
-export type CreateSystemDeptReqDto = z.infer<ReturnType<typeof createSystemDeptReqSchema>>
+export type ICreateSystemDeptReqDto = z.infer<ReturnType<typeof createSystemDeptReqSchema>>
 
 export const updateSystemDeptReqSchema = lazySchema(() => defineSchema(createSystemDeptReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemDeptReqDto' }))
+}), { id: 'IUpdateSystemDeptReqDto' }))
 
-export type UpdateSystemDeptReqDto = z.infer<ReturnType<typeof updateSystemDeptReqSchema>>
+export type IUpdateSystemDeptReqDto = z.infer<ReturnType<typeof updateSystemDeptReqSchema>>
 
 /**
  * 导入系统部门响应传输对象

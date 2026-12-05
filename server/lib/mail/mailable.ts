@@ -1,5 +1,5 @@
 /** 模板渲染时的上下文信息 */
-export interface MailRenderContext {
+export interface IMailRenderContext {
   /** 模板语言，如 `zh-CN`；缺省使用默认模板 */
   locale?: string
   /** 收件人地址，供邮件类按收件人定制内容 */
@@ -10,7 +10,7 @@ export interface MailRenderContext {
  * 邮件类返回的原始内容：subject 必填，template/context 交给模板引擎渲染；
  * 也可以直接给出 html/text，绕过模板
  */
-interface RenderedMail {
+interface IRenderedMail {
   subject: string
   template?: string
   context?: Record<string, unknown>
@@ -19,12 +19,12 @@ interface RenderedMail {
 }
 
 /** 邮件类接口：无依赖的纯函数式渲染，便于测试与在 Worker 中直接使用 */
-export interface Mailable<T = unknown> {
-  render: (data: T, options?: MailRenderContext) => RenderedMail | Promise<RenderedMail>
+export interface IMailable<T = unknown> {
+  render: (data: T, options?: IMailRenderContext) => IRenderedMail | Promise<IRenderedMail>
 }
 
 /** 渲染完成后、发送前的完整消息 */
-export interface MailMessage {
+export interface IMailMessage {
   from: string
   to: string[]
   cc?: string[]
@@ -38,7 +38,7 @@ export interface MailMessage {
 }
 
 /** 通道发送结果，字段与发送日志表对齐 */
-export interface MailSendResult {
+export interface IMailSendResult {
   messageId: string
   accepted: string[]
   attempts: number
@@ -46,7 +46,7 @@ export interface MailSendResult {
   response?: string
 }
 
-export interface SenderOptions<T = unknown> {
+export interface ISenderOptions<T = unknown> {
   to: string | string[]
   cc?: string[]
   bcc?: string[]

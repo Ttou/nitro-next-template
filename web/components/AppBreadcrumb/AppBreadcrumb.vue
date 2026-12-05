@@ -13,7 +13,7 @@ defineOptions({
   name: 'AppBreadcrumb',
 })
 
-interface BreadcrumbItem {
+interface IBreadcrumbItem {
   title: string
   path: string
   to: string
@@ -23,7 +23,7 @@ const route = useRoute()
 const userStore = useUserStore()
 
 /** 当前路由对应的一串面包屑节点，无标题的中间层会被剔除 */
-const items = computed<BreadcrumbItem[]>(() => {
+const items = computed<IBreadcrumbItem[]>(() => {
   const matched = route.matched
     .filter(record => record.meta?.hideInBreadcrumb !== true)
     .map((record) => {

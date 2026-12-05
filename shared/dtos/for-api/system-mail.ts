@@ -17,22 +17,22 @@ export const findSystemMailLogPageReqSchema = lazySchema(() => defineSchema(page
   status: optionalEnumOf(MailStatusEnumValues, '发送状态枚举值不正确').describe('发送状态'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemMailLogPageReqDto' }))
+}), { id: 'IFindSystemMailLogPageReqDto' }))
 
-export type FindSystemMailLogPageReqDto = z.infer<ReturnType<typeof findSystemMailLogPageReqSchema>>
+export type IFindSystemMailLogPageReqDto = z.infer<ReturnType<typeof findSystemMailLogPageReqSchema>>
 
-export const findSystemMailLogPageResSchema = lazySchema(() => pageResSchema('FindSystemMailLogPageResDto', sysMailLogEntitySchema()))
+export const findSystemMailLogPageResSchema = lazySchema(() => pageResSchema('IFindSystemMailLogPageResDto', sysMailLogEntitySchema()))
 
-export type FindSystemMailLogPageResDto = z.infer<ReturnType<typeof findSystemMailLogPageResSchema>>
+export type IFindSystemMailLogPageResDto = z.infer<ReturnType<typeof findSystemMailLogPageResSchema>>
 
 /**
  * 发送测试邮件请求
  */
 export const sendTestMailReqSchema = lazySchema(() => defineSchema(z.object({
   to: emailText('收件邮箱格式不正确').describe('收件邮箱'),
-}), { id: 'SendTestMailReqDto' }))
+}), { id: 'ISendTestMailReqDto' }))
 
-export type SendTestMailReqDto = z.infer<ReturnType<typeof sendTestMailReqSchema>>
+export type ISendTestMailReqDto = z.infer<ReturnType<typeof sendTestMailReqSchema>>
 
 /**
  * 发送测试邮件响应
@@ -42,6 +42,6 @@ export const sendTestMailResSchema = lazySchema(() => defineSchema(z.object({
   providerMessageId: z.string().optional().describe('服务商消息 ID'),
   accepted: z.array(z.string()).describe('已接受的收件人'),
   attempts: z.number().describe('尝试次数'),
-}), { id: 'SendTestMailResDto' }))
+}), { id: 'ISendTestMailResDto' }))
 
-export type SendTestMailResDto = z.infer<ReturnType<typeof sendTestMailResSchema>>
+export type ISendTestMailResDto = z.infer<ReturnType<typeof sendTestMailResSchema>>

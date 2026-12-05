@@ -1,5 +1,5 @@
 import type { SysDictData } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -15,6 +15,6 @@ export const sysDictDataEntitySchema = lazySchema(() => ((defineSchema(baseEntit
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysDictDataEntityDto' })) satisfies EntityDtoSchema<SysDictData>))
+}), { id: 'ISysDictDataEntityDto' })) satisfies IEntityDtoSchema<SysDictData>))
 
-export type SysDictDataEntityDto = z.infer<ReturnType<typeof sysDictDataEntitySchema>>
+export type ISysDictDataEntityDto = z.infer<ReturnType<typeof sysDictDataEntitySchema>>

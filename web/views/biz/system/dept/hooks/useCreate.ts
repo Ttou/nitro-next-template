@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemDeptReqDto } from '~web/apis/globals'
+import type { ICreateSystemDeptReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemDeptReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
   getDeptTree: () => Promise<void>
@@ -15,7 +15,7 @@ interface UseCreateParams {
 /**
  * 系统部门新增抽屉：打开前先拉取部门树作为上级选项，提交成功后刷新列表。
  */
-export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParams) {
+export function useCreate({ pageInstance, columns, getDeptTree }: IUseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -52,7 +52,7 @@ export function useCreate({ pageInstance, columns, getDeptTree }: UseCreateParam
       createConfirmLoading.value = true
 
       await Apis.SystemDept.create({
-        data: toPayload<CreateSystemDeptReqDto>(values),
+        data: toPayload<ICreateSystemDeptReqDto>(values),
       })
 
       createValues.value = Object.create({})

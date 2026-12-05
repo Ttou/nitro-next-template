@@ -1,5 +1,5 @@
 import type { SysRole } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { DataScopeEnumValues, YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -15,6 +15,6 @@ export const sysRoleEntityExcludeRelationSchema = lazySchema(() => ((defineSchem
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysRoleEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysRole>))
+}), { id: 'ISysRoleEntityExcludeRelationDto' })) satisfies IEntityDtoSchema<SysRole>))
 
-export type SysRoleEntityExcludeRelationDto = z.infer<ReturnType<typeof sysRoleEntityExcludeRelationSchema>>
+export type ISysRoleEntityExcludeRelationDto = z.infer<ReturnType<typeof sysRoleEntityExcludeRelationSchema>>

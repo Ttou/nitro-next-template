@@ -55,6 +55,6 @@ export const findMonitorServerInfoResSchema = lazySchema(() => defineSchema(z.ob
     bufferPoolSize: z.number().describe('InnoDB 缓冲池大小（字节）'),
     databaseSize: z.number().describe('当前库数据大小（字节）'),
   }).describe('MySQL 信息'),
-}), { id: 'FindMonitorServerInfoResDto' }))
+}), { id: 'IFindMonitorServerInfoResDto' }))
 
-export type FindMonitorServerInfoResDto = z.infer<ReturnType<typeof findMonitorServerInfoResSchema>>
+export type IFindMonitorServerInfoResDto = z.infer<ReturnType<typeof findMonitorServerInfoResSchema>>

@@ -1,5 +1,5 @@
 import type { AwilixContainer } from 'awilix'
-import type { Component, ComponentClass } from './component'
+import type { Component, IComponentClass } from './component'
 import { createContainer } from 'awilix'
 import { HTTPError } from 'nitro/h3'
 
@@ -13,7 +13,7 @@ import { HTTPError } from 'nitro/h3'
  * - `disposing` / `disposed`：关闭中与已关闭。此时 `resolve` 直接返回 503，
  *   避免在途请求继续拿到正在释放的连接。
  */
-export type ContainerState = 'idle' | 'initializing' | 'ready' | 'disposing' | 'disposed'
+export type IContainerState = 'idle' | 'initializing' | 'ready' | 'disposing' | 'disposed'
 
 /**
  * 容器：PROXY 注入模式，依赖按解构属性名解析。
@@ -34,10 +34,10 @@ export const initialized = new Set<string>()
 export const overrides = new Map<string, unknown>()
 
 /** 当前容器状态，由 `index.ts` 的 init / rollback / dispose 推进 */
-export const state: { current: ContainerState } = { current: 'idle' }
+export const state: { current: IContainerState } = { current: 'idle' }
 
 /** 取已初始化的组件实例；未执行 initContainer 时直接报错，避免隐式重复构造 */
-export function resolve<T extends Component<any>>(Type: ComponentClass<T>): T {
+export function resolve<T extends Component<any>>(Type: IComponentClass<T>): T {
   if (state.current === 'disposing' || state.current === 'disposed') {
     throw new HTTPError({
       status: 503,

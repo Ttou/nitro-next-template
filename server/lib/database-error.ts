@@ -20,7 +20,7 @@ const UNIQUE_CONSTRAINT_MESSAGES = [
   ['sys_storage_file_key_unique', ErrorEnum.DATA_EXIST_ERROR],
 ] as const
 
-interface DriverError {
+interface IDriverError {
   code?: string
   errno?: number
   message?: string
@@ -28,10 +28,10 @@ interface DriverError {
 }
 
 /** mysql2 的错误可能被驱动/ORM 包一层，沿 cause 链找到带错误码的那层 */
-function findDriverError(error: unknown): DriverError | undefined {
+function findDriverError(error: unknown): IDriverError | undefined {
   let current: unknown = error
   while (current && typeof current === 'object') {
-    const candidate = current as DriverError
+    const candidate = current as IDriverError
     if (candidate.code || candidate.errno) {
       return candidate
     }

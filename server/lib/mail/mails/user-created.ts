@@ -1,7 +1,7 @@
-import type { Mailable } from '../mailable'
+import type { IMailable } from '../mailable'
 
 /** 账号创建通知邮件的模板数据 */
-interface UserCreatedMailData {
+interface IUserCreatedMailData {
   /** 收件人展示名 */
   userName: string
   /** 登录地址 */
@@ -9,8 +9,8 @@ interface UserCreatedMailData {
 }
 
 /** 账号创建通知邮件模板 */
-export class UserCreatedMail implements Mailable<UserCreatedMailData> {
-  render(data: UserCreatedMailData) {
+export class UserCreatedMail implements IMailable<IUserCreatedMailData> {
+  render(data: IUserCreatedMailData) {
     return {
       subject: '账号已创建',
       template: 'user-created',

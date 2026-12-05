@@ -15,7 +15,7 @@ import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
 import { ErrorEnum } from '~server/core/constants/enums'
 
-export type NoticeStreamEventType = 'created' | 'updated' | 'removed'
+export type INoticeStreamEventType = 'created' | 'updated' | 'removed'
 
 /** 单进程允许的并发 SSE 连接上限：每个连接占一条 socket 与一个事件监听器 */
 const MAX_CONNECTIONS = 500
@@ -96,7 +96,7 @@ export class NoticeStreamService extends Component<{
   }
 
   /** 广播通知公告变更信号；推送失败仅记录日志，不影响业务写入 */
-  async publish(type: NoticeStreamEventType): Promise<void> {
+  async publish(type: INoticeStreamEventType): Promise<void> {
     try {
       await this.deps.redis.client.publish(this.#channel(), JSON.stringify({ type }))
     }

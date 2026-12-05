@@ -42,7 +42,7 @@ function toOpenObserveRecord(line: string): string {
   }
 }
 
-interface LogStreamOptions {
+interface ILogStreamOptions {
   /** 单批最大条数 */
   batchSize?: number
   /** 定时 flush 间隔（毫秒） */
@@ -65,7 +65,7 @@ class OpenObserveLogStream extends Writable {
   private readonly headers: Record<string, string>
   private readonly timer: NodeJS.Timeout
 
-  constructor(options: LogStreamOptions = {}) {
+  constructor(options: ILogStreamOptions = {}) {
     super({ decodeStrings: false })
     this.batchSize = options.batchSize ?? 100
     this.maxBufferSize = options.maxBufferSize ?? 1000
@@ -126,7 +126,7 @@ class OpenObserveLogStream extends Writable {
 }
 
 /** 进程内单例，避免热重载重复创建定时器与缓冲 */
-export function createOpenObserveLogStream(options?: LogStreamOptions): OpenObserveLogStream {
+export function createOpenObserveLogStream(options?: ILogStreamOptions): OpenObserveLogStream {
   const store = globalThis as { [LOG_STREAM_INSTANCE]?: OpenObserveLogStream }
   store[LOG_STREAM_INSTANCE] ??= new OpenObserveLogStream(options)
   return store[LOG_STREAM_INSTANCE]

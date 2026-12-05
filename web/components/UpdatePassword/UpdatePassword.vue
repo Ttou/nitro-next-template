@@ -6,7 +6,7 @@
  * 修改成功后提示并注销当前登录，强制用户用新密码重新登录。
  */
 import type { FieldValues, PlusDrawerFormProps } from 'plus-pro-components'
-import type { UpdateCurrentUserPasswordReqDto } from '~web/apis/globals'
+import type { IUpdateCurrentUserPasswordReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
@@ -76,7 +76,7 @@ async function handleConfirm(values: FieldValues) {
     confirmLoading.value = true
 
     await Apis.CurrentUser.updatePassword({
-      data: toPayload<UpdateCurrentUserPasswordReqDto>(values),
+      data: toPayload<IUpdateCurrentUserPasswordReqDto>(values),
     })
 
     formModel.value = Object.create({})

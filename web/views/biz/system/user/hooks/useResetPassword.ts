@@ -1,21 +1,21 @@
 import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
-import type { ResetSystemUserPasswordReqDto } from '~web/apis/globals'
+import type { IResetSystemUserPasswordReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { resetSystemUserPasswordReqSchema } from '~shared/dtos'
 import { zodFormRules } from '~web/utils'
 
-interface UseResetPasswordParams {
+interface IUseResetPasswordParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
 /**
  * 系统用户重置密码：独立弹窗只收集新密码，提交成功后刷新列表。
  */
-export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
+export function useResetPassword({ pageInstance }: IUseResetPasswordParams) {
   const resetVisible = ref(false)
-  const resetValues = ref<Partial<ResetSystemUserPasswordReqDto>>({})
+  const resetValues = ref<Partial<IResetSystemUserPasswordReqDto>>({})
   const resetConfirmLoading = ref(false)
 
   const resetDialogProps = computed<PlusDialogProps>(() => ({

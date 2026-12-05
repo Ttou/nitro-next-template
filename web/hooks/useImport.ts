@@ -6,7 +6,7 @@ import { computed, defineComponent, h, ref, unref } from 'vue'
 import { useUserStore } from '~web/store'
 import { download } from '~web/utils'
 
-type UploadError = Parameters<UploadRequestOptions['onError']>[0]
+type IUploadError = Parameters<UploadRequestOptions['onError']>[0]
 
 export interface ImportFailure {
   /** Excel 行号（表头占第 1 行） */
@@ -216,7 +216,7 @@ async function readImportStream(
 }
 
 /** useImport 的依赖项：页面实例与导入导出接口由调用方提供 */
-interface UseImportParams {
+interface IUseImportParams {
   pageInstance: Ref<PlusPageInstance>
   title: string
   exportTemplateApi: () => Promise<Blob>
@@ -231,7 +231,7 @@ interface UseImportParams {
  * 展示结果弹窗并支持下载失败明细。成功后自动刷新 plus-page 列表并回调 `onImported`。
  * 返回值可直接绑定到 plus-page 的工具栏与上传组件。
  */
-export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi, onImported }: UseImportParams) {
+export function useImport({ pageInstance, title, exportTemplateApi, importTemplateApi, onImported }: IUseImportParams) {
   const userStore = useUserStore()
   const importVisible = ref(false)
   const importValues = ref({})
@@ -348,7 +348,7 @@ export function useImport({ pageInstance, title, exportTemplateApi, importTempla
         ? error.message
         : '导入失败')
       // 上传组件仅用该回调置为失败态，实际错误来自接口请求
-      onError?.(error as UploadError)
+      onError?.(error as IUploadError)
     }
     finally {
       importTemplateLoading.value = false

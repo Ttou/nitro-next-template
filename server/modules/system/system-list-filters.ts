@@ -1,9 +1,9 @@
 import type { SQL } from 'drizzle-orm'
 import type {
-  FindSystemConfigPageReqDto,
-  FindSystemDictTypePageReqDto,
-  FindSystemPostPageReqDto,
-  FindSystemRolePageReqDto,
+  IFindSystemConfigPageReqDto,
+  IFindSystemDictTypePageReqDto,
+  IFindSystemPostPageReqDto,
+  IFindSystemRolePageReqDto,
 } from '~shared/dtos'
 import { and, eq, like, sql } from 'drizzle-orm'
 import { sysConfig, sysDictType, sysPost, sysRole } from '~db/schema'
@@ -17,9 +17,9 @@ import { YesOrNoEnum } from '~shared/enums'
  * 出现「列表和导出结果不一致」。
  */
 
-type Filter<T> = Omit<T, 'page' | 'pageSize'>
+type IFilter<T> = Omit<T, 'page' | 'pageSize'>
 
-export function buildConfigCondition(filter: Filter<FindSystemConfigPageReqDto>): SQL {
+export function buildConfigCondition(filter: IFilter<IFindSystemConfigPageReqDto>): SQL {
   const { configName, configKey, isBuiltin, beginTime, endTime } = filter
 
   return and(
@@ -37,7 +37,7 @@ export function buildConfigCondition(filter: Filter<FindSystemConfigPageReqDto>)
   ) ?? sql`true`
 }
 
-export function buildPostCondition(filter: Filter<FindSystemPostPageReqDto>): SQL {
+export function buildPostCondition(filter: IFilter<IFindSystemPostPageReqDto>): SQL {
   const { postName, postKey, isAvailable, beginTime, endTime } = filter
 
   return and(
@@ -56,7 +56,7 @@ export function buildPostCondition(filter: Filter<FindSystemPostPageReqDto>): SQ
 }
 
 /** 关系查询会把表别名，条件按传入的表构造 */
-export function buildRoleCondition(filter: Filter<FindSystemRolePageReqDto>) {
+export function buildRoleCondition(filter: IFilter<IFindSystemRolePageReqDto>) {
   const { roleName, roleKey, isAvailable, beginTime, endTime } = filter
 
   return (table: typeof sysRole): SQL => and(
@@ -74,7 +74,7 @@ export function buildRoleCondition(filter: Filter<FindSystemRolePageReqDto>) {
   ) ?? sql`true`
 }
 
-export function buildDictTypeCondition(filter: Filter<FindSystemDictTypePageReqDto>): SQL {
+export function buildDictTypeCondition(filter: IFilter<IFindSystemDictTypePageReqDto>): SQL {
   const { dictName, dictType, isAvailable, beginTime, endTime } = filter
 
   return and(

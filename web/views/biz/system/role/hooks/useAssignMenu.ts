@@ -1,25 +1,25 @@
 import type { TreeInstance } from 'element-plus'
 import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
-import type { AssignMenuForRoleReqDto, SysMenuEntityExcludeRelationDto } from '~web/apis/globals'
+import type { IAssignMenuForRoleReqDto, ISysMenuEntityExcludeRelationDto } from '~web/apis/globals'
 import { ElNotification, ElScrollbar, ElTree } from 'element-plus'
 import { computed, h, ref, shallowRef, unref } from 'vue'
 import { MenuTypeEnum } from '~shared/enums'
 import { listToTree, toPayload } from '~web/utils'
 
-interface UseAssignMenuParams {
+interface IUseAssignMenuParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
 /**
  * 角色分配菜单：弹窗内渲染可勾选的菜单树，打开时并行拉取已授权菜单与完整菜单树。
  */
-export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
+export function useAssignMenu({ pageInstance }: IUseAssignMenuParams) {
   const assignMenuVisible = ref(false)
   const assignMenuValues = ref<Record<string, any>>({})
   const assignMenuConfirmLoading = ref(false)
   const menuTreeRef = shallowRef<TreeInstance>()
-  const menuTree = ref<SysMenuEntityExcludeRelationDto[]>([])
+  const menuTree = ref<ISysMenuEntityExcludeRelationDto[]>([])
   const checkedKeys = ref(new Set<string>())
 
   const assignMenuDialogProps = computed<PlusDialogProps>(() => ({
@@ -70,7 +70,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
                   }
                 },
               }, {
-                default: ({ data }: { data: SysMenuEntityExcludeRelationDto }) => `[${MenuTypeEnum.label(data.menuType)}] ${data.menuName}`,
+                default: ({ data }: { data: ISysMenuEntityExcludeRelationDto }) => `[${MenuTypeEnum.label(data.menuType)}] ${data.menuName}`,
               }),
             ]),
           ])
@@ -104,7 +104,7 @@ export function useAssignMenu({ pageInstance }: UseAssignMenuParams) {
       assignMenuConfirmLoading.value = true
 
       await Apis.SystemRoleMenu.assign({
-        data: toPayload<AssignMenuForRoleReqDto>({
+        data: toPayload<IAssignMenuForRoleReqDto>({
           ...values,
           menuIds: [...checkedKeys.value],
         }),

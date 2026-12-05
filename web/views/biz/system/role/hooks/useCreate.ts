@@ -1,13 +1,13 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemRoleReqDto } from '~web/apis/globals'
+import type { ICreateSystemRoleReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemRoleReqSchema } from '~shared/dtos'
 import { DataScopeEnum } from '~shared/enums'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -15,7 +15,7 @@ interface UseCreateParams {
 /**
  * 系统角色新增抽屉：默认数据范围为「全部」，提交成功后刷新列表。
  */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, columns }: IUseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -44,7 +44,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.SystemRole.create({
-        data: toPayload<CreateSystemRoleReqDto>(values),
+        data: toPayload<ICreateSystemRoleReqDto>(values),
       })
 
       createValues.value = Object.create({})

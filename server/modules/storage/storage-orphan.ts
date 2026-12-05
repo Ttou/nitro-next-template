@@ -14,7 +14,7 @@ import { abortMultipart, deleteObjects, listAllObjects, listMultipartUploads } f
 const RECORD_PAGE_SIZE = 500
 
 /** 单次清理的统计结果，dryRun 时全部为预估数量 */
-export interface StorageOrphanSweepResult {
+export interface IStorageOrphanSweepResult {
   /** 是否为只统计不删除的试运行 */
   dryRun: boolean
   /** 保留天数 */
@@ -57,7 +57,7 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
    * 内存只与记录数相关：数据库侧按 keyset 分页收集 key，对象侧流式遍历、
    * 命中即从记录集合里划掉，桶里有多少对象都不进内存。
    */
-  async sweep(): Promise<StorageOrphanSweepResult> {
+  async sweep(): Promise<IStorageOrphanSweepResult> {
     const { retentionDays, dryRun } = this.deps.config.value['storage-cleanup']
     const db = this.deps.db.client
 
@@ -166,7 +166,7 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
       .filter(record => record.createdAt < cutoff)
       .map(record => record.id)
 
-    const result: StorageOrphanSweepResult = {
+    const result: IStorageOrphanSweepResult = {
       dryRun,
       retentionDays,
       scannedObjects,

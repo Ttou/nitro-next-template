@@ -17,23 +17,23 @@ export const findMonitorOperLogPageReqSchema = lazySchema(() => defineSchema(pag
   businessType: optionalEnumOf(OperLogBusinessTypeEnumValues, '业务类型不正确').describe('业务类型'),
   beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
   endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindMonitorOperLogPageReqDto' }))
+}), { id: 'IFindMonitorOperLogPageReqDto' }))
 
-export type FindMonitorOperLogPageReqDto = z.infer<ReturnType<typeof findMonitorOperLogPageReqSchema>>
+export type IFindMonitorOperLogPageReqDto = z.infer<ReturnType<typeof findMonitorOperLogPageReqSchema>>
 
-export const findMonitorOperLogPageResSchema = lazySchema(() => pageResSchema('FindMonitorOperLogPageResDto', sysOperLogEntitySchema()))
+export const findMonitorOperLogPageResSchema = lazySchema(() => pageResSchema('IFindMonitorOperLogPageResDto', sysOperLogEntitySchema()))
 
-export type FindMonitorOperLogPageResDto = z.infer<ReturnType<typeof findMonitorOperLogPageResSchema>>
+export type IFindMonitorOperLogPageResDto = z.infer<ReturnType<typeof findMonitorOperLogPageResSchema>>
 
 /**
  * 查询操作日志详情请求
  */
 export const findMonitorOperLogDetailReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('日志ID格式不正确').describe('日志ID'),
-}), { id: 'FindMonitorOperLogDetailReqDto' }))
+}), { id: 'IFindMonitorOperLogDetailReqDto' }))
 
-export type FindMonitorOperLogDetailReqDto = z.infer<ReturnType<typeof findMonitorOperLogDetailReqSchema>>
+export type IFindMonitorOperLogDetailReqDto = z.infer<ReturnType<typeof findMonitorOperLogDetailReqSchema>>
 
-export const findMonitorOperLogDetailResSchema = lazySchema(() => defineSchema(sysOperLogEntitySchema(), { id: 'FindMonitorOperLogDetailResDto' }))
+export const findMonitorOperLogDetailResSchema = lazySchema(() => defineSchema(sysOperLogEntitySchema(), { id: 'IFindMonitorOperLogDetailResDto' }))
 
-export type FindMonitorOperLogDetailResDto = z.infer<ReturnType<typeof findMonitorOperLogDetailResSchema>>
+export type IFindMonitorOperLogDetailResDto = z.infer<ReturnType<typeof findMonitorOperLogDetailResSchema>>

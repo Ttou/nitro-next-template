@@ -5,7 +5,7 @@
  * 角标展示未读数，点开走马灯列表，点击条目即标记已读并弹窗展示详情（正文先过 DOMPurify）。
  * 通过 SSE 订阅服务端变更信号，收到后只重新拉取列表，保证多端一致。
  */
-import type { CurrentUserFindNoticesResDto } from '~web/apis/globals'
+import type { ICurrentUserFindNoticesResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { onMounted, ref } from 'vue'
@@ -18,17 +18,17 @@ defineOptions({
   name: 'NotificationBell',
 })
 
-type NoticeItem = CurrentUserFindNoticesResDto['data'][number]
+type INoticeItem = ICurrentUserFindNoticesResDto['data'][number]
 
 const typeLabelMap = new Map(NoticeTypeEnum.items.map(item => [item.value, item.label]))
 
 const router = useRouter()
 const loading = ref(false)
 const unreadTotal = ref(0)
-const notices = ref<NoticeItem[]>([])
+const notices = ref<INoticeItem[]>([])
 const popoverVisible = ref(false)
 const previewVisible = ref(false)
-const current = ref<NoticeItem>()
+const current = ref<INoticeItem>()
 
 async function load() {
   try {
@@ -52,7 +52,7 @@ function formatTime(value: string) {
 }
 
 /** 标记指定条目为已读；只提交未读项，成功后本地同步角标，失败静默忽略 */
-async function markRead(items: NoticeItem[]) {
+async function markRead(items: INoticeItem[]) {
   const unreadItems = items.filter(item => !item.isRead)
 
   if (unreadItems.length === 0) {
@@ -92,7 +92,7 @@ async function markAllRead() {
 }
 
 /** 打开详情弹窗前先异步标记已读，不阻塞弹窗展示 */
-function showPreview(item: NoticeItem) {
+function showPreview(item: INoticeItem) {
   void markRead([item])
   current.value = item
   popoverVisible.value = false

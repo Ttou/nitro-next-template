@@ -1,4 +1,4 @@
-import type { SysDictDataEntityDto } from '~web/apis/globals'
+import type { ISysDictDataEntityDto } from '~web/apis/globals'
 import { ref } from 'vue'
 
 /**
@@ -9,7 +9,7 @@ import { ref } from 'vue'
  * 请求失败不会抛错（由请求拦截器统一提示），对应 key 保持缺失。
  */
 export function useDict(dictTypes: string[] = []) {
-  const dict = ref<Map<string, SysDictDataEntityDto[]>>(new Map())
+  const dict = ref<Map<string, ISysDictDataEntityDto[]>>(new Map())
 
   Promise.all(dictTypes.map(dictType => Apis.SystemDictType.findByKey({
     params: { dictType },

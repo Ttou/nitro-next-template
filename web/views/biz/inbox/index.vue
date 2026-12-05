@@ -13,7 +13,7 @@ defineOptions({
   name: 'InboxView',
 })
 
-interface NoticeItem {
+interface INoticeItem {
   id: string
   noticeTitle: string
   noticeType: string
@@ -23,19 +23,19 @@ interface NoticeItem {
   isRead: boolean
 }
 
-type ReadTab = 'all' | 'unread' | 'read'
+type IReadTab = 'all' | 'unread' | 'read'
 
 const typeLabelMap = new Map(NoticeTypeEnum.items.map(item => [item.value, item.label]))
 
-const activeTab = ref<ReadTab>('all')
+const activeTab = ref<IReadTab>('all')
 const loading = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 const unreadTotal = ref(0)
-const notices = ref<NoticeItem[]>([])
+const notices = ref<INoticeItem[]>([])
 const detailVisible = ref(false)
-const current = ref<NoticeItem>()
+const current = ref<INoticeItem>()
 
 // 未读 tab 的文案会随未读数量变化
 const tabs = computed(() => [
@@ -88,7 +88,7 @@ function formatTime(value: string) {
 }
 
 /** 标记指定通知为已读；在未读 tab 下需重新加载以移除已读项 */
-async function markRead(items: NoticeItem[]) {
+async function markRead(items: INoticeItem[]) {
   const unreadItems = items.filter(item => !item.isRead)
 
   if (unreadItems.length === 0) {
@@ -115,7 +115,7 @@ async function markRead(items: NoticeItem[]) {
 }
 
 /** 打开详情的同时异步标记已读，不阻塞弹窗展示 */
-function openDetail(item: NoticeItem) {
+function openDetail(item: INoticeItem) {
   current.value = item
   detailVisible.value = true
 

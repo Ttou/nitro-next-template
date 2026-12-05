@@ -19,7 +19,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, NotificationBell, SettingDrawer, UpdatePassword } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
 
-interface SearchMenuItem {
+interface ISearchMenuItem {
   title: string
   path: string
   frameUrl?: string
@@ -27,7 +27,7 @@ interface SearchMenuItem {
   parents: string[]
 }
 
-interface FocusableInstance {
+interface IFocusableInstance {
   focus: () => void
 }
 
@@ -52,8 +52,8 @@ const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const settingDrawerRef = useTemplateRef('settingDrawerRef')
-const searchInputRef = useTemplateRef<FocusableInstance>('searchInputRef')
-const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
+const searchInputRef = useTemplateRef<IFocusableInstance>('searchInputRef')
+const lockInputRef = useTemplateRef<IFocusableInstance>('lockInputRef')
 
 const searchVisible = ref(false)
 const searchKeyword = ref('')
@@ -159,18 +159,18 @@ const headerProps = computed<PlusHeaderProps>(() => {
 })
 
 /** 侧边栏内部的 `ElMenu` 实例暴露了 `updateActiveIndex`，但 plus-pro-components 未在实例类型上声明 */
-interface SidebarMenuInstance {
+interface ISidebarMenuInstance {
   updateActiveIndex: (index: string) => void
 }
 
 /** 侧边栏支持透传 `onClickMenuItem`，但未在 props 类型中声明 */
-interface SidebarMenuItem {
+interface ISidebarMenuItem {
   path: string
   meta?: { frameUrl?: string }
 }
 
-type SidebarProps = PlusSidebarProps & {
-  onClickMenuItem: (item: SidebarMenuItem) => void
+type ISidebarProps = PlusSidebarProps & {
+  onClickMenuItem: (item: ISidebarMenuItem) => void
 }
 
 /**
@@ -179,7 +179,7 @@ type SidebarProps = PlusSidebarProps & {
  * 外链菜单不走 SPA 路由，直接在新标签页打开；展开折叠时手动同步一次选中项，
  * 因为 plus-layout 收起后不会自动刷新菜单高亮。
  */
-const sidebarProps = computed<SidebarProps>(() => {
+const sidebarProps = computed<ISidebarProps>(() => {
   return {
     routes: sidebarRoutes.value,
     defaultActive: route.path,
@@ -197,7 +197,7 @@ const sidebarProps = computed<SidebarProps>(() => {
     onToggleCollapse: (collapse: boolean) => {
       if (!collapse) {
         // 展开时需要更新打开的路由
-        const sidebarMenu = plusLayoutRef.value?.plusSidebarInstance?.plusSidebarInstance as SidebarMenuInstance | undefined
+        const sidebarMenu = plusLayoutRef.value?.plusSidebarInstance?.plusSidebarInstance as ISidebarMenuInstance | undefined
         sidebarMenu?.updateActiveIndex(route.path)
       }
     },
@@ -227,7 +227,7 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
 }
 
 /** 递归收集可跳转的叶子菜单，同时记录父级标题用于层级展示 */
-function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = [], parents: string[] = []) {
+function collectSearchMenus(routes: RouteRecordRaw[], result: ISearchMenuItem[] = [], parents: string[] = []) {
   for (const item of routes) {
     const meta = item.meta ?? {}
     const children = item.children?.filter(child => child.meta?.hideInSidebar !== true) ?? []
@@ -316,7 +316,7 @@ function openSearch() {
   searchVisible.value = true
 }
 
-function openMenu(item: SearchMenuItem) {
+function openMenu(item: ISearchMenuItem) {
   if (item.frameUrl) {
     window.open(item.frameUrl, '_blank', 'noopener,noreferrer')
     return
@@ -325,7 +325,7 @@ function openMenu(item: SearchMenuItem) {
   router.push(item.path)
 }
 
-function selectSearchItem(item: SearchMenuItem) {
+function selectSearchItem(item: ISearchMenuItem) {
   searchVisible.value = false
   openMenu(item)
 }

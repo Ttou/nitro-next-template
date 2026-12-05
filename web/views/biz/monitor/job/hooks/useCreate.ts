@@ -1,13 +1,13 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateMonitorJobReqDto } from '~web/apis/globals'
+import type { ICreateMonitorJobReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createMonitorJobReqSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -16,10 +16,10 @@ interface UseCreateParams {
 const DEFAULT_CRON_EXPRESSION = '0 0 3 * * *'
 
 /** 定时任务新增抽屉：默认启用，提交成功后关闭并刷新列表 */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, columns }: IUseCreateParams) {
   const createVisible = ref(false)
-  const createValues = ref<CreateMonitorJobReqDto>({
-    ...emptyPayload<CreateMonitorJobReqDto>(),
+  const createValues = ref<ICreateMonitorJobReqDto>({
+    ...emptyPayload<ICreateMonitorJobReqDto>(),
     cronExpression: DEFAULT_CRON_EXPRESSION,
     isAvailable: YesOrNoEnum.YES,
   })
@@ -40,7 +40,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
 
   function showCreate() {
     createValues.value = {
-      ...emptyPayload<CreateMonitorJobReqDto>(),
+      ...emptyPayload<ICreateMonitorJobReqDto>(),
       cronExpression: DEFAULT_CRON_EXPRESSION,
       isAvailable: YesOrNoEnum.YES,
     }
@@ -52,7 +52,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.MonitorJob.create({
-        data: toPayload<CreateMonitorJobReqDto>(values),
+        data: toPayload<ICreateMonitorJobReqDto>(values),
       })
 
       createValues.value = Object.create({})

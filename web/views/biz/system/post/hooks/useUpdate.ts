@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemPostReqDto } from '~web/apis/globals'
+import type { IUpdateSystemPostReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemPostReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,7 +14,7 @@ interface UseUpdateParams {
 /**
  * 系统岗位编辑抽屉：回显行数据，提交成功后关闭并刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
   const updateValues = ref({})
   const updateConfirmLoading = ref(false)
@@ -42,7 +42,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemPost.update({
-        data: toPayload<UpdateSystemPostReqDto>(values),
+        data: toPayload<IUpdateSystemPostReqDto>(values),
       })
 
       updateValues.value = Object.create({})

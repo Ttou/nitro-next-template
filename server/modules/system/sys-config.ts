@@ -16,7 +16,7 @@ import { parseMs } from '~shared/utils'
 /** 参数缓存有效期，仅作兜底：写操作会主动清除对应键 */
 export const SYS_CONFIG_CACHE_TTL_SECONDS = parseMs('seconds', '1d')
 
-export type SysConfigRow = typeof sysConfig.$inferSelect
+export type ISysConfigRow = typeof sysConfig.$inferSelect
 
 /** 系统参数：读取与缓存回填 */
 export class SysConfigService extends Component<{ db: Database, cache: CacheService }> {
@@ -24,9 +24,9 @@ export class SysConfigService extends Component<{ db: Database, cache: CacheServ
   static override readonly order = 290
 
   /** 读取单条未删除的参数行，未命中时回填缓存 */
-  async getRow(configKey: string): Promise<SysConfigRow | undefined> {
+  async getRow(configKey: string): Promise<ISysConfigRow | undefined> {
     const cacheKey = systemConfigCacheKey(configKey)
-    const cached = await this.deps.cache.get<SysConfigRow>(cacheKey)
+    const cached = await this.deps.cache.get<ISysConfigRow>(cacheKey)
 
     if (cached) {
       return cached

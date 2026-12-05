@@ -15,9 +15,9 @@ export const findSystemMenuListReqSchema = lazySchema(() => defineSchema(z.objec
   menuName: optionalText().describe('菜单名称'),
   menuKey: optionalText().describe('菜单标识'),
   isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-}), { id: 'FindSystemMenuListReqDto' }))
+}), { id: 'IFindSystemMenuListReqDto' }))
 
-export type FindSystemMenuListReqDto = z.infer<ReturnType<typeof findSystemMenuListReqSchema>>
+export type IFindSystemMenuListReqDto = z.infer<ReturnType<typeof findSystemMenuListReqSchema>>
 
 /**
  * 新增菜单请求，parentId 为空表示顶级菜单
@@ -37,15 +37,15 @@ export const createSystemMenuReqSchema = lazySchema(() => defineSchema(z.object(
   isCache: optionalEnumOf(YesOrNoEnumValues, '是否缓存枚举值不正确').describe('是否缓存'),
   isVisible: optionalEnumOf(YesOrNoEnumValues, '是否显示枚举值不正确').describe('是否显示'),
   remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemMenuReqDto' }))
+}), { id: 'ICreateSystemMenuReqDto' }))
 
-export type CreateSystemMenuReqDto = z.infer<ReturnType<typeof createSystemMenuReqSchema>>
+export type ICreateSystemMenuReqDto = z.infer<ReturnType<typeof createSystemMenuReqSchema>>
 
 /**
  * 修改菜单请求，在新增字段基础上补充主键
  */
 export const updateSystemMenuReqSchema = lazySchema(() => defineSchema(createSystemMenuReqSchema().extend({
   id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemMenuReqDto' }))
+}), { id: 'IUpdateSystemMenuReqDto' }))
 
-export type UpdateSystemMenuReqDto = z.infer<ReturnType<typeof updateSystemMenuReqSchema>>
+export type IUpdateSystemMenuReqDto = z.infer<ReturnType<typeof updateSystemMenuReqSchema>>

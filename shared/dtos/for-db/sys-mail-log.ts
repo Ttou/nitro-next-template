@@ -1,5 +1,5 @@
 import type { SysMailLog } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { MailStatusEnumValues, MailTypeEnumValues } from '~shared/enums'
 import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -23,6 +23,6 @@ export const sysMailLogEntitySchema = lazySchema(() => ((defineSchema(baseEntity
   bizType: z.string().nullish().describe('业务类型'),
   bizId: z.string().nullish().describe('业务主键'),
   sentAt: dateTimeField('发送时间').nullish().describe('发送时间'),
-}), { id: 'SysMailLogEntityDto' })) satisfies EntityDtoSchema<SysMailLog>))
+}), { id: 'ISysMailLogEntityDto' })) satisfies IEntityDtoSchema<SysMailLog>))
 
-export type SysMailLogEntityDto = z.infer<ReturnType<typeof sysMailLogEntitySchema>>
+export type ISysMailLogEntityDto = z.infer<ReturnType<typeof sysMailLogEntitySchema>>

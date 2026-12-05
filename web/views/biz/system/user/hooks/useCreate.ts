@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemUserReqDto } from '~web/apis/globals'
+import type { ICreateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemUserReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,9 +14,9 @@ interface UseCreateParams {
 /**
  * 系统用户新增弹窗：根据后端 DTO 生成表单校验规则，提交成功后关闭弹窗并刷新列表。
  */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, columns }: IUseCreateParams) {
   const createVisible = ref(false)
-  const createValues = ref<CreateSystemUserReqDto>(emptyPayload())
+  const createValues = ref<ICreateSystemUserReqDto>(emptyPayload())
   const createConfirmLoading = ref(false)
 
   const createDrawerProps = computed(() => ({
@@ -42,7 +42,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.SystemUser.create({
-        data: toPayload<CreateSystemUserReqDto>(values),
+        data: toPayload<ICreateSystemUserReqDto>(values),
       })
 
       createValues.value = Object.create({})

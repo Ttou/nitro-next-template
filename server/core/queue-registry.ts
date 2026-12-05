@@ -5,13 +5,13 @@ import { Queue } from 'bullmq'
 import { Component } from '~server/container/component'
 import { QueueNameEnum } from '~server/core/constants'
 
-interface QueueRegisterOptions {
+interface IQueueRegisterOptions {
   name: string
   defaultJobOptions?: JobsOptions
 }
 
 /** 队列注册配置：邮件队列重试次数与失败保留时间更长，定时任务不重试 */
-const QueueForRegister: QueueRegisterOptions[] = QueueNameEnum.toList().map(item => ({
+const QueueForRegister: IQueueRegisterOptions[] = QueueNameEnum.toList().map(item => ({
   name: item.value,
   defaultJobOptions: item.value === QueueNameEnum.JOB
     ? {

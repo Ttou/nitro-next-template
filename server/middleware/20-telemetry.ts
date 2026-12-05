@@ -13,14 +13,14 @@ const EXCLUDED_PATH_PREFIXES = [
 
 const propagator = new W3CTraceContextPropagator()
 
-interface HttpInstruments {
+interface IHttpInstruments {
   duration: Histogram
   requests: Counter
 }
 
-let instruments: HttpInstruments | undefined
+let instruments: IHttpInstruments | undefined
 
-function getInstruments(): HttpInstruments {
+function getInstruments(): IHttpInstruments {
   if (!instruments) {
     const meter = metrics.getMeter('nitro-template-http')
     instruments = {

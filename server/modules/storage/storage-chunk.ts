@@ -2,7 +2,7 @@
  * 分片上传服务：创建、续传、合并与中止分片任务，分片内容由客户端直传存储。
  */
 import type { RequestContext } from '~server/modules/auth/request-context'
-import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
+import type { IStorageChunkInitReqDto, IStorageChunkSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnumValue, IStorageVisibilityEnumValue } from '~shared/enums'
 import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
@@ -23,7 +23,7 @@ const PART_URL_EXPIRES_IN = 15 * 60
 /** 会话与指纹映射的键命名空间，完整键为 `${appName}:upload:{uploadId}` */
 const UPLOAD_NAMESPACE = 'upload'
 
-interface ChunkSession {
+interface IChunkSession {
   uploadId: string
   ownerId: string
   fingerprint: string
@@ -60,7 +60,7 @@ export class ChunkUploadService extends Component<{
    * 内容命中秒传时直接复用已有文件；同指纹会话仍有效时续传并同步已上传分片，
    * 否则中止旧会话后新建上传任务。
    */
-  async initSession(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
+  async initSession(dto: IStorageChunkInitReqDto): Promise<IStorageChunkSessionResDto> {
     const ownerId = this.deps.requestContext.requireCurrentUser().id
     const cache = this.#cache()
     const options = { namespace: UPLOAD_NAMESPACE }
@@ -123,7 +123,7 @@ export class ChunkUploadService extends Component<{
     const { contentType, extension } = resolveUploadContentType(dto.contentType)
     const key = buildStorageKey(dto.visibility, dto.biz, generateId(), extension)
     const s3UploadId = await createMultipart(key, contentType)
-    const session: ChunkSession = {
+    const session: IChunkSession = {
       uploadId,
       ownerId,
       fingerprint: dto.fingerprint,
@@ -262,7 +262,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 原子认领会话：并发 complete / abort 只有先删掉会话的一方继续 */
-  async #claimSession(session: ChunkSession) {
+  async #claimSession(session: IChunkSession) {
     if (await this.#cache().claim(session.uploadId, { namespace: UPLOAD_NAMESPACE })) {
       return
     }
@@ -282,7 +282,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 最后一个分片按剩余字节计算，其余分片使用固定分片大小 */
-  #expectedChunkSize(session: ChunkSession, index: number) {
+  #expectedChunkSize(session: IChunkSession, index: number) {
     return index === session.totalChunks - 1
       ? session.size - session.chunkSize * index
       : session.chunkSize
@@ -290,9 +290,9 @@ export class ChunkUploadService extends Component<{
 
   /** 组装会话响应，已上传分片取自存储侧的 ListParts 结果 */
   #buildSessionResult(
-    session: ChunkSession,
+    session: IChunkSession,
     parts: { partNumber: number, size: number }[],
-  ): StorageChunkSessionResDto {
+  ): IStorageChunkSessionResDto {
     const uploadedChunks = parts
       .map(part => part.partNumber - 1)
       .filter(index => index >= 0 && index < session.totalChunks)
@@ -331,7 +331,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 从 Redis hash 还原会话 */
-  async #getSession(uploadId: string): Promise<ChunkSession | undefined> {
+  async #getSession(uploadId: string): Promise<IChunkSession | undefined> {
     const sessionFields = await this.#cache().hgetAll(uploadId, { namespace: UPLOAD_NAMESPACE })
 
     if (!sessionFields) {
@@ -356,7 +356,7 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 序列化为 Redis hash 字段，数值统一转字符串 */
-  #toHash(session: ChunkSession) {
+  #toHash(session: IChunkSession) {
     return {
       uploadId: session.uploadId,
       ownerId: session.ownerId,
@@ -375,13 +375,13 @@ export class ChunkUploadService extends Component<{
   }
 
   /** 中止存储侧 MPU 并清理会话 */
-  async #abortSession(session: ChunkSession) {
+  async #abortSession(session: IChunkSession) {
     await abortMultipart(session.key, session.s3UploadId)
     await this.#clearSession(session)
   }
 
   /** 清理会话与指纹映射，允许用户重新上传同一文件 */
-  async #clearSession(session: ChunkSession) {
+  async #clearSession(session: IChunkSession) {
     await this.#cache().delete(
       [
         session.uploadId,

@@ -4,9 +4,9 @@ import { shallowRef, watchEffect } from 'vue'
 import { useUserStore } from '~web/store'
 
 /** 单个权限标识或权限数组，取值来自 shared/enums/permission.ts 的 PermissionEnum */
-export type PermissionValue = IPermissionEnumValue | IPermissionEnumValue[]
+export type IPermissionValue = IPermissionEnumValue | IPermissionEnumValue[]
 /** 多权限时的匹配策略：`every` 全部拥有，`some` 任一拥有 */
-export type PermissionMode = 'every' | 'some'
+export type IPermissionMode = 'every' | 'some'
 
 /**
  * 判断当前用户是否拥有指定接口权限。
@@ -15,7 +15,7 @@ export type PermissionMode = 'every' | 'some'
  * 与 PermissionEnum 以及服务端 @XltCheckPermission 装饰器同源。
  * 在 computed 中调用时会自动跟随权限变化重新计算。
  */
-export function hasPermission(value: PermissionValue, mode: PermissionMode = 'every'): boolean {
+export function hasPermission(value: IPermissionValue, mode: IPermissionMode = 'every'): boolean {
   // 必须保留 store 引用：解构会丢失 Pinia setup store 的响应式，
   // 导致 computed / watchEffect 无法追踪到权限异步加载或清空后的变化。
   const store = useUserStore()
@@ -32,16 +32,16 @@ export function hasPermission(value: PermissionValue, mode: PermissionMode = 'ev
     : keys.every(key => store.permissions.includes(key))
 }
 
-interface PermissionState {
-  value: ShallowRef<PermissionValue>
-  mode: ShallowRef<PermissionMode>
+interface IPermissionState {
+  value: ShallowRef<IPermissionValue>
+  mode: ShallowRef<IPermissionMode>
   stop: () => void
 }
 
 /** 保存每个元素上的响应式权限值，供 updated / unmounted 复用与清理 */
-const states = new WeakMap<HTMLElement, PermissionState>()
+const states = new WeakMap<HTMLElement, IPermissionState>()
 
-function resolveMode(arg: string | undefined): PermissionMode {
+function resolveMode(arg: string | undefined): IPermissionMode {
   return arg === 'some'
     ? 'some'
     : 'every'
@@ -57,10 +57,10 @@ function resolveMode(arg: string | undefined): PermissionMode {
  * <el-button v-permission:some="[PermissionEnum.A, PermissionEnum.B]">任一即可</el-button>
  * ```
  */
-export const permissionDirective: Directive<HTMLElement, PermissionValue> = {
+export const permissionDirective: Directive<HTMLElement, IPermissionValue> = {
   mounted(el, binding) {
     const value = shallowRef(binding.value)
-    const mode = shallowRef<PermissionMode>(resolveMode(binding.arg))
+    const mode = shallowRef<IPermissionMode>(resolveMode(binding.arg))
     const originalDisplay = el.style.display
 
     const stop = watchEffect(() => {

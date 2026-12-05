@@ -1,12 +1,12 @@
 import type { PlusDialogProps, PlusPageInstance, PlusPageProps } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { FindUnallocatedUserPageForPostReqDto } from '~web/apis/globals'
+import type { IFindUnallocatedUserPageForPostReqDto } from '~web/apis/globals'
 import { ElMessage } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { YesOrNoEnum } from '~shared/enums'
 import { toPayload } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   id: ComputedRef<string>
 }
@@ -14,7 +14,7 @@ interface UseCreateParams {
 /**
  * 岗位授权用户：分页选择未授权用户并批量授权，成功后刷新岗位列表。
  */
-export function useCreate({ pageInstance, id }: UseCreateParams) {
+export function useCreate({ pageInstance, id }: IUseCreateParams) {
   const createVisible = ref(false)
   const createConfirmLoading = ref(false)
   const createSelectedIds = ref<string[]>([])
@@ -79,7 +79,7 @@ export function useCreate({ pageInstance, id }: UseCreateParams) {
     },
     request: async (params) => {
       return await Apis.SystemPostAuth.findUnallocatedUserPage({
-        data: toPayload<FindUnallocatedUserPageForPostReqDto>({
+        data: toPayload<IFindUnallocatedUserPageForPostReqDto>({
           id: unref(id),
           ...params,
         }),

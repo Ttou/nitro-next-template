@@ -2,15 +2,15 @@ import { usePreferredDark } from '@vueuse/core'
 import { defineStore } from 'pinia'
 import { computed, ref, watchEffect } from 'vue'
 
-export type ThemeMode = 'auto' | 'dark' | 'light'
+export type IThemeMode = 'auto' | 'dark' | 'light'
 
-export type LayoutMode = 'mixed' | 'side' | 'top'
+export type ILayoutMode = 'mixed' | 'side' | 'top'
 
 /** 默认主题色，与 Element Plus 的 `--el-color-primary` 初始值一致 */
 export const DEFAULT_PRIMARY_COLOR = '#409eff'
 
 /** 兼容旧版暗色开关写入的 `theme-appearance` 值 */
-function readInitialThemeMode(): ThemeMode {
+function readInitialThemeMode(): IThemeMode {
   return localStorage.getItem('theme-appearance') === 'dark'
     ? 'dark'
     : 'light'
@@ -59,9 +59,9 @@ export const useSettingStore = defineStore(
   'setting',
   () => {
     /** 亮暗模式，`auto` 跟随系统偏好 */
-    const themeMode = ref<ThemeMode>(readInitialThemeMode())
+    const themeMode = ref<IThemeMode>(readInitialThemeMode())
     /** 整体布局：侧边栏 / 顶部 / 混合 */
-    const layout = ref<LayoutMode>('side')
+    const layout = ref<ILayoutMode>('side')
     /** 主题色，写入后由 watchEffect 生成 Element Plus 色阶变量 */
     const primaryColor = ref(DEFAULT_PRIMARY_COLOR)
     /** 是否显示多标签页 */

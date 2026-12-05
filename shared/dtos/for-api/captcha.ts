@@ -7,6 +7,6 @@ import { defineSchema, lazySchema } from '~shared/utils'
 export const captchaImageResSchema = lazySchema(() => defineSchema(z.object({
   captchaId: z.string().describe('验证码ID').meta({ example: '' }),
   captchaImage: z.string().describe('验证码图片').meta({ example: '' }),
-}), { id: 'CaptchaImageResDto' }))
+}), { id: 'ICaptchaImageResDto' }))
 
-export type CaptchaImageResDto = z.infer<ReturnType<typeof captchaImageResSchema>>
+export type ICaptchaImageResDto = z.infer<ReturnType<typeof captchaImageResSchema>>

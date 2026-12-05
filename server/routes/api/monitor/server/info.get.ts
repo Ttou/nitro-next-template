@@ -1,5 +1,5 @@
 import type { Database as DrizzleDatabase } from '~db/database'
-import type { FindMonitorServerInfoResDto } from '~shared/dtos'
+import type { IFindMonitorServerInfoResDto } from '~shared/dtos'
 import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as systemUptime, totalmem } from 'node:os'
 import process from 'node:process'
 import { sql } from 'drizzle-orm'
@@ -103,7 +103,7 @@ export default defineHandler({
     ])
     const memoryUsage = process.memoryUsage()
 
-    const result: FindMonitorServerInfoResDto = {
+    const result: IFindMonitorServerInfoResDto = {
       os: {
         hostname: hostname(),
         platform: platform(),

@@ -2,7 +2,7 @@
 /**
  * 工作台首页：展示欢迎语、总览统计卡片与最近登录记录，卡片可跳转到对应管理页。
  */
-import type { FindDashboardSummaryResDto } from '~web/apis/globals'
+import type { IFindDashboardSummaryResDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import dayjs from 'dayjs'
 import { computed, onMounted, ref } from 'vue'
@@ -13,7 +13,7 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const loading = ref(false)
-const summary = ref<FindDashboardSummaryResDto | null>(null)
+const summary = ref<IFindDashboardSummaryResDto | null>(null)
 
 /** 按当前小时切换问候语，6/12/18 点为分界 */
 const greeting = computed(() => {

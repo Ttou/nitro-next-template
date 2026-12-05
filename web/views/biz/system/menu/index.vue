@@ -5,7 +5,7 @@
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import type { IMenuTypeEnumValue } from '~shared/enums'
-import type { SysMenuEntityExcludeRelationDto } from '~web/apis/globals'
+import type { ISysMenuEntityExcludeRelationDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { computed, h, ref, unref } from 'vue'
 import { MenuTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -16,7 +16,7 @@ import { useCreate, useRemove, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const selectedIds = ref<string[]>([])
-const tree = ref<SysMenuEntityExcludeRelationDto[]>([])
+const tree = ref<ISysMenuEntityExcludeRelationDto[]>([])
 
 /** 目录与按钮不需要配置缓存、外链 */
 const folderOrButtonTypes: IMenuTypeEnumValue[] = [MenuTypeEnum.FOLDER, MenuTypeEnum.BUTTON]

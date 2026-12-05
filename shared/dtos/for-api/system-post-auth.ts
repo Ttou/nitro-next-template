@@ -11,38 +11,38 @@ export const findAllocatedUserPageForPostReqSchema = lazySchema(() => defineSche
   id: uuid('ID格式不正确').describe('岗位ID'),
   userName: optionalText().describe('用户名'),
   nickName: optionalText().describe('昵称'),
-}), { id: 'FindAllocatedUserPageForPostReqDto' }))
+}), { id: 'IFindAllocatedUserPageForPostReqDto' }))
 
-export type FindAllocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostReqSchema>>
+export type IFindAllocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostReqSchema>>
 
-export const findUnallocatedUserPageForPostReqSchema = lazySchema(() => defineSchema(findAllocatedUserPageForPostReqSchema(), { id: 'FindUnallocatedUserPageForPostReqDto' }))
+export const findUnallocatedUserPageForPostReqSchema = lazySchema(() => defineSchema(findAllocatedUserPageForPostReqSchema(), { id: 'IFindUnallocatedUserPageForPostReqDto' }))
 
-export type FindUnallocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostReqSchema>>
+export type IFindUnallocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostReqSchema>>
 
 export const allocateUserForPostReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('岗位ID'),
   ids: uuidArray('ID格式不正确', 'ID数组不能为空').describe('用户ID数组'),
-}), { id: 'AllocateUserForPostReqDto' }))
+}), { id: 'IAllocateUserForPostReqDto' }))
 
-export type AllocateUserForPostReqDto = z.infer<ReturnType<typeof allocateUserForPostReqSchema>>
+export type IAllocateUserForPostReqDto = z.infer<ReturnType<typeof allocateUserForPostReqSchema>>
 
-export const unallocateUserForPostReqSchema = lazySchema(() => defineSchema(allocateUserForPostReqSchema(), { id: 'UnallocateUserForPostReqDto' }))
+export const unallocateUserForPostReqSchema = lazySchema(() => defineSchema(allocateUserForPostReqSchema(), { id: 'IUnallocateUserForPostReqDto' }))
 
-export type UnallocateUserForPostReqDto = z.infer<ReturnType<typeof unallocateUserForPostReqSchema>>
+export type IUnallocateUserForPostReqDto = z.infer<ReturnType<typeof unallocateUserForPostReqSchema>>
 
 /**
  * 带岗位的用户分页项
  */
 export const sysUserEntityWithPostsResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema().extend({
   posts: z.array(sysPostEntityExcludeRelationSchema()).describe('岗位列表'),
-}), { id: 'SysUserEntityWithPostsDto' }))
+}), { id: 'ISysUserEntityWithPostsDto' }))
 
-export type SysUserEntityWithPostsDto = z.infer<ReturnType<typeof sysUserEntityWithPostsResSchema>>
+export type ISysUserEntityWithPostsDto = z.infer<ReturnType<typeof sysUserEntityWithPostsResSchema>>
 
-export const findAllocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('FindAllocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
+export const findAllocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('IFindAllocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
 
-export type FindAllocatedUserPageForPostResDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostResSchema>>
+export type IFindAllocatedUserPageForPostResDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostResSchema>>
 
-export const findUnallocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('FindUnallocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
+export const findUnallocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('IFindUnallocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
 
-export type FindUnallocatedUserPageForPostResDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostResSchema>>
+export type IFindUnallocatedUserPageForPostResDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostResSchema>>

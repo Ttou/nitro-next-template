@@ -1,7 +1,7 @@
 import type { FormItemRule, FormRules } from 'element-plus'
 import type { z } from 'zod'
 
-export interface ZodFormRulesOptions {
+export interface IZodFormRulesOptions {
   /**
    * 返回完整表单值
    *
@@ -46,7 +46,7 @@ function normalizeModel(model: object): Record<string, unknown> {
  */
 export function zodFormRules<S extends z.ZodObject>(
   schema: S,
-  options: ZodFormRulesOptions = {},
+  options: IZodFormRulesOptions = {},
 ): FormRules<z.infer<S>> {
   const rules: Record<string, FormItemRule[]> = {}
 

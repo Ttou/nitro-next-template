@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { FindSystemUserPageResDto, UpdateSystemUserReqDto } from '~web/apis/globals'
+import type { IFindSystemUserPageResDto, IUpdateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemUserReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,9 +14,9 @@ interface UseUpdateParams {
 /**
  * 系统用户编辑弹窗：回显行数据时把角色、部门、岗位对象拍平为 id 数组，提交成功后刷新列表。
  */
-export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns }: IUseUpdateParams) {
   const updateVisible = ref(false)
-  const updateValues = ref<UpdateSystemUserReqDto>(emptyPayload())
+  const updateValues = ref<IUpdateSystemUserReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
   const updateDrawerProps = computed(() => ({
@@ -33,7 +33,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
   }))
 
   /** 打开编辑弹窗并回显：关联字段仅保留 id，避免把完整对象提交回后端 */
-  function showUpdate(row: FindSystemUserPageResDto['data'][number]) {
+  function showUpdate(row: IFindSystemUserPageResDto['data'][number]) {
     const { roles, depts, posts, ...rest } = row
 
     Object.assign(updateValues.value, {
@@ -50,7 +50,7 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemUser.update({
-        data: toPayload<UpdateSystemUserReqDto>(values),
+        data: toPayload<IUpdateSystemUserReqDto>(values),
       })
 
       updateValues.value = Object.create({})

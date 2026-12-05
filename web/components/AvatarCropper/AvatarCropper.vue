@@ -18,14 +18,14 @@ const emit = defineEmits<{
   cropped: [file: File]
 }>()
 
-interface CropperInstance {
+interface ICropperInstance {
   getResult: () => { canvas: HTMLCanvasElement | null }
 }
 
 const visible = ref(false)
 const imageSrc = ref('')
 const processing = ref(false)
-const cropperRef = ref<CropperInstance>()
+const cropperRef = ref<ICropperInstance>()
 
 function release() {
   if (imageSrc.value) {

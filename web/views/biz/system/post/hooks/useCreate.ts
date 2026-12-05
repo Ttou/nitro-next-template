@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemPostReqDto } from '~web/apis/globals'
+import type { ICreateSystemPostReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { createSystemPostReqSchema } from '~shared/dtos'
 import { toPayload, zodFormRules } from '~web/utils'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
 }
@@ -14,7 +14,7 @@ interface UseCreateParams {
 /**
  * 系统岗位新增抽屉：提交成功后关闭并刷新列表。
  */
-export function useCreate({ pageInstance, columns }: UseCreateParams) {
+export function useCreate({ pageInstance, columns }: IUseCreateParams) {
   const createVisible = ref(false)
   const createValues = ref({})
   const createConfirmLoading = ref(false)
@@ -41,7 +41,7 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       createConfirmLoading.value = true
 
       await Apis.SystemPost.create({
-        data: toPayload<CreateSystemPostReqDto>(values),
+        data: toPayload<ICreateSystemPostReqDto>(values),
       })
 
       createValues.value = Object.create({})

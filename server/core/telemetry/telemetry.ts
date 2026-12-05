@@ -18,13 +18,13 @@ import { basicAuthHeader, telemetryConfig } from './config'
 /** 防止 dev 下模块热重载重复注册全局 provider */
 const INITIALIZED = Symbol.for('nitro-next-template.telemetry.initialized')
 
-interface TelemetryState {
+interface ITelemetryState {
   tracerProvider?: TracerProvider
   meterProvider?: MeterProvider
 }
 
-const globalStore = globalThis as { [INITIALIZED]?: TelemetryState }
-const state: TelemetryState = globalStore[INITIALIZED] ?? {}
+const globalStore = globalThis as { [INITIALIZED]?: ITelemetryState }
+const state: ITelemetryState = globalStore[INITIALIZED] ?? {}
 
 /**
  * 安装全局 Tracer / Meter Provider。

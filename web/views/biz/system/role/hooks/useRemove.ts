@@ -2,7 +2,7 @@ import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 
-interface UseCreateParams {
+interface IUseCreateParams {
   pageInstance: Ref<PlusPageInstance>
   selectedIds: Ref<string[]>
 }
@@ -10,7 +10,7 @@ interface UseCreateParams {
 /**
  * 系统角色删除：单条直接删除，批量删除需确认且校验选中项，成功后刷新列表。
  */
-export function useRemove({ pageInstance, selectedIds }: UseCreateParams) {
+export function useRemove({ pageInstance, selectedIds }: IUseCreateParams) {
   function handleRemove(ids: string[]) {
     Apis.SystemRole.remove({
       data: { ids },

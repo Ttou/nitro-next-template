@@ -71,7 +71,7 @@ export abstract class Component<Deps = Record<string, never>> {
 }
 
 /** 组件构造器类型：`resolve` 与注册都以此为参数 */
-export interface ComponentClass<T extends Component<any> = Component<any>> {
+export interface IComponentClass<T extends Component<any> = Component<any>> {
   new (deps: any): T
   readonly key: string
   readonly order?: number

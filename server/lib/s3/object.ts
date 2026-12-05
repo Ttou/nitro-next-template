@@ -8,14 +8,14 @@ import { resolve } from '~server/container'
 import { STORAGE_DELETE_BATCH_SIZE } from '~server/core/constants'
 import { ObjectStorage } from '~server/core/object-storage'
 
-interface StoredObject {
+interface IStoredObject {
   key: string
   size: number
   lastModified: Date
   etag?: string
 }
 
-interface ObjectStat {
+interface IObjectStat {
   size: number
   contentType: string
   lastModified: Date
@@ -50,7 +50,7 @@ export async function getObjectRange(key: string, start: number, end: number) {
   return Buffer.from(await response.Body!.transformToByteArray())
 }
 
-export async function statObject(key: string): Promise<ObjectStat> {
+export async function statObject(key: string): Promise<IObjectStat> {
   const response = await resolve(ObjectStorage).client.send(new HeadObjectCommand({
     Bucket: resolve(ObjectStorage).bucket,
     Key: key,
@@ -83,7 +83,7 @@ export async function deleteObjects(keys: string | string[]) {
 }
 
 /** 遍历桶内对象，自动翻页 */
-export async function* listAllObjects(prefix = ''): AsyncGenerator<StoredObject> {
+export async function* listAllObjects(prefix = ''): AsyncGenerator<IStoredObject> {
   let token: string | undefined
 
   do {

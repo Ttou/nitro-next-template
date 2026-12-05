@@ -2,13 +2,13 @@ import type { PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 
-interface UseLogOperationsParams {
+interface IUseLogOperationsParams {
   pageInstance: Ref<PlusPageInstance>
   selectedIds: Ref<string[]>
 }
 
 /** 调度日志操作：单条/批量删除与清空 */
-export function useLogOperations({ pageInstance, selectedIds }: UseLogOperationsParams) {
+export function useLogOperations({ pageInstance, selectedIds }: IUseLogOperationsParams) {
   function remove(ids: string[]) {
     Apis.MonitorJobLog.remove({
       data: { ids },

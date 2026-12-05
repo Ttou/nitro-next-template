@@ -1,7 +1,7 @@
 import type { Job } from 'bullmq'
 import type { MailerService } from '~server/core/mailer'
 import type { QueueRegistry } from '~server/core/queue-registry'
-import type { MailQueueData } from '~server/lib/mail/mails'
+import type { IMailQueueData } from '~server/lib/mail/mails'
 import type { MailLogService } from '~server/modules/mail/mail-log'
 import { UnrecoverableError } from 'bullmq'
 import { QueueWorker } from '~server/container/queue-worker'
@@ -15,7 +15,7 @@ import { MAIL_REGISTRY } from '~server/lib/mail/mails'
  * 对不可恢复错误（如 5xx、凭证错误）抛 `UnrecoverableError` 停止重试，
  * 其余错误交给 BullMQ 退避重试。
  */
-export class MailWorker extends QueueWorker<MailQueueData, {
+export class MailWorker extends QueueWorker<IMailQueueData, {
   queues: QueueRegistry
   mail: MailerService
   mailLog: MailLogService
@@ -27,7 +27,7 @@ export class MailWorker extends QueueWorker<MailQueueData, {
   readonly queueName = QueueNameEnum.MAIL
   readonly concurrency = 5
 
-  async process(job: Job<MailQueueData>): Promise<unknown> {
+  async process(job: Job<IMailQueueData>): Promise<unknown> {
     const { mailType, logId, to, cc, bcc, locale, data } = job.data
     const entry = MAIL_REGISTRY[mailType]
     const attempt = job.attemptsMade + 1

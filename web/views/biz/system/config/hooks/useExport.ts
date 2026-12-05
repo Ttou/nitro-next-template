@@ -3,14 +3,14 @@ import type { Ref } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { download, getPageParams, getSearchParams } from '~web/utils'
 
-interface UseExportParams {
+interface IUseExportParams {
   pageInstance: Ref<PlusPageInstance>
 }
 
 /**
  * 系统参数导出：合并当前筛选与分页条件请求 blob 并下载。
  */
-export function useExport({ pageInstance }: UseExportParams) {
+export function useExport({ pageInstance }: IUseExportParams) {
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {
       type: 'warning',

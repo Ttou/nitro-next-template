@@ -1,5 +1,5 @@
 import type { SysJob } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -18,6 +18,6 @@ export const sysJobEntitySchema = lazySchema(() => ((defineSchema(baseEntitySche
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
   nextRunAt: dateTimeField('下次执行时间').nullish(),
-}), { id: 'SysJobEntityDto' })) satisfies EntityDtoSchema<SysJob>))
+}), { id: 'ISysJobEntityDto' })) satisfies IEntityDtoSchema<SysJob>))
 
-export type SysJobEntityDto = z.infer<ReturnType<typeof sysJobEntitySchema>>
+export type ISysJobEntityDto = z.infer<ReturnType<typeof sysJobEntitySchema>>

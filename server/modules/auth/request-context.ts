@@ -1,11 +1,11 @@
 import type { H3Event } from 'nitro/h3'
-import type { SysUserEntityExcludeRelationDto } from '~shared/dtos'
+import type { ISysUserEntityExcludeRelationDto } from '~shared/dtos'
 import type { IDataScopeEnumValue } from '~shared/enums'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { Component } from '~server/container/component'
 
 /** 请求上下文中缓存的当前用户快照，避免重复查库 */
-export type ContextCurrentUser = Pick<SysUserEntityExcludeRelationDto, 'id' | 'userName'> & {
+export type IContextCurrentUser = Pick<ISysUserEntityExcludeRelationDto, 'id' | 'userName'> & {
   /** 角色标识集合，用于权限判断 */
   roles: string[]
   /** 权限标识集合，形如 `system:user:add` */
@@ -18,9 +18,9 @@ export type ContextCurrentUser = Pick<SysUserEntityExcludeRelationDto, 'id' | 'u
   dataScopes: { scope: IDataScopeEnumValue, deptIds: string[] }[]
 }
 
-interface RequestStore {
+interface IRequestStore {
   event: H3Event
-  user?: ContextCurrentUser
+  user?: IContextCurrentUser
 }
 
 /**
@@ -33,7 +33,7 @@ export class RequestContext extends Component {
   static override readonly key = 'requestContext'
   static override readonly order = 100
 
-  #storage = new AsyncLocalStorage<RequestStore>()
+  #storage = new AsyncLocalStorage<IRequestStore>()
 
   /** 在新的请求上下文里执行 fn */
   run<T>(event: H3Event, fn: () => T): T {
@@ -51,12 +51,12 @@ export class RequestContext extends Component {
   }
 
   /** 鉴权中间件未执行或未通过时返回 undefined，调用方自行决定是否必须登录 */
-  getCurrentUser(): ContextCurrentUser | undefined {
+  getCurrentUser(): IContextCurrentUser | undefined {
     return this.#storage.getStore()?.user
   }
 
   /** 取当前用户，未登录时抛错，用于受全局鉴权保护的接口 */
-  requireCurrentUser(): ContextCurrentUser {
+  requireCurrentUser(): IContextCurrentUser {
     const user = this.getCurrentUser()
 
     if (!user) {
@@ -66,7 +66,7 @@ export class RequestContext extends Component {
     return user
   }
 
-  setCurrentUser(user: ContextCurrentUser): void {
+  setCurrentUser(user: IContextCurrentUser): void {
     const store = this.#storage.getStore()
 
     if (!store) {

@@ -12,7 +12,7 @@ const DEV_TELEMETRY_PASSWORD = 'Complexpass#123'
  * 默认值面向本地 compose 中的 openobserve（端口 5080）；容器内通过
  * OPENOBSERVE_ENDPOINT 改为 http://openobserve:5080 即可。
  */
-interface TelemetryConfig {
+interface ITelemetryConfig {
   /** 总开关，false 时 tracer/meter/日志流均不创建 */
   enabled: boolean
   /** OpenObserve 根地址，不带结尾斜杠 */
@@ -42,7 +42,7 @@ function parseSampleRatio(value: string | undefined): number {
     : 1
 }
 
-export const telemetryConfig: TelemetryConfig = {
+export const telemetryConfig: ITelemetryConfig = {
   // 默认开启：OpenObserve 不可用时导出静默失败，不影响业务
   enabled: env.TELEMETRY_ENABLED !== 'false',
   endpoint: (env.OPENOBSERVE_ENDPOINT || 'http://127.0.0.1:5080').replace(/\/+$/, ''),

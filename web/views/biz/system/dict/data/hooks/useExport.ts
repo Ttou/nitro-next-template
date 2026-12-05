@@ -4,7 +4,7 @@ import { ElMessageBox } from 'element-plus'
 import { unref } from 'vue'
 import { download, getSearchParams } from '~web/utils'
 
-interface UseExportParams {
+interface IUseExportParams {
   pageInstance: Ref<PlusPageInstance>
   dictType: ComputedRef<string>
 }
@@ -12,7 +12,7 @@ interface UseExportParams {
 /**
  * 字典数据导出：按当前字典类型与筛选条件请求 blob 并下载。
  */
-export function useExport({ pageInstance, dictType }: UseExportParams) {
+export function useExport({ pageInstance, dictType }: IUseExportParams) {
   function confirmExport() {
     ElMessageBox.confirm('确定要导出吗？', {
       type: 'warning',

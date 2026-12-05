@@ -1,4 +1,4 @@
-import type { MailRenderContext } from './mailable'
+import type { IMailRenderContext } from './mailable'
 import { readFile, stat } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import ejs from 'ejs'
@@ -13,11 +13,11 @@ const EXTENSIONS = {
   text: '.txt',
 } as const
 
-type TemplateKind = keyof typeof EXTENSIONS
+type ITemplateKind = keyof typeof EXTENSIONS
 
-interface CompiledTemplate {
+interface ICompiledTemplate {
   source: string
-  kind: TemplateKind
+  kind: ITemplateKind
   mtimeMs: number
   render: (data: Record<string, unknown>) => string
 }
@@ -29,7 +29,7 @@ class MailTemplateError extends Error {
   }
 }
 
-interface MailRendererOptions {
+interface IMailRendererOptions {
   /** 模板目录绝对路径 */
   dir: string
   /** 布局模板名，缺省不套布局 */
@@ -38,7 +38,7 @@ interface MailRendererOptions {
   cache: boolean
 }
 
-interface RenderedTemplate {
+interface IRenderedTemplate {
   html: string
   text?: string
 }
@@ -52,9 +52,9 @@ export class MailRenderer {
   private readonly dir: string
   private readonly layout?: string
   private readonly cache: boolean
-  private readonly files = new Map<string, CompiledTemplate>()
+  private readonly files = new Map<string, ICompiledTemplate>()
 
-  constructor(options: MailRendererOptions) {
+  constructor(options: IMailRendererOptions) {
     this.dir = resolve(options.dir)
     this.layout = options.layout
     this.cache = options.cache
@@ -63,8 +63,8 @@ export class MailRenderer {
   async render(
     name: string,
     context: Record<string, unknown> = {},
-    { locale }: MailRenderContext = {},
-  ): Promise<RenderedTemplate> {
+    { locale }: IMailRenderContext = {},
+  ): Promise<IRenderedTemplate> {
     this.assertName(name)
     this.assertLocale(locale)
 
@@ -97,7 +97,7 @@ export class MailRenderer {
   }
 
   /** 正文套布局：html 布局缺失直接报错；text 布局可选，缺省返回正文 */
-  private async renderFile(template: CompiledTemplate, context: Record<string, unknown>, locale?: string) {
+  private async renderFile(template: ICompiledTemplate, context: Record<string, unknown>, locale?: string) {
     const body = template.render(context)
 
     if (this.layout === undefined) {
@@ -120,7 +120,7 @@ export class MailRenderer {
   }
 
   /** `name.zh-CN.html`、`name.zh.html`、`name.html`：语言越具体越优先 */
-  private candidates(name: string, kind: TemplateKind, locale?: string) {
+  private candidates(name: string, kind: ITemplateKind, locale?: string) {
     const tags: string[] = []
     for (
       let tag = locale ?? '';
@@ -135,7 +135,7 @@ export class MailRenderer {
     ]
   }
 
-  private async find(name: string, kind: TemplateKind, locale?: string) {
+  private async find(name: string, kind: ITemplateKind, locale?: string) {
     for (const candidate of this.candidates(name, kind, locale)) {
       const template = await this.load(candidate, kind)
       if (template) {
@@ -145,7 +145,7 @@ export class MailRenderer {
     return undefined
   }
 
-  private async load(file: string, kind: TemplateKind) {
+  private async load(file: string, kind: ITemplateKind) {
     const path = join(this.dir, file)
     if (!path.startsWith(this.dir + sep)) {
       throw new MailTemplateError(`模板文件越界：${file}`)
@@ -171,9 +171,9 @@ export class MailRenderer {
     return this.read(path, file, kind, info.mtimeMs)
   }
 
-  private async read(path: string, file: string, kind: TemplateKind, mtimeMs: number) {
+  private async read(path: string, file: string, kind: ITemplateKind, mtimeMs: number) {
     const source = await readFile(path, 'utf8')
-    const template: CompiledTemplate = {
+    const template: ICompiledTemplate = {
       source,
       kind,
       mtimeMs,

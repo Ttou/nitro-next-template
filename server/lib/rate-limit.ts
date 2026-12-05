@@ -6,7 +6,7 @@ import { ErrorEnum } from '~server/core/constants/enums'
 /** 限流计数命名空间：不出现在缓存监控页，也不会被「清空缓存」误删 */
 const RATE_LIMIT_NAMESPACE = 'ratelimit'
 
-interface RateLimitOptions {
+interface IRateLimitOptions {
   /** 计数键，必须带上限流维度（如用户 ID） */
   key: string
   /** 窗口内允许的最大次数 */
@@ -28,7 +28,7 @@ export async function assertRateLimit({
   limit,
   windowSeconds,
   namespace = RATE_LIMIT_NAMESPACE,
-}: RateLimitOptions): Promise<void> {
+}: IRateLimitOptions): Promise<void> {
   const count = await resolve(CacheService).incr(key, windowSeconds, { namespace })
 
   if (count > limit) {

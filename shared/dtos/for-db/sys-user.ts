@@ -1,5 +1,5 @@
 import type { SysUser } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -21,20 +21,20 @@ export const sysUserEntityExcludeRelationSchema = lazySchema(() => ((baseEntityS
   isEmailVerified: enumField(YesOrNoEnumValues).describe('邮箱是否已验证'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-})) satisfies EntityDtoSchema<SysUser>))
+})) satisfies IEntityDtoSchema<SysUser>))
 
-export type SysUserEntityExcludeRelationDto = z.infer<ReturnType<typeof sysUserEntityExcludeRelationSchema>>
+export type ISysUserEntityExcludeRelationDto = z.infer<ReturnType<typeof sysUserEntityExcludeRelationSchema>>
 
 /**
  * 系统用户（不含关联、不含密码）
  */
 export const sysUserEntityNoPasswordSchema = lazySchema(() => sysUserEntityExcludeRelationSchema().omit({ password: true }))
 
-export type SysUserEntityNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoPasswordSchema>>
+export type ISysUserEntityNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoPasswordSchema>>
 
 /**
  * 系统用户分页项
  */
-export const sysUserEntityNoRelationsNoPasswordSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'SysUserEntityNoRelationsNoPasswordDto' }))
+export const sysUserEntityNoRelationsNoPasswordSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'ISysUserEntityNoRelationsNoPasswordDto' }))
 
-export type SysUserEntityNoRelationsNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoRelationsNoPasswordSchema>>
+export type ISysUserEntityNoRelationsNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoRelationsNoPasswordSchema>>

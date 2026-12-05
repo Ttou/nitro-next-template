@@ -1,5 +1,5 @@
 import type { SysLoginLog } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { dateTimeField, defineSchema, lazySchema } from '~shared/utils'
 
@@ -19,9 +19,9 @@ export const userAgentSerSchema = lazySchema(() => defineSchema(z.object({
   engineVersion: z.string().optional().describe('浏览器引擎版本'),
   osName: z.string().optional().describe('操作系统名称'),
   osVersion: z.string().optional().describe('操作系统版本'),
-}), { id: 'UserAgentSerDto' }))
+}), { id: 'IUserAgentSerDto' }))
 
-export type UserAgentSerDto = z.infer<ReturnType<typeof userAgentSerSchema>>
+export type IUserAgentSerDto = z.infer<ReturnType<typeof userAgentSerSchema>>
 
 /**
  * 系统登录日志
@@ -37,6 +37,6 @@ export const sysLoginLogEntitySchema = lazySchema(() => ((defineSchema(z.object(
   errorMsg: z.string().nullish().describe('错误信息'),
   operateTime: dateTimeField('操作时间'),
   costTime: z.number().describe('耗时'),
-}), { id: 'SysLoginLogEntityDto' })) satisfies EntityDtoSchema<SysLoginLog>))
+}), { id: 'ISysLoginLogEntityDto' })) satisfies IEntityDtoSchema<SysLoginLog>))
 
-export type SysLoginLogEntityDto = z.infer<ReturnType<typeof sysLoginLogEntitySchema>>
+export type ISysLoginLogEntityDto = z.infer<ReturnType<typeof sysLoginLogEntitySchema>>

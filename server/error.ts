@@ -11,28 +11,28 @@ import { logger as rootLogger } from '~server/lib/logger'
  */
 const logger = rootLogger.child({ context: 'error' })
 
-interface ValidationIssue {
+interface IValidationIssue {
   message?: string
 }
 
-interface ErrorLike {
+interface IErrorLike {
   status?: number
   statusCode?: number
   message?: string
   name?: string
   data?: {
-    issues?: ValidationIssue[]
+    issues?: IValidationIssue[]
   }
 }
 
 /** h3 校验失败把中文消息放在 data.issues[0]，与现有 StandardSchemaValidationPipe 对齐 */
-function resolveMessage(error: ErrorLike): string {
+function resolveMessage(error: IErrorLike): string {
   const issueMessage = error.data?.issues?.[0]?.message
   return issueMessage || error.message || ErrorEnum.label(ErrorEnum.INTERNAL_SERVER_ERROR)
 }
 
 /** 显式抛出的 HTTPError：文案是人工写好的，可以回显 */
-function isDeliberateHttpError(error: ErrorLike): boolean {
+function isDeliberateHttpError(error: IErrorLike): boolean {
   return error instanceof HTTPError || error.name === 'HTTPError'
 }
 
@@ -43,7 +43,7 @@ function isDeliberateHttpError(error: ErrorLike): boolean {
  * 5xx 一律不回显原始 message：SQL 片段、内部路径与依赖错误信息不能外泄，
  * 完整错误只进日志。唯一例外是显式抛出的 HTTPError（如容器关闭期的 503）。
  */
-export default async function errorHandler(error: ErrorLike, _event: H3Event): Promise<Response> {
+export default async function errorHandler(error: IErrorLike, _event: H3Event): Promise<Response> {
   const uniqueMessage = getUniqueConstraintMessage(error)
   const status = uniqueMessage
     ? 400

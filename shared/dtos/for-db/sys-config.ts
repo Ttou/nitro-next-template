@@ -1,5 +1,5 @@
 import type { SysConfig } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -16,6 +16,6 @@ export const sysConfigEntitySchema = lazySchema(() => ((defineSchema(baseEntityS
   isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
   isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
   remark: z.string().nullish().describe('备注'),
-}), { id: 'SysConfigEntityDto' })) satisfies EntityDtoSchema<SysConfig>))
+}), { id: 'ISysConfigEntityDto' })) satisfies IEntityDtoSchema<SysConfig>))
 
-export type SysConfigEntityDto = z.infer<ReturnType<typeof sysConfigEntitySchema>>
+export type ISysConfigEntityDto = z.infer<ReturnType<typeof sysConfigEntitySchema>>

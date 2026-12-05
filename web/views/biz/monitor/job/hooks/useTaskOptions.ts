@@ -1,13 +1,13 @@
 import { ref } from 'vue'
 
-interface TaskOption {
+interface ITaskOption {
   jobKey: string
   jobName: string
 }
 
 /** 加载可调度的任务处理器选项，供新增/编辑表单与筛选下拉使用 */
 export function useTaskOptions() {
-  const taskOptions = ref<TaskOption[]>([])
+  const taskOptions = ref<ITaskOption[]>([])
 
   async function loadTaskOptions() {
     try {

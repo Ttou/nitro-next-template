@@ -11,15 +11,15 @@ import { defineSchema, lazySchema } from '~shared/utils'
 export const assignMenuForRoleReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('角色ID'),
   menuIds: uuidArray('ID格式不正确', 'ID数组不能为空').describe('菜单ID数组'),
-}), { id: 'AssignMenuForRoleReqDto' }))
+}), { id: 'IAssignMenuForRoleReqDto' }))
 
-export type AssignMenuForRoleReqDto = z.infer<ReturnType<typeof assignMenuForRoleReqSchema>>
+export type IAssignMenuForRoleReqDto = z.infer<ReturnType<typeof assignMenuForRoleReqSchema>>
 
 /**
  * 查询角色已分配菜单请求
  */
 export const findAssignedMenuForRoleReqSchema = lazySchema(() => defineSchema(z.object({
   id: uuid('ID格式不正确').describe('角色ID'),
-}), { id: 'FindAssignedMenuForRoleReqDto' }))
+}), { id: 'IFindAssignedMenuForRoleReqDto' }))
 
-export type FindAssignedMenuForRoleReqDto = z.infer<ReturnType<typeof findAssignedMenuForRoleReqSchema>>
+export type IFindAssignedMenuForRoleReqDto = z.infer<ReturnType<typeof findAssignedMenuForRoleReqSchema>>

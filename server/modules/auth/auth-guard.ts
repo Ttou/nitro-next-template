@@ -1,6 +1,6 @@
 import type { H3Event, Middleware } from 'nitro/h3'
 import type { XltAuth } from '~server/core/xlt'
-import type { ContextCurrentUser, RequestContext } from './request-context'
+import type { IContextCurrentUser, RequestContext } from './request-context'
 import type { UserSnapshotService } from './user-snapshot'
 import { XltMode } from '@xlt-token/core'
 import { HTTPError } from 'nitro/h3'
@@ -95,7 +95,7 @@ export class AuthGuard extends Component<{
       })
   }
 
-  #assertPasswordNotExpired(pathname: string, user: ContextCurrentUser): void {
+  #assertPasswordNotExpired(pathname: string, user: IContextCurrentUser): void {
     if (!user.passwordExpired) {
       return
     }

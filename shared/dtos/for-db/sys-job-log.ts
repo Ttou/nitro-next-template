@@ -1,5 +1,5 @@
 import type { SysJobLog } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
+import type { IEntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { JobRunStatusEnumValues, JobTriggerTypeEnumValues } from '~shared/enums'
 import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
@@ -20,6 +20,6 @@ export const sysJobLogEntitySchema = lazySchema(() => ((defineSchema(z.object({
   startedAt: dateTimeField('开始时间'),
   endedAt: dateTimeField('结束时间').nullish(),
   costTime: z.number().describe('耗时（毫秒）'),
-}), { id: 'SysJobLogEntityDto' })) satisfies EntityDtoSchema<SysJobLog>))
+}), { id: 'ISysJobLogEntityDto' })) satisfies IEntityDtoSchema<SysJobLog>))
 
-export type SysJobLogEntityDto = z.infer<ReturnType<typeof sysJobLogEntitySchema>>
+export type ISysJobLogEntityDto = z.infer<ReturnType<typeof sysJobLogEntitySchema>>

@@ -12,7 +12,7 @@ import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
 import { SysConfigService } from '~server/modules/system/sys-config'
 
 /** 密码策略 */
-export interface PasswordPolicy {
+export interface IPasswordPolicy {
   /** 禁止复用最近 N 次密码，0 表示不保留历史 */
   historyCount: number
   /** 密码有效期（天），0 表示永不过期 */
@@ -20,7 +20,7 @@ export interface PasswordPolicy {
 }
 
 /** 只需要查询/写入能力的执行器：兼容 `db` 与事务内的 `tx` */
-type DbExecutor = Pick<DrizzleDatabase, 'select' | 'delete' | 'insert'>
+type IDbExecutor = Pick<DrizzleDatabase, 'select' | 'delete' | 'insert'>
 
 /** 未配置历史次数时的默认保留条数 */
 const DEFAULT_HISTORY_COUNT = 5
@@ -47,7 +47,7 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
   static override readonly order = 110
 
   /** 读取密码历史与有效期配置，走参数缓存避免每次改密都查库 */
-  async getPolicy(): Promise<PasswordPolicy> {
+  async getPolicy(): Promise<IPasswordPolicy> {
     const [historyCount, expireDays] = await Promise.all([
       resolve(SysConfigService).getValue('sys.password.historyCount'),
       resolve(SysConfigService).getValue('sys.password.expireDays'),
@@ -143,7 +143,7 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
    * 使用调用方传入的数据库句柄：密码历史裁剪、新历史写入与用户密码更新必须在同一事务内，
    * 失败时一起回滚，避免历史已被清理但密码未生效。
    */
-  async recordChange(executor: DbExecutor, userId: string, oldPasswordHash: string): Promise<void> {
+  async recordChange(executor: IDbExecutor, userId: string, oldPasswordHash: string): Promise<void> {
     const { historyCount } = await this.getPolicy()
 
     if (historyCount <= 0) {

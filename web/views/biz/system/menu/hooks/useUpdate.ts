@@ -1,12 +1,12 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemMenuReqDto } from '~web/apis/globals'
+import type { IUpdateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
 import { updateSystemMenuReqSchema } from '~shared/dtos'
 import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
 
-interface UseUpdateParams {
+interface IUseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
   columns: ComputedRef<PlusColumn[]>
   getTree: () => Promise<void>
@@ -15,9 +15,9 @@ interface UseUpdateParams {
 /**
  * 系统菜单编辑抽屉：回显行数据并刷新菜单树，提交成功后刷新列表。
  */
-export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
+export function useUpdate({ pageInstance, columns, getTree }: IUseUpdateParams) {
   const updateVisible = ref(false)
-  const updateValues = ref<UpdateSystemMenuReqDto>(emptyPayload())
+  const updateValues = ref<IUpdateSystemMenuReqDto>(emptyPayload())
   const updateConfirmLoading = ref(false)
 
   const updateDrawerProps = computed(() => ({
@@ -34,7 +34,7 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
   }))
 
   /** 打开编辑抽屉并回显，等待菜单树加载完成后再放开确认按钮 */
-  async function showUpdate(params: Partial<UpdateSystemMenuReqDto>) {
+  async function showUpdate(params: Partial<IUpdateSystemMenuReqDto>) {
     Object.assign(updateValues.value, params)
     updateVisible.value = true
 
@@ -52,7 +52,7 @@ export function useUpdate({ pageInstance, columns, getTree }: UseUpdateParams) {
       updateConfirmLoading.value = true
 
       await Apis.SystemMenu.update({
-        data: toPayload<UpdateSystemMenuReqDto>(values),
+        data: toPayload<IUpdateSystemMenuReqDto>(values),
       })
 
       updateValues.value = Object.create({})

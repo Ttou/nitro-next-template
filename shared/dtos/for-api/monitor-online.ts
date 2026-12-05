@@ -13,17 +13,17 @@ import { defineSchema, lazySchema } from '~shared/utils'
 export const findMonitorOnlinePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
   userName: optionalText().describe('用户名'),
   nickName: optionalText().describe('昵称'),
-}), { id: 'FindMonitorOnlinePageReqDto' }))
+}), { id: 'IFindMonitorOnlinePageReqDto' }))
 
-export type FindMonitorOnlinePageReqDto = z.infer<ReturnType<typeof findMonitorOnlinePageReqSchema>>
+export type IFindMonitorOnlinePageReqDto = z.infer<ReturnType<typeof findMonitorOnlinePageReqSchema>>
 
 /**
  * 在线用户分页项响应传输对象
  */
-export const findMonitorOnlinePageItemResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'FindMonitorOnlinePageItemResDto' }))
+export const findMonitorOnlinePageItemResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'IFindMonitorOnlinePageItemResDto' }))
 
-export type FindMonitorOnlinePageItemResDto = z.infer<ReturnType<typeof findMonitorOnlinePageItemResSchema>>
+export type IFindMonitorOnlinePageItemResDto = z.infer<ReturnType<typeof findMonitorOnlinePageItemResSchema>>
 
-export const findMonitorOnlinePageResSchema = lazySchema(() => pageResSchema('FindMonitorOnlinePageResDto', findMonitorOnlinePageItemResSchema()))
+export const findMonitorOnlinePageResSchema = lazySchema(() => pageResSchema('IFindMonitorOnlinePageResDto', findMonitorOnlinePageItemResSchema()))
 
-export type FindMonitorOnlinePageResDto = z.infer<ReturnType<typeof findMonitorOnlinePageResSchema>>
+export type IFindMonitorOnlinePageResDto = z.infer<ReturnType<typeof findMonitorOnlinePageResSchema>>
