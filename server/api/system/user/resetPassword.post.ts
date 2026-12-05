@@ -6,6 +6,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
@@ -54,6 +55,9 @@ export default defineValidatedHandler({
         message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
       })
     }
+
+    // 重置密码属于高危写操作，目标账号必须在当前数据范围内
+    await resolve(DataScopeService).assertUserAccessible(id)
 
     await resolve(PasswordPolicyService).assertNotReused(oldRecord, password)
 

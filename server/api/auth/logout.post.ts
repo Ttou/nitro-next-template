@@ -1,4 +1,5 @@
-import { defineHandler } from 'nitro/h3'
+import { defineHandler, HTTPError } from 'nitro/h3'
+import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { XltAuth } from '~server/container/infra/xlt'
 import { createXltHttpContext } from '~server/container/modules/auth/http-context'
@@ -17,6 +18,14 @@ export default defineHandler({
   async handler(event) {
     const { stpLogic } = resolve(XltAuth).instance
     const token = await stpLogic.getTokenValue(createXltHttpContext(event))
-    await stpLogic.logout(token!)
+
+    if (!token) {
+      throw new HTTPError({
+        status: 401,
+        message: ErrorEnum.label(ErrorEnum.TOKEN_INVALID_ERROR),
+      })
+    }
+
+    await stpLogic.logout(token)
   },
 })

@@ -36,6 +36,12 @@ const MAX_REGISTER_PER_IP = 5
 /** 注册计数窗口（秒） */
 const REGISTER_WINDOW_SECONDS = 10 * 60
 
+/** 同一 IP 在窗口期内可触发的找回 / 激活邮件次数上限 */
+const MAX_MAIL_REQUESTS_PER_IP = 10
+
+/** 发信请求计数窗口（秒） */
+const MAIL_REQUEST_WINDOW_SECONDS = 10 * 60
+
 /** 验证码缓存有效期（秒），领取接口与尝试计数共用 */
 export const CAPTCHA_TTL_SECONDS = 3 * 60
 
@@ -214,8 +220,20 @@ export class AuthSecurityService extends Component {
     await this.#cache().incr(`ip:${ip}`, IP_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
   }
 
-  async clearFailure(userName: string): Promise<void> {
-    await this.#cache().delete([`fail:${userName}`], { namespace: LOGIN_NAMESPACE })
+  /**
+   * 登录成功后清空失败计数。
+   *
+   * IP 计数必须一并清除：否则同一出口 IP（NAT / 办公网）累计的失败会在窗口内
+   * 一直保留，把随后正常登录的用户一起拖进 429。
+   */
+  async clearFailure(userName: string, ip?: string): Promise<void> {
+    const keys = [`fail:${userName}`]
+
+    if (ip) {
+      keys.push(`ip:${ip}`)
+    }
+
+    await this.#cache().delete(keys, { namespace: LOGIN_NAMESPACE })
   }
 
   /** 邮件发送频率限制：同一邮箱 5 分钟一封、每天最多 10 封，超限静默跳过 */
@@ -230,6 +248,22 @@ export class AuthSecurityService extends Component {
     const count = await cache.incr(`${kind}:daily:${email}`, FORGOT_DAILY_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     return count <= FORGOT_DAILY_MAX
+  }
+
+  /**
+   * 无登录态发信接口的 IP 限流（找回密码 / 重发激活）。
+   *
+   * 单邮箱冷却挡不住「换邮箱批量触发」：不加按 IP 的额度，匿名请求就能刷爆 SMTP 额度。
+   */
+  async assertMailRequestAllowed(ip: string): Promise<void> {
+    const count = await this.#cache().incr(`mail:req:${ip}`, MAIL_REQUEST_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
+
+    if (count > MAX_MAIL_REQUESTS_PER_IP) {
+      throw new HTTPError({
+        status: 429,
+        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
+      })
+    }
   }
 
   /** 记录一次验证码失败：达到尝试上限即作废该验证码，并按需累加 IP 失败次数 */

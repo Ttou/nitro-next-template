@@ -415,6 +415,9 @@ export async function initContainer(): Promise<void> {
     for (const Type of components) {
       initialized.add(Type.key)
     }
+
+    // 依赖顺序必须在标记 ready 之前校验：失败时走同一段回滚，避免留下半启动的连接池
+    assertDependencyOrder(components)
   }
   catch (error) {
     await rollback()
@@ -433,8 +436,6 @@ export async function initContainer(): Promise<void> {
       `容器初始化失败：${failures.map(failure => failure.key).join('、')}`,
     )
   }
-
-  assertDependencyOrder(components)
 
   logger.info('容器初始化完成')
 }

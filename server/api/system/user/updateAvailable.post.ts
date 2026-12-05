@@ -6,6 +6,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { OperLogService } from '~server/container/modules/log/oper-log'
@@ -52,6 +53,9 @@ export default defineValidatedHandler({
         message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
       })
     }
+
+    // 启用 / 禁用同样受数据范围约束
+    await resolve(DataScopeService).assertUserAccessible(id)
 
     if (resolve(RequestContext).requireCurrentUser().id === id && isAvailable === YesOrNoEnum.NO) {
       throw new HTTPError({

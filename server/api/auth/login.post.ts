@@ -86,7 +86,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await resolve(AuthSecurityService).clearFailure(dto.userName)
+    await resolve(AuthSecurityService).clearFailure(dto.userName, ip)
 
     return await resolve(XltAuth).instance.stpLogic.login(oldRecord.id)
   },

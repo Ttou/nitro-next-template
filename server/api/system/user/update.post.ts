@@ -6,6 +6,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { OperLogService } from '~server/container/modules/log/oper-log'
@@ -49,6 +50,11 @@ export default defineValidatedHandler({
         message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
       })
     }
+
+    // 写操作必须按数据范围校验目标账号，且不能授予超出自身持有的角色
+    const dataScope = resolve(DataScopeService)
+    await dataScope.assertUserAccessible(id)
+    await dataScope.assertRolesGrantable(roleIds)
 
     // 与 updateAvailable 保持一致：不允许通过编辑表单把当前登录用户改成停用，避免自锁
     if (resolve(RequestContext).requireCurrentUser().id === id && rest.isAvailable === YesOrNoEnum.NO) {

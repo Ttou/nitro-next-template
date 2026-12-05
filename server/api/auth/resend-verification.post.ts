@@ -5,6 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthMailService } from '~server/container/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
+import { getClientIp } from '~server/lib/client-ip'
 import { openAPIResponses } from '~server/lib/openapi'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -24,6 +25,9 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { email } = await event.req.json()
+
+    // 与找回密码一致：匿名发信按 IP 限额
+    await resolve(AuthSecurityService).assertMailRequestAllowed(getClientIp(event))
 
     const [user] = await resolve(Database).client.select().from(sysUser).where(and(
       eq(sysUser.email, email),

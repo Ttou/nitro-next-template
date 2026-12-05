@@ -5,6 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthMailService } from '~server/container/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
+import { getClientIp } from '~server/lib/client-ip'
 import { openAPIResponses } from '~server/lib/openapi'
 import { forgotPasswordReqSchema, forgotPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -28,6 +29,9 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { email } = await event.req.json()
+
+    // 匿名可触发的发信接口必须按 IP 限额，避免换邮箱批量发信
+    await resolve(AuthSecurityService).assertMailRequestAllowed(getClientIp(event))
 
     const [user] = await resolve(Database).client.select().from(sysUser).where(and(
       eq(sysUser.email, email),

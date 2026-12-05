@@ -5,6 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { OperLogService } from '~server/container/modules/log/oper-log'
@@ -44,6 +45,12 @@ export default defineValidatedHandler({
 
     if (oldRecords.length === 0) {
       return
+    }
+
+    // 删除同样受数据范围约束：范围外的账号一律拒绝
+    const dataScope = resolve(DataScopeService)
+    for (const record of oldRecords) {
+      await dataScope.assertUserAccessible(record.id)
     }
 
     await resolve(Database).client.update(sysUser).set({

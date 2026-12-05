@@ -1,8 +1,10 @@
 import type { SQL } from 'drizzle-orm'
 import type { Database } from '~server/container/infra/db'
 import type { RequestContext } from './request-context'
-import { eq, inArray, or } from 'drizzle-orm'
-import { relUserDept, sysDept, sysUser } from '~db/schema'
+import { and, eq, inArray, or } from 'drizzle-orm'
+import { HTTPError } from 'nitro/h3'
+import { relUserDept, relUserRole, sysDept, sysUser } from '~db/schema'
+import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -119,5 +121,70 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
         ? inArray(table.id, deptUserIds)
         : undefined,
     ) ?? null
+  }
+
+  /** 当前用户是否不受数据范围限制（任一角色为「全部数据」） */
+  isUnrestricted(): boolean {
+    return this.deps.requestContext.requireCurrentUser().dataScopes.some(item => item.scope === DataScopeEnum.ALL)
+  }
+
+  /**
+   * 写操作的目标用户必须落在当前用户的数据范围内。
+   *
+   * 列表查询已按范围过滤，但更新 / 删除 / 重置密码只按 id 定位目标；不补这一步，
+   * 受限角色（如部门管理员）就能操作范围外的账号，并通过重设角色给自己提权。
+   * 本人永远放行，避免用户无法编辑自己的资料。
+   */
+  async assertUserAccessible(targetUserId: string): Promise<void> {
+    const user = this.deps.requestContext.requireCurrentUser()
+
+    if (targetUserId === user.id || this.isUnrestricted()) {
+      return
+    }
+
+    const filter = await this.getFilter()
+    const [record] = await this.deps.db.client
+      .select({ id: sysUser.id })
+      .from(sysUser)
+      .where(and(
+        eq(sysUser.id, targetUserId),
+        eq(sysUser.isDelete, YesOrNoEnum.NO),
+        filter(sysUser) ?? undefined,
+      ))
+      .limit(1)
+
+    if (!record) {
+      throw new HTTPError({
+        status: 403,
+        message: ErrorEnum.label(ErrorEnum.FORBIDDEN_ERROR),
+      })
+    }
+  }
+
+  /**
+   * 角色分配不能超出操作者自身持有范围。
+   *
+   * 只有「全部数据」的角色可以任意分配；其余角色只能分配自己已拥有的角色，
+   * 否则拥有用户编辑权限的普通管理员可以给自己或他人授予管理员角色。
+   */
+  async assertRolesGrantable(roleIds: string[]): Promise<void> {
+    if (roleIds.length === 0 || this.isUnrestricted()) {
+      return
+    }
+
+    const user = this.deps.requestContext.requireCurrentUser()
+    const owned = await this.deps.db.client
+      .select({ roleId: relUserRole.roleId })
+      .from(relUserRole)
+      .where(eq(relUserRole.userId, user.id))
+    const ownedIds = new Set(owned.map(item => item.roleId))
+    const illegal = roleIds.filter(roleId => !ownedIds.has(roleId))
+
+    if (illegal.length > 0) {
+      throw new HTTPError({
+        status: 403,
+        message: '只能分配自己已拥有的角色',
+      })
+    }
   }
 }

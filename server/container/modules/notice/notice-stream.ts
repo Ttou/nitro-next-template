@@ -11,12 +11,17 @@ import type { Redis } from 'ioredis'
 import type { AppConfigService } from '~server/container/infra/config'
 import type { RedisClient } from '~server/container/infra/redis'
 import { EventEmitter } from 'node:events'
+import { HTTPError } from 'nitro/h3'
+import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('notice-stream')
 
 export type NoticeStreamEventType = 'created' | 'updated' | 'removed'
+
+/** 单进程允许的并发 SSE 连接上限：每个连接占一条 socket 与一个事件监听器 */
+const MAX_CONNECTIONS = 500
 
 /** 通知公告变更信号：单条订阅连接 + 进程内扇出 */
 export class NoticeStreamService extends Component<{
@@ -26,8 +31,9 @@ export class NoticeStreamService extends Component<{
   static override readonly key = 'noticeStream'
   static override readonly order = 250
 
-  /** SSE 连接数即监听者数量，不设上限 */
+  /** SSE 连接数即监听者数量，设上限避免单个账号耗尽 socket 与内存 */
   #emitter = new EventEmitter()
+  #active = 0
   #subscriber: Redis | undefined
   #pending: Promise<void> | undefined
 
@@ -68,10 +74,26 @@ export class NoticeStreamService extends Component<{
 
   /** 订阅变更信号，返回取消订阅函数；SSE 连接关闭时必须调用 */
   async subscribe(listener: (message: string) => void): Promise<() => void> {
+    if (this.#active >= MAX_CONNECTIONS) {
+      throw new HTTPError({
+        status: 429,
+        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
+      })
+    }
+
     await this.#ensureSubscriber()
+    this.#active++
     this.#emitter.on('change', listener)
 
+    let released = false
+
     return () => {
+      if (released) {
+        return
+      }
+
+      released = true
+      this.#active--
       this.#emitter.off('change', listener)
     }
   }

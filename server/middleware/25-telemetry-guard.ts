@@ -17,6 +17,12 @@ const WINDOW_SECONDS = 60
 /** 同 IP 每分钟上报次数上限 */
 const MAX_REQUESTS_PER_WINDOW = 120
 
+/** 同 IP 每日上报次数上限：只有分钟级限额时，持续低速请求仍可长期放大存储成本 */
+const MAX_REQUESTS_PER_DAY = 5_000
+
+/** 每日计数窗口（秒） */
+const DAY_SECONDS = 24 * 60 * 60
+
 /**
  * 遥测上报守卫：体积上限 + 按 IP 限流
  *
@@ -32,13 +38,20 @@ export default async function telemetryGuard(event: H3Event, next: () => unknown
   assertBodySize(event, MAX_BODY_BYTES)
 
   try {
-    const requests = await resolve(CacheService).incr(
-      `req:${getClientIp(event)}`,
-      WINDOW_SECONDS,
-      { namespace: 'telemetry' },
-    )
+    const cache = resolve(CacheService)
+    const ip = getClientIp(event)
+    const requests = await cache.incr(`req:${ip}`, WINDOW_SECONDS, { namespace: 'telemetry' })
 
     if (requests > MAX_REQUESTS_PER_WINDOW) {
+      throw new HTTPError({
+        status: 429,
+        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
+      })
+    }
+
+    const daily = await cache.incr(`req:day:${ip}`, DAY_SECONDS, { namespace: 'telemetry' })
+
+    if (daily > MAX_REQUESTS_PER_DAY) {
       throw new HTTPError({
         status: 429,
         message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),

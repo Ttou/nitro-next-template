@@ -301,7 +301,9 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     const db = this.deps.db.client
     const records = await db
       .select({
+        id: sysStorageFile.id,
         key: sysStorageFile.key,
+        ownerId: sysStorageFile.ownerId,
       })
       .from(sysStorageFile)
       .where(inArray(sysStorageFile.id, dto.ids))
@@ -309,6 +311,9 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     if (!records.length) {
       return
     }
+
+    // 与单文件访问一致：没有文件管理权限时只能删除自己上传的文件
+    this.#assertCanManageAll(records)
 
     await db
       .delete(sysStorageFile)
@@ -482,6 +487,22 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     const canManage = currentUser.permissions?.includes(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
 
     if (record.ownerId !== currentUser.id && !canManage) {
+      throw new HTTPError({
+        status: 403,
+        message: ErrorEnum.label(ErrorEnum.FORBIDDEN_ERROR),
+      })
+    }
+  }
+
+  /** 批量删除前的归属校验：无文件管理权限时不允许删除他人文件 */
+  #assertCanManageAll(records: { ownerId: string }[]) {
+    const currentUser = this.deps.requestContext.requireCurrentUser()
+
+    if (currentUser.permissions?.includes(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)) {
+      return
+    }
+
+    if (records.some(record => record.ownerId !== currentUser.id)) {
       throw new HTTPError({
         status: 403,
         message: ErrorEnum.label(ErrorEnum.FORBIDDEN_ERROR),

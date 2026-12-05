@@ -52,6 +52,9 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: nitro_template
+          # 与 .config.dev.yaml 的运行期账号保持一致，否则契约 job 的 pnpm dev 连不上库
+          MYSQL_USER: nitro_app
+          MYSQL_PASSWORD: nitro_app
         ports:
           - 3306:3306
         options: >-
