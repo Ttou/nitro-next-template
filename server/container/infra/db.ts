@@ -37,6 +37,7 @@ export class Database extends Component<{ config: AppConfigService }> {
   }
 
   override async dispose(): Promise<void> {
-    await this.#client.$client.end()
+    // 初始化未完成（回滚场景）时没有连接池可关
+    await this.#client?.$client.end()
   }
 }

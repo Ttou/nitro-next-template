@@ -16,8 +16,6 @@ export const OperLogBusinessTypeEnum = Enum({
   UPLOAD: { label: '上传', value: '9' },
 } as const)
 
-export const OperLogBusinessTypeEnumMap = OperLogBusinessTypeEnum.toMap({ keySelector: 'key', valueSelector: 'value' })
-
 export const OperLogBusinessTypeEnumValues = OperLogBusinessTypeEnum.values
 
 export type IOperLogBusinessTypeEnum = typeof OperLogBusinessTypeEnum.valueType

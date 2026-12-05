@@ -1,9 +1,9 @@
 import type { SysUser } from '~db/schema'
 import type { MailService } from '~server/container/infra/mail'
 import type { XltAuth } from '~server/container/infra/xlt'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
+import { resolve } from '~server/container/registry'
 import { logger } from '~server/lib/logger'
 
 /** 邮箱激活临时令牌有效期 */

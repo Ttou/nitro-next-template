@@ -12,7 +12,7 @@ export const sysConfig = mysqlTable('sys_config', {
   isDelete: enumColumn('is_delete', YesOrNoEnumValues).notNull().default(YesOrNoEnum.NO),
   remark: varchar('remark', { length: 255 }),
 }, t => [
-  uniqueIndex('sys_config_config_key_unique').on(t.configKey),
+  uniqueIndex('sys_config_config_key_is_delete_unique').on(t.configKey, t.isDelete),
 ])
 
 export type SysConfig = typeof sysConfig.$inferSelect

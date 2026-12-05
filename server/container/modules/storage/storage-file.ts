@@ -14,6 +14,8 @@ import { sysStorageFile, sysUser } from '~db/schema'
 import { buildStorageKey } from '~server/constants'
 import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
+import { parseFilterTime } from '~server/lib/date-range'
+import { probeImageSize } from '~server/lib/image-size'
 import { logger } from '~server/lib/logger'
 import { publicObjectUrl, SIGNED_URL_EXPIRES_IN, signedGetUrl } from '~server/lib/s3'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3/object'
@@ -25,6 +27,14 @@ const IMAGE_MAX_EDGE = 1920
 
 /** WebP 编码质量 */
 const IMAGE_QUALITY = 82
+
+/**
+ * 解码后的像素上限。
+ *
+ * 请求体限制只约束压缩后的字节数，一张 20MB 的 PNG 仍可能解出数百兆像素；
+ * 40MP 的 RGBA 缓冲约 160MB，超过即拒绝处理，避免主线程内存尖峰。
+ */
+const MAX_IMAGE_PIXELS = 40_000_000
 
 /**
  * 可压缩的图片类型
@@ -44,6 +54,11 @@ const COMPRESSIBLE_IMAGE_TYPES = new Set([
 const INLINE_PREVIEW_TYPES = new Set([
   'application/pdf',
 ])
+
+/** 像素数是否超出上限，解码前后共用同一套判定 */
+function exceedsPixelLimit(size: { width: number, height: number }): boolean {
+  return size.width * size.height > MAX_IMAGE_PIXELS
+}
 
 export interface UploadRecord {
   key: string
@@ -158,6 +173,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
    * 压缩图片：最长边限制在 1920，需要时等比缩小并统一转 WebP
    *
    * 压缩后体积未变小则保留原文件，避免小图反而变大；解码失败同样保留原文件。
+   * 超大图在解码前按文件头拦截，探测不到的格式解码后再校验一次。
    */
   async compressImage(file: UploadSource, visibility: IStorageVisibilityEnum, biz: IStorageBizEnum): Promise<UploadSource> {
     if (!COMPRESSIBLE_IMAGE_TYPES.has(file.contentType)) {
@@ -166,7 +182,23 @@ export class StorageFileService extends Component<{ db: Database, requestContext
 
     try {
       const source = await getObjectBuffer(file.key)
+
+      // 解码前按文件头拦掉超大图：像素数与压缩后的字节数无关，等到解码就晚了
+      const probed = probeImageSize(source)
+
+      if (probed && exceedsPixelLimit(probed)) {
+        logger.warn(`图片像素数超限（${probed.width}×${probed.height}），保留原文件不压缩`)
+        return file
+      }
+
       const image = await loadImage(source)
+
+      // AVIF / HEIC 等格式探测不到头部，解码后补一次校验
+      if (exceedsPixelLimit(image)) {
+        logger.warn(`图片像素数超限（${image.width}×${image.height}），保留原文件不压缩`)
+        return file
+      }
+
       const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(image.width, image.height))
       const width = Math.max(1, Math.round(image.width * scale))
       const height = Math.max(1, Math.round(image.height * scale))
@@ -214,8 +246,8 @@ export class StorageFileService extends Component<{ db: Database, requestContext
         ? eq(sysStorageFile.visibility, rest.visibility)
         : undefined,
       rest.beginTime
-        ? and(gte(sysStorageFile.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysStorageFile.createdAt, new Date(rest.endTime))
+        ? and(gte(sysStorageFile.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
+            ? lte(sysStorageFile.createdAt, parseFilterTime(rest.endTime, 'end'))
             : undefined)
         : undefined,
     )
@@ -365,12 +397,30 @@ export class StorageFileService extends Component<{ db: Database, requestContext
     }
 
     const source = await getObjectBuffer(record.key)
+
+    // 解码前按文件头拦掉超大图，避免解码炸弹
+    const probed = probeImageSize(source)
+
+    if (probed && exceedsPixelLimit(probed)) {
+      throw new HTTPError({
+        status: 400,
+        message: `图片像素数超出上限（最大 ${MAX_IMAGE_PIXELS / 1_000_000}MP）`,
+      })
+    }
+
     const image = await loadImage(source).catch(() => {
       throw new HTTPError({
         status: 400,
         message: '图片解码失败，无法裁剪',
       })
     })
+
+    if (exceedsPixelLimit(image)) {
+      throw new HTTPError({
+        status: 400,
+        message: `图片像素数超出上限（最大 ${MAX_IMAGE_PIXELS / 1_000_000}MP）`,
+      })
+    }
 
     if (rect.x + rect.width > image.width || rect.y + rect.height > image.height) {
       throw new HTTPError({

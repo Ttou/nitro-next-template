@@ -10,19 +10,28 @@ interface MenuSeedContext {
   menus: { id: string }[]
 }
 
-/** 待写入的菜单行，seedSysMenu 执行时一次性插入 */
-let rows: NewSysMenu[] = []
-
 /** 生成主键并暂存菜单行，返回值携带 id 供下级菜单引用 */
-function createMenu(data: NewSysMenu) {
-  const menu = {
-    id: generateId(),
-    ...data,
+type CreateMenu = (data: NewSysMenu) => NewSysMenu & { id: string }
+
+/**
+ * 菜单行暂存器
+ *
+ * 行数组放在闭包里而不是模块作用域：模块级可变数组在 HMR 或重复调用时会互相污染。
+ */
+function createMenuBuilder() {
+  const rows: NewSysMenu[] = []
+  const createMenu: CreateMenu = (data) => {
+    const menu = {
+      id: generateId(),
+      ...data,
+    }
+
+    rows.push(menu)
+
+    return menu
   }
 
-  rows.push(menu)
-
-  return menu
+  return { createMenu, rows }
 }
 
 /**
@@ -30,7 +39,7 @@ function createMenu(data: NewSysMenu) {
  *
  * 权限标识统一取自 PermissionEnum，保证菜单键与后端接口权限校验一致。
  */
-function firstLevel(context: MenuSeedContext) {
+function firstLevel(context: MenuSeedContext, createMenu: CreateMenu) {
   context.dashboardMenu = createMenu({
     menuName: PermissionEnum.label(PermissionEnum.DASHBOARD),
     menuKey: PermissionEnum.DASHBOARD,
@@ -75,7 +84,7 @@ function firstLevel(context: MenuSeedContext) {
 }
 
 /** 二级菜单：系统管理与系统监控两个目录下的页面菜单 */
-function secondLevel(context: MenuSeedContext) {
+function secondLevel(context: MenuSeedContext, createMenu: CreateMenu) {
   const { systemMenu, monitorMenu } = context
 
   context.systemUserMenu = createMenu({
@@ -376,7 +385,7 @@ function secondLevel(context: MenuSeedContext) {
 }
 
 /** 三级按钮：各页面下的操作按钮权限，仅授权用，不在菜单树中展示 */
-function thirdLevel(context: MenuSeedContext) {
+function thirdLevel(context: MenuSeedContext, createMenu: CreateMenu) {
   const {
     systemUserMenu,
     systemDeptMenu,
@@ -1126,18 +1135,17 @@ function thirdLevel(context: MenuSeedContext) {
 }
 
 /**
- * 菜单种子入口：先清空暂存行，再按层级依次创建，最后一次性写入。
+ * 菜单种子入口：按层级依次创建，最后一次性写入。
  *
  * 返回已创建的菜单 id 列表，供角色授权使用。
  */
 export async function seedSysMenu(db: Database) {
-  rows = []
-
+  const { createMenu, rows } = createMenuBuilder()
   const context: MenuSeedContext = { menus: [] }
 
-  firstLevel(context)
-  secondLevel(context)
-  thirdLevel(context)
+  firstLevel(context, createMenu)
+  secondLevel(context, createMenu)
+  thirdLevel(context, createMenu)
 
   await db.insert(sysMenu).values(rows)
 

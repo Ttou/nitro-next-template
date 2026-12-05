@@ -24,6 +24,7 @@ export type LoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
  */
 export const authRegisterOptionsResSchema = lazySchema(() => defineSchema(z.object({
   enabled: z.boolean().describe('是否开启自助注册'),
+  captchaEnabled: z.boolean().describe('是否启用注册验证码'),
 }), { id: 'AuthRegisterOptionsResDto' }))
 
 export type AuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOptionsResSchema>>
@@ -31,13 +32,16 @@ export type AuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOp
 /**
  * 自助注册请求传输对象
  *
- * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度。
+ * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度；
+ * 验证码在配置关闭时可不传，是否校验由服务端决定。
  */
 export const registerReqSchema = lazySchema(() => defineSchema(z.object({
   userName: requiredText('账号不能为空').describe('账号'),
   nickName: requiredText('昵称不能为空').describe('昵称'),
   email: emailText('邮箱格式不正确').describe('邮箱'),
   password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
+  captchaId: optionalText('验证码编号不能为空').describe('验证码编号'),
+  captchaValue: optionalText('验证码值不能为空').describe('验证码值'),
 }), { id: 'RegisterReqDto' }))
 
 export type RegisterReqDto = z.infer<ReturnType<typeof registerReqSchema>>

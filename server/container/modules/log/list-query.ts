@@ -2,6 +2,7 @@ import type { SQL } from 'drizzle-orm'
 import type { FindMonitorLoginLogPageReqDto, FindMonitorOperLogPageReqDto } from '~shared/dtos'
 import { and, eq, gte, like, lte, sql } from 'drizzle-orm'
 import { sysLoginLog, sysOperLog } from '~db/schema'
+import { parseFilterTime } from '~server/lib/date-range'
 
 /** 日志列表与导出共用的筛选条件，避免两个接口各维护一份 */
 
@@ -15,8 +16,8 @@ export function buildLoginLogCondition(filter: Filter<FindMonitorLoginLogPageReq
       ? like(sysLoginLog.userName, `%${userName}%`)
       : undefined,
     beginTime
-      ? and(gte(sysLoginLog.operateTime, new Date(beginTime)), endTime
-          ? lte(sysLoginLog.operateTime, new Date(endTime))
+      ? and(gte(sysLoginLog.operateTime, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysLoginLog.operateTime, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
   ) ?? sql`true`
@@ -36,8 +37,8 @@ export function buildOperLogCondition(filter: Filter<FindMonitorOperLogPageReqDt
       ? eq(sysOperLog.businessType, businessType)
       : undefined,
     beginTime
-      ? and(gte(sysOperLog.operateTime, new Date(beginTime)), endTime
-          ? lte(sysOperLog.operateTime, new Date(endTime))
+      ? and(gte(sysOperLog.operateTime, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysOperLog.operateTime, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
   ) ?? sql`true`

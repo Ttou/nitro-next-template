@@ -4,6 +4,8 @@ import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
+import { XltAuth } from '~server/container/infra/xlt'
+import { createXltHttpContext } from '~server/container/modules/auth/http-context'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
@@ -13,7 +15,7 @@ import { openAPIResponses } from '~server/lib/openapi'
 import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
-/** 校验旧密码与历史密码复用策略，改密后同步记录密码变更历史 */
+/** 校验旧密码与历史密码复用策略，改密后同步记录密码变更历史并踢掉其余会话 */
 export default defineValidatedHandler({
   validate: {
     body: updateCurrentUserPasswordReqSchema(),
@@ -81,5 +83,14 @@ export default defineValidatedHandler({
 
     // 密码更新时间已变，快照里的 passwordExpired 必须立即刷新，否则本次会话仍会被判定过期
     resolve(UserSnapshotService).invalidate(oldRecord.id)
+
+    // 旧密码可能已经泄露：除本次请求外的所有会话一律登出，当前会话保留
+    const { stpLogic } = resolve(XltAuth).instance
+    const currentToken = await stpLogic.getTokenValue(createXltHttpContext(event))
+    const sessions = await stpLogic.getDeviceList(oldRecord.id)
+
+    await Promise.all(sessions
+      .filter(session => session.token !== currentToken)
+      .map(session => stpLogic.logout(session.token)))
   },
 })

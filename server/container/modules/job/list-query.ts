@@ -2,6 +2,7 @@ import type { SQL } from 'drizzle-orm'
 import type { FindMonitorJobLogPageReqDto, FindMonitorJobPageReqDto } from '~shared/dtos'
 import { and, eq, gte, like, lte, sql } from 'drizzle-orm'
 import { sysJob, sysJobLog } from '~db/schema'
+import { parseFilterTime } from '~server/lib/date-range'
 import { YesOrNoEnum } from '~shared/enums'
 
 type Filter<T> = Omit<T, 'page' | 'pageSize'>
@@ -20,8 +21,8 @@ export function buildJobCondition(filter: Filter<FindMonitorJobPageReqDto>): SQL
       ? eq(sysJob.isAvailable, isAvailable)
       : undefined,
     beginTime
-      ? and(gte(sysJob.createdAt, new Date(beginTime)), endTime
-          ? lte(sysJob.createdAt, new Date(endTime))
+      ? and(gte(sysJob.createdAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysJob.createdAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
     eq(sysJob.isDelete, YesOrNoEnum.NO),
@@ -45,8 +46,8 @@ export function buildJobLogCondition(filter: Filter<FindMonitorJobLogPageReqDto>
       ? eq(sysJobLog.status, status)
       : undefined,
     beginTime
-      ? and(gte(sysJobLog.startedAt, new Date(beginTime)), endTime
-          ? lte(sysJobLog.startedAt, new Date(endTime))
+      ? and(gte(sysJobLog.startedAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysJobLog.startedAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
   ) ?? sql`true`

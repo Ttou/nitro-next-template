@@ -13,10 +13,12 @@ export function requiredText(message: string) {
 /**
  * 可选文本
  *
- * `null` 归一化为 `undefined`，避免前端清空表单时把 null 透传到 service 层与数据库
+ * 先 trim 再归一化：`"   "` 原样入库会让 `like '%  admin  %'` 永远查不到。
+ * `null` / 缺省归一为 `undefined`，但**空串保持空串**——写入类 DTO 靠它表达「清空字段」，
+ * 归一为 `undefined` 会让局部更新静默跳过该列。
  */
 export function optionalText(message = '内容格式不正确') {
-  return z.string({ error: message }).nullish().transform(value => value ?? undefined)
+  return z.string({ error: message }).trim().nullish().transform(value => value ?? undefined)
 }
 
 /**
@@ -26,18 +28,31 @@ export function uuid(message = 'ID格式不正确') {
   return z.uuid({ version: 'v7', error: message })
 }
 
+/** 批量主键数组的最大长度：没有上限时 `inArray` 的 SQL 体积可被单请求放大到任意大 */
+export const MAX_UUID_ARRAY_LENGTH = 500
+
 /**
  * 非空的主键数组
  */
 export function uuidArray(message = 'ID格式不正确', emptyMessage = 'ID数组不能为空') {
-  return z.array(uuid(message), { error: emptyMessage }).nonempty({ error: emptyMessage })
+  return z.array(uuid(message), { error: emptyMessage })
+    .nonempty({ error: emptyMessage })
+    .max(MAX_UUID_ARRAY_LENGTH, { error: `ID数组不能超过${MAX_UUID_ARRAY_LENGTH}个` })
 }
 
 /**
- * ISO 8601 日期时间字符串
+ * 日期时间字符串
+ *
+ * 只接受 `YYYY-MM-DD` 与 `YYYY-MM-DD HH:mm:ss` / `YYYY-MM-DDTHH:mm:ss[.SSS][Z|±HH:mm]`。
+ * 仅用 `Date.parse` 校验时 `'1'`、`'2026'`、`'Dec 5 2026'`、`'2026/12/05'` 全部通过，
+ * 会把垃圾值直接喂给 SQL 的时间比较。
  */
+const DATE_TEXT_PATTERN = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
+
 export function dateText(message = '日期格式不正确') {
-  return z.string({ error: message }).refine(value => !Number.isNaN(Date.parse(value)), { error: message })
+  return z.string({ error: message })
+    .regex(DATE_TEXT_PATTERN, { error: message })
+    .refine(value => !Number.isNaN(Date.parse(value)), { error: message })
 }
 
 /**

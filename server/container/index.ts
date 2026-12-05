@@ -1,27 +1,33 @@
-import type { AwilixContainer } from 'awilix'
 import type { ComponentClass } from './component'
-import { asClass, asValue, createContainer } from 'awilix'
+import { asClass, asValue } from 'awilix'
 import { AwilixManager } from 'awilix-manager'
 import { createLogger } from '~server/lib/logger'
 import { Component } from './component'
+import { container, initialized, overrides, state } from './registry'
+
+/**
+ * 组件侧只依赖 `registry`（不含 glob），从根上断开「组件模块 ↔ 容器入口」的循环依赖；
+ * 这里继续 re-export，路由与插件等非组件模块仍从 `~server/container` 引入。
+ */
+export { clearComponentOverrides, getContainer, overrideComponent, resolve } from './registry'
 
 const logger = createLogger('container')
 
 /** 单个组件探活超时，避免连接异常时启动一直挂起 */
 const PROBE_TIMEOUT_MS = 5_000
 
+/** 单个组件初始化超时：连接异常时快速失败并回滚，而不是让启动永久挂起 */
+const INIT_TIMEOUT_MS = 30_000
+
 /**
- * 容器：PROXY 注入模式，依赖按解构属性名解析。
+ * 释放优先级系数。
  *
- * 必须用 PROXY：CLASSIC 模式靠解析构造函数参数名，压缩后参数名丢失会导致解析失败。
+ * awilix-manager 按 `asyncDisposePriority` **升序**释放（`sortByPriority` 比较 `priority1 - priority2`），
+ * 取 `-order` 才能让高 order（后初始化）的组件先释放，底层连接最后关闭。
+ * awilix-manager 已精确锁定版本；升级前需重新确认该排序方向，`assertLifecycleOptions` 只能拦住
+ * 「选项没落到注册项上」，拦不住上游改排序方向。
  */
-const container = createContainer({ injectionMode: 'PROXY' })
-
-/** 已完成初始化的注册名：只有这些实例可以被 resolve */
-const initialized = new Set<string>()
-
-/** 测试替身：init 之前用固定值覆盖某个组件 */
-const overrides = new Map<string, unknown>()
+const DISPOSE_PRIORITY_FACTOR = -1
 
 let manager: AwilixManager | undefined
 let components: ComponentClass[] = []
@@ -94,13 +100,13 @@ function assertValidComponents(list: ComponentClass[]): void {
   }
 }
 
-function withTimeout<T>(promise: Promise<T>): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`连接超时（${PROBE_TIMEOUT_MS}ms）`)),
-      PROBE_TIMEOUT_MS,
+      () => reject(new Error(`${label}超时（${timeoutMs}ms）`)),
+      timeoutMs,
     )
   })
 
@@ -120,9 +126,9 @@ function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'probe' | 'disp
 /**
  * 注册全部组件。
  *
- * - `asyncInit` 由 AwilixManager 按 `asyncInitPriority`（= order）顺序执行；
- *   基类已提供空实现，因此所有组件统一注册 `asyncInit: true`，确保启动期完成构造
- *   （`resolve` 是同步的，实例必须在启动期就绪）；
+ * - `asyncInit` 由 AwilixManager 按 `asyncInitPriority`（= order）顺序执行。统一注册成包装函数：
+ *   既保证启动期完成构造（`resolve` 是同步的，实例必须在启动期就绪），也给每个组件单独加超时，
+ *   任一组件的 `asyncInit` 挂住时能快速失败并回滚，而不是让整个启动永久挂起；
  * - `asyncDispose` 的优先级取 `-order`，关闭顺序与初始化相反，只给覆盖了
  *   `dispose` 的组件注册；
  * - 关闭时若实例不存在（回滚场景）直接跳过，避免重新构造。
@@ -142,7 +148,13 @@ function registerComponents(list: ComponentClass[]): void {
 
     container.register(Type.key, asClass(Type, {
       lifetime: 'SINGLETON',
-      asyncInit: true,
+      asyncInit: async (instance: unknown) => {
+        await withTimeout(
+          Promise.resolve((instance as Component).asyncInit()),
+          INIT_TIMEOUT_MS,
+          `${Type.key} 初始化`,
+        )
+      },
       asyncInitPriority: order,
       ...(overridesHook(Type, 'dispose')
         ? {
@@ -152,10 +164,48 @@ function registerComponents(list: ComponentClass[]): void {
               }
               await (instance as Component).dispose()
             },
-            asyncDisposePriority: -order,
+            asyncDisposePriority: DISPOSE_PRIORITY_FACTOR * order,
           }
         : {}),
     }))
+  }
+}
+
+/**
+ * 校验生命周期选项确实落到了注册项上。
+ *
+ * 选项只在 `asClass` 的第二个参数里生效，写错位置会被 awilix 静默丢弃。优先级一旦缺失，
+ * awilix-manager 会退回默认值 1，初始化顺序变成「按 key 字母序」、释放顺序不再与初始化相反，
+ * 表现为 worker 可能在数据库连接关闭之后才释放。这类问题只在关闭期暴露，必须在启动期拦住。
+ */
+function assertLifecycleOptions(list: ComponentClass[]): void {
+  for (const Type of list) {
+    if (overrides.has(Type.key)) {
+      continue
+    }
+
+    const registration = container.registrations[Type.key]
+    const order = Type.order ?? 0
+
+    if (!registration) {
+      throw new Error(`组件 ${Type.key} 未注册成功`)
+    }
+
+    if (registration.asyncInitPriority !== order) {
+      throw new Error(`组件 ${Type.key} 的 asyncInitPriority 未生效（期望 ${order}）`)
+    }
+
+    if (!overridesHook(Type, 'dispose')) {
+      continue
+    }
+
+    if (!registration.asyncDispose) {
+      throw new Error(`组件 ${Type.key} 覆盖了 dispose 但未注册 asyncDispose`)
+    }
+
+    if (registration.asyncDisposePriority !== DISPOSE_PRIORITY_FACTOR * order) {
+      throw new Error(`组件 ${Type.key} 的 asyncDisposePriority 未生效（期望 ${DISPOSE_PRIORITY_FACTOR * order}）`)
+    }
   }
 }
 
@@ -170,9 +220,11 @@ async function probeAll(list: ComponentClass[]): Promise<ProbeFailure[]> {
     const startedAt = performance.now()
 
     try {
-      await withTimeout(Promise.resolve(
-        (container.resolve(Type.key) as Component).probe(),
-      ))
+      await withTimeout(
+        Promise.resolve((container.resolve(Type.key) as Component).probe()),
+        PROBE_TIMEOUT_MS,
+        `${Type.key} 探活`,
+      )
       logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
       return undefined
     }
@@ -185,16 +237,39 @@ async function probeAll(list: ComponentClass[]): Promise<ProbeFailure[]> {
   return results.filter((failure): failure is ProbeFailure => failure !== undefined)
 }
 
-/** 回滚：未完成初始化的组件固化为 undefined，再按逆序释放已初始化的实例 */
+/** 把全部注册项固化为 undefined 并清空实例缓存，避免释放后误用残留实例 */
+function freezeRegistrations(): void {
+  for (const Type of components) {
+    container.register(Type.key, asValue(undefined))
+  }
+
+  // SINGLETON 命中缓存时直接返回旧实例，不校验 resolver 是否已变更；不清空会让下一次
+  // initContainer 拿到上一代已释放的实例。
+  container.cache.clear()
+}
+
+/**
+ * 回滚：释放已构造的实例，再把全部注册项固化为 undefined。
+ *
+ * 只冻结「从未被构造过」的组件。awilix-manager 的 `asyncDispose` 会先按
+ * `description.asyncDispose` 过滤注册项：一旦把已构造组件的注册项换成 `asValue(undefined)`，
+ * 释放会被整体跳过，已建立的连接池 / Redis / 队列全部泄漏，进程既不退出也不释放。
+ * `container.cache` 以注册名为键记录 SINGLETON 实例，用它判断组件是否被构造过。
+ */
 async function rollback(): Promise<void> {
   for (const Type of components) {
-    if (!initialized.has(Type.key)) {
+    if (!container.cache.has(Type.key)) {
       container.register(Type.key, asValue(undefined))
     }
   }
 
   await manager?.executeDispose()
+
+  manager = undefined
   initialized.clear()
+  freezeRegistrations()
+  components = []
+  state.current = 'idle'
 }
 
 /**
@@ -207,7 +282,9 @@ export async function initContainer(): Promise<void> {
   components = collectComponents()
   assertValidComponents(components)
   initialized.clear()
+  container.cache.clear()
   registerComponents(components)
+  assertLifecycleOptions(components)
 
   manager = new AwilixManager({
     diContainer: container,
@@ -219,6 +296,8 @@ export async function initContainer(): Promise<void> {
     },
   })
 
+  state.current = 'initializing'
+
   try {
     await manager.executeInit()
     for (const Type of components) {
@@ -229,6 +308,9 @@ export async function initContainer(): Promise<void> {
     await rollback()
     throw error
   }
+
+  // 初始化完成即视为可解析：探活阶段允许组件之间互相 resolve
+  state.current = 'ready'
 
   const failures = await probeAll(components)
 
@@ -249,41 +331,17 @@ export async function disposeContainer(): Promise<void> {
     return
   }
 
-  await manager.executeDispose()
-  initialized.clear()
-  manager = undefined
+  // 先切状态再释放：关闭期间新进来的请求立刻拿到 503，而不是继续使用正在关闭的连接
+  state.current = 'disposing'
 
-  // 释放后把注册项固化为 undefined，避免后续误用残留实例
-  for (const Type of components) {
-    container.register(Type.key, asValue(undefined))
+  try {
+    await manager.executeDispose()
   }
-
-  components = []
-}
-
-/** 取已初始化的组件实例；未执行 initContainer 时直接报错，避免隐式重复构造 */
-export function resolve<T extends Component<any>>(Type: ComponentClass<T>): T {
-  if (!initialized.has(Type.key)) {
-    throw new Error(`组件尚未初始化：${Type.key}`)
+  finally {
+    initialized.clear()
+    manager = undefined
+    freezeRegistrations()
+    components = []
+    state.current = 'disposed'
   }
-
-  return container.resolve(Type.key) as T
-}
-
-/**
- * 测试替身：在 `initContainer` 之前用固定值替换某个组件。
- * 被替换的组件不会执行 asyncInit / probe / dispose。
- */
-export function overrideComponent<T>(key: string, value: T): void {
-  overrides.set(key, value)
-}
-
-/** 清空测试替身，仅用于测试 */
-export function clearComponentOverrides(): void {
-  overrides.clear()
-}
-
-/** 暴露容器供需要请求级作用域的场景使用（`container.createScope()`） */
-export function getContainer(): AwilixContainer {
-  return container
 }

@@ -1,6 +1,7 @@
-import { count } from 'drizzle-orm'
+import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
+import { maskConfigValue } from '~server/constants/config.constant'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
@@ -30,7 +31,7 @@ export default defineValidatedHandler({
     const where = buildConfigCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      resolve(Database).client.select().from(sysConfig).where(where).limit(pageSize).offset((page - 1) * pageSize),
+      resolve(Database).client.select().from(sysConfig).where(where).orderBy(desc(sysConfig.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
       resolve(Database).client.select({
         value: count(),
       }).from(sysConfig).where(where),
@@ -39,7 +40,8 @@ export default defineValidatedHandler({
     return {
       page,
       pageSize,
-      data,
+      // 敏感键（如初始密码）只给掩码，避免明文出现在列表响应里
+      data: data.map(maskConfigValue),
       total: totalRow?.value ?? 0,
     }
   },

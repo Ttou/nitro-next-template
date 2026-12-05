@@ -5,8 +5,8 @@ import type { UserSnapshotService } from './user-snapshot'
 import { XltMode } from '@xlt-token/core'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
+import { resolve } from '~server/container/registry'
 import { createXltHttpContext } from './http-context'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */

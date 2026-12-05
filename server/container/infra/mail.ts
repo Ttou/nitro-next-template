@@ -59,6 +59,7 @@ export class MailService extends Component<{ config: AppConfigService }> {
   }
 
   override dispose(): void {
-    this.#mailer.close()
+    // 初始化未完成（回滚场景）时没有 mailer 可关
+    this.#mailer?.close()
   }
 }

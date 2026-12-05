@@ -8,10 +8,24 @@ import { XltAuth } from '~server/container/infra/xlt'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { LoginLogService } from '~server/container/modules/log/login-log'
 import { getClientIp } from '~server/lib/client-ip'
-import { verifyBcrypt } from '~server/lib/hash'
+import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { loginReqSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
+
+/**
+ * 账号不存在时用来凑一次等成本校验的哈希
+ *
+ * 只算一次并复用：没有它，「账号不存在」会立刻返回而「密码错误」要等 bcrypt，
+ * 响应耗时差就足以把接口当账号枚举器用。
+ */
+let dummyHash: Promise<string> | undefined
+
+function getDummyHash(): Promise<string> {
+  dummyHash ??= bcryptCrypto(generateId())
+  return dummyHash
+}
 
 /**
  * 账号登录
@@ -42,7 +56,7 @@ export default defineValidatedHandler({
     await resolve(AuthSecurityService).assertIpNotBlocked(ip)
 
     if (await resolve(AuthSecurityService).isCaptchaEnabled()) {
-      await resolve(AuthSecurityService).verifyCaptcha(dto.captchaId, dto.captchaValue)
+      await resolve(AuthSecurityService).verifyCaptcha(dto.captchaId, dto.captchaValue, ip)
     }
 
     const [oldRecord] = await resolve(Database).client.select().from(sysUser).where(and(
@@ -51,20 +65,13 @@ export default defineValidatedHandler({
       eq(sysUser.isDelete, YesOrNoEnum.NO),
     )).limit(1)
 
-    if (!oldRecord) {
-      await resolve(AuthSecurityService).recordFailure(dto.userName, ip)
-      throw new HTTPError({
-        status: 400,
-        message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
-      })
-    }
-
+    // 账号不存在与密码错误必须返回同一提示、且耗时相当，否则接口就成了账号枚举器
     const isMatch = await verifyBcrypt({
       password: resolve(AuthSecurityService).decryptPassword(dto.password),
-      hash: oldRecord.password,
+      hash: oldRecord?.password ?? await getDummyHash(),
     })
 
-    if (!isMatch) {
+    if (!oldRecord || !isMatch) {
       await resolve(AuthSecurityService).recordFailure(dto.userName, ip)
       throw new HTTPError({
         status: 400,

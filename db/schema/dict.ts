@@ -10,7 +10,7 @@ export const sysDictType = mysqlTable('sys_dict_type', {
   isDelete: enumColumn('is_delete', YesOrNoEnumValues).notNull().default(YesOrNoEnum.NO),
   remark: varchar('remark', { length: 255 }),
 }, t => [
-  uniqueIndex('sys_dict_type_dict_type_unique').on(t.dictType),
+  uniqueIndex('sys_dict_type_dict_type_is_delete_unique').on(t.dictType, t.isDelete),
 ])
 
 export const sysDictData = mysqlTable('sys_dict_data', {
@@ -22,7 +22,7 @@ export const sysDictData = mysqlTable('sys_dict_data', {
   isDelete: enumColumn('is_delete', YesOrNoEnumValues).notNull().default(YesOrNoEnum.NO),
   remark: varchar('remark', { length: 255 }),
 }, t => [
-  uniqueIndex('sys_dict_data_dict_type_dict_value_unique').on(t.dictType, t.dictValue),
+  uniqueIndex('sys_dict_data_dict_type_dict_value_is_delete_unique').on(t.dictType, t.dictValue, t.isDelete),
 ])
 
 export type SysDictType = typeof sysDictType.$inferSelect

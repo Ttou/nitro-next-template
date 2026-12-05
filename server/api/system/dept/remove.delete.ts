@@ -5,6 +5,7 @@ import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { DataScopeService } from '~server/container/modules/auth/data-scope'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -91,5 +92,8 @@ export default defineValidatedHandler({
       isDelete: YesOrNoEnum.YES,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(inArray(sysDept.id, deptIds))
+
+    // 部门被软删，数据范围缓存立即失效
+    resolve(DataScopeService).invalidateDeptTree()
   },
 })

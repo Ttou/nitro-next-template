@@ -1,4 +1,10 @@
+import { createLogger } from '~server/lib/logger'
 import { basicAuthHeader, telemetryConfig } from '~server/telemetry/telemetry.config'
+
+const logger = createLogger('telemetry-ingest')
+
+/** 转发超时（毫秒）：OpenObserve 挂起时不能让上报请求长期占住连接与内存 */
+const FORWARD_TIMEOUT_MS = 5_000
 
 /** 浏览器遥测同源代理：凭证留在服务端，转发失败一律静默降级 */
 export async function forwardTelemetry(
@@ -11,7 +17,7 @@ export async function forwardTelemetry(
   }
 
   try {
-    await fetch(`${telemetryConfig.endpoint}/api/${telemetryConfig.organization}/${path}`, {
+    const response = await fetch(`${telemetryConfig.endpoint}/api/${telemetryConfig.organization}/${path}`, {
       method: 'POST',
       headers: {
         'authorization': basicAuthHeader(telemetryConfig.user, telemetryConfig.password),
@@ -19,9 +25,16 @@ export async function forwardTelemetry(
         ...headers,
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
     })
+
+    // 不检查状态就会把 4xx/5xx 当成功：凭证失效、流不存在等问题会一直静默
+    if (!response.ok) {
+      logger.warn({ path, status: response.status }, '遥测转发返回非成功状态')
+    }
   }
-  catch {
+  catch (error) {
     // 遥测链路不可用时不影响前端请求
+    logger.warn({ err: error, path }, '遥测转发失败')
   }
 }

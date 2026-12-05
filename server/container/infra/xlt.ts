@@ -2,9 +2,9 @@ import type { StpInterface, XltInstance } from '@xlt-token/core'
 import type { RedisClient } from './redis'
 import { createXltInstance } from '@xlt-token/core'
 import { IORedisStore } from '@xlt-token/store-redis'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { resolve } from '~server/container/registry'
 
 /** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
 const stpInterface: StpInterface = {

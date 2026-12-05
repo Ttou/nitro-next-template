@@ -129,6 +129,14 @@ export interface RegisterReqDto {
    * 密码（RSA-OAEP 加密后的 Base64 密文）
    */
   password: string;
+  /**
+   * 验证码编号
+   */
+  captchaId?: string | null;
+  /**
+   * 验证码值
+   */
+  captchaValue?: string | null;
 }
 export interface ResendVerificationReqDto {
   /**
@@ -160,11 +168,11 @@ export interface FindCurrentUserNoticePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 公告标题
    */
@@ -234,11 +242,11 @@ export interface FindMonitorCachePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 缓存键
    */
@@ -254,11 +262,11 @@ export interface FindMonitorJobLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 任务名称
    */
@@ -316,11 +324,11 @@ export interface FindMonitorJobPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 任务名称
    */
@@ -388,11 +396,11 @@ export interface FindMonitorLoginLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 用户名
    */
@@ -414,11 +422,11 @@ export interface FindMonitorOnlinePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 用户名
    */
@@ -432,11 +440,11 @@ export interface FindMonitorOperLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 操作模块
    */
@@ -532,11 +540,11 @@ export interface FindStorageFilePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 文件名
    */
@@ -588,11 +596,11 @@ export interface FindSystemConfigPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 参数名称
    */
@@ -794,11 +802,11 @@ export interface FindSystemDictTypePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 字典名称
    */
@@ -846,11 +854,11 @@ export interface FindSystemMailLogPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 收件人
    */
@@ -1038,11 +1046,11 @@ export interface FindSystemNoticePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 公告标题
    */
@@ -1104,11 +1112,11 @@ export interface FindAllocatedUserPageForPostReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 岗位ID
    */
@@ -1146,11 +1154,11 @@ export interface FindSystemPostPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 岗位标识
    */
@@ -1208,11 +1216,11 @@ export interface FindAllocatedUserPageForRoleReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 角色ID
    */
@@ -1258,11 +1266,11 @@ export interface FindSystemRolePageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 角色名称
    */
@@ -1380,11 +1388,11 @@ export interface FindSystemUserPageReqDto {
   /**
    * 页码
    */
-  page: number;
+  page?: number;
   /**
    * 页长
    */
-  pageSize: number;
+  pageSize?: number;
   /**
    * 用户名
    */
@@ -1501,6 +1509,10 @@ export interface AuthRegisterOptionsResDto {
    * 是否开启自助注册
    */
   enabled: boolean;
+  /**
+   * 是否启用注册验证码
+   */
+  captchaEnabled: boolean;
 }
 export interface CaptchaImageResDto {
   /**
@@ -2227,9 +2239,9 @@ export interface FindMonitorCachePageItemResDto {
    */
   key: string;
   /**
-   * 缓存过期时间
+   * 缓存过期时间（毫秒时间戳），永不过期时为 null
    */
-  ttl: number;
+  ttl: number | null;
 }
 export interface FindMonitorCachePageResDto {
   /**
@@ -3829,6 +3841,8 @@ declare global {
        * type Response = {
        *   // 是否开启自助注册
        *   enabled: boolean
+       *   // 是否启用注册验证码
+       *   captchaEnabled: boolean
        * }
        * ```
        */
@@ -3855,6 +3869,10 @@ declare global {
        *   email: string
        *   // 密码（RSA-OAEP 加密后的 Base64 密文）
        *   password: string
+       *   // 验证码编号
+       *   captchaId?: string | null
+       *   // 验证码值
+       *   captchaValue?: string | null
        * }
        * ```
        *
@@ -4222,9 +4240,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 公告标题
        *   noticeTitle?: string | null
        *   // 公告类型
@@ -4601,9 +4619,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 缓存键
        *   key?: string | null
        * }
@@ -4626,8 +4644,8 @@ declare global {
        *   data: Array<{
        *     // 缓存键
        *     key: string
-       *     // 缓存过期时间
-       *     ttl: number
+       *     // 缓存过期时间（毫秒时间戳），永不过期时为 null
+       *     ttl: number | null
        *   }>
        * }
        * ```
@@ -4704,9 +4722,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 任务名称
        *   jobName?: string | null
        *   // 任务处理器
@@ -4859,9 +4877,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 任务名称
        *   jobName?: string | null
        *   // 任务处理器
@@ -5117,9 +5135,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
        *   userName?: string | null
        *   // 昵称
@@ -5158,9 +5176,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
        *   userName?: string | null
        *   // 昵称
@@ -5291,9 +5309,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
        *   userName?: string | null
        *   // 昵称
@@ -5424,9 +5442,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 操作模块
        *   title?: string | null
        *   // 操作人
@@ -5527,9 +5545,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 操作模块
        *   title?: string | null
        *   // 操作人
@@ -6170,9 +6188,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 文件名
        *   originalName?: string | null
        *   // 业务类型
@@ -6462,9 +6480,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 参数名称
        *   configName?: string | null
        *   // 参数标识
@@ -6585,9 +6603,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 参数名称
        *   configName?: string | null
        *   // 参数标识
@@ -7336,9 +7354,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 字典名称
        *   dictName?: string | null
        *   // 字典类型
@@ -7455,9 +7473,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 字典名称
        *   dictName?: string | null
        *   // 字典类型
@@ -7639,9 +7657,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 收件人
        *   toAddress?: string | null
        *   // 邮件类型
@@ -8107,9 +8125,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 公告标题
        *   noticeTitle?: string | null
        *   // 公告类型
@@ -8295,9 +8313,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位ID
        *   id: string
        *   // 用户名
@@ -8403,9 +8421,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位ID
        *   id: string
        *   // 用户名
@@ -8585,9 +8603,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位标识
        *   postKey?: string | null
        *   // 岗位名称
@@ -8645,9 +8663,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 岗位标识
        *   postKey?: string | null
        *   // 岗位名称
@@ -8864,9 +8882,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色ID
        *   id: string
        *   // 用户名
@@ -8974,9 +8992,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色ID
        *   id: string
        *   // 用户名
@@ -9164,9 +9182,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色名称
        *   roleName?: string | null
        *   // 角色标识
@@ -9224,9 +9242,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 角色名称
        *   roleName?: string | null
        *   // 角色标识
@@ -9568,9 +9586,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
        *   userName?: string | null
        *   // 昵称
@@ -9632,9 +9650,9 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 页码
-       *   page: number
+       *   page?: number
        *   // 页长
-       *   pageSize: number
+       *   pageSize?: number
        *   // 用户名
        *   userName?: string | null
        *   // 昵称

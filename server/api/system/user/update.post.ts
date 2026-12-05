@@ -40,6 +40,7 @@ export default defineValidatedHandler({
     const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
       eq(sysUser.id, id),
       eq(sysUser.userName, userName),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
     )).limit(1)
 
     if (!oldRecord) {
@@ -61,6 +62,7 @@ export default defineValidatedHandler({
       const [emailConflict] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
         ne(sysUser.id, id),
         eq(sysUser.email, rest.email),
+        eq(sysUser.isDelete, YesOrNoEnum.NO),
       )).limit(1)
 
       if (emailConflict) {

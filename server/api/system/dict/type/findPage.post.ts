@@ -1,4 +1,4 @@
-import { count } from 'drizzle-orm'
+import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { resolve } from '~server/container'
@@ -30,7 +30,7 @@ export default defineValidatedHandler({
     const where = buildDictTypeCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      resolve(Database).client.select().from(sysDictType).where(where).limit(pageSize).offset((page - 1) * pageSize),
+      resolve(Database).client.select().from(sysDictType).where(where).orderBy(desc(sysDictType.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
       resolve(Database).client.select({
         value: count(),
       }).from(sysDictType).where(where),

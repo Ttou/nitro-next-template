@@ -11,8 +11,6 @@ export const MenuTypeEnum = Enum({
   FOLDER: { label: '目录', value: 'M' },
 } as const)
 
-export const MenuTypeEnumMap = MenuTypeEnum.toMap({ keySelector: 'key', valueSelector: 'value' })
-
 export const MenuTypeEnumValues = MenuTypeEnum.values
 
 export type IMenuTypeEnum = typeof MenuTypeEnum.valueType

@@ -1,4 +1,5 @@
 import type { H3Event } from 'nitro/h3'
+import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { resolveResponseStatus } from '~server/lib/http-status'
@@ -12,6 +13,7 @@ interface ErrorLike {
   status?: number
   statusCode?: number
   message?: string
+  name?: string
   data?: {
     issues?: ValidationIssue[]
   }
@@ -23,22 +25,33 @@ function resolveMessage(error: ErrorLike): string {
   return issueMessage || error.message || ErrorEnum.label(ErrorEnum.INTERNAL_SERVER_ERROR)
 }
 
+/** 显式抛出的 HTTPError：文案是人工写好的，可以回显 */
+function isDeliberateHttpError(error: ErrorLike): boolean {
+  return error instanceof HTTPError || error.name === 'HTTPError'
+}
+
 /**
  * h3 统一错误出口，覆盖 DefaultFilter 的规则：
  * 唯一键冲突 → 400；其余按 status + message 输出；4xx 记 warn、5xx 记 error。
+ *
+ * 5xx 一律不回显原始 message：SQL 片段、内部路径与依赖错误信息不能外泄，
+ * 完整错误只进日志。唯一例外是显式抛出的 HTTPError（如容器关闭期的 503）。
  */
 export default async function errorHandler(error: ErrorLike, _event: H3Event): Promise<Response> {
   const uniqueMessage = getUniqueConstraintMessage(error)
   const status = uniqueMessage
     ? 400
     : resolveResponseStatus(error)
-  const message = uniqueMessage ?? resolveMessage(error)
+  const rawMessage = uniqueMessage ?? resolveMessage(error)
+  const message = status >= 500 && !isDeliberateHttpError(error)
+    ? ErrorEnum.label(ErrorEnum.INTERNAL_SERVER_ERROR)
+    : rawMessage
 
   if (status >= 500) {
-    logger.error({ err: error }, message)
+    logger.error({ err: error }, rawMessage)
   }
   else {
-    logger.warn(message)
+    logger.warn(rawMessage)
   }
 
   return new Response(JSON.stringify({ status, message }), {

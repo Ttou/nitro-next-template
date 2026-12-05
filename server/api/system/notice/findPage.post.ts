@@ -4,6 +4,7 @@ import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { parseFilterTime } from '~server/lib/date-range'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemNoticePageReqSchema, findSystemNoticePageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -37,8 +38,8 @@ export default defineValidatedHandler({
         ? eq(sysNotice.status, rest.status)
         : undefined,
       rest.beginTime
-        ? and(gte(sysNotice.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysNotice.createdAt, new Date(rest.endTime))
+        ? and(gte(sysNotice.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
+            ? lte(sysNotice.createdAt, parseFilterTime(rest.endTime, 'end'))
             : undefined)
         : undefined,
       eq(sysNotice.isDelete, YesOrNoEnum.NO),

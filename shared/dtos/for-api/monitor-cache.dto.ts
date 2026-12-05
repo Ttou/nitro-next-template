@@ -17,7 +17,7 @@ export type FindMonitorCachePageReqDto = z.infer<ReturnType<typeof findMonitorCa
  */
 export const findMonitorCachePageItemResSchema = lazySchema(() => defineSchema(z.object({
   key: z.string().describe('缓存键'),
-  ttl: z.number().describe('缓存过期时间'),
+  ttl: z.number().nullable().describe('缓存过期时间（毫秒时间戳），永不过期时为 null'),
 }), { id: 'FindMonitorCachePageItemResDto' }))
 
 export type FindMonitorCachePageItemResDto = z.infer<ReturnType<typeof findMonitorCachePageItemResSchema>>

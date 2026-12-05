@@ -24,7 +24,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const userId = resolve(RequestContext).requireCurrentUser().id
     const { page, pageSize, noticeTitle, noticeType, isRead } = await event.req.json()
-    const readIds = await resolve(NoticeService).getReadIds(userId)
     const readSubquery = resolve(NoticeService).readSubquery(userId)
 
     const where = and(
@@ -48,6 +47,8 @@ export default defineValidatedHandler({
         value: count(),
       }).from(sysNotice).where(where),
     ])
+
+    const readIds = await resolve(NoticeService).getReadIds(userId, notices.map(notice => notice.id))
 
     return {
       page,

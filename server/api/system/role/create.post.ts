@@ -12,7 +12,7 @@ import { createSystemRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 
-/** 新建角色；roleKey 已存在（含软删除记录）时抛错，deptIds 会解析为部门关联 */
+/** 新建角色；未删除的 roleKey 已存在时抛错，deptIds 会解析为部门关联 */
 export default defineValidatedHandler({
   validate: {
     body: createSystemRoleReqSchema(),
@@ -35,7 +35,11 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { roleKey, deptIds, ...rest } = await event.req.json()
-    const [oldRecord] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(eq(sysRole.roleKey, roleKey)).limit(1)
+    // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同 key 角色不占用名额
+    const [oldRecord] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
+      eq(sysRole.isDelete, YesOrNoEnum.NO),
+      eq(sysRole.roleKey, roleKey),
+    )).limit(1)
 
     if (oldRecord) {
       throw new HTTPError({

@@ -1,5 +1,5 @@
-import { resolve } from '~server/container'
 import { StorageOrphanService } from '~server/container/modules/storage/storage-orphan'
+import { resolve } from '~server/container/registry'
 
 /**
  * 内置任务注册表

@@ -28,7 +28,7 @@ export default defineHandler({
         value: count(),
       }).from(sysNotice).where(published),
     ])
-    const readIds = await resolve(NoticeService).getReadIds(userId)
+    const readIds = await resolve(NoticeService).getReadIds(userId, notices.map(notice => notice.id))
 
     return {
       total: totalRow?.value ?? 0,

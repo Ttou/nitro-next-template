@@ -1,4 +1,4 @@
-import { datetime, index, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core'
+import { datetime, foreignKey, index, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core'
 import { JobRunStatusEnumValues, JobTriggerTypeEnumValues, YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { generateId } from '../../shared/utils/index.ts'
 import { baseColumns, enumColumn } from './base.ts'
@@ -14,6 +14,8 @@ export const sysJob = mysqlTable('sys_job', {
   remark: varchar('remark', { length: 255 }),
 }, t => [
   index('sys_job_job_key_index').on(t.jobKey),
+  // 列表按「未删除 + 创建时间倒序」分页
+  index('sys_job_is_delete_created_at_index').on(t.isDelete, t.createdAt),
 ])
 
 export const sysJobLog = mysqlTable('sys_job_log', {
@@ -35,6 +37,11 @@ export const sysJobLog = mysqlTable('sys_job_log', {
 }, t => [
   index('sys_job_log_job_id_index').on(t.jobId),
   index('sys_job_log_started_at_index').on(t.startedAt),
+  foreignKey({
+    name: 'sys_job_log_job_id_foreign',
+    columns: [t.jobId],
+    foreignColumns: [sysJob.id],
+  }).onUpdate('cascade').onDelete('cascade'),
 ])
 
 export type SysJob = typeof sysJob.$inferSelect

@@ -1,20 +1,29 @@
 import { z } from 'zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 
+/** 单页最大条数：没有上限时 `pageSize=1000000` 就能让单个请求占满内存与数据库 */
+export const MAX_PAGE_SIZE = 200
+
 /**
  * 分页请求传输对象
+ *
+ * `page` / `pageSize` 用 `.default()` 给出真实默认值：只有 `.meta({ default })` 时
+ * OpenAPI 文档会宣称有默认值，运行时缺字段却直接 400，两者必须一致。
  */
 export const pageReqSchema = lazySchema(() => z.object({
   page: z.coerce
     .number({ error: '页码必须是正整数' })
     .int({ error: '页码必须是正整数' })
     .min(1, { error: '页码必须是正整数' })
+    .default(1)
     .describe('页码')
     .meta({ default: 1 }),
   pageSize: z.coerce
     .number({ error: '页长必须是正整数' })
     .int({ error: '页长必须是正整数' })
     .min(1, { error: '页长必须是正整数' })
+    .max(MAX_PAGE_SIZE, { error: `页长不能超过${MAX_PAGE_SIZE}` })
+    .default(20)
     .describe('页长')
     .meta({ default: 20 }),
 }))

@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同一分支的新提交取消上一次未完成的流水线
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 静态检查与构建：模板使用者改完代码的第一道回归防线
+  check:
+    name: lint / typecheck / build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm typecheck
+
+      - run: pnpm build:web
+
+      - run: pnpm build:server
+
+  # 接口契约门禁：服务端改了路由/DTO 却没重新生成前端接口代码时直接失败
+  contract:
+    name: openapi 契约漂移
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.3
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: nitro_template
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+      redis:
+        image: redis:7.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=20
+      rustfs:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: rustfsadmin
+          RUSTFS_SECRET_KEY: rustfsadmin
+          RUSTFS_VOLUMES: /data
+        ports:
+          - 9000:9000
+    env:
+      TELEMETRY_ENABLED: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm gen:secrets
+
+      # 容器启动探活要求桶已存在，这里用仓库自带的 SDK 建桶
+      - name: 创建存储桶
+        run: |
+          node --input-type=module -e "
+            import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
+            const client = new S3Client({
+              endpoint: 'http://127.0.0.1:9000',
+              region: 'us-east-1',
+              forcePathStyle: true,
+              credentials: { accessKeyId: 'rustfsadmin', secretAccessKey: 'rustfsadmin' },
+            })
+            await client.send(new CreateBucketCommand({ Bucket: 'nitro-template' })).catch((error) => {
+              if (error.name !== 'BucketAlreadyOwnedByYou') { throw error }
+            })
+          "
+
+      - run: pnpm db:init --force
+
+      - name: 启动开发服务
+        run: |
+          nohup pnpm dev > dev.log 2>&1 &
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/_openapi.json > /dev/null; then
+              echo '开发服务已就绪'
+              exit 0
+            fi
+            sleep 2
+          done
+          cat dev.log
+          exit 1
+
+      - run: pnpm gen:apis
+
+      - name: 校验 web/apis 无漂移
+        run: git diff --exit-code web/apis

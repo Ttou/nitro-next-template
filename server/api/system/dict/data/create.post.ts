@@ -12,7 +12,7 @@ import { openAPIResponses } from '~server/lib/openapi'
 import { createSystemDictDataReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
-/** 新建字典项；同类型下 dictValue 已存在（含软删除记录）时抛错 */
+/** 新建字典项；同类型下未删除的 dictValue 已存在时抛错 */
 export default defineValidatedHandler({
   validate: {
     body: createSystemDictDataReqSchema(),
@@ -35,7 +35,9 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
+    // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同值字典项不占用名额
     const [oldRecord] = await resolve(Database).client.select({ id: sysDictData.id }).from(sysDictData).where(and(
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
       eq(sysDictData.dictType, dto.dictType),
       eq(sysDictData.dictValue, dto.dictValue),
     )).limit(1)

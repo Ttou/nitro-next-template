@@ -40,11 +40,15 @@ export default defineValidatedHandler({
   async handler(event) {
     const { userName, email, roleIds, deptIds, postIds, ...rest } = await event.req.json()
 
-    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(or(
-      eq(sysUser.userName, userName),
-      email
-        ? eq(sysUser.email, email)
-        : undefined,
+    // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同名账号不占用名额
+    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+      or(
+        eq(sysUser.userName, userName),
+        email
+          ? eq(sysUser.email, email)
+          : undefined,
+      ),
     )).limit(1)
 
     if (oldRecord) {

@@ -1,7 +1,5 @@
 import type { SysLoginLog } from '~db/schema'
 import type { EntityDtoSchema } from './entity-constraint'
-import { flattenObject, toCamelCaseKeys } from 'es-toolkit'
-import { UAParser } from 'ua-parser-js'
 import { z } from 'zod'
 import { dateTimeField, defineSchema, lazySchema } from '~shared/utils'
 
@@ -24,15 +22,6 @@ export const userAgentSerSchema = lazySchema(() => defineSchema(z.object({
 }), { id: 'UserAgentSerDto' }))
 
 export type UserAgentSerDto = z.infer<ReturnType<typeof userAgentSerSchema>>
-
-/**
- * 解析用户代理
- */
-export function parseUserAgent(userAgent: string): UserAgentSerDto {
-  // ua 是原始字符串，不需要展开
-  const { ua, ...rest } = UAParser(userAgent)
-  return toCamelCaseKeys(flattenObject(rest as Record<string, unknown>)) as UserAgentSerDto
-}
 
 /**
  * 系统登录日志

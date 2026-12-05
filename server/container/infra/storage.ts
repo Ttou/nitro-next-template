@@ -43,6 +43,7 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
   }
 
   override dispose(): void {
-    this.#client.destroy()
+    // 初始化未完成（回滚场景）时没有客户端可关
+    this.#client?.destroy()
   }
 }

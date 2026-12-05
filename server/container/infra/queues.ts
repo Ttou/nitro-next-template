@@ -10,15 +10,15 @@ const defaultJobOptions = new Map(
   QueueForRegister.map(item => [item.name, item.defaultJobOptions]),
 )
 
-/** 队列共享同一 Redis，断线期间只提示一次，避免每个队列重复刷屏 */
-let connectionErrorLogged = false
-
 /** 统一队列：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
 export class Queues extends Component<{ config: AppConfigService }> {
   static override readonly key = 'queues'
   static override readonly order = 40
 
   #queues!: Record<'operLog' | 'loginLog' | 'mail' | 'job', Queue>
+
+  /** 队列共享同一 Redis，断线期间只提示一次，避免每个队列重复刷屏 */
+  #connectionErrorLogged = false
 
   /** 队列连接参数，供 Worker 复用同一份配置 */
   get connection() {
@@ -56,10 +56,10 @@ export class Queues extends Component<{ config: AppConfigService }> {
 
     // BullMQ 默认把连接错误直接 console.error，这里接管为结构化日志
     queue.on('error', (error) => {
-      if (connectionErrorLogged) {
+      if (this.#connectionErrorLogged) {
         return
       }
-      connectionErrorLogged = true
+      this.#connectionErrorLogged = true
       logger.warn({ err: error }, 'Redis 连接异常，正在自动重试')
     })
 
@@ -83,6 +83,11 @@ export class Queues extends Component<{ config: AppConfigService }> {
   }
 
   override async dispose(): Promise<void> {
+    // 初始化未完成（回滚场景）时没有队列可关
+    if (!this.#queues) {
+      return
+    }
+
     await Promise.all(Object.values(this.#queues).map(queue => queue.close()))
   }
 }

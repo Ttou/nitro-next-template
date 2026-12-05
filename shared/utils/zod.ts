@@ -25,7 +25,7 @@ export interface SchemaMeta {
 /**
  * schema 注册表：组件名 -> schema
  *
- * 懒加载：首次写入或读取时才创建，纯类型导入场景不产生额外分配
+ * 只用于 `defineSchema` 的组件名冲突检测，没有对外读取方；懒创建，纯类型导入场景不产生额外分配
  */
 let registry: Map<string, z.ZodType> | undefined
 
@@ -51,10 +51,10 @@ const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV
  *
  * 统一收口三件事：
  * 1. 写入 `id` 等元数据，供 OpenAPI 生成组件
- * 2. 注册到本地注册表，可按 id 反查
+ * 2. 登记组件名，启动期发现重名（生产构建下直接抛错）
  * 3. 类型不变，`z.infer<typeof schema>` 的推断结果不受影响
  *
- * 注意 zod 的 `.meta()` 会克隆出新实例，因此注册并返回的是克隆后的 schema
+ * 注意 zod 的 `.meta()` 会克隆出新实例，因此登记并返回的是克隆后的 schema
  *
  * @param schema zod schema
  * @param meta 元数据，`id` 必填
@@ -105,27 +105,6 @@ export function defineSchema<T extends z.ZodType>(schema: T, meta: SchemaMeta): 
 export function lazySchema<T>(build: () => T): () => T {
   let cached: T | undefined
   return () => (cached ??= build())
-}
-
-/**
- * 按组件名取 schema
- */
-export function getSchema(id: string): z.ZodType | undefined {
-  return registry?.get(id)
-}
-
-/**
- * 组件名是否已注册
- */
-export function hasSchema(id: string): boolean {
-  return registry?.has(id) ?? false
-}
-
-/**
- * 全部已注册的 schema（只读视图）
- */
-export function getSchemaRegistry(): ReadonlyMap<string, z.ZodType> {
-  return getRegistry()
 }
 
 /**

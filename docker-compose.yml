@@ -6,18 +6,19 @@ services:
     container_name: nitro-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: nitro_template
       TZ: Asia/Shanghai
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
     ports:
-      - '3306:3306'
+      # 只绑回环：容器间走 compose 网络，宿主机调试走 127.0.0.1
+      - '127.0.0.1:3306:3306'
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: [CMD-SHELL, mysqladmin ping -h 127.0.0.1 -uroot -proot --silent]
+      test: [CMD-SHELL, mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -28,7 +29,7 @@ services:
     restart: unless-stopped
     command: [redis-server, --appendonly, yes]
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis-data:/data
     healthcheck:
@@ -51,7 +52,7 @@ services:
       ZO_COMPACT_DATA_RETENTION_DAYS: '7'
       ZO_TELEMETRY: 'false'
     ports:
-      - '5080:5080'
+      - '127.0.0.1:5080:5080'
     volumes:
       - openobserve-data:/data
 
@@ -72,6 +73,7 @@ services:
       # 允许浏览器用预签名地址直传分片，生产替换为实际前端域名
       RUSTFS_CORS_ALLOWED_ORIGINS: ${RUSTFS_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080}
     ports:
+      # 直传与控制台需要浏览器可达，因此保持对外发布；生产应放到反向代理后并收紧来源
       - '9000:9000'
       - '9001:9001'
     volumes:
@@ -79,6 +81,26 @@ services:
       - rustfs-logs:/logs
 
   # 以下为应用镜像，默认不启动；使用 `docker compose --profile app up -d --build` 拉起完整应用
+  # 一次性迁移任务：server 启动前把 db/migrations 应用到目标库，避免 schema 靠人工应用
+  migrate:
+    profiles: [app]
+    build:
+      context: .
+      target: migrate
+    image: nitro-next-template-migrate:latest
+    container_name: nitro-migrate
+    restart: no
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      DB_NAME: nitro_template
+      TZ: Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   server:
     profiles: [app]
     build:
@@ -91,8 +113,11 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
       DB_USER: root
-      DB_PASSWORD: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       DB_NAME: nitro_template
+      # 与 MySQL 容器时区一致；显式化后时间筛选不再依赖进程时区
+      DB_TIMEZONE: ${DB_TIMEZONE:-+08:00}
+      TZ: Asia/Shanghai
       REDIS_HOST: redis
       REDIS_PORT: 6379
       # 预签名地址由该 endpoint 生成，浏览器与容器都必须能访问；本地默认经 host-gateway 回到宿主机
@@ -116,8 +141,17 @@ services:
       # 密钥随产物分发但不进镜像，运行时只读挂载到运行目录下的 secrets/
       - ./resource/secrets:/app/secrets:ro
     ports:
-      - '3000:3000'
+      # nginx 在 compose 网络内直连 server:3000；对外只暴露 web
+      - '127.0.0.1:3000:3000'
+    healthcheck:
+      test: [CMD-SHELL, wget -qO- http://127.0.0.1:3000/health || exit 1]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       mysql:
         condition: service_healthy
       redis:
@@ -138,7 +172,8 @@ services:
     ports:
       - '8080:80'
     depends_on:
-      - server
+      server:
+        condition: service_healthy
 
 volumes:
   mysql-data:

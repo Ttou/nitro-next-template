@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
+import { CONFIG_VALUE_MASK, SENSITIVE_CONFIG_KEYS } from '~server/constants/config.constant'
 import { ErrorEnum, systemConfigCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
@@ -48,8 +49,14 @@ export default defineValidatedHandler({
       })
     }
 
+    // 敏感键在列表里是掩码：表单原样提交时保留库中现值，避免把掩码写进配置
+    const { configValue, ...others } = rest
+    const values = SENSITIVE_CONFIG_KEYS.has(configKey) && configValue === CONFIG_VALUE_MASK
+      ? others
+      : rest
+
     await resolve(Database).client.update(sysConfig).set({
-      ...rest,
+      ...values,
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysConfig.id, id))
 

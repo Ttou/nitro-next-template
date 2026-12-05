@@ -8,8 +8,6 @@ export const YesOrNoEnum = Enum({
   YES: { label: '是', value: '1' },
 } as const)
 
-export const YesOrNoEnumMap = YesOrNoEnum.toMap({ keySelector: 'key', valueSelector: 'value' })
-
 export const YesOrNoEnumValues = YesOrNoEnum.values
 
 export type IYesOrNoEnum = typeof YesOrNoEnum.valueType

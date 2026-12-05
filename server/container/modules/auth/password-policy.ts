@@ -5,9 +5,9 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysPasswordHistory } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { SysConfigService } from '~server/container/modules/system/sys-config'
+import { resolve } from '~server/container/registry'
 import { verifyBcrypt } from '~server/lib/hash'
 
 /** 密码策略 */
@@ -37,7 +37,12 @@ function toNonNegativeInt(value: string | undefined, fallback: number) {
     : fallback
 }
 
-/** 密码策略：历史复用校验、有效期判定与历史记录裁剪 */
+/**
+ * 密码策略：历史复用校验、有效期判定与历史记录裁剪
+ *
+ * `SysConfigService`（order 290）比本组件（order 110）晚初始化，因此只能运行期 `resolve`，
+ * 不能放进 `asyncInit` / `probe`。详见 `component.ts` 的 order 契约说明。
+ */
 export class PasswordPolicyService extends Component<{ db: Database }> {
   static override readonly key = 'passwordPolicy'
   static override readonly order = 110

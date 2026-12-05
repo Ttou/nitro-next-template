@@ -113,8 +113,7 @@ export default defineConfig({
           '.config.prod.yaml',
           // 邮件模板按目录整体复制到 .server/mail
           'resource/mail',
-          // 密钥按目录整体复制到 .server/secrets
-          'resource/secrets',
+          // 密钥不进产物：部署时挂载到运行目录的 secrets/，构建期缺少只会让启动报错
         ]),
       ],
     },

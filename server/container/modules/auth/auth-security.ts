@@ -4,9 +4,9 @@ import { Buffer } from 'node:buffer'
 import { constants, privateDecrypt } from 'node:crypto'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { SysConfigService } from '~server/container/modules/system/sys-config'
+import { resolve } from '~server/container/registry'
 import { readSecretFile } from '~server/lib/secrets'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -31,7 +31,29 @@ const FORGOT_DAILY_MAX = 10
 /** 找回密码每日计数窗口（秒） */
 const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
 
-/** 登录安全：验证码、失败锁定、IP 封禁与邮件发送频率限制 */
+/** 验证码缓存有效期（秒），领取接口与尝试计数共用 */
+export const CAPTCHA_TTL_SECONDS = 3 * 60
+
+/** 同 IP 每分钟可领取的验证码图片上限 */
+const MAX_CAPTCHA_REQUESTS = 30
+
+/** 验证码图片领取计数窗口（秒） */
+const CAPTCHA_WINDOW_SECONDS = 60
+
+/**
+ * 单张验证码可尝试的次数上限
+ *
+ * 验证码 3 分钟内可被反复提交，不限制次数等于允许在有效期内穷举，
+ * 因此达到上限即作废，强制换一张重新猜。
+ */
+const MAX_CAPTCHA_ATTEMPTS = 3
+
+/**
+ * 登录安全：验证码、失败锁定、IP 封禁与邮件发送频率限制
+ *
+ * `SysConfigService`（order 290）比本组件（order 130）晚初始化，因此只能运行期 `resolve`，
+ * 不能放进 `asyncInit` / `probe`。详见 `component.ts` 的 order 契约说明。
+ */
 export class AuthSecurityService extends Component<{ config: AppConfigService, redis: RedisClient }> {
   static override readonly key = 'authSecurity'
   static override readonly order = 130
@@ -53,8 +75,11 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
   /**
    * 校验图形验证码，与 CaptchaService 一致：默认忽略大小写，校验通过后删除缓存。
    * 验证码键前缀必须与 `${appName}:captcha` 配置一致。
+   *
+   * 失败同样要计数：同一张验证码超过 {@link MAX_CAPTCHA_ATTEMPTS} 次即作废，
+   * 传入 `ip` 时还会累加 IP 失败次数，使其能被 {@link assertIpNotBlocked} 拦住。
    */
-  async verifyCaptcha(captchaId?: string, captchaValue?: string): Promise<void> {
+  async verifyCaptcha(captchaId?: string, captchaValue?: string, ip?: string): Promise<void> {
     if (!captchaId || !captchaValue) {
       throw new HTTPError({
         status: 400,
@@ -71,6 +96,8 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
       : stored.toLowerCase() === captchaValue.toLowerCase())
 
     if (!isMatch) {
+      await this.#recordCaptchaFailure(captchaId, cacheKey, ip)
+
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.CAPTCHA_ERROR),
@@ -78,6 +105,24 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
     }
 
     await this.deps.redis.client.del(cacheKey)
+  }
+
+  /** 领取验证码图片的频率限制：同 IP 每分钟不超过 {@link MAX_CAPTCHA_REQUESTS} 次 */
+  async assertCaptchaRequestAllowed(ip: string): Promise<void> {
+    const redis = this.deps.redis.client
+    const key = `${this.#keyPrefix()}:captcha:req:${ip}`
+    const requests = await redis.incr(key)
+
+    if (requests === 1) {
+      await redis.expire(key, CAPTCHA_WINDOW_SECONDS)
+    }
+
+    if (requests > MAX_CAPTCHA_REQUESTS) {
+      throw new HTTPError({
+        status: 429,
+        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
+      })
+    }
   }
 
   /** 解密 RSA-OAEP(SHA-256) 密文，格式错误时按调用方给的提示处理 */
@@ -138,6 +183,12 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
       await redis.del(this.#failureKey(userName))
     }
 
+    await this.recordIpFailure(ip)
+  }
+
+  /** 只累加 IP 失败次数：验证码错误等无法定位到账号的失败走这里 */
+  async recordIpFailure(ip: string): Promise<void> {
+    const redis = this.deps.redis.client
     const ipFailures = await redis.incr(this.#ipFailureKey(ip))
 
     if (ipFailures === 1) {
@@ -171,6 +222,25 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   #keyPrefix(): string {
     return [this.deps.config.value.appName, 'login'].join(':')
+  }
+
+  /** 记录一次验证码失败：达到尝试上限即作废该验证码，并按需累加 IP 失败次数 */
+  async #recordCaptchaFailure(captchaId: string, cacheKey: string, ip?: string): Promise<void> {
+    const redis = this.deps.redis.client
+    const attemptKey = `${this.deps.config.value.appName}:captcha:attempt:${captchaId}`
+    const attempts = await redis.incr(attemptKey)
+
+    if (attempts === 1) {
+      await redis.expire(attemptKey, CAPTCHA_TTL_SECONDS)
+    }
+
+    if (attempts >= MAX_CAPTCHA_ATTEMPTS) {
+      await redis.del(cacheKey, attemptKey)
+    }
+
+    if (ip) {
+      await this.recordIpFailure(ip)
+    }
   }
 
   #failureKey(userName: string): string {

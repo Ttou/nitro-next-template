@@ -6,10 +6,11 @@
 import type { FormInstance, FormRules } from 'element-plus'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { registerReqSchema } from '~shared/dtos'
 import { passwordText } from '~shared/dtos/zod'
+import { ImageCaptcha } from '~web/components'
 import { encryptPassword, zodFormRules } from '~web/utils'
 
 defineOptions({
@@ -19,6 +20,7 @@ defineOptions({
 const router = useRouter()
 
 const enabled = ref<boolean | null>(null)
+const captchaEnabled = ref(false)
 const loading = ref(false)
 const resending = ref(false)
 const submitted = ref(false)
@@ -30,9 +32,11 @@ const form = ref({
   email: '',
   password: '',
   confirmPassword: '',
+  captchaId: '',
+  captchaValue: '',
 })
-// 在服务端 schema 基础上补充「两次密码一致」的前端校验
-const rules: FormRules = {
+// 在服务端 schema 基础上补充「两次密码一致」的前端校验；验证码开启时额外要求填写
+const rules = computed<FormRules>(() => ({
   ...zodFormRules(registerReqSchema()),
   confirmPassword: [
     {
@@ -52,7 +56,21 @@ const rules: FormRules = {
       },
     },
   ],
-}
+  ...(captchaEnabled.value
+    ? {
+        captchaId: {
+          required: true,
+          message: '验证码加载失败，请点击图片刷新',
+          trigger: ['blur', 'change'],
+        },
+        captchaValue: {
+          required: true,
+          message: '请输入验证码',
+          trigger: ['blur', 'change'],
+        },
+      }
+    : {}),
+}))
 
 // 查询注册开关；失败时按关闭处理，避免暴露注册表单
 onMounted(async () => {
@@ -60,6 +78,7 @@ onMounted(async () => {
     const result = await Apis.Auth.getRegisterOptions()
 
     enabled.value = result.enabled
+    captchaEnabled.value = result.captchaEnabled
   }
   catch {
     enabled.value = false
@@ -90,6 +109,8 @@ async function handleSubmit() {
         nickName: form.value.nickName,
         email: form.value.email,
         password: await encryptPassword(form.value.password),
+        captchaId: form.value.captchaId,
+        captchaValue: form.value.captchaValue,
       },
     })
 
@@ -185,6 +206,13 @@ async function handleResend() {
           </el-form-item>
           <el-form-item label="确认密码" prop="confirmPassword">
             <el-input v-model="form.confirmPassword" type="password" show-password placeholder="请再次输入密码" @keyup.enter="handleSubmit" />
+          </el-form-item>
+          <el-form-item v-if="captchaEnabled" label="验证码" prop="captchaValue">
+            <ImageCaptcha
+              v-model:captcha-id="form.captchaId"
+              v-model:captcha-value="form.captchaValue"
+              @enter="handleSubmit"
+            />
           </el-form-item>
           <el-button class="submit-btn" type="primary" :loading="loading" :disabled="enabled === null" @click="handleSubmit">
             注册

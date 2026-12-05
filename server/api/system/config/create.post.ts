@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
@@ -11,7 +11,7 @@ import { openAPIResponses } from '~server/lib/openapi'
 import { createSystemConfigReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
-/** 新建配置；configKey 已存在（含软删除记录）时抛错 */
+/** 新建配置；未删除的 configKey 已存在时抛错 */
 export default defineValidatedHandler({
   validate: {
     body: createSystemConfigReqSchema(),
@@ -34,7 +34,11 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const [oldRecord] = await resolve(Database).client.select({ id: sysConfig.id }).from(sysConfig).where(eq(sysConfig.configKey, dto.configKey)).limit(1)
+    // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同 key 配置不占用名额
+    const [oldRecord] = await resolve(Database).client.select({ id: sysConfig.id }).from(sysConfig).where(and(
+      eq(sysConfig.isDelete, YesOrNoEnum.NO),
+      eq(sysConfig.configKey, dto.configKey),
+    )).limit(1)
 
     if (oldRecord) {
       throw new HTTPError({

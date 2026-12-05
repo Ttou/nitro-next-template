@@ -35,7 +35,8 @@ export async function ensureDatabase() {
   const client = await createServerConnection()
 
   try {
-    await client.query(`CREATE DATABASE IF NOT EXISTS \`${connection.database}\` DEFAULT CHARACTER SET utf8mb4`)
+    // 库名来自环境变量，必须转义；排序规则与 docker-compose 的 MySQL 保持一致
+    await client.query(`CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(connection.database)} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
   }
   finally {
     await client.end()
@@ -47,7 +48,7 @@ export async function dropDatabase() {
   const client = await createServerConnection()
 
   try {
-    await client.query(`DROP DATABASE IF EXISTS \`${connection.database}\``)
+    await client.query(`DROP DATABASE IF EXISTS ${mysql.escapeId(connection.database)}`)
   }
   finally {
     await client.end()

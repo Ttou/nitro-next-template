@@ -7,6 +7,7 @@ import type {
 } from '~shared/dtos'
 import { and, eq, gte, like, lte, sql } from 'drizzle-orm'
 import { sysConfig, sysDictType, sysPost, sysRole } from '~db/schema'
+import { parseFilterTime } from '~server/lib/date-range'
 import { YesOrNoEnum } from '~shared/enums'
 
 /**
@@ -32,8 +33,8 @@ export function buildConfigCondition(filter: Filter<FindSystemConfigPageReqDto>)
       ? eq(sysConfig.isBuiltin, isBuiltin)
       : undefined,
     beginTime
-      ? and(gte(sysConfig.createdAt, new Date(beginTime)), endTime
-          ? lte(sysConfig.createdAt, new Date(endTime))
+      ? and(gte(sysConfig.createdAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysConfig.createdAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
     eq(sysConfig.isDelete, YesOrNoEnum.NO),
@@ -54,8 +55,8 @@ export function buildPostCondition(filter: Filter<FindSystemPostPageReqDto>): SQ
       ? eq(sysPost.isAvailable, isAvailable)
       : undefined,
     beginTime
-      ? and(gte(sysPost.createdAt, new Date(beginTime)), endTime
-          ? lte(sysPost.createdAt, new Date(endTime))
+      ? and(gte(sysPost.createdAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysPost.createdAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
     eq(sysPost.isDelete, YesOrNoEnum.NO),
@@ -77,8 +78,8 @@ export function buildRoleCondition(filter: Filter<FindSystemRolePageReqDto>) {
       ? eq(table.isAvailable, isAvailable)
       : undefined,
     beginTime
-      ? and(gte(table.createdAt, new Date(beginTime)), endTime
-          ? lte(table.createdAt, new Date(endTime))
+      ? and(gte(table.createdAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(table.createdAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
     eq(table.isDelete, YesOrNoEnum.NO),
@@ -99,8 +100,8 @@ export function buildDictTypeCondition(filter: Filter<FindSystemDictTypePageReqD
       ? eq(sysDictType.isAvailable, isAvailable)
       : undefined,
     beginTime
-      ? and(gte(sysDictType.createdAt, new Date(beginTime)), endTime
-          ? lte(sysDictType.createdAt, new Date(endTime))
+      ? and(gte(sysDictType.createdAt, parseFilterTime(beginTime, 'begin')), endTime
+          ? lte(sysDictType.createdAt, parseFilterTime(endTime, 'end'))
           : undefined)
       : undefined,
     eq(sysDictType.isDelete, YesOrNoEnum.NO),

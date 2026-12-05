@@ -59,6 +59,10 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
         where: { RAW: buildCondition },
         columns: { password: false },
         with: { roles: true, depts: true, posts: true },
+        // 排序必须稳定：没有它 MySQL 不保证分页顺序，翻页会出现重复或漏行
+        orderBy: (table, { desc }) => [
+          desc(table.createdAt),
+        ],
         limit: pageSize,
         offset: (page - 1) * pageSize,
       }),
@@ -81,7 +85,8 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
   /**
    * 角色/岗位授权页的公共筛选条件：按账号昵称过滤 + 是否已关联
    *
-   * 与列表查询同样返回「按表构造」的函数，列表与 count 复用同一份条件。
+   * 与列表查询同样返回「按表构造」的函数，列表与 count 复用同一份条件；
+   * 必须带上软删过滤，否则已删除的账号仍会出现在授权候选列表里。
    */
   buildAllocatedCondition(options: {
     userName?: string
@@ -99,6 +104,7 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
       nickName
         ? like(table.nickName, `%${nickName}%`)
         : undefined,
+      eq(table.isDelete, YesOrNoEnum.NO),
       allocated
         ? inArray(table.id, allocatedUsers)
         : notInArray(table.id, allocatedUsers),

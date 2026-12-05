@@ -135,8 +135,6 @@ export const PermissionEnum = Enum({
   MONITOR_CACHE_CLEAR: { label: '清空缓存', value: 'sys.menu.monitor.cache.clear' },
 } as const)
 
-export const PermissionEnumMap = PermissionEnum.toMap({ keySelector: 'key', valueSelector: 'value' })
-
 export const PermissionEnumValues = PermissionEnum.values
 
 export type IPermissionEnum = typeof PermissionEnum.valueType

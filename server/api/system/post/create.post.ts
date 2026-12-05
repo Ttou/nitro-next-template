@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
@@ -11,7 +11,7 @@ import { openAPIResponses } from '~server/lib/openapi'
 import { createSystemPostReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
-/** 新建岗位；postKey 已存在（含软删除记录）时抛错 */
+/** 新建岗位；未删除的 postKey 已存在时抛错 */
 export default defineValidatedHandler({
   validate: {
     body: createSystemPostReqSchema(),
@@ -34,7 +34,11 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const [oldRecord] = await resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(eq(sysPost.postKey, dto.postKey)).limit(1)
+    // 只和未删除的记录比对：唯一索引已含 is_delete，软删的同 key 岗位不占用名额
+    const [oldRecord] = await resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(and(
+      eq(sysPost.isDelete, YesOrNoEnum.NO),
+      eq(sysPost.postKey, dto.postKey),
+    )).limit(1)
 
     if (oldRecord) {
       throw new HTTPError({

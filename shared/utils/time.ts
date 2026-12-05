@@ -4,14 +4,23 @@ import ms from 'ms'
 
 /**
  * 解析 vercel/ms 时间
+ *
+ * `ms()` 对非法输入返回 `undefined`，直接参与运算会得到 NaN 并被当成合法值写入缓存 TTL。
+ * 这里显式失败，避免错误配置静默生效。
  * @param type
  * @param value
  */
 export function parseMs(type: 'milliseconds' | 'seconds', value: StringValue) {
-  if (type === 'seconds') {
-    return ms(value) / 1000
+  const parsed = ms(value)
+
+  if (typeof parsed !== 'number' || !Number.isFinite(parsed)) {
+    throw new TypeError(`无法解析时间：${String(value)}`)
   }
-  return ms(value)
+
+  if (type === 'seconds') {
+    return parsed / 1000
+  }
+  return parsed
 }
 
 /**

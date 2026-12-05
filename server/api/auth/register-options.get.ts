@@ -4,7 +4,7 @@ import { AuthSecurityService } from '~server/container/modules/auth/auth-securit
 import { openAPIResponses } from '~server/lib/openapi'
 import { authRegisterOptionsResSchema } from '~shared/dtos'
 
-/** 返回自助注册开关，前端据此决定是否展示注册入口 */
+/** 返回自助注册开关与验证码开关，前端据此决定是否展示注册入口与验证码 */
 export default defineHandler({
   meta: {
     openAPI: {
@@ -17,6 +17,7 @@ export default defineHandler({
   async handler() {
     return {
       enabled: await resolve(AuthSecurityService).isRegisterEnabled(),
+      captchaEnabled: await resolve(AuthSecurityService).isCaptchaEnabled(),
     }
   },
 })

@@ -1,5 +1,5 @@
 import type { Database } from '~server/container/infra/db'
-import { and, count, eq, notExists } from 'drizzle-orm'
+import { and, count, eq, inArray, notExists } from 'drizzle-orm'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { Component } from '~server/container/component'
 import { NoticeStatusEnum, YesOrNoEnum } from '~shared/enums'
@@ -17,12 +17,23 @@ export class NoticeService extends Component<{ db: Database }> {
     )
   }
 
-  /** 当前用户已读的公告 ID 集合，用于标记列表行的 isRead */
-  async getReadIds(userId: string) {
+  /**
+   * 指定公告中当前用户已读的 ID 集合，用于标记列表行的 isRead
+   *
+   * 只按传入的公告 ID 查：已读记录会随使用时间无限增长，全量加载迟早会拖垮每个列表请求。
+   */
+  async getReadIds(userId: string, noticeIds: string[]) {
+    if (noticeIds.length === 0) {
+      return new Set<string>()
+    }
+
     const records = await this.deps.db.client
       .select({ noticeId: sysNoticeRead.noticeId })
       .from(sysNoticeRead)
-      .where(eq(sysNoticeRead.userId, userId))
+      .where(and(
+        eq(sysNoticeRead.userId, userId),
+        inArray(sysNoticeRead.noticeId, noticeIds),
+      ))
 
     return new Set(records.map(record => record.noticeId))
   }

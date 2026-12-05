@@ -10,7 +10,7 @@ export const sysPost = mysqlTable('sys_post', {
   isDelete: enumColumn('is_delete', YesOrNoEnumValues).notNull().default(YesOrNoEnum.NO),
   remark: varchar('remark', { length: 255 }),
 }, t => [
-  uniqueIndex('sys_post_post_key_unique').on(t.postKey),
+  uniqueIndex('sys_post_post_key_is_delete_unique').on(t.postKey, t.isDelete),
 ])
 
 export type SysPost = typeof sysPost.$inferSelect

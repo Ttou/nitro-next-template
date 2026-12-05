@@ -4,12 +4,11 @@ import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { AppConfigService } from '~server/container/infra/config'
 import { RedisClient } from '~server/container/infra/redis'
+import { AuthSecurityService, CAPTCHA_TTL_SECONDS } from '~server/container/modules/auth/auth-security'
+import { getClientIp } from '~server/lib/client-ip'
 import { openAPIResponses } from '~server/lib/openapi'
 import { captchaImageResSchema } from '~shared/dtos'
 import { generateId } from '~shared/utils'
-
-/** 验证码缓存 3 分钟过期 */
-const CAPTCHA_TTL_SECONDS = 3 * 60
 
 const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -62,7 +61,10 @@ export default defineHandler({
       responses: openAPIResponses(captchaImageResSchema()),
     },
   },
-  async handler() {
+  async handler(event) {
+    // 出图要跑 canvas 渲染并写 Redis，不限流等于开放免费算力与存储
+    await resolve(AuthSecurityService).assertCaptchaRequestAllowed(getClientIp(event))
+
     const { value, image } = drawCaptcha()
     const captchaId = generateId()
 

@@ -118,6 +118,17 @@ export const appConfigSchema = z.object({
       user: z.string().min(1),
       password: z.string().optional(),
       database: z.string().min(1),
+      /**
+       * mysql2 读写 datetime 使用的时区偏移
+       *
+       * 与 `server/lib/date-range.ts` 的筛选解析共用 `DB_TIMEZONE`，
+       * 显式化后查询结果不再依赖进程时区（容器默认 UTC）。
+       */
+      timezone: z.string().regex(/^[+-]\d{2}:\d{2}$/).default('+08:00'),
+      /** 连接池上限：默认 10 够单机用，高并发部署按需调大 */
+      connectionLimit: z.number().int().min(1).max(1000).default(10),
+      /** 建立连接超时（毫秒），避免数据库不可达时请求长时间挂起 */
+      connectTimeout: z.number().int().min(1).default(10_000),
     }),
     debug: z.boolean().default(false),
   }),
@@ -179,6 +190,9 @@ const ENV_OVERRIDES: EnvOverride[] = [
   { env: 'DB_USER', path: 'drizzle.connection.user' },
   { env: 'DB_PASSWORD', path: 'drizzle.connection.password' },
   { env: 'DB_NAME', path: 'drizzle.connection.database' },
+  { env: 'DB_TIMEZONE', path: 'drizzle.connection.timezone' },
+  { env: 'DB_CONNECTION_LIMIT', path: 'drizzle.connection.connectionLimit', parse: asNumber },
+  { env: 'DB_CONNECT_TIMEOUT', path: 'drizzle.connection.connectTimeout', parse: asNumber },
 
   { env: 'MAIL_TRANSPORT', path: 'mail.transport' },
   { env: 'MAIL_FROM', path: 'mail.from' },

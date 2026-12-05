@@ -9,10 +9,55 @@ import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 /** 用户表：关系查询会把表别名成 d0，条件必须基于传入的别名表构造 */
 export type UserTable = typeof sysUser
 
+/** 部门父子关系缓存有效期：部门结构变更极少，30 秒足以摊平高并发下的重复全表查询 */
+const DEPT_TREE_TTL_MS = 30 * 1000
+
+/** 部门父子关系：部门 id -> 直接子部门 id 列表 */
+type DeptChildrenMap = Map<string, string[]>
+
 /** 当前用户的数据权限范围 */
 export class DataScopeService extends Component<{ db: Database, requestContext: RequestContext }> {
   static override readonly key = 'dataScope'
   static override readonly order = 160
+
+  /** 部门树缓存，带过期时间；仅本进程有效，多实例各自缓存 */
+  #deptChildren: { map: DeptChildrenMap, expiresAt: number } | undefined
+
+  /** 部门增删改后主动失效缓存，避免 30 秒窗口内继续按旧结构算可见范围 */
+  invalidateDeptTree(): void {
+    this.#deptChildren = undefined
+  }
+
+  /** 读取部门父子关系，命中缓存则直接返回，否则全表查询一次并写入缓存 */
+  async #getDeptChildren(): Promise<DeptChildrenMap> {
+    const cached = this.#deptChildren
+
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.map
+    }
+
+    const allDepts = await this.deps.db.client
+      .select({
+        id: sysDept.id,
+        parentId: sysDept.parentId,
+      })
+      .from(sysDept)
+      .where(eq(sysDept.isDelete, YesOrNoEnum.NO))
+    const childrenMap: DeptChildrenMap = new Map()
+
+    for (const dept of allDepts) {
+      if (dept.parentId) {
+        childrenMap.set(dept.parentId, [
+          ...childrenMap.get(dept.parentId) ?? [],
+          dept.id,
+        ])
+      }
+    }
+
+    this.#deptChildren = { map: childrenMap, expiresAt: Date.now() + DEPT_TREE_TTL_MS }
+
+    return childrenMap
+  }
 
   /**
    * 当前用户的数据范围过滤条件
@@ -47,23 +92,7 @@ export class DataScopeService extends Component<{ db: Database, requestContext: 
     }
 
     if (needChildrenDepts && user.deptIds.length > 0) {
-      const allDepts = await this.deps.db.client
-        .select({
-          id: sysDept.id,
-          parentId: sysDept.parentId,
-        })
-        .from(sysDept)
-        .where(eq(sysDept.isDelete, YesOrNoEnum.NO))
-      const childrenMap = new Map<string, string[]>()
-
-      for (const dept of allDepts) {
-        if (dept.parentId) {
-          childrenMap.set(dept.parentId, [
-            ...childrenMap.get(dept.parentId) ?? [],
-            dept.id,
-          ])
-        }
-      }
+      const childrenMap = await this.#getDeptChildren()
 
       const queue = [...user.deptIds]
       while (queue.length > 0) {

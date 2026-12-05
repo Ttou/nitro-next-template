@@ -1,4 +1,5 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
+import { maskConfigValue } from '~server/constants/config.constant'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { SysConfigService } from '~server/container/modules/system/sys-config'
@@ -40,6 +41,6 @@ export default defineValidatedHandler({
       })
     }
 
-    return record
+    return maskConfigValue(record)
   },
 })

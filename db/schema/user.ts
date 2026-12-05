@@ -17,8 +17,9 @@ export const sysUser = mysqlTable('sys_user', {
   isDelete: enumColumn('is_delete', YesOrNoEnumValues).notNull(),
   remark: varchar('remark', { length: 255 }),
 }, t => [
-  uniqueIndex('sys_user_user_name_unique').on(t.userName),
-  uniqueIndex('sys_user_email_unique').on(t.email),
+  // 带上 is_delete：软删后同名账号才能重建，否则唯一索引会把已删记录一直占住
+  uniqueIndex('sys_user_user_name_is_delete_unique').on(t.userName, t.isDelete),
+  uniqueIndex('sys_user_email_is_delete_unique').on(t.email, t.isDelete),
 ])
 
 export type SysUser = typeof sysUser.$inferSelect

@@ -1,5 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
+import { maskConfigValue } from '~server/constants/config.constant'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
@@ -39,6 +40,6 @@ export default defineValidatedHandler({
 
     const data = await resolve(Database).client.select().from(sysConfig).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await resolve(ExcelService).export(event, exportSystemConfigExcel(), data)
+    return await resolve(ExcelService).export(event, exportSystemConfigExcel(), data.map(maskConfigValue))
   },
 })

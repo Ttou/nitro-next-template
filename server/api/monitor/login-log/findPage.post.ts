@@ -6,7 +6,8 @@ import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { buildLoginLogCondition } from '~server/container/modules/log/list-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { findMonitorLoginLogPageReqSchema, findMonitorLoginLogPageResSchema, parseUserAgent } from '~shared/dtos'
+import { parseUserAgent } from '~server/lib/user-agent'
+import { findMonitorLoginLogPageReqSchema, findMonitorLoginLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
 /** 分页查询登录日志，并为每行附加解析后的 User-Agent 信息 */

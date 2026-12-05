@@ -13,6 +13,13 @@ import { logger } from '~server/lib/logger'
 /** 单次 SCAN 建议返回量，减少大库下的往返次数 */
 const SCAN_BATCH_HINT = 500
 
+/**
+ * 监控页扫描的键数上限。
+ *
+ * 监控页只做分页浏览，全 keyspace 扫描会阻塞 Redis；清空缓存等需要完整结果的调用显式传 Infinity。
+ */
+const SCAN_MAX_KEYS = 10_000
+
 /** 应用缓存：键规则、读写与监控页扫描 */
 export class CacheService extends Component<{
   config: AppConfigService
@@ -69,8 +76,13 @@ export class CacheService extends Component<{
     }
   }
 
-  /** 按 pattern 扫描全部键；失败时记录日志并返回空数组 */
-  async scanKeys(pattern: string): Promise<string[]> {
+  /**
+   * 按 pattern 扫描键；失败时记录日志并返回空数组。
+   *
+   * 默认最多扫 `SCAN_MAX_KEYS` 个键，达到上限即停止并告警，避免监控页拖垮 Redis；
+   * 需要完整结果（如清空缓存）时显式传 `Number.POSITIVE_INFINITY`。
+   */
+  async scanKeys(pattern: string, limit = SCAN_MAX_KEYS): Promise<string[]> {
     try {
       let cursor = '0'
       const keys: string[] = []
@@ -79,7 +91,11 @@ export class CacheService extends Component<{
         const [nextCursor, batch] = await this.deps.redis.client.scan(cursor, 'MATCH', pattern, 'COUNT', SCAN_BATCH_HINT)
         cursor = nextCursor
         keys.push(...batch)
-      } while (cursor !== '0')
+      } while (cursor !== '0' && keys.length < limit)
+
+      if (cursor !== '0' && keys.length >= limit) {
+        logger.warn(`SCAN 达到上限（${limit} 个键），结果不完整：${pattern}`)
+      }
 
       return keys
     }
@@ -89,7 +105,12 @@ export class CacheService extends Component<{
     }
   }
 
-  /** pipeline 批量取值与 TTL，TTL 换算为毫秒时间戳 */
+  /**
+   * pipeline 批量取值与 TTL，TTL 换算为毫秒时间戳。
+   *
+   * TTL 为 -1（永不过期）时返回 null；读取失败或键在扫描后已被删除（-2）的条目直接丢弃，
+   * 不让整批 TTL 被当成 0，也不把「读不到」显示成「永不过期」。
+   */
   async #getEntries(keys: string[]) {
     const pipeline = this.deps.redis.client.pipeline()
 
@@ -100,13 +121,42 @@ export class CacheService extends Component<{
 
     const results = await pipeline.exec()
 
-    return keys.map((key, index) => ({
-      key,
-      ttl: Date.now() + Number(results?.[index * 2 + 1]?.[1] ?? 0) * 1000,
-    }))
+    if (!results) {
+      logger.error('缓存 pipeline 未返回结果')
+      return []
+    }
+
+    const now = Date.now()
+    const entries: { key: string, ttl: number | null }[] = []
+
+    keys.forEach((key, index) => {
+      const [getError] = results[index * 2] ?? []
+      const [ttlError, ttl] = results[index * 2 + 1] ?? []
+
+      if (getError || ttlError) {
+        logger.error(getError ?? ttlError, `读取缓存失败：${key}`)
+        return
+      }
+
+      const seconds = Number(ttl ?? 0)
+
+      // 键在扫描与取值之间被删除
+      if (seconds === -2) {
+        return
+      }
+
+      entries.push({
+        key,
+        ttl: seconds < 0
+          ? null
+          : now + seconds * 1000,
+      })
+    })
+
+    return entries
   }
 
-  /** 分页返回键与毫秒级过期时间戳，键名去掉全局前缀 */
+  /** 分页返回键与毫秒级过期时间戳（永不过期为 null），键名去掉全局前缀 */
   async findPage(pattern: string, page: number, pageSize: number) {
     const allKeys = await this.scanKeys(pattern)
     const start = (page - 1) * pageSize
@@ -138,7 +188,8 @@ export class CacheService extends Component<{
   /** 按前缀扫描并清空本模块写入的全部缓存 */
   async clear(): Promise<void> {
     try {
-      const keys = await this.scanKeys(this.key('*'))
+      // 清空必须扫完整个前缀，不能受监控页的扫描上限约束
+      const keys = await this.scanKeys(this.key('*'), Number.POSITIVE_INFINITY)
 
       if (keys.length > 0) {
         await this.deps.redis.client.unlink(keys)

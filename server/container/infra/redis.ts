@@ -5,15 +5,15 @@ import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('redis')
 
-/** 断线重试期间只提示一次，避免重连日志刷屏 */
-let connectionErrorLogged = false
-
 /** ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
 export class RedisClient extends Component<{ config: AppConfigService }> {
   static override readonly key = 'redis'
   static override readonly order = 20
 
   #client!: Redis
+
+  /** 断线重试期间只提示一次，避免重连日志刷屏 */
+  #connectionErrorLogged = false
 
   override async asyncInit(): Promise<void> {
     const { redis } = this.deps.config.value
@@ -25,15 +25,15 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
     })
 
     client.on('error', (error: Error) => {
-      if (connectionErrorLogged) {
+      if (this.#connectionErrorLogged) {
         return
       }
-      connectionErrorLogged = true
+      this.#connectionErrorLogged = true
       logger.warn({ err: error }, '连接异常，正在自动重试')
     })
 
     client.on('ready', () => {
-      connectionErrorLogged = false
+      this.#connectionErrorLogged = false
     })
 
     this.#client = client
@@ -48,6 +48,7 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
   }
 
   override async dispose(): Promise<void> {
-    await this.#client.quit()
+    // 初始化未完成（回滚场景）时没有连接可关
+    await this.#client?.quit()
   }
 }

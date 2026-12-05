@@ -5,6 +5,7 @@ import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
 import { sysMailLog } from '~db/schema'
 import { Component } from '~server/container/component'
+import { parseFilterTime } from '~server/lib/date-range'
 import { MailStatusEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 
@@ -123,8 +124,8 @@ export class MailLogService extends Component<{ db: Database }> {
         ? eq(sysMailLog.status, rest.status)
         : undefined,
       rest.beginTime
-        ? and(gte(sysMailLog.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysMailLog.createdAt, new Date(rest.endTime))
+        ? and(gte(sysMailLog.createdAt, parseFilterTime(rest.beginTime, 'begin')), rest.endTime
+            ? lte(sysMailLog.createdAt, parseFilterTime(rest.endTime, 'end'))
             : undefined)
         : undefined,
     )

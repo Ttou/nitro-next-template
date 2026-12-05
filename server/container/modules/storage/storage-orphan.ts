@@ -3,7 +3,7 @@
  */
 import type { AppConfigService } from '~server/container/infra/config'
 import type { Database } from '~server/container/infra/db'
-import { asc, inArray } from 'drizzle-orm'
+import { and, asc, eq, gt, inArray, or } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
 import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/constants'
@@ -58,6 +58,9 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
    * - 库里有记录、对象不存在 → 对象被外部清理，删记录
    *
    * 两类都只处理早于保留期的数据，给「上传完成但业务还没落引用」留缓冲。
+   *
+   * 内存只与记录数相关：数据库侧按 keyset 分页收集 key，对象侧流式遍历、
+   * 命中即从记录集合里划掉，桶里有多少对象都不进内存。
    */
   async sweep(): Promise<StorageOrphanSweepResult> {
     const { retentionDays, dryRun } = this.deps.config.value['storage-cleanup']
@@ -65,9 +68,63 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
 
     const cutoff = new Date(Date.now() - retentionDays * DAY_IN_MS)
 
-    // #region 存储侧索引：key -> lastModified
-    const objects = new Map<string, Date>()
+    // #region 数据库侧 keyset 分页：createdAt + id 游标，避免 offset 深分页越来越慢
+    const records = new Map<string, { id: string, createdAt: Date }>()
+    let scannedRecords = 0
+    let unmanagedRecords = 0
+    let cursor: { createdAt: Date, id: string } | undefined
+
+    for (;;) {
+      const page = await db
+        .select({
+          id: sysStorageFile.id,
+          key: sysStorageFile.key,
+          createdAt: sysStorageFile.createdAt,
+        })
+        .from(sysStorageFile)
+        .where(cursor
+          ? or(
+              gt(sysStorageFile.createdAt, cursor.createdAt),
+              and(
+                eq(sysStorageFile.createdAt, cursor.createdAt),
+                gt(sysStorageFile.id, cursor.id),
+              ),
+            )
+          : undefined)
+        .orderBy(asc(sysStorageFile.createdAt), asc(sysStorageFile.id))
+        .limit(RECORD_PAGE_SIZE)
+
+      if (page.length === 0) {
+        break
+      }
+
+      scannedRecords += page.length
+
+      for (const record of page) {
+        // 键不符合统一格式（历史数据或外部写入）不参与对账：
+        // 这类对象不在下面的遍历里，按「悬挂记录」处理会删掉记录却把对象留在桶里
+        if (!isManagedStorageKey(record.key)) {
+          unmanagedRecords += 1
+          continue
+        }
+
+        // key 上有唯一索引，同一个 key 只会有一条记录
+        records.set(record.key, { id: record.id, createdAt: record.createdAt })
+      }
+
+      const last = page[page.length - 1]!
+      cursor = { createdAt: last.createdAt, id: last.id }
+
+      if (page.length < RECORD_PAGE_SIZE) {
+        break
+      }
+    }
+    // #endregion
+
+    // #region 存储侧流式比对：命中记录即划掉，遍历结束后剩下的就是悬挂记录
+    const orphanKeys: string[] = []
     const expiredTempKeys: string[] = []
+    let scannedObjects = 0
 
     for await (const entry of listAllObjects()) {
       // 临时对象（分片上传、导入任务）超期后直接清理
@@ -82,73 +139,37 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
       if (!isManagedStorageKey(entry.key)) {
         continue
       }
-      objects.set(entry.key, entry.lastModified)
-    }
-    // #endregion
 
-    // #region 数据库侧分页扫描，只保留 key 集合与候选 id，避免整表进内存
-    const recordKeys = new Set<string>()
-    const danglingIds: string[] = []
-    let scannedRecords = 0
-    let unmanagedRecords = 0
+      scannedObjects += 1
 
-    for (let offset = 0; ; offset += RECORD_PAGE_SIZE) {
-      const records = await db
-        .select({
-          id: sysStorageFile.id,
-          key: sysStorageFile.key,
-          createdAt: sysStorageFile.createdAt,
-        })
-        .from(sysStorageFile)
-        .orderBy(asc(sysStorageFile.createdAt))
-        .limit(RECORD_PAGE_SIZE)
-        .offset(offset)
-
-      if (records.length === 0) {
-        break
+      // 库里有记录：对象存在，划掉后集合里剩下的记录即「有记录无对象」
+      if (records.delete(entry.key)) {
+        continue
       }
 
-      scannedRecords += records.length
-
-      for (const record of records) {
-        // 键不符合统一格式（历史数据或外部写入）不参与对账：
-        // 这类对象不在上面的索引里，按「悬挂记录」处理会删掉记录却把对象留在桶里
-        if (!isManagedStorageKey(record.key)) {
-          unmanagedRecords += 1
-          continue
-        }
-
-        recordKeys.add(record.key)
-
-        // 对象不在了，且记录早于保留期，才算悬挂记录
-        if (!objects.has(record.key) && record.createdAt < cutoff) {
-          danglingIds.push(record.id)
-        }
-      }
-
-      if (records.length < RECORD_PAGE_SIZE) {
-        break
+      if (entry.lastModified < cutoff) {
+        orphanKeys.push(entry.key)
       }
     }
     // #endregion
 
     // 安全阀：库里有记录却一个对象都列不出来，多半是 bucket / 前缀配错，
     // 此时继续删记录会把正常数据清空
-    if (scannedRecords > 0 && objects.size === 0) {
+    if (scannedRecords > 0 && scannedObjects === 0) {
       throw new Error('存储侧未列出任何对象，疑似 S3 bucket / 前缀配置错误，已中止清理')
     }
 
-    // #region 双向比对
-    const orphanKeys = [
-      ...objects,
+    // #region 双向比对结果
+    const danglingIds = [
+      ...records.values(),
     ]
-      .filter(([key, lastModified]) => !recordKeys.has(key) && lastModified < cutoff)
-      .map(([key]) => key)
+      .filter(record => record.createdAt < cutoff)
+      .map(record => record.id)
 
     const result: StorageOrphanSweepResult = {
       dryRun,
       retentionDays,
-      scannedObjects: objects.size,
+      scannedObjects,
       scannedRecords,
       unmanagedRecords,
       orphanObjects: orphanKeys.length,
