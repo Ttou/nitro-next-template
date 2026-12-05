@@ -2,8 +2,7 @@ import type { H3Event } from 'nitro/h3'
 import { assertBodySize, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { AppConfigService } from '~server/container/infra/config'
-import { RedisClient } from '~server/container/infra/redis'
+import { CacheService } from '~server/container/modules/system/cache'
 import { getClientIp } from '~server/lib/client-ip'
 import { createLogger } from '~server/lib/logger'
 
@@ -22,6 +21,7 @@ const MAX_REQUESTS_PER_WINDOW = 120
  * 遥测上报守卫：体积上限 + 按 IP 限流
  *
  * `/api/telemetry/` 整段免登录，不设上限等于把公开接口暴露成内存与连接耗尽点。
+ * 计数走独立命名空间，不会出现在缓存监控页，也不会被「清空缓存」误删。
  * Redis 不可用时只保留体积上限：限流是防滥用手段，不应让遥测链路反过来影响主流程。
  */
 export default async function telemetryGuard(event: H3Event, next: () => unknown) {
@@ -32,13 +32,11 @@ export default async function telemetryGuard(event: H3Event, next: () => unknown
   assertBodySize(event, MAX_BODY_BYTES)
 
   try {
-    const redis = resolve(RedisClient).client
-    const key = `${resolve(AppConfigService).value.appName}:telemetry:req:${getClientIp(event)}`
-    const requests = await redis.incr(key)
-
-    if (requests === 1) {
-      await redis.expire(key, WINDOW_SECONDS)
-    }
+    const requests = await resolve(CacheService).incr(
+      `req:${getClientIp(event)}`,
+      WINDOW_SECONDS,
+      { namespace: 'telemetry' },
+    )
 
     if (requests > MAX_REQUESTS_PER_WINDOW) {
       throw new HTTPError({

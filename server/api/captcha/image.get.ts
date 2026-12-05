@@ -2,9 +2,8 @@ import { randomInt } from 'node:crypto'
 import { createCanvas } from '@napi-rs/canvas'
 import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { AppConfigService } from '~server/container/infra/config'
-import { RedisClient } from '~server/container/infra/redis'
 import { AuthSecurityService, CAPTCHA_TTL_SECONDS } from '~server/container/modules/auth/auth-security'
+import { CacheService } from '~server/container/modules/system/cache'
 import { getClientIp } from '~server/lib/client-ip'
 import { openAPIResponses } from '~server/lib/openapi'
 import { captchaImageResSchema } from '~shared/dtos'
@@ -68,11 +67,7 @@ export default defineHandler({
     const { value, image } = drawCaptcha()
     const captchaId = generateId()
 
-    await resolve(RedisClient).client.setex(
-      `${resolve(AppConfigService).value.appName}:captcha:${captchaId}`,
-      CAPTCHA_TTL_SECONDS,
-      value,
-    )
+    await resolve(CacheService).set(captchaId, value, CAPTCHA_TTL_SECONDS, { namespace: 'captcha' })
 
     return {
       captchaId,

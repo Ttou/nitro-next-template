@@ -1,10 +1,9 @@
-import type { AppConfigService } from '~server/container/infra/config'
-import type { RedisClient } from '~server/container/infra/redis'
 import { Buffer } from 'node:buffer'
 import { constants, privateDecrypt } from 'node:crypto'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { Component } from '~server/container/component'
+import { CacheService } from '~server/container/modules/system/cache'
 import { SysConfigService } from '~server/container/modules/system/sys-config'
 import { resolve } from '~server/container/registry'
 import { readSecretFile } from '~server/lib/secrets'
@@ -48,15 +47,26 @@ const CAPTCHA_WINDOW_SECONDS = 60
  */
 const MAX_CAPTCHA_ATTEMPTS = 3
 
+/** 验证码答案与尝试计数的键命名空间，完整键为 `${appName}:captcha:{captchaId}` */
+const CAPTCHA_NAMESPACE = 'captcha'
+
+/** 登录失败计数、锁定、IP 封禁与发信冷却的键命名空间，完整键为 `${appName}:login:{key}` */
+const LOGIN_NAMESPACE = 'login'
+
 /**
  * 登录安全：验证码、失败锁定、IP 封禁与邮件发送频率限制
  *
- * `SysConfigService`（order 290）比本组件（order 130）晚初始化，因此只能运行期 `resolve`，
- * 不能放进 `asyncInit` / `probe`。详见 `component.ts` 的 order 契约说明。
+ * `SysConfigService`（order 290）与 `CacheService`（order 280）都比本组件（order 130）晚初始化，
+ * 因此只能运行期 `resolve`，不能放进 `asyncInit` / `probe`。详见 `component.ts` 的 order 契约说明。
  */
-export class AuthSecurityService extends Component<{ config: AppConfigService, redis: RedisClient }> {
+export class AuthSecurityService extends Component {
   static override readonly key = 'authSecurity'
   static override readonly order = 130
+
+  /** 缓存组件：键按命名空间隔离，验证码与登录计数互不干扰，也不会被「清空缓存」误删 */
+  #cache(): CacheService {
+    return resolve(CacheService)
+  }
 
   /** 配置缺失时保持启用，避免误关闭登录安全校验 */
   async isCaptchaEnabled(): Promise<boolean> {
@@ -88,15 +98,14 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
     }
 
     const caseSensitive = (await resolve(SysConfigService).getValue('sys.captcha.caseSensitive')) === YesOrNoEnum.YES
-    const cacheKey = `${this.deps.config.value.appName}:captcha:${captchaId}`
-    const stored = await this.deps.redis.client.get(cacheKey)
+    const stored = await this.#cache().get<string>(captchaId, { namespace: CAPTCHA_NAMESPACE })
 
     const isMatch = stored !== null && (caseSensitive
       ? stored === captchaValue
       : stored.toLowerCase() === captchaValue.toLowerCase())
 
     if (!isMatch) {
-      await this.#recordCaptchaFailure(captchaId, cacheKey, ip)
+      await this.#recordCaptchaFailure(captchaId, ip)
 
       throw new HTTPError({
         status: 400,
@@ -104,18 +113,12 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
       })
     }
 
-    await this.deps.redis.client.del(cacheKey)
+    await this.#cache().delete([captchaId], { namespace: CAPTCHA_NAMESPACE })
   }
 
   /** 领取验证码图片的频率限制：同 IP 每分钟不超过 {@link MAX_CAPTCHA_REQUESTS} 次 */
   async assertCaptchaRequestAllowed(ip: string): Promise<void> {
-    const redis = this.deps.redis.client
-    const key = `${this.#keyPrefix()}:captcha:req:${ip}`
-    const requests = await redis.incr(key)
-
-    if (requests === 1) {
-      await redis.expire(key, CAPTCHA_WINDOW_SECONDS)
-    }
+    const requests = await this.#cache().incr(`captcha:req:${ip}`, CAPTCHA_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     if (requests > MAX_CAPTCHA_REQUESTS) {
       throw new HTTPError({
@@ -147,7 +150,7 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   /** 以锁键剩余 TTL 判断账号是否仍在锁定期 */
   async assertNotLocked(userName: string): Promise<void> {
-    const ttl = await this.deps.redis.client.ttl(this.#lockKey(userName))
+    const ttl = await this.#cache().ttl(`lock:${userName}`, { namespace: LOGIN_NAMESPACE })
 
     if (ttl > 0) {
       const minutes = Math.ceil(ttl / 60)
@@ -158,8 +161,9 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
     }
   }
 
+  /** 读取失败时按 0 处理：Redis 不可用不该让正常登录全部 500，密码校验仍是硬门槛 */
   async assertIpNotBlocked(ip: string): Promise<void> {
-    const failures = Number(await this.deps.redis.client.get(this.#ipFailureKey(ip)) ?? 0)
+    const failures = Number(await this.#cache().get<number>(`ip:${ip}`, { namespace: LOGIN_NAMESPACE }) ?? 0)
 
     if (failures >= MAX_IP_FAILURES) {
       throw new HTTPError({
@@ -171,16 +175,12 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   /** 记录一次失败尝试；账号达到阈值时锁定并清空计数 */
   async recordFailure(userName: string, ip: string): Promise<void> {
-    const redis = this.deps.redis.client
-    const userFailures = await redis.incr(this.#failureKey(userName))
-
-    if (userFailures === 1) {
-      await redis.expire(this.#failureKey(userName), LOGIN_LOCK_SECONDS)
-    }
+    const cache = this.#cache()
+    const userFailures = await cache.incr(`fail:${userName}`, LOGIN_LOCK_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     if (userFailures >= MAX_LOGIN_FAILURES) {
-      await redis.set(this.#lockKey(userName), '1', 'EX', LOGIN_LOCK_SECONDS)
-      await redis.del(this.#failureKey(userName))
+      await cache.set(`lock:${userName}`, '1', LOGIN_LOCK_SECONDS, { namespace: LOGIN_NAMESPACE })
+      await cache.delete([`fail:${userName}`], { namespace: LOGIN_NAMESPACE })
     }
 
     await this.recordIpFailure(ip)
@@ -188,70 +188,39 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   /** 只累加 IP 失败次数：验证码错误等无法定位到账号的失败走这里 */
   async recordIpFailure(ip: string): Promise<void> {
-    const redis = this.deps.redis.client
-    const ipFailures = await redis.incr(this.#ipFailureKey(ip))
-
-    if (ipFailures === 1) {
-      await redis.expire(this.#ipFailureKey(ip), IP_WINDOW_SECONDS)
-    }
+    await this.#cache().incr(`ip:${ip}`, IP_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
   }
 
   async clearFailure(userName: string): Promise<void> {
-    await this.deps.redis.client.del(this.#failureKey(userName))
+    await this.#cache().delete([`fail:${userName}`], { namespace: LOGIN_NAMESPACE })
   }
 
   /** 邮件发送频率限制：同一邮箱 5 分钟一封、每天最多 10 封，超限静默跳过 */
   async allowMailSend(kind: 'forgot' | 'verify', email: string): Promise<boolean> {
-    const redis = this.deps.redis.client
-    const cooldownKey = `${this.#keyPrefix()}:${kind}:cooldown:${email}`
-    const dailyKey = `${this.#keyPrefix()}:${kind}:daily:${email}`
-    const allowed = await redis.set(cooldownKey, '1', 'EX', FORGOT_COOLDOWN_SECONDS, 'NX')
+    const cache = this.#cache()
+    const allowed = await cache.setIfAbsent(`${kind}:cooldown:${email}`, '1', FORGOT_COOLDOWN_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     if (!allowed) {
       return false
     }
 
-    const count = await redis.incr(dailyKey)
-
-    if (count === 1) {
-      await redis.expire(dailyKey, FORGOT_DAILY_WINDOW_SECONDS)
-    }
+    const count = await cache.incr(`${kind}:daily:${email}`, FORGOT_DAILY_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     return count <= FORGOT_DAILY_MAX
   }
 
-  #keyPrefix(): string {
-    return [this.deps.config.value.appName, 'login'].join(':')
-  }
-
   /** 记录一次验证码失败：达到尝试上限即作废该验证码，并按需累加 IP 失败次数 */
-  async #recordCaptchaFailure(captchaId: string, cacheKey: string, ip?: string): Promise<void> {
-    const redis = this.deps.redis.client
-    const attemptKey = `${this.deps.config.value.appName}:captcha:attempt:${captchaId}`
-    const attempts = await redis.incr(attemptKey)
-
-    if (attempts === 1) {
-      await redis.expire(attemptKey, CAPTCHA_TTL_SECONDS)
-    }
+  async #recordCaptchaFailure(captchaId: string, ip?: string): Promise<void> {
+    const cache = this.#cache()
+    const attemptKey = `attempt:${captchaId}`
+    const attempts = await cache.incr(attemptKey, CAPTCHA_TTL_SECONDS, { namespace: CAPTCHA_NAMESPACE })
 
     if (attempts >= MAX_CAPTCHA_ATTEMPTS) {
-      await redis.del(cacheKey, attemptKey)
+      await cache.delete([captchaId, attemptKey], { namespace: CAPTCHA_NAMESPACE })
     }
 
     if (ip) {
       await this.recordIpFailure(ip)
     }
-  }
-
-  #failureKey(userName: string): string {
-    return `${this.#keyPrefix()}:fail:${userName}`
-  }
-
-  #lockKey(userName: string): string {
-    return `${this.#keyPrefix()}:lock:${userName}`
-  }
-
-  #ipFailureKey(ip: string): string {
-    return `${this.#keyPrefix()}:ip:${ip}`
   }
 }

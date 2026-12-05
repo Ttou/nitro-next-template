@@ -9,16 +9,22 @@ import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemDictDetailByKeyReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
-import { parseMs } from '~shared/utils'
 
-/** TTL '1d' 经 ms 解析为秒后作为 SETEX 参数 */
-const DICT_CACHE_TTL_SECONDS = parseMs('seconds', '1d')
+/** 字典数据缓存有效期，写操作后按字典类型失效 */
+const DICT_CACHE_TTL = '1d'
 
 /** 按字典类型查询启用且未删除的字典项，结果缓存 1 天；写操作后按类型失效 */
 export default defineValidatedHandler({
   validate: {
     query: findSystemDictDetailByKeyReqSchema(),
   },
+  middleware: [
+    CacheService.cache({
+      // 中间件先于 query 校验执行，这里用原始值构造键；非法入参进不了 handler，也不会写缓存
+      key: event => systemDictCacheKey(String(getQuery<{ dictType?: string }>(event).dictType ?? '')),
+      ttl: DICT_CACHE_TTL,
+    }),
+  ],
   meta: {
     openAPI: {
       operationId: 'SystemDictType_findByKey',
@@ -40,21 +46,11 @@ export default defineValidatedHandler({
   async handler(event) {
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
     const { dictType } = getQuery<{ dictType: string }>(event)
-    const cacheKey = systemDictCacheKey(dictType)
-    const cached = await resolve(CacheService).get<Record<string, unknown>[]>(cacheKey)
 
-    if (cached) {
-      return cached
-    }
-
-    const data = await resolve(Database).client.select().from(sysDictData).where(and(
+    return await resolve(Database).client.select().from(sysDictData).where(and(
       eq(sysDictData.dictType, dictType),
       eq(sysDictData.isAvailable, YesOrNoEnum.YES),
       eq(sysDictData.isDelete, YesOrNoEnum.NO),
     ))
-
-    await resolve(CacheService).set(cacheKey, data, DICT_CACHE_TTL_SECONDS)
-
-    return data
   },
 })

@@ -1,8 +1,6 @@
 /**
  * 小文件直传服务：下发预签名 PUT 地址，完成后校验对象并登记文件记录。
  */
-import type { AppConfigService } from '~server/container/infra/config'
-import type { RedisClient } from '~server/container/infra/redis'
 import type { RequestContext } from '~server/container/modules/auth/request-context'
 import type { StorageDirectInitReqDto, StorageDirectSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
@@ -10,6 +8,8 @@ import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
 import { Component } from '~server/container/component'
+import { CacheService } from '~server/container/modules/system/cache'
+import { resolve } from '~server/container/registry'
 import { deleteObjects, presignPutObject, statObject } from '~server/lib/s3'
 import { generateId } from '~shared/utils'
 import { detectUploadContentType, readObjectHead, resolveUploadContentType } from './storage-content'
@@ -19,6 +19,9 @@ const SESSION_TTL_SECONDS = 60 * 60
 
 /** 预签名地址有效期（秒） */
 const UPLOAD_URL_EXPIRES_IN = 15 * 60
+
+/** 直传会话的键命名空间，完整键为 `${appName}:upload:direct:{uploadId}` */
+const DIRECT_NAMESPACE = 'upload:direct'
 
 interface DirectSession {
   uploadId: string
@@ -37,13 +40,16 @@ interface DirectSession {
 
 /** 小文件直传：下发预签名地址、完成后校验并登记 */
 export class DirectUploadService extends Component<{
-  config: AppConfigService
-  redis: RedisClient
   requestContext: RequestContext
   storageFile: StorageFileService
 }> {
   static override readonly key = 'directUpload'
   static override readonly order = 220
+
+  /** 缓存组件 order 280 晚于本组件（220），只能在请求期解析 */
+  #cache(): CacheService {
+    return resolve(CacheService)
+  }
 
   /** 初始化直传：命中秒传直接返回已有文件，否则下发预签名 PUT 地址 */
   async init(dto: StorageDirectInitReqDto): Promise<StorageDirectSessionResDto> {
@@ -88,11 +94,7 @@ export class DirectUploadService extends Component<{
       compress: dto.compress,
     }
 
-    await this.deps.redis.client
-      .multi()
-      .hset(this.#sessionKey(uploadId), this.#toHash(session))
-      .expire(this.#sessionKey(uploadId), SESSION_TTL_SECONDS)
-      .exec()
+    await this.#cache().hset(uploadId, this.#toHash(session), SESSION_TTL_SECONDS, { namespace: DIRECT_NAMESPACE })
 
     return {
       instant: false,
@@ -193,19 +195,11 @@ export class DirectUploadService extends Component<{
     await this.#clearSession(session)
   }
 
-  #keyPrefix(): string {
-    return [this.deps.config.value.appName, 'upload', 'direct'].join(':')
-  }
-
-  #sessionKey(uploadId: string): string {
-    return `${this.#keyPrefix()}:${uploadId}`
-  }
-
   /** 读取会话并校验归属，避免凭 uploadId 操作他人上传 */
   async #assertOwnedSession(uploadId: string): Promise<DirectSession> {
-    const hash = await this.deps.redis.client.hgetall(this.#sessionKey(uploadId))
+    const hash = await this.#cache().hgetAll(uploadId, { namespace: DIRECT_NAMESPACE })
 
-    if (!hash || Object.keys(hash).length === 0) {
+    if (!hash) {
       throw new HTTPError({
         status: 400,
         message: '上传会话不存在或已过期',
@@ -252,6 +246,6 @@ export class DirectUploadService extends Component<{
   }
 
   async #clearSession(session: DirectSession) {
-    await this.deps.redis.client.del(this.#sessionKey(session.uploadId))
+    await this.#cache().delete([session.uploadId], { namespace: DIRECT_NAMESPACE })
   }
 }

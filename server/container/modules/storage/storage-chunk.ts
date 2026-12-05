@@ -1,8 +1,6 @@
 /**
  * 分片上传服务：创建、续传、合并与中止分片任务，分片内容由客户端直传存储。
  */
-import type { AppConfigService } from '~server/container/infra/config'
-import type { RedisClient } from '~server/container/infra/redis'
 import type { RequestContext } from '~server/container/modules/auth/request-context'
 import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/dtos'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
@@ -10,6 +8,8 @@ import type { StorageFileService } from './storage-file'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
 import { Component } from '~server/container/component'
+import { CacheService } from '~server/container/modules/system/cache'
+import { resolve } from '~server/container/registry'
 import { abortMultipart, completeMultipart, createMultipart, deleteObjects, listMultipartParts, presignUploadPart } from '~server/lib/s3'
 import { generateId } from '~shared/utils'
 import { detectUploadContentType, readObjectHead, resolveUploadContentType } from './storage-content'
@@ -19,6 +19,9 @@ const SESSION_TTL_SECONDS = 24 * 60 * 60
 
 /** 分片预签名地址有效期（秒） */
 const PART_URL_EXPIRES_IN = 15 * 60
+
+/** 会话与指纹映射的键命名空间，完整键为 `${appName}:upload:{uploadId}` */
+const UPLOAD_NAMESPACE = 'upload'
 
 interface ChunkSession {
   uploadId: string
@@ -40,13 +43,16 @@ interface ChunkSession {
 
 /** 分片上传：创建、续传、合并与中止 */
 export class ChunkUploadService extends Component<{
-  config: AppConfigService
-  redis: RedisClient
   requestContext: RequestContext
   storageFile: StorageFileService
 }> {
   static override readonly key = 'chunkUpload'
   static override readonly order = 210
+
+  /** 缓存组件 order 280 晚于本组件（210），只能在请求期解析 */
+  #cache(): CacheService {
+    return resolve(CacheService)
+  }
 
   /**
    * 初始化分片上传
@@ -56,8 +62,10 @@ export class ChunkUploadService extends Component<{
    */
   async init(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
     const ownerId = this.deps.requestContext.requireCurrentUser().id
+    const cache = this.#cache()
+    const options = { namespace: UPLOAD_NAMESPACE }
     const fpKey = this.#fingerprintKey(ownerId, dto.fingerprint)
-    const existingId = await this.deps.redis.client.get(fpKey)
+    const existingId = await cache.get<string>(fpKey, options)
     const existing = existingId
       ? await this.#getSession(existingId)
       : undefined
@@ -99,7 +107,7 @@ export class ChunkUploadService extends Component<{
       catch {
         // 分片上传在存储侧已失效（如被清理），重新创建后从头开始
         existing.s3UploadId = await createMultipart(existing.key, existing.contentType)
-        await this.deps.redis.client.hset(this.#sessionKey(existing.uploadId), 's3UploadId', existing.s3UploadId)
+        await cache.hset(existing.uploadId, { s3UploadId: existing.s3UploadId }, undefined, options)
 
         return this.#buildSessionResult(existing, [])
       }
@@ -131,12 +139,9 @@ export class ChunkUploadService extends Component<{
       hash: dto.hash,
     }
 
-    await this.deps.redis.client
-      .multi()
-      .hset(this.#sessionKey(uploadId), this.#toHash(session))
-      .expire(this.#sessionKey(uploadId), SESSION_TTL_SECONDS)
-      .set(fpKey, uploadId, 'EX', SESSION_TTL_SECONDS)
-      .exec()
+    // 会话与指纹映射分两步写：中途失败只会导致「有会话无指纹」，下次按新会话处理，不会误删数据
+    await cache.hset(uploadId, this.#toHash(session), SESSION_TTL_SECONDS, options)
+    await cache.set(fpKey, uploadId, SESSION_TTL_SECONDS, options)
 
     return this.#buildSessionResult(session, [])
   }
@@ -250,16 +255,12 @@ export class ChunkUploadService extends Component<{
     await this.#abortSession(session)
   }
 
-  #keyPrefix(): string {
-    return [this.deps.config.value.appName, 'upload'].join(':')
-  }
-
   #sessionKey(uploadId: string): string {
-    return `${this.#keyPrefix()}:${uploadId}`
+    return uploadId
   }
 
   #fingerprintKey(ownerId: string, fingerprint: string): string {
-    return `${this.#keyPrefix()}:fp:${ownerId}:${fingerprint}`
+    return `fp:${ownerId}:${fingerprint}`
   }
 
   /** 最后一个分片按剩余字节计算，其余分片使用固定分片大小 */
@@ -313,9 +314,9 @@ export class ChunkUploadService extends Component<{
 
   /** 从 Redis hash 还原会话 */
   async #getSession(uploadId: string): Promise<ChunkSession | undefined> {
-    const hash = await this.deps.redis.client.hgetall(this.#sessionKey(uploadId))
+    const hash = await this.#cache().hgetAll(uploadId, { namespace: UPLOAD_NAMESPACE })
 
-    if (!hash || Object.keys(hash).length === 0) {
+    if (!hash) {
       return undefined
     }
 
@@ -363,9 +364,12 @@ export class ChunkUploadService extends Component<{
 
   /** 清理会话与指纹映射，允许用户重新上传同一文件 */
   async #clearSession(session: ChunkSession) {
-    await this.deps.redis.client.del(
-      this.#sessionKey(session.uploadId),
-      this.#fingerprintKey(session.ownerId, session.fingerprint),
+    await this.#cache().delete(
+      [
+        session.uploadId,
+        this.#fingerprintKey(session.ownerId, session.fingerprint),
+      ],
+      { namespace: UPLOAD_NAMESPACE },
     )
   }
 }

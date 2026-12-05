@@ -1,5 +1,4 @@
-import type { AppConfigService } from '~server/container/infra/config'
-import type { RedisClient } from '~server/container/infra/redis'
+import type { CacheService } from '~server/container/modules/system/cache'
 import { Buffer } from 'node:buffer'
 import { destr } from 'destr'
 import { IMPORT_TASK_PREFIX } from '~server/constants'
@@ -58,22 +57,22 @@ interface ImportTaskMeta {
 /** TTL 字符串经 ms 解析为秒后作为 EX 参数 */
 const IMPORT_TASK_TTL_SECONDS = parseMs('seconds', IMPORT_TASK_TTL)
 
+/** 任务元数据的键命名空间，完整键为 `${appName}:import-task:{userId}:{taskId}` */
+const IMPORT_TASK_NAMESPACE = 'import-task'
+
 /** 导入任务：创建与一次性消费，行数据落对象存储 */
-export class ImportTaskService extends Component<{
-  config: AppConfigService
-  redis: RedisClient
-}> {
+export class ImportTaskService extends Component<{ cache: CacheService }> {
   static override readonly key = 'importTask'
   static override readonly order = 370
 
   /**
-   * 元数据键：独立于业务缓存命名空间，避免出现在缓存管理里被误清。
+   * 元数据键（不含命名空间）：独立于业务缓存命名空间，避免出现在缓存管理里被误清。
    *
    * 键里带归属用户：非本人即使拿到 taskId 也构造不出该键，消费请求会直接落空，
    * 归属校验因此天然先于「取走元数据 + 删除行数据」发生。
    */
   #metaKey(taskId: string, userId: string): string {
-    return `${this.deps.config.value.appName}:import-task:${userId}:${taskId}`
+    return `${userId}:${taskId}`
   }
 
   /** 创建导入任务：行数据写对象存储，元数据写 Redis，任务绑定当前用户 */
@@ -96,11 +95,11 @@ export class ImportTaskService extends Component<{
       rowsKey,
     }
 
-    await this.deps.redis.client.set(
+    await this.deps.cache.set(
       this.#metaKey(taskId, userId),
-      JSON.stringify(meta),
-      'EX',
+      meta,
       IMPORT_TASK_TTL_SECONDS,
+      { namespace: IMPORT_TASK_NAMESPACE },
     )
 
     return taskId
@@ -117,20 +116,14 @@ export class ImportTaskService extends Component<{
    */
   async consume(taskId: string, userId: string): Promise<ImportTaskPayload | undefined> {
     const key = this.#metaKey(taskId, userId)
-    const redis = this.deps.redis.client
-    const peeked = destr<ImportTaskMeta>(await redis.get(key))
+    const options = { namespace: IMPORT_TASK_NAMESPACE }
+    const peeked = await this.deps.cache.get<ImportTaskMeta>(key, options)
 
     if (!peeked?.rowsKey || peeked.userId !== userId) {
       return undefined
     }
 
-    const raw = await redis.getdel(key)
-
-    if (!raw) {
-      return undefined
-    }
-
-    const meta = destr<ImportTaskMeta>(raw)
+    const meta = await this.deps.cache.getdel<ImportTaskMeta>(key, options)
 
     if (!meta?.rowsKey) {
       return undefined
