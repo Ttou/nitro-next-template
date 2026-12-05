@@ -1,11 +1,12 @@
 import { defineValidatedHandler, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
+import { resolve } from '~server/container'
+import { detectUploadContentType, resolveUploadContentType } from '~server/container/modules/storage/storage-content'
+import { StorageFileService } from '~server/container/modules/storage/storage-file'
+import { receiveUpload } from '~server/container/modules/storage/upload'
 import { openAPIResponses } from '~server/lib/openapi'
 import { deleteObjects, putObject } from '~server/lib/s3'
 import { operLog } from '~server/modules/log/oper-log'
-import { uploadStoredFile } from '~server/modules/storage/storage'
-import { detectUploadContentType, resolveUploadContentType } from '~server/modules/storage/storage-content'
-import { receiveUpload } from '~server/modules/storage/upload'
 import { storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -115,7 +116,7 @@ export default defineValidatedHandler({
     await putObject(key, file.data, detected)
 
     try {
-      return await uploadStoredFile({
+      return await resolve(StorageFileService).uploadStoredFile({
         key,
         originalName: file.filename,
         contentType: detected,

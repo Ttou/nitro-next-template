@@ -4,8 +4,8 @@ import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { NoticeService } from '~server/container/modules/notice/notices'
 import { openAPIResponses } from '~server/lib/openapi'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
 
 /** 头部通知角标与最近公告列表 */
@@ -20,7 +20,7 @@ export default defineHandler({
   },
   async handler() {
     const userId = resolve(RequestContext).requireCurrentUser().id
-    const published = publishedNoticeWhere()
+    const published = resolve(NoticeService).publishedWhere()
 
     const [notices, [totalRow]] = await Promise.all([
       getDb()
@@ -36,11 +36,11 @@ export default defineHandler({
         .from(sysNotice)
         .where(published),
     ])
-    const readIds = await getReadNoticeIds(userId)
+    const readIds = await resolve(NoticeService).getReadIds(userId)
 
     return {
       total: totalRow?.value ?? 0,
-      unreadTotal: await countUnreadNotices(userId),
+      unreadTotal: await resolve(NoticeService).countUnread(userId),
       data: notices.map(notice => ({
         ...notice,
         isRead: readIds.has(notice.id),

@@ -1,6 +1,7 @@
 import type { SysUser } from '~db/schema'
 import type { MailService } from '~server/container/infra/mail'
 import type { XltAuth } from '~server/container/infra/xlt'
+import { Component } from '~server/container/component'
 import { logger } from '~server/lib/logger'
 import { enqueueMail } from '~server/modules/mail/mail-service'
 
@@ -17,11 +18,9 @@ const RESET_PASSWORD_TTL = '15m'
 const RESET_PASSWORD_EXPIRES_MINUTES = 15
 
 /** 认证相关邮件：激活与密码重置 */
-export class AuthMailService {
-  static readonly key = 'authMail'
-  static readonly order = 140
-
-  constructor(private readonly deps: { xlt: XltAuth, mail: MailService }) {}
+export class AuthMailService extends Component<{ xlt: XltAuth, mail: MailService }> {
+  static override readonly key = 'authMail'
+  static override readonly order = 140
 
   /** 发送激活邮件；发送失败只记录日志，用户可通过重发接口再次获取 */
   async sendVerifyEmail(user: Pick<SysUser, 'id' | 'email' | 'nickName' | 'userName'>): Promise<void> {

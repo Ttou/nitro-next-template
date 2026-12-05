@@ -1,6 +1,7 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { DirectUploadService } from '~server/container/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/lib/openapi'
-import { abortDirectUpload } from '~server/modules/storage/storage-direct'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */
@@ -39,6 +40,6 @@ export default defineHandler({
       })
     }
 
-    await abortDirectUpload(parsed.data.uploadId)
+    await resolve(DirectUploadService).abort(parsed.data.uploadId)
   },
 })

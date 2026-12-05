@@ -4,21 +4,20 @@ import { isAbsolute, resolve as resolvePath } from 'node:path'
 import { cwd } from 'node:process'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { MailError } from '~server/lib/mail/mailable'
 import { Mailer as MailerImpl } from '~server/lib/mail/mailer'
 import { MailRenderer } from '~server/lib/mail/renderer'
 import { LogMailTransport, SmtpMailTransport } from '~server/lib/mail/transport'
 
 /** 邮件单例：传输层与模板渲染器随进程常驻 */
-export class MailService {
-  static readonly key = 'mail'
-  static readonly order = 60
+export class MailService extends Component<{ config: AppConfigService }> {
+  static override readonly key = 'mail'
+  static override readonly order = 60
 
   #mailer!: Mailer
 
-  constructor(private readonly deps: { config: AppConfigService }) {}
-
-  async asyncInit(): Promise<void> {
+  override async asyncInit(): Promise<void> {
     const { mail } = this.deps.config.value
     const templateDir = isAbsolute(mail.templateDir)
       ? mail.templateDir
@@ -60,7 +59,7 @@ export class MailService {
     return this.deps.config.value.mail.publicUrl
   }
 
-  dispose(): void {
+  override dispose(): void {
     this.#mailer.close()
   }
 }

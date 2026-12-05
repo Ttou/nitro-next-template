@@ -1,7 +1,8 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { completeChunkUpload } from '~server/modules/storage/storage-chunk'
 import { storageChunkIdReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
@@ -48,6 +49,6 @@ export default defineHandler({
       })
     }
 
-    return await completeChunkUpload(parsed.data.uploadId)
+    return await resolve(ChunkUploadService).complete(parsed.data.uploadId)
   },
 })

@@ -4,14 +4,13 @@ import type { FindSystemUserPageReqDto } from '~shared/dtos'
 import type { DataScopeService, UserTable } from './data-scope'
 import { and, count, eq, inArray, like, notInArray, sql } from 'drizzle-orm'
 import { relUserDept, sysUser } from '~db/schema'
+import { Component } from '~server/container/component'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 用户查询：分页列表与授权页筛选条件 */
-export class UserQueryService {
-  static readonly key = 'userQuery'
-  static readonly order = 170
-
-  constructor(private readonly deps: { db: Database, dataScope: DataScopeService }) {}
+export class UserQueryService extends Component<{ db: Database, dataScope: DataScopeService }> {
+  static override readonly key = 'userQuery'
+  static override readonly order = 170
 
   /**
    * 分页查询用户，按当前登录人的数据权限过滤并支持部门筛选；findPage 与 export 共用

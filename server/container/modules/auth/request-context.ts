@@ -2,6 +2,7 @@ import type { H3Event } from 'nitro/h3'
 import type { SysUserEntityExcludeRelationDto } from '~shared/dtos'
 import type { IDataScopeEnum } from '~shared/enums'
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { Component } from '~server/container/component'
 
 /** 请求上下文中缓存的当前用户快照，避免重复查库 */
 export type ContextCurrentUser = Pick<SysUserEntityExcludeRelationDto, 'id' | 'userName'> & {
@@ -28,9 +29,9 @@ interface RequestStore {
  * 由 request-context 中间件在入口建立，nested next() 内的业务代码可直接读取。
  * 本组件没有外部依赖，因此不引用容器，避免与容器层的 glob 收集形成循环导入。
  */
-export class RequestContext {
-  static readonly key = 'requestContext'
-  static readonly order = 100
+export class RequestContext extends Component {
+  static override readonly key = 'requestContext'
+  static override readonly order = 100
 
   #storage = new AsyncLocalStorage<RequestStore>()
 

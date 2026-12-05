@@ -4,8 +4,8 @@ import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { NoticeService } from '~server/container/modules/notice/notices'
 import { openAPIResponses } from '~server/lib/openapi'
-import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere, readNoticeSubquery } from '~server/modules/notice/notices'
 import { findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema } from '~shared/dtos'
 
 /** 收件箱分页，支持按标题、类型、已读状态筛选 */
@@ -24,11 +24,11 @@ export default defineValidatedHandler({
   async handler(event) {
     const userId = resolve(RequestContext).requireCurrentUser().id
     const { page, pageSize, noticeTitle, noticeType, isRead } = await event.req.json()
-    const readIds = await getReadNoticeIds(userId)
-    const readSubquery = readNoticeSubquery(userId)
+    const readIds = await resolve(NoticeService).getReadIds(userId)
+    const readSubquery = resolve(NoticeService).readSubquery(userId)
 
     const where = and(
-      publishedNoticeWhere(),
+      resolve(NoticeService).publishedWhere(),
       noticeTitle
         ? like(sysNotice.noticeTitle, `%${noticeTitle}%`)
         : undefined,
@@ -62,7 +62,7 @@ export default defineValidatedHandler({
       page,
       pageSize,
       total: totalRow?.value ?? 0,
-      unreadTotal: await countUnreadNotices(userId),
+      unreadTotal: await resolve(NoticeService).countUnread(userId),
       data: notices.map(notice => ({
         ...notice,
         isRead: readIds.has(notice.id),

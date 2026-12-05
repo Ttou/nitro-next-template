@@ -6,6 +6,7 @@ import { XltMode } from '@xlt-token/core'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { createXltHttpContext } from './http-context'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */
@@ -23,15 +24,13 @@ const PASSWORD_EXPIRED_ALLOWED_PATHS = [
  * `requireLogin` / `permission` 是静态工厂：路由与中间件模块在启动期就会被加载，
  * 早于容器初始化，因此这两个工厂只返回闭包，把 `resolve(AuthGuard)` 推迟到请求期。
  */
-export class AuthGuard {
-  static readonly key = 'authGuard'
-  static readonly order = 150
-
-  constructor(private readonly deps: {
-    xlt: XltAuth
-    userSnapshot: UserSnapshotService
-    requestContext: RequestContext
-  }) {}
+export class AuthGuard extends Component<{
+  xlt: XltAuth
+  userSnapshot: UserSnapshotService
+  requestContext: RequestContext
+}> {
+  static override readonly key = 'authGuard'
+  static override readonly order = 150
 
   /**
    * 登录校验中间件：header-only Bearer token → 加载用户快照写入 ALS → 校验密码有效期。

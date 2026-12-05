@@ -3,6 +3,7 @@ import type { RedisClient } from './redis'
 import { createXltInstance } from '@xlt-token/core'
 import { IORedisStore } from '@xlt-token/store-redis'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 
 /** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
@@ -16,15 +17,13 @@ const stpInterface: StpInterface = {
 }
 
 /** xlt-token 会话与权限校验：会话存储复用 Redis 单例 */
-export class XltAuth {
-  static readonly key = 'xlt'
-  static readonly order = 50
+export class XltAuth extends Component<{ redis: RedisClient }> {
+  static override readonly key = 'xlt'
+  static override readonly order = 50
 
   #instance!: XltInstance
 
-  constructor(private readonly deps: { redis: RedisClient }) {}
-
-  async asyncInit(): Promise<void> {
+  override async asyncInit(): Promise<void> {
     /**
      * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：
      * 历史上签发的就是 UUID 令牌，沿用同一策略以保持已有令牌兼容。

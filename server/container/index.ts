@@ -1,30 +1,14 @@
 import type { AwilixContainer } from 'awilix'
+import type { ComponentClass } from './component'
 import { asClass, asValue, createContainer } from 'awilix'
 import { AwilixManager } from 'awilix-manager'
 import { createLogger } from '~server/lib/logger'
+import { Component } from './component'
 
 const logger = createLogger('container')
 
 /** 单个组件探活超时，避免连接异常时启动一直挂起 */
 const PROBE_TIMEOUT_MS = 5_000
-
-/**
- * 组件构造器约定。
- *
- * - `static key`：容器注册名，同时是其他组件注入时用的属性名
- * - `static order`：初始化顺序，越小越先初始化、越晚释放
- * - `asyncInit()`：异步初始化，依赖已在构造函数注入，这里做连接/加载等异步工作
- * - `probe()`：探活，启动期并行执行
- * - `dispose()`：释放资源，关闭期按 order 逆序执行
- *
- * 构造函数只接收依赖、不做异步工作；PROXY 模式下 awilix 传入的是 cradle 代理，
- * 依赖按解构属性名解析，因此压缩后依然安全。
- */
-export interface Component<T = unknown> {
-  new (deps: any): T
-  readonly key: string
-  readonly order?: number
-}
 
 /**
  * 容器：PROXY 注入模式，依赖按解构属性名解析。
@@ -40,26 +24,74 @@ const initialized = new Set<string>()
 const overrides = new Map<string, unknown>()
 
 let manager: AwilixManager | undefined
-let components: Component[] = []
+let components: ComponentClass[] = []
 
 const componentModules = import.meta.glob<Record<string, unknown>>(
   ['./infra/*.ts', './modules/**/*.ts'],
   { eager: true },
 )
 
-function isComponent(value: unknown): value is Component {
-  return typeof value === 'function' && typeof (value as Component).key === 'string'
+/** 只有继承自 Component 的导出才是组件，函数与常量导出（getter、纯工具）不参与注册 */
+function isComponentClass(value: unknown): value is ComponentClass {
+  return typeof value === 'function' && value.prototype instanceof Component
 }
 
 /**
  * 按导出约定收集 container 目录下的全部组件，新增组件无需集中登记。
  * 同 order 时按 key 排序，保证注册顺序稳定。
  */
-export function collectComponents(): Component[] {
-  return Object.values(componentModules)
-    .flatMap(module => Object.values(module))
-    .filter(isComponent)
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key))
+export function collectComponents(): ComponentClass[] {
+  const collected: ComponentClass[] = []
+
+  for (const module of Object.values(componentModules)) {
+    for (const value of Object.values(module)) {
+      if (isComponentClass(value)) {
+        collected.push(value)
+      }
+    }
+  }
+
+  return collected.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.key.localeCompare(b.key))
+}
+
+/**
+ * 启动期校验组件元数据。
+ *
+ * TS 不支持抽象静态成员，`static key` 缺失在编译期拦不住；重复 key 会被 awilix
+ * 静默覆盖（后注册者胜），两者都必须在这里显式失败，并报出具体文件便于定位。
+ */
+function assertValidComponents(list: ComponentClass[]): void {
+  const keyToFile = new Map<string, string>()
+
+  for (const [file, module] of Object.entries(componentModules)) {
+    for (const value of Object.values(module)) {
+      if (!isComponentClass(value)) {
+        continue
+      }
+
+      const { key, order } = value
+
+      if (typeof key !== 'string' || key.length === 0) {
+        throw new Error(`组件缺少 static key：${file}`)
+      }
+
+      if (typeof order !== 'number' || !Number.isFinite(order)) {
+        throw new TypeError(`组件 ${key} 的 static order 必须是非负数字：${file}`)
+      }
+
+      const duplicated = keyToFile.get(key)
+
+      if (duplicated) {
+        throw new Error(`组件 key 重复：${key}（${duplicated} 与 ${file}）`)
+      }
+
+      keyToFile.set(key, file)
+    }
+  }
+
+  if (list.length === 0) {
+    throw new Error('未收集到任何组件，请检查 container 目录的 glob 约定')
+  }
 }
 
 function withTimeout<T>(promise: Promise<T>): Promise<T> {
@@ -80,18 +112,25 @@ interface ProbeFailure {
   error: unknown
 }
 
+/** 子类是否覆盖了基类的生命周期钩子：未覆盖时按「无此生命周期」处理 */
+function overridesHook(Type: ComponentClass, hook: 'asyncInit' | 'probe' | 'dispose'): boolean {
+  return Type.prototype[hook] !== Component.prototype[hook]
+}
+
 /**
  * 注册全部组件。
  *
- * - `asyncInit` 由 AwilixManager 按 `asyncInitPriority`（= order）顺序执行，
- *   没有 `asyncInit` 方法的组件也要注册一个空初始化，确保启动期完成构造；
- * - `asyncDispose` 的优先级取 `-order`，关闭顺序与初始化相反；
+ * - `asyncInit` 由 AwilixManager 按 `asyncInitPriority`（= order）顺序执行；
+ *   基类已提供空实现，因此所有组件统一注册 `asyncInit: true`，确保启动期完成构造
+ *   （`resolve` 是同步的，实例必须在启动期就绪）；
+ * - `asyncDispose` 的优先级取 `-order`，关闭顺序与初始化相反，只给覆盖了
+ *   `dispose` 的组件注册；
  * - 关闭时若实例不存在（回滚场景）直接跳过，避免重新构造。
  *
  * 注意：生命周期选项必须传给 `asClass` 的第二个参数，传给 `container.register`
  * 的第三个参数会被静默丢弃。
  */
-function registerComponents(list: Component[]): void {
+function registerComponents(list: ComponentClass[]): void {
   for (const Type of list) {
     if (overrides.has(Type.key)) {
       container.register(Type.key, asValue(overrides.get(Type.key)))
@@ -100,22 +139,18 @@ function registerComponents(list: Component[]): void {
     }
 
     const order = Type.order ?? 0
-    const hasAsyncInit = typeof Type.prototype.asyncInit === 'function'
-    const hasDispose = typeof Type.prototype.dispose === 'function'
 
     container.register(Type.key, asClass(Type, {
       lifetime: 'SINGLETON',
-      asyncInit: hasAsyncInit
-        ? true
-        : async () => {},
+      asyncInit: true,
       asyncInitPriority: order,
-      ...(hasDispose
+      ...(overridesHook(Type, 'dispose')
         ? {
             asyncDispose: async (instance: unknown) => {
               if (!instance) {
                 return
               }
-              await (instance as { dispose: () => Promise<void> | void }).dispose()
+              await (instance as Component).dispose()
             },
             asyncDisposePriority: -order,
           }
@@ -125,9 +160,9 @@ function registerComponents(list: Component[]): void {
 }
 
 /** 并行探活，返回全部失败项（不中断启动），由调用方决定是否回滚 */
-async function probeAll(list: Component[]): Promise<ProbeFailure[]> {
+async function probeAll(list: ComponentClass[]): Promise<ProbeFailure[]> {
   const results = await Promise.all(list.map(async (Type): Promise<ProbeFailure | undefined> => {
-    if (typeof Type.prototype.probe !== 'function') {
+    if (!overridesHook(Type, 'probe')) {
       logger.info(`${Type.key} 初始化成功`)
       return undefined
     }
@@ -136,7 +171,7 @@ async function probeAll(list: Component[]): Promise<ProbeFailure[]> {
 
     try {
       await withTimeout(Promise.resolve(
-        (container.resolve(Type.key) as { probe: () => Promise<unknown> }).probe(),
+        (container.resolve(Type.key) as Component).probe(),
       ))
       logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
       return undefined
@@ -170,6 +205,7 @@ export async function initContainer(): Promise<void> {
   logger.info('开始初始化容器')
 
   components = collectComponents()
+  assertValidComponents(components)
   initialized.clear()
   registerComponents(components)
 
@@ -226,7 +262,7 @@ export async function disposeContainer(): Promise<void> {
 }
 
 /** 取已初始化的组件实例；未执行 initContainer 时直接报错，避免隐式重复构造 */
-export function resolve<T>(Type: Component<T>): T {
+export function resolve<T extends Component<any>>(Type: ComponentClass<T>): T {
   if (!initialized.has(Type.key)) {
     throw new Error(`组件尚未初始化：${Type.key}`)
   }

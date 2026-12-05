@@ -1,6 +1,7 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
-import { abortChunkUpload } from '~server/modules/storage/storage-chunk'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消分片上传，回收存储侧已上传分片 */
@@ -39,6 +40,6 @@ export default defineHandler({
       })
     }
 
-    await abortChunkUpload(parsed.data.uploadId)
+    await resolve(ChunkUploadService).abort(parsed.data.uploadId)
   },
 })

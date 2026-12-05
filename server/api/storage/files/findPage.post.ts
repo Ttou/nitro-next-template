@@ -1,7 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { StorageFileService } from '~server/container/modules/storage/storage-file'
 import { openAPIResponses } from '~server/lib/openapi'
-import { findStorageFilePage } from '~server/modules/storage/storage'
 import { findStorageFilePageReqSchema, findStorageFilePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -22,6 +23,6 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    return await findStorageFilePage(await event.req.json())
+    return await resolve(StorageFileService).findPage(await event.req.json())
   },
 })

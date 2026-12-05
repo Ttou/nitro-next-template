@@ -1,6 +1,7 @@
 import type { AppConfigService } from './config'
 import { Redis } from 'ioredis'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('redis')
@@ -9,15 +10,13 @@ const logger = createLogger('redis')
 let connectionErrorLogged = false
 
 /** ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
-export class RedisClient {
-  static readonly key = 'redis'
-  static readonly order = 20
+export class RedisClient extends Component<{ config: AppConfigService }> {
+  static override readonly key = 'redis'
+  static override readonly order = 20
 
   #client!: Redis
 
-  constructor(private readonly deps: { config: AppConfigService }) {}
-
-  async asyncInit(): Promise<void> {
+  override async asyncInit(): Promise<void> {
     const { redis } = this.deps.config.value
     const client = new Redis({
       host: redis.host,
@@ -45,11 +44,11 @@ export class RedisClient {
     return this.#client
   }
 
-  async probe(): Promise<string> {
+  override async probe(): Promise<string> {
     return this.#client.ping()
   }
 
-  async dispose(): Promise<void> {
+  override async dispose(): Promise<void> {
     await this.#client.quit()
   }
 }

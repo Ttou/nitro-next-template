@@ -3,6 +3,7 @@ import { loadConfig } from 'c12'
 import { z } from 'zod'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('config')
@@ -265,13 +266,13 @@ function envOverrides(): Record<string, unknown> {
  * 配置加载是异步的，因此放在 `asyncInit`；其他组件通过构造函数注入本实例，
  * 在自己的 `asyncInit` 里读取 `value`（order 更小的组件先完成初始化）。
  */
-export class AppConfigService {
-  static readonly key = 'config'
-  static readonly order = 0
+export class AppConfigService extends Component {
+  static override readonly key = 'config'
+  static override readonly order = 0
 
   #config!: AppConfig
 
-  async asyncInit(): Promise<void> {
+  override async asyncInit(): Promise<void> {
     const { config, configFile } = await loadConfig<AppConfig>({
       cwd: cwd(),
       // 不带扩展名，由 c12 按 .yaml/.yml 等扩展名探测

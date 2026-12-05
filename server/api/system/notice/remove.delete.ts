@@ -5,9 +5,9 @@ import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { publishNoticeChange } from '~server/modules/notice/notice-stream'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -54,6 +54,6 @@ export default defineValidatedHandler({
       })
       .where(inArray(sysNotice.id, oldRecords.map(item => item.id)))
 
-    await publishNoticeChange('removed')
+    await resolve(NoticeStreamService).publish('removed')
   },
 })

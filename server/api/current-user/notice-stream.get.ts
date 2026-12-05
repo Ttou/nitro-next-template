@@ -1,5 +1,6 @@
 import { defineHandler, EventStream } from 'nitro/h3'
-import { subscribeNoticeChange } from '~server/modules/notice/notice-stream'
+import { resolve } from '~server/container'
+import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000
@@ -14,7 +15,7 @@ export default defineHandler({
   async handler(event) {
     const stream = new EventStream(event)
 
-    const unsubscribe = await subscribeNoticeChange((message) => {
+    const unsubscribe = await resolve(NoticeStreamService).subscribe((message) => {
       void stream.push({ data: message }).catch(() => {})
     })
 

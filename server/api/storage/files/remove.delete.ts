@@ -1,8 +1,9 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { StorageFileService } from '~server/container/modules/storage/storage-file'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { removeStorageFiles } from '~server/modules/storage/storage'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -28,6 +29,6 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    await removeStorageFiles(await event.req.json())
+    await resolve(StorageFileService).remove(await event.req.json())
   },
 })

@@ -1,6 +1,7 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
-import { getChunkPartUrl } from '~server/modules/storage/storage-chunk'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
 
 /** 获取分片预签名上传地址：每次只签一个分片 */
@@ -56,6 +57,6 @@ export default defineValidatedHandler({
 
     const { index } = await getValidatedQuery(event, storageChunkPartQuerySchema())
 
-    return await getChunkPartUrl(parsed.data.uploadId, index)
+    return await resolve(ChunkUploadService).getPartUrl(parsed.data.uploadId, index)
   },
 })

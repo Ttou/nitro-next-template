@@ -4,8 +4,8 @@ import { sysNotice, sysNoticeRead } from '~db/schema'
 import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { NoticeService } from '~server/container/modules/notice/notices'
 import { openAPIResponses } from '~server/lib/openapi'
-import { countUnreadNotices, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
 
 /** 标记通知已读；all 为 true 时标记全部已发布公告 */
@@ -32,7 +32,7 @@ export default defineValidatedHandler({
       select uuid(), ${userId}, ${sysNotice.id}, now(), now(), now()
       from ${sysNotice}
       where ${and(
-        publishedNoticeWhere(),
+        resolve(NoticeService).publishedWhere(),
         all
           ? undefined
           : inArray(sysNotice.id, ids),
@@ -40,7 +40,7 @@ export default defineValidatedHandler({
     `)
 
     return {
-      unreadTotal: await countUnreadNotices(userId),
+      unreadTotal: await resolve(NoticeService).countUnread(userId),
     }
   },
 })

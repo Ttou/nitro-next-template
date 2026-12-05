@@ -1,9 +1,11 @@
+import { resolve } from '~server/container'
+import { StorageOrphanService } from '~server/container/modules/storage/storage-orphan'
+
 /**
  * 内置任务注册表
  *
  * 新增可调度任务时在此登记：`jobKey` 落库后不可修改，`run` 在 Worker 内执行。
  */
-import { sweepStorageOrphans } from '~server/modules/storage/storage-orphan'
 
 export interface JobTaskDefinition {
   /** 任务处理器标识，对应 sys_job.jobKey */
@@ -17,7 +19,8 @@ export const JOB_TASKS: JobTaskDefinition[] = [
   {
     key: 'storage-orphan-sweep',
     label: '孤儿文件清理',
-    run: sweepStorageOrphans,
+    // 延迟到执行期再解析组件：模块在启动期加载，早于容器初始化
+    run: () => resolve(StorageOrphanService).sweep(),
   },
 ]
 

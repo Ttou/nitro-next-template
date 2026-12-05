@@ -4,9 +4,9 @@ import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { publishNoticeChange } from '~server/modules/notice/notice-stream'
 import { createSystemNoticeReqSchema } from '~shared/dtos'
 import { NoticeStatusEnum, OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -42,6 +42,6 @@ export default defineValidatedHandler({
         createBy: resolve(RequestContext).requireCurrentUser().userName,
       })
 
-    await publishNoticeChange('created')
+    await resolve(NoticeStreamService).publish('created')
   },
 })

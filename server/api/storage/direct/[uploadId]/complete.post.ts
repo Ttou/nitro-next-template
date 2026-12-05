@@ -1,7 +1,8 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { DirectUploadService } from '~server/container/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { completeDirectUpload } from '~server/modules/storage/storage-direct'
 import { storageChunkIdReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
@@ -48,6 +49,6 @@ export default defineHandler({
       })
     }
 
-    return await completeDirectUpload(parsed.data.uploadId)
+    return await resolve(DirectUploadService).complete(parsed.data.uploadId)
   },
 })

@@ -1,6 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
-import { initChunkUpload } from '~server/modules/storage/storage-chunk'
 import { storageChunkInitReqSchema, storageChunkSessionResSchema } from '~shared/dtos'
 
 /** 初始化分片上传：命中秒传直接返回文件，否则创建存储侧分片任务 */
@@ -17,6 +18,6 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    return await initChunkUpload(await event.req.json())
+    return await resolve(ChunkUploadService).init(await event.req.json())
   },
 })

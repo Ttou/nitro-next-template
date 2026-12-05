@@ -5,6 +5,7 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysPasswordHistory } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { Component } from '~server/container/component'
 import { verifyBcrypt } from '~server/lib/hash'
 import { getSysConfigValue } from '~server/modules/system/sys-config'
 
@@ -36,11 +37,9 @@ function toNonNegativeInt(value: string | undefined, fallback: number) {
 }
 
 /** 密码策略：历史复用校验、有效期判定与历史记录裁剪 */
-export class PasswordPolicyService {
-  static readonly key = 'passwordPolicy'
-  static readonly order = 110
-
-  constructor(private readonly deps: { db: Database }) {}
+export class PasswordPolicyService extends Component<{ db: Database }> {
+  static override readonly key = 'passwordPolicy'
+  static override readonly order = 110
 
   /** 读取密码历史与有效期配置，走参数缓存避免每次改密都查库 */
   async getPolicy(): Promise<PasswordPolicy> {

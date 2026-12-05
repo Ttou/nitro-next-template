@@ -1,6 +1,7 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { StorageFileService } from '~server/container/modules/storage/storage-file'
 import { openAPIResponses } from '~server/lib/openapi'
-import { getStorageFileUrl } from '~server/modules/storage/storage'
 import { storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema } from '~shared/dtos'
 
 /** 获取文件访问地址：公开文件直连，私密文件校验归属后签发临时地址 */
@@ -59,6 +60,6 @@ export default defineValidatedHandler({
 
     const { download } = await getValidatedQuery(event, storageFileUrlQuerySchema())
 
-    return await getStorageFileUrl(parsed.data.id, download)
+    return await resolve(StorageFileService).getUrl(parsed.data.id, download)
   },
 })

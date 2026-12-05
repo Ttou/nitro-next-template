@@ -1,7 +1,8 @@
 import { defineValidatedHandler, getRouterParam, HTTPError } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { StorageFileService } from '~server/container/modules/storage/storage-file'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
-import { cropStorageImage } from '~server/modules/storage/storage'
 import { storageFileUrlReqSchema, storageImageCropReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
@@ -51,6 +52,6 @@ export default defineValidatedHandler({
       })
     }
 
-    return await cropStorageImage(parsed.data.id, await event.req.json())
+    return await resolve(StorageFileService).cropImage(parsed.data.id, await event.req.json())
   },
 })

@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer'
 import { constants, privateDecrypt } from 'node:crypto'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { Component } from '~server/container/component'
 import { readSecretFile } from '~server/lib/secrets'
 import { getSysConfigValue } from '~server/modules/system/sys-config'
 import { YesOrNoEnum } from '~shared/enums'
@@ -30,11 +31,9 @@ const FORGOT_DAILY_MAX = 10
 const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
 
 /** 登录安全：验证码、失败锁定、IP 封禁与邮件发送频率限制 */
-export class AuthSecurityService {
-  static readonly key = 'authSecurity'
-  static readonly order = 130
-
-  constructor(private readonly deps: { config: AppConfigService, redis: RedisClient }) {}
+export class AuthSecurityService extends Component<{ config: AppConfigService, redis: RedisClient }> {
+  static override readonly key = 'authSecurity'
+  static override readonly order = 130
 
   /** 配置缺失时保持启用，避免误关闭登录安全校验 */
   async isCaptchaEnabled(): Promise<boolean> {

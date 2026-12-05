@@ -4,6 +4,7 @@ import type { ContextCurrentUser } from './request-context'
 import { uniqBy } from 'es-toolkit'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { Component } from '~server/container/component'
 import { YesOrNoEnum } from '~shared/enums'
 
 /**
@@ -27,13 +28,11 @@ interface SnapshotEntry {
 }
 
 /** 鉴权快照加载与进程内缓存 */
-export class UserSnapshotService {
-  static readonly key = 'userSnapshot'
-  static readonly order = 120
+export class UserSnapshotService extends Component<{ db: Database, passwordPolicy: PasswordPolicyService }> {
+  static override readonly key = 'userSnapshot'
+  static override readonly order = 120
 
   #cache = new Map<string, SnapshotEntry>()
-
-  constructor(private readonly deps: { db: Database, passwordPolicy: PasswordPolicyService }) {}
 
   /** 主动失效单个用户的快照：改密、停用、删除、调整角色后调用 */
   invalidate(userId: string): void {

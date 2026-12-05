@@ -3,17 +3,16 @@ import type { Database } from '~server/container/infra/db'
 import type { RequestContext } from './request-context'
 import { eq, inArray, or } from 'drizzle-orm'
 import { relUserDept, sysDept, sysUser } from '~db/schema'
+import { Component } from '~server/container/component'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 
 /** 用户表：关系查询会把表别名成 d0，条件必须基于传入的别名表构造 */
 export type UserTable = typeof sysUser
 
 /** 当前用户的数据权限范围 */
-export class DataScopeService {
-  static readonly key = 'dataScope'
-  static readonly order = 160
-
-  constructor(private readonly deps: { db: Database, requestContext: RequestContext }) {}
+export class DataScopeService extends Component<{ db: Database, requestContext: RequestContext }> {
+  static override readonly key = 'dataScope'
+  static override readonly order = 160
 
   /**
    * 当前用户的数据范围过滤条件

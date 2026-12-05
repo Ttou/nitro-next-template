@@ -2,6 +2,7 @@ import type { AppConfigService } from './config'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { resolve } from '~server/container'
+import { Component } from '~server/container/component'
 import { createLogger } from '~server/lib/logger'
 
 const logger = createLogger('queue')
@@ -14,13 +15,11 @@ const defaultJobOptions = new Map(
 let connectionErrorLogged = false
 
 /** 统一队列：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
-export class Queues {
-  static readonly key = 'queues'
-  static readonly order = 40
+export class Queues extends Component<{ config: AppConfigService }> {
+  static override readonly key = 'queues'
+  static override readonly order = 40
 
   #queues!: Record<'operLog' | 'loginLog' | 'mail' | 'job', Queue>
-
-  constructor(private readonly deps: { config: AppConfigService }) {}
 
   /** 队列连接参数，供 Worker 复用同一份配置 */
   get connection() {
@@ -40,7 +39,7 @@ export class Queues {
     return `${this.deps.config.value.appName}:bull`
   }
 
-  async asyncInit(): Promise<void> {
+  override async asyncInit(): Promise<void> {
     this.#queues = {
       operLog: this.#createQueue(QueueNameEnum.OPER_LOG),
       loginLog: this.#createQueue(QueueNameEnum.LOGIN_LOG),
@@ -84,7 +83,7 @@ export class Queues {
     return this.#queues.job
   }
 
-  async dispose(): Promise<void> {
+  override async dispose(): Promise<void> {
     await Promise.all(Object.values(this.#queues).map(queue => queue.close()))
   }
 }
