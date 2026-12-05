@@ -1,15 +1,16 @@
 import { defineHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { OperLogService } from '~server/container/modules/log/oper-log'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
-import { clearCache } from '~server/modules/system/cache'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 清空本应用写入的全部缓存 */
 export default defineHandler({
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_CLEAR),
-    operLog({
+    OperLogService.operLog({
       title: '缓存监控',
       businessType: OperLogBusinessTypeEnum.CLEAN,
       method: 'MonitorCacheController_clear',
@@ -24,6 +25,6 @@ export default defineHandler({
     },
   },
   async handler() {
-    await clearCache()
+    await resolve(CacheService).clear()
   },
 })

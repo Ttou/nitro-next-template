@@ -9,9 +9,9 @@ import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { resetSystemUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -26,7 +26,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD),
-    operLog({
+    OperLogService.operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemUserController_resetPassword',

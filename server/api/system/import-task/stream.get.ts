@@ -3,9 +3,9 @@ import { defineHandler, EventStream, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { IMPORT_TASK_CHUNK_SIZE, ImportTaskService } from '~server/container/modules/import/import-task'
+import { ImporterService } from '~server/container/modules/import/importers'
 import { logger } from '~server/lib/logger'
-import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import/import-task'
-import { runImportChunk } from '~server/modules/import/importers'
 
 /** SSE 心跳间隔，避免代理断开长时间无输出的连接 */
 const HEARTBEAT_INTERVAL = 15_000
@@ -20,7 +20,7 @@ const HEARTBEAT_INTERVAL = 15_000
 export default defineHandler({
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
-    const task = await consumeImportTask(taskId, resolve(RequestContext).requireCurrentUser().id)
+    const task = await resolve(ImportTaskService).consume(taskId, resolve(RequestContext).requireCurrentUser().id)
 
     if (!task) {
       throw new HTTPError({
@@ -53,7 +53,7 @@ export default defineHandler({
           }
 
           const rows = task.rows.slice(offset, offset + IMPORT_TASK_CHUNK_SIZE)
-          const result = await runImportChunk(task.module, rows)
+          const result = await resolve(ImporterService).runChunk(task.module, rows)
 
           success += result.success
           fail += result.fail

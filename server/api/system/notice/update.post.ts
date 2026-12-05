@@ -6,9 +6,9 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { updateSystemNoticeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
-    operLog({
+    OperLogService.operLog({
       title: '通知公告',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemNoticeController_update',

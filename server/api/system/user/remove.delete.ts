@@ -7,8 +7,8 @@ import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_REMOVE),
-    operLog({
+    OperLogService.operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'SystemUserController_remove',

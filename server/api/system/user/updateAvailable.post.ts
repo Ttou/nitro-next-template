@@ -8,8 +8,8 @@ import { XltAuth } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { updateSystemUserAvailableReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -24,7 +24,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE),
-    operLog({
+    OperLogService.operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemUserController_updateAvailable',

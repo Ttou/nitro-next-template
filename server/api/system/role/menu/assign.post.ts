@@ -6,8 +6,8 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { assignMenuForRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
-    operLog({
+    OperLogService.operLog({
       title: '角色分配菜单',
       businessType: OperLogBusinessTypeEnum.GRANT,
       method: 'SystemRoleMenuController_assign',

@@ -3,11 +3,12 @@ import { sysPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { exportSystemPostExcel } from '~server/container/modules/excel/definitions/post.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+
+import { OperLogService } from '~server/container/modules/log/oper-log'
+import { buildPostCondition } from '~server/container/modules/system/list-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
-import { exportExcel } from '~server/modules/excel/io'
-import { operLog } from '~server/modules/log/oper-log'
-import { buildPostCondition } from '~server/modules/system/list-query'
 import { findSystemPostPageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -18,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_EXPORT),
-    operLog({
+    OperLogService.operLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemPostController_export',
@@ -38,6 +39,6 @@ export default defineValidatedHandler({
 
     const data = await resolve(Database).client.select().from(sysPost).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await exportExcel(event, exportSystemPostExcel(), data)
+    return await resolve(ExcelService).export(event, exportSystemPostExcel(), data)
   },
 })

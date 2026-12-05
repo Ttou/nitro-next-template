@@ -5,9 +5,10 @@ import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysPasswordHistory } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
+import { SysConfigService } from '~server/container/modules/system/sys-config'
 import { verifyBcrypt } from '~server/lib/hash'
-import { getSysConfigValue } from '~server/modules/system/sys-config'
 
 /** 密码策略 */
 export interface PasswordPolicy {
@@ -44,8 +45,8 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
   /** 读取密码历史与有效期配置，走参数缓存避免每次改密都查库 */
   async getPolicy(): Promise<PasswordPolicy> {
     const [historyCount, expireDays] = await Promise.all([
-      getSysConfigValue('sys.password.historyCount'),
-      getSysConfigValue('sys.password.expireDays'),
+      resolve(SysConfigService).getValue('sys.password.historyCount'),
+      resolve(SysConfigService).getValue('sys.password.expireDays'),
     ])
 
     return {

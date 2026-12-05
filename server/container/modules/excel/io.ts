@@ -3,6 +3,7 @@ import type { z } from 'zod'
 import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
 import { Column, Stream } from 'documonster/excel'
+import { Component } from '~server/container/component'
 import { logger } from '~server/lib/logger'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -74,60 +75,66 @@ async function createWorkbook(stream: PassThrough, definition: IExcelDefinition,
   await workbook.commit()
 }
 
-/** 下载头沿用既有约定，返回 Web 流供 h3 直接下发 */
-export async function exportExcel(event: H3Event, definition: IExcelDefinition, data: unknown[]) {
-  const fileName = definition.fileName ?? defaultFileName()
-  const stream = new PassThrough()
+/** Excel 读写：流式导出、表头与行解析 */
+export class ExcelService extends Component {
+  static override readonly key = 'excel'
+  static override readonly order = 360
 
-  event.res.headers.set('content-type', XLSX_CONTENT_TYPE)
-  event.res.headers.set('content-disposition', `attachment; filename=${encodeURIComponent(fileName)}`)
+  /** 下载头沿用既有约定，返回 Web 流供 h3 直接下发 */
+  async export(event: H3Event, definition: IExcelDefinition, data: unknown[]) {
+    const fileName = definition.fileName ?? defaultFileName()
+    const stream = new PassThrough()
 
-  createWorkbook(stream, definition, data).catch((error) => {
-    logger.error(error, '导出大文件失败')
-    stream.destroy(error)
-  })
+    event.res.headers.set('content-type', XLSX_CONTENT_TYPE)
+    event.res.headers.set('content-disposition', `attachment; filename=${encodeURIComponent(fileName)}`)
 
-  return Readable.toWeb(stream) as ReadableStream
-}
+    createWorkbook(stream, definition, data).catch((error) => {
+      logger.error(error, '导出大文件失败')
+      stream.destroy(error)
+    })
 
-/** 表头取自字段 description，顺序与 schema 一致 */
-export function getExcelHeaders(definition: IExcelDefinition) {
-  const shape = definition.schema.shape
-  return getKeys(definition).map(key => shape[key]?.description ?? key)
-}
-
-/**
- * 读取表格：按 schema 字段顺序取列，只取原始单元格值（跳过表头），
- * 只取原始单元格值，不做校验与转换
- */
-export async function readExcelRows<S extends z.ZodObject>(definition: IExcelDefinition<S>, stream: Readable): Promise<z.infer<S>[]> {
-  const reader = new Stream.WorkbookReader(stream, {
-    sharedStrings: 'cache',
-    hyperlinks: 'ignore',
-    styles: 'ignore',
-  })
-  const keys = Object.keys(definition.schema.shape)
-  const rows: z.infer<S>[] = []
-  let rowCount = 0
-
-  for await (const worksheet of reader) {
-    for await (const row of worksheet) {
-      rowCount++
-
-      if (rowCount === 1) {
-        continue
-      }
-
-      const item: Record<string, unknown> = {}
-      const values = Stream.getRowValues(row)
-
-      keys.forEach((key, index) => {
-        item[key] = values[index]
-      })
-
-      rows.push(item as z.infer<S>)
-    }
+    return Readable.toWeb(stream) as ReadableStream
   }
 
-  return rows
+  /** 表头取自字段 description，顺序与 schema 一致 */
+  getHeaders(definition: IExcelDefinition) {
+    const shape = definition.schema.shape
+    return getKeys(definition).map(key => shape[key]?.description ?? key)
+  }
+
+  /**
+   * 读取表格：按 schema 字段顺序取列，只取原始单元格值（跳过表头），
+   * 不做校验与转换
+   */
+  async readRows<S extends z.ZodObject>(definition: IExcelDefinition<S>, stream: Readable): Promise<z.infer<S>[]> {
+    const reader = new Stream.WorkbookReader(stream, {
+      sharedStrings: 'cache',
+      hyperlinks: 'ignore',
+      styles: 'ignore',
+    })
+    const keys = Object.keys(definition.schema.shape)
+    const rows: z.infer<S>[] = []
+    let rowCount = 0
+
+    for await (const worksheet of reader) {
+      for await (const row of worksheet) {
+        rowCount++
+
+        if (rowCount === 1) {
+          continue
+        }
+
+        const item: Record<string, unknown> = {}
+        const values = Stream.getRowValues(row)
+
+        keys.forEach((key, index) => {
+          item[key] = values[index]
+        })
+
+        rows.push(item as z.infer<S>)
+      }
+    }
+
+    return rows
+  }
 }

@@ -6,10 +6,10 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { JobSchedulerService } from '~server/container/modules/job/scheduler'
+import { findJobTask } from '~server/container/modules/job/tasks'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { runJobNow } from '~server/modules/job/scheduler'
-import { findJobTask } from '~server/modules/job/tasks'
-import { operLog } from '~server/modules/log/oper-log'
 import { runMonitorJobReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -20,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_RUN),
-    operLog({
+    OperLogService.operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.OTHER,
       method: 'MonitorJobController_run',
@@ -59,6 +59,6 @@ export default defineValidatedHandler({
       })
     }
 
-    await runJobNow(oldRecord, resolve(RequestContext).requireCurrentUser().userName)
+    await resolve(JobSchedulerService).runNow(oldRecord, resolve(RequestContext).requireCurrentUser().userName)
   },
 })

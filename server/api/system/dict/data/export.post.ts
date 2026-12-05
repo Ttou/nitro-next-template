@@ -4,10 +4,11 @@ import { sysDictData } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { exportSystemDictDataExcel } from '~server/container/modules/excel/definitions/dict-data.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { exportSystemDictDataExcel } from '~server/modules/excel/definitions/dict-data.excel'
-import { exportExcel } from '~server/modules/excel/io'
-import { operLog } from '~server/modules/log/oper-log'
 import { findSystemDictDataListReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -18,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_EXPORT),
-    operLog({
+    OperLogService.operLog({
       title: '字典数据',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemDictDataController_export',
@@ -45,6 +46,6 @@ export default defineValidatedHandler({
       eq(sysDictData.isDelete, YesOrNoEnum.NO),
     ))
 
-    return await exportExcel(event, exportSystemDictDataExcel(), data)
+    return await resolve(ExcelService).export(event, exportSystemDictDataExcel(), data)
   },
 })

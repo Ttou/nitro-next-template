@@ -1,17 +1,26 @@
-import type { Middleware } from 'nitro/h3'
+import type { H3Event, Middleware } from 'nitro/h3'
 import type { LoginLogQueueData } from '~server/constants'
+import type { Queues } from '~server/container/infra/queues'
 import { resolve } from '~server/container'
-import { Queues } from '~server/container/infra/queues'
+import { Component } from '~server/container/component'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'
 
 /**
  * 登录日志中间件：记录 IP、账号、UA 与结果后异步入队，不阻塞登录响应。
- * 请求体在 defineValidatedHandler 校验前先用 clone 读取，避免消耗原始流。
+ *
+ * `loginLog` 是静态工厂，把 resolve 推迟到请求期（路由模块在启动期加载）。
  */
-export function loginLog(): Middleware {
-  return async (event, next) => {
+export class LoginLogService extends Component<{ queues: Queues }> {
+  static override readonly key = 'loginLog'
+  static override readonly order = 330
+
+  static loginLog(): Middleware {
+    return (event, next) => resolve(LoginLogService).record(event, next)
+  }
+
+  async record(event: H3Event, next: () => unknown): Promise<unknown> {
     const operateTime = new Date()
     const base: Omit<LoginLogQueueData, 'status' | 'errorMsg' | 'costTime'> = {
       ip: getClientIp(event),
@@ -29,7 +38,7 @@ export function loginLog(): Middleware {
     }
 
     const enqueue = (data: Pick<LoginLogQueueData, 'status' | 'errorMsg'>) => {
-      resolve(Queues).loginLog.add('login-log', {
+      this.deps.queues.loginLog.add('login-log', {
         ...base,
         ...data,
         costTime: Date.now() - operateTime.getTime(),

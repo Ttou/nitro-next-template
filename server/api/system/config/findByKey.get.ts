@@ -1,7 +1,8 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
+import { SysConfigService } from '~server/container/modules/system/sys-config'
 import { openAPIResponses } from '~server/lib/openapi'
-import { getSysConfigRow } from '~server/modules/system/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
 
 /** 按 configKey 查询，结果与内部读取共用缓存；写操作会主动清除对应缓存 */
@@ -30,7 +31,7 @@ export default defineValidatedHandler({
   async handler(event) {
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
     const { configKey } = getQuery<{ configKey: string }>(event)
-    const record = await getSysConfigRow(configKey)
+    const record = await resolve(SysConfigService).getRow(configKey)
 
     if (!record) {
       throw new HTTPError({

@@ -1,9 +1,10 @@
-import type { Middleware } from 'nitro/h3'
+import type { H3Event, Middleware } from 'nitro/h3'
 import type { OperLogQueueData } from '~server/constants'
+import type { Queues } from '~server/container/infra/queues'
+import type { RequestContext } from '~server/container/modules/auth/request-context'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
 import { resolve } from '~server/container'
-import { Queues } from '~server/container/infra/queues'
-import { RequestContext } from '~server/container/modules/auth/request-context'
+import { Component } from '~server/container/component'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'
@@ -48,10 +49,19 @@ function serializeParams(body: unknown) {
 
 /**
  * 操作日志中间件：记录操作人、脱敏入参与耗时后异步入队。
- * 在 requireLogin 之后挂载，才能取到当前用户；入队失败只记日志，不影响业务响应。
+ *
+ * `operLog` 是静态工厂：路由模块在启动期加载，早于容器初始化，
+ * 因此工厂只返回闭包，把 `resolve(OperLogService)` 推迟到请求期。
  */
-export function operLog(metadata: OperLogMetadata): Middleware {
-  return async (event, next) => {
+export class OperLogService extends Component<{ queues: Queues, requestContext: RequestContext }> {
+  static override readonly key = 'operLog'
+  static override readonly order = 320
+
+  static operLog(metadata: OperLogMetadata): Middleware {
+    return (event, next) => resolve(OperLogService).record(event, next, metadata)
+  }
+
+  async record(event: H3Event, next: () => unknown, metadata: OperLogMetadata): Promise<unknown> {
     const operateTime = new Date()
     const requestMethod = event.req.method
     const contentType = event.req.headers.get('content-type') ?? ''
@@ -72,7 +82,7 @@ export function operLog(metadata: OperLogMetadata): Middleware {
       businessType: metadata.businessType,
       method: metadata.method,
       requestMethod,
-      operName: resolve(RequestContext).getCurrentUser()?.userName ?? '',
+      operName: this.deps.requestContext.getCurrentUser()?.userName ?? '',
       operUrl: `${event.url.pathname}${event.url.search}`,
       operIp: getClientIp(event),
       operParam,
@@ -81,7 +91,7 @@ export function operLog(metadata: OperLogMetadata): Middleware {
 
     // 入队失败不影响业务响应，但必须消费掉 Promise，避免 unhandled rejection
     const enqueue = (data: Pick<OperLogQueueData, 'status' | 'errorMsg' | 'costTime'>) => {
-      resolve(Queues).operLog.add('oper-log', {
+      this.deps.queues.operLog.add('oper-log', {
         ...params,
         ...data,
       }).catch(error => logger.error(error))

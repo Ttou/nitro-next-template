@@ -4,8 +4,8 @@ import { relUserPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { unallocateUserForPostReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -17,7 +17,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER),
-    operLog({
+    OperLogService.operLog({
       title: '岗位分配用户',
       businessType: OperLogBusinessTypeEnum.GRANT,
       method: 'SystemPostAuthController_unallocateUser',

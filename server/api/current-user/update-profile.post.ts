@@ -5,8 +5,8 @@ import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     body: updateCurrentUserProfileReqSchema(),
   },
   middleware: [
-    operLog({
+    OperLogService.operLog({
       title: '个人中心',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'CurrentUserController.updateProfile',

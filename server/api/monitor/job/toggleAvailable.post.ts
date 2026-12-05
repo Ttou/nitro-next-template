@@ -6,11 +6,11 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { assertValidCron } from '~server/container/modules/job/cron'
+import { JobSchedulerService } from '~server/container/modules/job/scheduler'
+import { findJobTask } from '~server/container/modules/job/tasks'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { assertValidCron } from '~server/modules/job/cron'
-import { scheduleJob, unscheduleJob } from '~server/modules/job/scheduler'
-import { findJobTask } from '~server/modules/job/tasks'
-import { operLog } from '~server/modules/log/oper-log'
 import { updateMonitorJobAvailableReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_TOGGLE_AVAILABLE),
-    operLog({
+    OperLogService.operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'MonitorJobController_toggleAvailable',
@@ -71,10 +71,10 @@ export default defineValidatedHandler({
     }).where(eq(sysJob.id, id))
 
     if (isAvailable === YesOrNoEnum.YES) {
-      await scheduleJob(oldRecord)
+      await resolve(JobSchedulerService).schedule(oldRecord)
     }
     else {
-      await unscheduleJob(id)
+      await resolve(JobSchedulerService).unschedule(id)
     }
   },
 })

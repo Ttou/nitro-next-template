@@ -6,9 +6,9 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { OperLogService } from '~server/container/modules/log/oper-log'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
-import { deleteAppCache } from '~server/modules/system/cache'
 import { updateSystemDictDataReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_UPDATE),
-    operLog({
+    OperLogService.operLog({
       title: '字典数据',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemDictDataController_update',
@@ -54,7 +54,7 @@ export default defineValidatedHandler({
     }).where(eq(sysDictData.id, id))
 
     // 更新可能把字典数据改挂到其他字典类型，旧、新类型的缓存都要失效
-    await deleteAppCache([
+    await resolve(CacheService).delete([
       ...new Set([oldRecord.dictType, rest.dictType]),
     ].map(systemDictCacheKey))
   },

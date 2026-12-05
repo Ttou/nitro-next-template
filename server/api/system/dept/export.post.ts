@@ -4,10 +4,11 @@ import { sysDept } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { exportSystemDeptExcel } from '~server/container/modules/excel/definitions/dept.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { exportSystemDeptExcel } from '~server/modules/excel/definitions/dept.excel'
-import { exportExcel } from '~server/modules/excel/io'
-import { operLog } from '~server/modules/log/oper-log'
 import { findSystemDeptListReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -18,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_EXPORT),
-    operLog({
+    OperLogService.operLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemDeptController_export',
@@ -59,6 +60,6 @@ export default defineValidatedHandler({
         : '',
     }))
 
-    return await exportExcel(event, exportSystemDeptExcel(), data)
+    return await resolve(ExcelService).export(event, exportSystemDeptExcel(), data)
   },
 })

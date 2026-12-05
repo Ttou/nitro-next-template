@@ -3,11 +3,12 @@ import { sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { exportSystemRoleExcel } from '~server/container/modules/excel/definitions/role.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+
+import { OperLogService } from '~server/container/modules/log/oper-log'
+import { buildRoleCondition } from '~server/container/modules/system/list-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
-import { exportExcel } from '~server/modules/excel/io'
-import { operLog } from '~server/modules/log/oper-log'
-import { buildRoleCondition } from '~server/modules/system/list-query'
 import { findSystemRolePageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -18,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_EXPORT),
-    operLog({
+    OperLogService.operLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'SystemRoleController_export',
@@ -38,6 +39,6 @@ export default defineValidatedHandler({
 
     const data = await resolve(Database).client.select().from(sysRole).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
-    return await exportExcel(event, exportSystemRoleExcel(), data)
+    return await resolve(ExcelService).export(event, exportSystemRoleExcel(), data)
   },
 })

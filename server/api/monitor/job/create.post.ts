@@ -5,11 +5,11 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { assertValidCron } from '~server/container/modules/job/cron'
+import { JobSchedulerService } from '~server/container/modules/job/scheduler'
+import { findJobTask } from '~server/container/modules/job/tasks'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { assertValidCron } from '~server/modules/job/cron'
-import { scheduleJob } from '~server/modules/job/scheduler'
-import { findJobTask } from '~server/modules/job/tasks'
-import { operLog } from '~server/modules/log/oper-log'
 import { createMonitorJobReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -21,7 +21,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_CREATE),
-    operLog({
+    OperLogService.operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'MonitorJobController_create',
@@ -58,7 +58,7 @@ export default defineValidatedHandler({
     })
 
     if (isAvailable === YesOrNoEnum.YES) {
-      await scheduleJob({
+      await resolve(JobSchedulerService).schedule({
         id,
         jobKey: dto.jobKey,
         cronExpression: dto.cronExpression,

@@ -7,11 +7,11 @@ import { Database } from '~server/container/infra/db'
 import { MailService } from '~server/container/infra/mail'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { bcryptCrypto } from '~server/lib/hash'
 import { logger } from '~server/lib/logger'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { createSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -23,7 +23,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_CREATE),
-    operLog({
+    OperLogService.operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
       method: 'SystemUserController_create',

@@ -7,9 +7,9 @@ import { QueueNameEnum } from '~server/constants'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { Queues } from '~server/container/infra/queues'
+import { JobLogService } from '~server/container/modules/job/job-log'
+import { findJobTask } from '~server/container/modules/job/tasks'
 import { createLogger } from '~server/lib/logger'
-import { writeJobLog } from '~server/modules/job/job-log'
-import { findJobTask } from '~server/modules/job/tasks'
 import { JobRunStatusEnum, YesOrNoEnum } from '~shared/enums'
 
 const logger = createLogger('job')
@@ -73,7 +73,7 @@ async function executeJob(job: Job<JobQueueData>) {
     const result = await task.run()
     const endedAt = new Date()
 
-    await writeJobLog({
+    await resolve(JobLogService).write({
       jobId: record.id,
       jobName: record.jobName,
       jobKey: record.jobKey,
@@ -92,7 +92,7 @@ async function executeJob(job: Job<JobQueueData>) {
     const endedAt = new Date()
 
     try {
-      await writeJobLog({
+      await resolve(JobLogService).write({
         jobId: record.id,
         jobName: record.jobName,
         jobKey: record.jobKey,

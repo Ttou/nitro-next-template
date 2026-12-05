@@ -3,12 +3,12 @@ import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { importSystemPostExcel } from '~server/container/modules/excel/definitions/post.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+import { ImportTaskService } from '~server/container/modules/import/import-task'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { receiveUpload } from '~server/container/modules/storage/upload'
 import { openAPIResponses } from '~server/lib/openapi'
-import { importSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
-import { getExcelHeaders, readExcelRows } from '~server/modules/excel/io'
-import { createImportTask } from '~server/modules/import/import-task'
-import { operLog } from '~server/modules/log/oper-log'
 import { importTaskStartResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -18,7 +18,7 @@ const MAX_IMPORT_SIZE = 10 * 1024 * 1024
 export default defineHandler({
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_IMPORT),
-    operLog({
+    OperLogService.operLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.IMPORT,
       method: 'SystemPostController_importTemplate',
@@ -54,11 +54,11 @@ export default defineHandler({
       xlsxOnly: true,
     })
     const excel = importSystemPostExcel()
-    const rows = await readExcelRows(excel, Readable.from(file.data))
-    const taskId = await createImportTask(
+    const rows = await resolve(ExcelService).readRows(excel, Readable.from(file.data))
+    const taskId = await resolve(ImportTaskService).create(
       'post',
       rows,
-      getExcelHeaders(excel),
+      resolve(ExcelService).getHeaders(excel),
       resolve(RequestContext).requireCurrentUser().id,
     )
 

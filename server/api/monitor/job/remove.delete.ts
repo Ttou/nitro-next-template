@@ -5,9 +5,9 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { JobSchedulerService } from '~server/container/modules/job/scheduler'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { unscheduleJob } from '~server/modules/job/scheduler'
-import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -18,7 +18,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_REMOVE),
-    operLog({
+    OperLogService.operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.DELETE,
       method: 'MonitorJobController_remove',
@@ -43,6 +43,6 @@ export default defineValidatedHandler({
       eq(sysJob.isDelete, YesOrNoEnum.NO),
     ))
 
-    await Promise.all(ids.map(id => unscheduleJob(id)))
+    await Promise.all(ids.map(id => resolve(JobSchedulerService).unschedule(id)))
   },
 })

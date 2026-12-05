@@ -1,7 +1,7 @@
 import { defineHandler } from 'nitro/h3'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { jobTaskOptions } from '~server/container/modules/job/tasks'
 import { openAPIResponses } from '~server/lib/openapi'
-import { jobTaskOptions } from '~server/modules/job/tasks'
 import { findMonitorJobTaskOptionsResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

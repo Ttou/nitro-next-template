@@ -1,8 +1,10 @@
 import { defineHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { importSystemDictTypeExcel } from '~server/container/modules/excel/definitions/dict-type.excel'
+
+import { ExcelService } from '~server/container/modules/excel/io'
 import { openAPIResponses } from '~server/lib/openapi'
-import { importSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
-import { exportExcel } from '~server/modules/excel/io'
 import { PermissionEnum } from '~shared/enums'
 
 /** 导出空白导入模板 */
@@ -19,6 +21,6 @@ export default defineHandler({
     },
   },
   async handler(event) {
-    return await exportExcel(event, importSystemDictTypeExcel(), [])
+    return await resolve(ExcelService).export(event, importSystemDictTypeExcel(), [])
   },
 })

@@ -1,9 +1,9 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { MailDispatchService } from '~server/container/modules/mail/mail-service'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { sendTestMailReqSchema, sendTestMailResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -14,7 +14,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_MAIL_TEST),
-    operLog({
+    OperLogService.operLog({
       title: '邮件服务',
       businessType: OperLogBusinessTypeEnum.OTHER,
       method: 'SystemMailController_test',

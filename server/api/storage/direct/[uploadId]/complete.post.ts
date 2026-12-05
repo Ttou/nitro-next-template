@@ -1,15 +1,15 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { DirectUploadService } from '~server/container/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
 import { storageChunkIdReqSchema, storageUploadResSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
 
 /** 完成小文件直传：校验对象后登记文件记录 */
 export default defineHandler({
   middleware: [
-    operLog({
+    OperLogService.operLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.UPLOAD,
       method: 'StorageController_directComplete',

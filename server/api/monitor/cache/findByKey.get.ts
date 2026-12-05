@@ -1,8 +1,9 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { getAppCache } from '~server/modules/system/cache'
 import { findMonitorCacheByKeyReqSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -35,7 +36,7 @@ export default defineValidatedHandler({
   async handler(event) {
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
     const { cacheKey } = getQuery<{ cacheKey: string }>(event)
-    const value = await getAppCache(cacheKey)
+    const value = await resolve(CacheService).get(cacheKey)
 
     if (!value) {
       throw new HTTPError({

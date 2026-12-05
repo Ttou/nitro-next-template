@@ -1,7 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { cacheKey, findCachePage } from '~server/modules/system/cache'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -23,12 +24,12 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { key, page, pageSize } = await event.req.json()
-    let pattern = cacheKey(key ?? '*')
+    let pattern = resolve(CacheService).key(key ?? '*')
 
     if (!pattern.endsWith(':*')) {
       pattern += ':*'
     }
 
-    return await findCachePage(pattern, page, pageSize)
+    return await resolve(CacheService).findPage(pattern, page, pageSize)
   },
 })

@@ -6,10 +6,10 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { XltAuth } from '~server/container/infra/xlt'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
+import { LoginLogService } from '~server/container/modules/log/login-log'
 import { getClientIp } from '~server/lib/client-ip'
 import { verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { loginLog } from '~server/modules/log/login-log'
 import { loginReqSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -24,7 +24,7 @@ export default defineValidatedHandler({
     body: loginReqSchema(),
   },
   middleware: [
-    loginLog(),
+    LoginLogService.loginLog(),
   ],
   meta: {
     openAPI: {

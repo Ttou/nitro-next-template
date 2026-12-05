@@ -1,8 +1,10 @@
 import { defineHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { importSystemConfigExcel } from '~server/container/modules/excel/definitions/config.excel'
+
+import { ExcelService } from '~server/container/modules/excel/io'
 import { openAPIResponses } from '~server/lib/openapi'
-import { importSystemConfigExcel } from '~server/modules/excel/definitions/config.excel'
-import { exportExcel } from '~server/modules/excel/io'
 import { PermissionEnum } from '~shared/enums'
 
 /** 导出空白导入模板 */
@@ -19,6 +21,6 @@ export default defineHandler({
     },
   },
   async handler(event) {
-    return await exportExcel(event, importSystemConfigExcel(), [])
+    return await resolve(ExcelService).export(event, importSystemConfigExcel(), [])
   },
 })

@@ -5,8 +5,8 @@ import { sysDictData } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { getAppCache, setAppCache } from '~server/modules/system/cache'
 import { findSystemDictDetailByKeyReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 import { parseMs } from '~shared/utils'
@@ -41,7 +41,7 @@ export default defineValidatedHandler({
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串
     const { dictType } = getQuery<{ dictType: string }>(event)
     const cacheKey = systemDictCacheKey(dictType)
-    const cached = await getAppCache<Record<string, unknown>[]>(cacheKey)
+    const cached = await resolve(CacheService).get<Record<string, unknown>[]>(cacheKey)
 
     if (cached) {
       return cached
@@ -53,7 +53,7 @@ export default defineValidatedHandler({
       eq(sysDictData.isDelete, YesOrNoEnum.NO),
     ))
 
-    await setAppCache(cacheKey, data, DICT_CACHE_TTL_SECONDS)
+    await resolve(CacheService).set(cacheKey, data, DICT_CACHE_TTL_SECONDS)
 
     return data
   },

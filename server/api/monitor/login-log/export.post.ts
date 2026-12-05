@@ -4,11 +4,12 @@ import { sysLoginLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { exportMonitorLoginLogExcel } from '~server/container/modules/excel/definitions/login-log.excel'
+import { ExcelService } from '~server/container/modules/excel/io'
+
+import { buildLoginLogCondition } from '~server/container/modules/log/list-query'
+import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
-import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log.excel'
-import { exportExcel } from '~server/modules/excel/io'
-import { buildLoginLogCondition } from '~server/modules/log/list-query'
-import { operLog } from '~server/modules/log/oper-log'
 import { findMonitorLoginLogPageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
@@ -19,7 +20,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
-    operLog({
+    OperLogService.operLog({
       title: '登录日志',
       businessType: OperLogBusinessTypeEnum.EXPORT,
       method: 'MonitorLoginLogController_export',
@@ -39,6 +40,6 @@ export default defineValidatedHandler({
 
     const data = await resolve(Database).client.select().from(sysLoginLog).where(where).orderBy(desc(sysLoginLog.operateTime))
 
-    return await exportExcel(event, exportMonitorLoginLogExcel(), data)
+    return await resolve(ExcelService).export(event, exportMonitorLoginLogExcel(), data)
   },
 })

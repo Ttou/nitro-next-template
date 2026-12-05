@@ -6,9 +6,9 @@ import { resolve } from '~server/container'
 import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
+import { OperLogService } from '~server/container/modules/log/oper-log'
+import { CacheService } from '~server/container/modules/system/cache'
 import { openAPIResponses } from '~server/lib/openapi'
-import { operLog } from '~server/modules/log/oper-log'
-import { deleteAppCache } from '~server/modules/system/cache'
 import { updateSystemConfigReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -19,7 +19,7 @@ export default defineValidatedHandler({
   },
   middleware: [
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_UPDATE),
-    operLog({
+    OperLogService.operLog({
       title: '配置管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
       method: 'SystemConfigController_update',
@@ -53,7 +53,7 @@ export default defineValidatedHandler({
       updateBy: resolve(RequestContext).requireCurrentUser().userName,
     }).where(eq(sysConfig.id, id))
 
-    await deleteAppCache([
+    await resolve(CacheService).delete([
       systemConfigCacheKey(configKey),
     ])
   },

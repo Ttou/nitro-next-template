@@ -4,9 +4,10 @@ import { Buffer } from 'node:buffer'
 import { constants, privateDecrypt } from 'node:crypto'
 import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
+import { SysConfigService } from '~server/container/modules/system/sys-config'
 import { readSecretFile } from '~server/lib/secrets'
-import { getSysConfigValue } from '~server/modules/system/sys-config'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 同账号连续失败次数上限，达到后锁定 */
@@ -37,7 +38,7 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   /** 配置缺失时保持启用，避免误关闭登录安全校验 */
   async isCaptchaEnabled(): Promise<boolean> {
-    const value = await getSysConfigValue('sys.captcha.enabled')
+    const value = await resolve(SysConfigService).getValue('sys.captcha.enabled')
     return value === undefined
       ? true
       : value === YesOrNoEnum.YES
@@ -45,7 +46,7 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
 
   /** 配置缺失时默认关闭，避免未配置环境被批量注册 */
   async isRegisterEnabled(): Promise<boolean> {
-    const value = await getSysConfigValue('sys.register.enabled')
+    const value = await resolve(SysConfigService).getValue('sys.register.enabled')
     return value === YesOrNoEnum.YES
   }
 
@@ -61,7 +62,7 @@ export class AuthSecurityService extends Component<{ config: AppConfigService, r
       })
     }
 
-    const caseSensitive = (await getSysConfigValue('sys.captcha.caseSensitive')) === YesOrNoEnum.YES
+    const caseSensitive = (await resolve(SysConfigService).getValue('sys.captcha.caseSensitive')) === YesOrNoEnum.YES
     const cacheKey = `${this.deps.config.value.appName}:captcha:${captchaId}`
     const stored = await this.deps.redis.client.get(cacheKey)
 

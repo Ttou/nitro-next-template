@@ -1,6 +1,7 @@
 import { definePlugin } from 'nitro'
+import { resolve } from '~server/container'
+import { JobSchedulerService } from '~server/container/modules/job/scheduler'
 import { createLogger } from '~server/lib/logger'
-import { syncAllJobSchedulers } from '~server/modules/job/scheduler'
 import { startJobWorker } from '~server/queue/job-worker'
 import { startLoginLogWorker } from '~server/queue/login-log-worker'
 import { startMailWorker } from '~server/queue/mail-worker'
@@ -10,7 +11,7 @@ const logger = createLogger('queue')
 
 /** 进程级队列消费者：先按数据库对齐定时任务排期，再统一启动与关闭 */
 export default definePlugin(async (nitroApp) => {
-  await syncAllJobSchedulers()
+  await resolve(JobSchedulerService).syncAll()
 
   const workers = [
     startLoginLogWorker(),
