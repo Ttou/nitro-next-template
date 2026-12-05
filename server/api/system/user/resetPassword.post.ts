@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
@@ -43,14 +43,10 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, password } = await event.req.json()
 
-    const [oldRecord] = await getDb()
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select().from(sysUser).where(and(
+      eq(sysUser.id, id),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({
@@ -66,7 +62,7 @@ export default defineValidatedHandler({
     const updateBy = resolve(RequestContext).requireCurrentUser().userName
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx
         .update(sysUser)
         .set({

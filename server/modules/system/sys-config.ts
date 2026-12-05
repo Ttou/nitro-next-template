@@ -7,7 +7,8 @@
 import { and, eq } from 'drizzle-orm'
 import { sysConfig } from '~db/schema'
 import { systemConfigCacheKey } from '~server/constants/enums'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { YesOrNoEnum } from '~shared/enums'
 import { parseMs } from '~shared/utils'
 import { getAppCache, setAppCache } from './cache'
@@ -26,14 +27,10 @@ export async function getSysConfigRow(configKey: string): Promise<SysConfigRow |
     return cached
   }
 
-  const [row] = await getDb()
-    .select()
-    .from(sysConfig)
-    .where(and(
-      eq(sysConfig.configKey, configKey),
-      eq(sysConfig.isDelete, YesOrNoEnum.NO),
-    ))
-    .limit(1)
+  const [row] = await resolve(Database).client.select().from(sysConfig).where(and(
+    eq(sysConfig.configKey, configKey),
+    eq(sysConfig.isDelete, YesOrNoEnum.NO),
+  )).limit(1)
 
   if (row) {
     await setAppCache(cacheKey, row, SYS_CONFIG_CACHE_TTL_SECONDS)

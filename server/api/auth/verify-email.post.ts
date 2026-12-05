@@ -2,7 +2,8 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
@@ -32,14 +33,10 @@ export default defineValidatedHandler({
       })
     }
 
-    const [user] = await getDb()
-      .select({ id: sysUser.id, isEmailVerified: sysUser.isEmailVerified })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, loginId),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [user] = await resolve(Database).client.select({ id: sysUser.id, isEmailVerified: sysUser.isEmailVerified }).from(sysUser).where(and(
+      eq(sysUser.id, loginId),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!user) {
       throw new HTTPError({
@@ -49,10 +46,7 @@ export default defineValidatedHandler({
     }
 
     if (user.isEmailVerified !== YesOrNoEnum.YES) {
-      await getDb()
-        .update(sysUser)
-        .set({ isEmailVerified: YesOrNoEnum.YES })
-        .where(eq(sysUser.id, user.id))
+      await resolve(Database).client.update(sysUser).set({ isEmailVerified: YesOrNoEnum.YES }).where(eq(sysUser.id, user.id))
     }
 
     return {

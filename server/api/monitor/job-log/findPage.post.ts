@@ -1,7 +1,8 @@
 import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { buildJobLogCondition } from '~server/modules/job/list-query'
@@ -29,19 +30,10 @@ export default defineValidatedHandler({
     const where = buildJobLogCondition(rest)
 
     const [data, [totalRow]] = await Promise.all([
-      getDb()
-        .select()
-        .from(sysJobLog)
-        .where(where)
-        .orderBy(desc(sysJobLog.startedAt))
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysJobLog)
-        .where(where),
+      resolve(Database).client.select().from(sysJobLog).where(where).orderBy(desc(sysJobLog.startedAt)).limit(pageSize).offset((page - 1) * pageSize),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysJobLog).where(where),
     ])
 
     return {

@@ -4,7 +4,8 @@ import dayjs from 'dayjs'
 import { count, desc, eq, gte } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sysUser } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -12,12 +13,9 @@ import { findDashboardSummaryResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
 async function countRows(table: MySqlTable, where?: SQL) {
-  const [row] = await getDb()
-    .select({
-      value: count(),
-    })
-    .from(table)
-    .where(where)
+  const [row] = await resolve(Database).client.select({
+    value: count(),
+  }).from(table).where(where)
 
   return row?.value ?? 0
 }
@@ -46,18 +44,14 @@ export default defineHandler({
       getXltInstance().stpLogic.getOnlineCount(),
       countRows(sysLoginLog, gte(sysLoginLog.operateTime, startOfToday)),
       countRows(sysOperLog, gte(sysOperLog.operateTime, startOfToday)),
-      getDb()
-        .select({
-          id: sysLoginLog.id,
-          userName: sysLoginLog.userName,
-          ip: sysLoginLog.ip,
-          location: sysLoginLog.location,
-          status: sysLoginLog.status,
-          operateTime: sysLoginLog.operateTime,
-        })
-        .from(sysLoginLog)
-        .orderBy(desc(sysLoginLog.operateTime))
-        .limit(8),
+      resolve(Database).client.select({
+        id: sysLoginLog.id,
+        userName: sysLoginLog.userName,
+        ip: sysLoginLog.ip,
+        location: sysLoginLog.location,
+        status: sysLoginLog.status,
+        operateTime: sysLoginLog.operateTime,
+      }).from(sysLoginLog).orderBy(desc(sysLoginLog.operateTime)).limit(8),
     ])
 
     return {

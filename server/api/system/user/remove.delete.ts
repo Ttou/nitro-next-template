@@ -2,7 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
@@ -36,22 +36,16 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
 
-    const oldRecords = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(inArray(sysUser.id, ids))
+    const oldRecords = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(inArray(sysUser.id, ids))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await getDb()
-      .update(sysUser)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysUser.id, oldRecords.map(item => item.id)))
+    await resolve(Database).client.update(sysUser).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysUser.id, oldRecords.map(item => item.id)))
 
     // 软删不会让已签发的令牌自动失效，必须显式踢出全部在线会话
     await getXltInstance().stpLogic.logoutByLoginIds(oldRecords.map(item => item.id))

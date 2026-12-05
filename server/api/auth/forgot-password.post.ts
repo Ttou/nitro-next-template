@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthMailService } from '~server/container/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -29,15 +29,11 @@ export default defineValidatedHandler({
   async handler(event) {
     const { email } = await event.req.json()
 
-    const [user] = await getDb()
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.email, email),
-        eq(sysUser.isAvailable, YesOrNoEnum.YES),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [user] = await resolve(Database).client.select().from(sysUser).where(and(
+      eq(sysUser.email, email),
+      eq(sysUser.isAvailable, YesOrNoEnum.YES),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (user && await resolve(AuthSecurityService).allowMailSend('forgot', email)) {
       await resolve(AuthMailService).sendResetPasswordEmail(user)

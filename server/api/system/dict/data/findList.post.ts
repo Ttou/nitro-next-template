@@ -2,7 +2,8 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemDictDataListReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
@@ -27,18 +28,15 @@ export default defineValidatedHandler({
   async handler(event) {
     const { dictType, dictLabel, isAvailable } = await event.req.json()
 
-    return await getDb()
-      .select()
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, dictType),
-        dictLabel
-          ? like(sysDictData.dictLabel, `%${dictLabel}%`)
-          : undefined,
-        isAvailable
-          ? eq(sysDictData.isAvailable, isAvailable)
-          : undefined,
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
+    return await resolve(Database).client.select().from(sysDictData).where(and(
+      eq(sysDictData.dictType, dictType),
+      dictLabel
+        ? like(sysDictData.dictLabel, `%${dictLabel}%`)
+        : undefined,
+      isAvailable
+        ? eq(sysDictData.isAvailable, isAvailable)
+        : undefined,
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
+    ))
   },
 })

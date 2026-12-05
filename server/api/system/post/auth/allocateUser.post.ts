@@ -2,7 +2,8 @@ import { eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserPost, sysPost, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
@@ -32,11 +33,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { id, ids } = await event.req.json()
-    const [post] = await getDb()
-      .select({ id: sysPost.id })
-      .from(sysPost)
-      .where(eq(sysPost.id, id))
-      .limit(1)
+    const [post] = await resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(eq(sysPost.id, id)).limit(1)
 
     if (!post) {
       throw new HTTPError({
@@ -45,18 +42,12 @@ export default defineValidatedHandler({
       })
     }
 
-    const users = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(inArray(sysUser.id, ids))
+    const users = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(inArray(sysUser.id, ids))
 
     if (users.length === 0) {
       return
     }
 
-    await getDb()
-      .insert(relUserPost)
-      .ignore()
-      .values(users.map(user => ({ userId: user.id, postId: id })))
+    await resolve(Database).client.insert(relUserPost).ignore().values(users.map(user => ({ userId: user.id, postId: id })))
   },
 })

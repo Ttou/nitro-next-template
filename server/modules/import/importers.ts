@@ -11,7 +11,7 @@ import { and, eq } from 'drizzle-orm'
 import { relUserDept, relUserPost, relUserRole, sysConfig, sysDept, sysDictData, sysDictType, sysPost, sysRole, sysUser } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { bcryptCrypto } from '~server/lib/hash'
@@ -71,11 +71,7 @@ async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChu
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysConfig.id })
-      .from(sysConfig)
-      .where(eq(sysConfig.configKey, item.configKey))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysConfig.id }).from(sysConfig).where(eq(sysConfig.configKey, item.configKey)).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '参数标识已存在', item))
@@ -85,7 +81,7 @@ async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChu
 
     try {
       // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysConfig)
           .values({
@@ -114,9 +110,7 @@ async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkRe
   const items: ImportFailureRow[] = []
   const createBy = resolve(RequestContext).requireCurrentUser().userName
   // 连同软删除记录一起比对，与 create 的唯一性校验保持一致
-  const allDepts = await getDb()
-    .select({ id: sysDept.id, deptKey: sysDept.deptKey, isDelete: sysDept.isDelete })
-    .from(sysDept)
+  const allDepts = await resolve(Database).client.select({ id: sysDept.id, deptKey: sysDept.deptKey, isDelete: sysDept.isDelete }).from(sysDept)
   const deptMap = new Map(allDepts.map(item => [
     item.deptKey,
     { id: item.id, isDelete: item.isDelete },
@@ -149,7 +143,7 @@ async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkRe
     const id = generateId()
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysDept)
           .values({
@@ -181,11 +175,7 @@ async function importDictType(data: ImportSystemDictTypeSerDto[]): Promise<Impor
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysDictType.id })
-      .from(sysDictType)
-      .where(eq(sysDictType.dictType, item.dictType))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysDictType.id }).from(sysDictType).where(eq(sysDictType.dictType, item.dictType)).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '字典类型已存在', item))
@@ -194,7 +184,7 @@ async function importDictType(data: ImportSystemDictTypeSerDto[]): Promise<Impor
     }
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysDictType)
           .values({
@@ -223,14 +213,10 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysDictData.id })
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, item.dictType),
-        eq(sysDictData.dictValue, item.dictValue),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysDictData.id }).from(sysDictData).where(and(
+      eq(sysDictData.dictType, item.dictType),
+      eq(sysDictData.dictValue, item.dictValue),
+    )).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '字典类型与字典值已存在', item))
@@ -239,7 +225,7 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
     }
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysDictData)
           .values({
@@ -271,11 +257,7 @@ async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkRe
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysPost.id })
-      .from(sysPost)
-      .where(eq(sysPost.postKey, item.postKey))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(eq(sysPost.postKey, item.postKey)).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '岗位标识已存在', item))
@@ -284,7 +266,7 @@ async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkRe
     }
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysPost)
           .values({
@@ -312,11 +294,7 @@ async function importRole(data: ImportSystemRoleSerDto[]): Promise<ImportChunkRe
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(eq(sysRole.roleKey, item.roleKey))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(eq(sysRole.roleKey, item.roleKey)).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '角色标识已存在', item))
@@ -325,7 +303,7 @@ async function importRole(data: ImportSystemRoleSerDto[]): Promise<ImportChunkRe
     }
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysRole)
           .values({
@@ -362,18 +340,9 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
 
   const password = await bcryptCrypto(initPassword)
   const [roles, depts, posts] = await Promise.all([
-    getDb()
-      .select()
-      .from(sysRole)
-      .where(eq(sysRole.isDelete, YesOrNoEnum.NO)),
-    getDb()
-      .select()
-      .from(sysDept)
-      .where(eq(sysDept.isDelete, YesOrNoEnum.NO)),
-    getDb()
-      .select()
-      .from(sysPost)
-      .where(eq(sysPost.isDelete, YesOrNoEnum.NO)),
+    resolve(Database).client.select().from(sysRole).where(eq(sysRole.isDelete, YesOrNoEnum.NO)),
+    resolve(Database).client.select().from(sysDept).where(eq(sysDept.isDelete, YesOrNoEnum.NO)),
+    resolve(Database).client.select().from(sysPost).where(eq(sysPost.isDelete, YesOrNoEnum.NO)),
   ])
   const roleMap = new Map(roles.map(item => [item.roleKey, item]))
   const deptMap = new Map(depts.map(item => [item.deptKey, item]))
@@ -381,11 +350,7 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
   const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
-    const [oldRecord] = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(eq(sysUser.userName, item.userName))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(eq(sysUser.userName, item.userName)).limit(1)
 
     if (oldRecord) {
       items.push(createImportFailure(index, '账号已存在', item))
@@ -408,20 +373,16 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
       continue
     }
 
-    const [sexDict] = await getDb()
-      .select({ dictValue: sysDictData.dictValue })
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, 'sys.user.sex'),
-        eq(sysDictData.dictLabel, item.sex),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [sexDict] = await resolve(Database).client.select({ dictValue: sysDictData.dictValue }).from(sysDictData).where(and(
+      eq(sysDictData.dictType, 'sys.user.sex'),
+      eq(sysDictData.dictLabel, item.sex),
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     const id = generateId()
 
     try {
-      await getDb().transaction(async (tx) => {
+      await resolve(Database).client.transaction(async (tx) => {
         await tx
           .insert(sysUser)
           .values({

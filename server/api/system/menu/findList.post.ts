@@ -2,7 +2,8 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysMenu } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemMenuListReqSchema, sysMenuEntityExcludeRelationSchema } from '~shared/dtos'
@@ -27,20 +28,17 @@ export default defineValidatedHandler({
   async handler(event) {
     const { menuName, menuKey, isAvailable } = await event.req.json()
 
-    return await getDb()
-      .select()
-      .from(sysMenu)
-      .where(and(
-        menuName
-          ? like(sysMenu.menuName, `%${menuName}%`)
-          : undefined,
-        menuKey
-          ? like(sysMenu.menuKey, `%${menuKey}%`)
-          : undefined,
-        isAvailable
-          ? eq(sysMenu.isAvailable, isAvailable)
-          : undefined,
-        eq(sysMenu.isDelete, YesOrNoEnum.NO),
-      ))
+    return await resolve(Database).client.select().from(sysMenu).where(and(
+      menuName
+        ? like(sysMenu.menuName, `%${menuName}%`)
+        : undefined,
+      menuKey
+        ? like(sysMenu.menuKey, `%${menuKey}%`)
+        : undefined,
+      isAvailable
+        ? eq(sysMenu.isAvailable, isAvailable)
+        : undefined,
+      eq(sysMenu.isDelete, YesOrNoEnum.NO),
+    ))
   },
 })

@@ -1,7 +1,8 @@
 import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemNoticePageReqSchema, findSystemNoticePageResSchema } from '~shared/dtos'
@@ -44,19 +45,10 @@ export default defineValidatedHandler({
     )
 
     const [data, [totalRow]] = await Promise.all([
-      getDb()
-        .select()
-        .from(sysNotice)
-        .where(where)
-        .orderBy(desc(sysNotice.createdAt))
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysNotice)
-        .where(where),
+      resolve(Database).client.select().from(sysNotice).where(where).orderBy(desc(sysNotice.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysNotice).where(where),
     ])
 
     return {

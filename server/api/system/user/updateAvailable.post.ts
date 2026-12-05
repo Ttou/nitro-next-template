@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
@@ -41,14 +41,10 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, isAvailable } = await event.req.json()
 
-    const [oldRecord] = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
+      eq(sysUser.id, id),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({
@@ -64,13 +60,10 @@ export default defineValidatedHandler({
       })
     }
 
-    await getDb()
-      .update(sysUser)
-      .set({
-        isAvailable,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(eq(sysUser.id, id))
+    await resolve(Database).client.update(sysUser).set({
+      isAvailable,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(eq(sysUser.id, id))
 
     if (isAvailable === YesOrNoEnum.NO) {
       await getXltInstance().stpLogic.logoutByLoginId(id)

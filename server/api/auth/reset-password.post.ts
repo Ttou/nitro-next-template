@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { bcryptCrypto } from '~server/lib/hash'
@@ -40,14 +40,10 @@ export default defineValidatedHandler({
       })
     }
 
-    const [user] = await getDb()
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, loginId),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [user] = await resolve(Database).client.select().from(sysUser).where(and(
+      eq(sysUser.id, loginId),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!user) {
       throw new HTTPError({
@@ -62,7 +58,7 @@ export default defineValidatedHandler({
     const password = await bcryptCrypto(dto.newPassword)
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx
         .update(sysUser)
         .set({

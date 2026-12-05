@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -34,31 +34,25 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(and(
-        inArray(sysRole.id, ids),
-        eq(sysRole.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
+      inArray(sysRole.id, ids),
+      eq(sysRole.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
     }
 
     const roleIds = oldRecords.map(item => item.id)
-    const [userRow] = await getDb()
-      .select({
-        value: count(),
-      })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-        inArray(sysUser.id, getDb()
-          .select({ userId: relUserRole.userId })
-          .from(relUserRole)
-          .where(inArray(relUserRole.roleId, roleIds))),
-      ))
+    const [userRow] = await resolve(Database).client.select({
+      value: count(),
+    }).from(sysUser).where(and(
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+      inArray(sysUser.id, resolve(Database).client
+        .select({ userId: relUserRole.userId })
+        .from(relUserRole)
+        .where(inArray(relUserRole.roleId, roleIds))),
+    ))
 
     if ((userRow?.value ?? 0) > 0) {
       throw new HTTPError({
@@ -67,12 +61,9 @@ export default defineValidatedHandler({
       })
     }
 
-    await getDb()
-      .update(sysRole)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysRole.id, roleIds))
+    await resolve(Database).client.update(sysRole).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysRole.id, roleIds))
   },
 })

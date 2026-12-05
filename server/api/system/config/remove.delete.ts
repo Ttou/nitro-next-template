@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { systemConfigCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -35,26 +35,20 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysConfig.id, configKey: sysConfig.configKey })
-      .from(sysConfig)
-      .where(and(
-        inArray(sysConfig.id, ids),
-        eq(sysConfig.isBuiltin, YesOrNoEnum.NO),
-        eq(sysConfig.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysConfig.id, configKey: sysConfig.configKey }).from(sysConfig).where(and(
+      inArray(sysConfig.id, ids),
+      eq(sysConfig.isBuiltin, YesOrNoEnum.NO),
+      eq(sysConfig.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await getDb()
-      .update(sysConfig)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysConfig.id, oldRecords.map(item => item.id)))
+    await resolve(Database).client.update(sysConfig).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysConfig.id, oldRecords.map(item => item.id)))
 
     await deleteAppCache(oldRecords.map(item => systemConfigCacheKey(item.configKey)))
   },

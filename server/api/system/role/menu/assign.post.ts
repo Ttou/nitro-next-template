@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -34,14 +34,10 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const dto = await event.req.json()
-    const [role] = await getDb()
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(and(
-        eq(sysRole.id, dto.id),
-        eq(sysRole.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [role] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
+      eq(sysRole.id, dto.id),
+      eq(sysRole.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!role) {
       throw new HTTPError({
@@ -50,15 +46,12 @@ export default defineValidatedHandler({
       })
     }
 
-    const menus = await getDb()
-      .select({ id: sysMenu.id })
-      .from(sysMenu)
-      .where(and(
-        inArray(sysMenu.id, dto.menuIds),
-        eq(sysMenu.isDelete, YesOrNoEnum.NO),
-      ))
+    const menus = await resolve(Database).client.select({ id: sysMenu.id }).from(sysMenu).where(and(
+      inArray(sysMenu.id, dto.menuIds),
+      eq(sysMenu.isDelete, YesOrNoEnum.NO),
+    ))
 
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx
         .delete(relRoleMenu)
         .where(eq(relRoleMenu.roleId, dto.id))

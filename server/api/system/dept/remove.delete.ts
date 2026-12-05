@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleDept, relUserDept, sysDept, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -34,13 +34,10 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysDept.id })
-      .from(sysDept)
-      .where(and(
-        inArray(sysDept.id, ids),
-        eq(sysDept.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysDept.id }).from(sysDept).where(and(
+      inArray(sysDept.id, ids),
+      eq(sysDept.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
@@ -48,15 +45,12 @@ export default defineValidatedHandler({
 
     const deptIds = oldRecords.map(item => item.id)
 
-    const [childRow] = await getDb()
-      .select({
-        value: count(),
-      })
-      .from(sysDept)
-      .where(and(
-        inArray(sysDept.parentId, deptIds),
-        eq(sysDept.isDelete, YesOrNoEnum.NO),
-      ))
+    const [childRow] = await resolve(Database).client.select({
+      value: count(),
+    }).from(sysDept).where(and(
+      inArray(sysDept.parentId, deptIds),
+      eq(sysDept.isDelete, YesOrNoEnum.NO),
+    ))
 
     if ((childRow?.value ?? 0) > 0) {
       throw new HTTPError({
@@ -66,30 +60,24 @@ export default defineValidatedHandler({
     }
 
     const [[userRow], [roleRow]] = await Promise.all([
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysUser)
-        .where(and(
-          eq(sysUser.isDelete, YesOrNoEnum.NO),
-          inArray(sysUser.id, getDb()
-            .select({ userId: relUserDept.userId })
-            .from(relUserDept)
-            .where(inArray(relUserDept.deptId, deptIds))),
-        )),
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysRole)
-        .where(and(
-          eq(sysRole.isDelete, YesOrNoEnum.NO),
-          inArray(sysRole.id, getDb()
-            .select({ roleId: relRoleDept.roleId })
-            .from(relRoleDept)
-            .where(inArray(relRoleDept.deptId, deptIds))),
-        )),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysUser).where(and(
+        eq(sysUser.isDelete, YesOrNoEnum.NO),
+        inArray(sysUser.id, resolve(Database).client
+          .select({ userId: relUserDept.userId })
+          .from(relUserDept)
+          .where(inArray(relUserDept.deptId, deptIds))),
+      )),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysRole).where(and(
+        eq(sysRole.isDelete, YesOrNoEnum.NO),
+        inArray(sysRole.id, resolve(Database).client
+          .select({ roleId: relRoleDept.roleId })
+          .from(relRoleDept)
+          .where(inArray(relRoleDept.deptId, deptIds))),
+      )),
     ])
 
     if ((userRow?.value ?? 0) > 0 || (roleRow?.value ?? 0) > 0) {
@@ -99,12 +87,9 @@ export default defineValidatedHandler({
       })
     }
 
-    await getDb()
-      .update(sysDept)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysDept.id, deptIds))
+    await resolve(Database).client.update(sysDept).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysDept.id, deptIds))
   },
 })

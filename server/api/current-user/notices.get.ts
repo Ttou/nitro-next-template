@@ -2,7 +2,7 @@ import { count, desc } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { NoticeService } from '~server/container/modules/notice/notices'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -23,18 +23,10 @@ export default defineHandler({
     const published = resolve(NoticeService).publishedWhere()
 
     const [notices, [totalRow]] = await Promise.all([
-      getDb()
-        .select()
-        .from(sysNotice)
-        .where(published)
-        .orderBy(desc(sysNotice.createdAt))
-        .limit(10),
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysNotice)
-        .where(published),
+      resolve(Database).client.select().from(sysNotice).where(published).orderBy(desc(sysNotice.createdAt)).limit(10),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysNotice).where(published),
     ])
     const readIds = await resolve(NoticeService).getReadIds(userId)
 

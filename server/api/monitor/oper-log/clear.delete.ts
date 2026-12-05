@@ -1,6 +1,7 @@
 import { defineHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
@@ -25,6 +26,6 @@ export default defineHandler({
     },
   },
   async handler() {
-    await getDb().delete(sysOperLog)
+    await resolve(Database).client.delete(sysOperLog)
   },
 })

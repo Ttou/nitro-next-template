@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -35,25 +35,19 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysDictData.id, dictType: sysDictData.dictType })
-      .from(sysDictData)
-      .where(and(
-        inArray(sysDictData.id, ids),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysDictData.id, dictType: sysDictData.dictType }).from(sysDictData).where(and(
+      inArray(sysDictData.id, ids),
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await getDb()
-      .update(sysDictData)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysDictData.id, oldRecords.map(item => item.id)))
+    await resolve(Database).client.update(sysDictData).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysDictData.id, oldRecords.map(item => item.id)))
 
     await deleteAppCache([
       ...new Set(oldRecords.map(item => item.dictType)),

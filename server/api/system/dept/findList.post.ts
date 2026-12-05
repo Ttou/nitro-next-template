@@ -2,7 +2,8 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDept } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { findSystemDeptListReqSchema, sysDeptEntityExcludeRelationSchema } from '~shared/dtos'
@@ -27,20 +28,17 @@ export default defineValidatedHandler({
   async handler(event) {
     const { deptName, deptKey, isAvailable } = await event.req.json()
 
-    return await getDb()
-      .select()
-      .from(sysDept)
-      .where(and(
-        deptName
-          ? like(sysDept.deptName, `%${deptName}%`)
-          : undefined,
-        deptKey
-          ? like(sysDept.deptKey, `%${deptKey}%`)
-          : undefined,
-        isAvailable
-          ? eq(sysDept.isAvailable, isAvailable)
-          : undefined,
-        eq(sysDept.isDelete, YesOrNoEnum.NO),
-      ))
+    return await resolve(Database).client.select().from(sysDept).where(and(
+      deptName
+        ? like(sysDept.deptName, `%${deptName}%`)
+        : undefined,
+      deptKey
+        ? like(sysDept.deptKey, `%${deptKey}%`)
+        : undefined,
+      isAvailable
+        ? eq(sysDept.isAvailable, isAvailable)
+        : undefined,
+      eq(sysDept.isDelete, YesOrNoEnum.NO),
+    ))
   },
 })

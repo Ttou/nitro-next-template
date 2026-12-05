@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { getClientIp } from '~server/lib/client-ip'
@@ -45,15 +45,11 @@ export default defineValidatedHandler({
       await resolve(AuthSecurityService).verifyCaptcha(dto.captchaId, dto.captchaValue)
     }
 
-    const [oldRecord] = await getDb()
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.userName, dto.userName),
-        eq(sysUser.isAvailable, YesOrNoEnum.YES),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select().from(sysUser).where(and(
+      eq(sysUser.userName, dto.userName),
+      eq(sysUser.isAvailable, YesOrNoEnum.YES),
+      eq(sysUser.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!oldRecord) {
       await resolve(AuthSecurityService).recordFailure(dto.userName, ip)

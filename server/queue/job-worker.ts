@@ -4,7 +4,8 @@ import { Worker } from 'bullmq'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { QueueNameEnum } from '~server/constants'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { getBullConnection, getBullPrefix } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 import { writeJobLog } from '~server/modules/job/job-log'
@@ -46,18 +47,14 @@ function formatError(error: unknown) {
 
 /** 执行一条任务并落库执行记录，异常继续抛给 BullMQ 标记失败 */
 async function executeJob(job: Job<JobQueueData>) {
-  const [record] = await getDb()
-    .select({
-      id: sysJob.id,
-      jobName: sysJob.jobName,
-      jobKey: sysJob.jobKey,
-    })
-    .from(sysJob)
-    .where(and(
-      eq(sysJob.id, job.data.jobId),
-      eq(sysJob.isDelete, YesOrNoEnum.NO),
-    ))
-    .limit(1)
+  const [record] = await resolve(Database).client.select({
+    id: sysJob.id,
+    jobName: sysJob.jobName,
+    jobKey: sysJob.jobKey,
+  }).from(sysJob).where(and(
+    eq(sysJob.id, job.data.jobId),
+    eq(sysJob.isDelete, YesOrNoEnum.NO),
+  )).limit(1)
 
   // 任务已删除时排期可能仍在队列中，直接丢弃
   if (!record) {

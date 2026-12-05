@@ -2,7 +2,7 @@ import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost, sysUser } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { UserQueryService } from '~server/container/modules/auth/user-query'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
@@ -33,27 +33,21 @@ export default defineValidatedHandler({
     const buildCondition = resolve(UserQueryService).buildAllocatedCondition({
       userName: rest.userName,
       nickName: rest.nickName,
-      allocatedUsers: getDb()
-        .select({ userId: relUserPost.userId })
-        .from(relUserPost)
-        .where(eq(relUserPost.postId, rest.id)),
+      allocatedUsers: resolve(Database).client.select({ userId: relUserPost.userId }).from(relUserPost).where(eq(relUserPost.postId, rest.id)),
       allocated: false,
     })
 
     const [data, [totalRow]] = await Promise.all([
-      getDb().query.sysUser.findMany({
+      resolve(Database).client.query.sysUser.findMany({
         where: { RAW: buildCondition },
         columns: { password: false },
         with: { posts: true },
         limit: pageSize,
         offset: (page - 1) * pageSize,
       }),
-      getDb()
-        .select({
-          value: count(),
-        })
-        .from(sysUser)
-        .where(buildCondition(sysUser)),
+      resolve(Database).client.select({
+        value: count(),
+      }).from(sysUser).where(buildCondition(sysUser)),
     ])
 
     return {

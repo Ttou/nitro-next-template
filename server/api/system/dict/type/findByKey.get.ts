@@ -3,7 +3,8 @@ import { defineValidatedHandler, getQuery } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { openAPIResponses } from '~server/lib/openapi'
 import { getAppCache, setAppCache } from '~server/modules/system/cache'
 import { findSystemDictDetailByKeyReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
@@ -46,14 +47,11 @@ export default defineValidatedHandler({
       return cached
     }
 
-    const data = await getDb()
-      .select()
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, dictType),
-        eq(sysDictData.isAvailable, YesOrNoEnum.YES),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
+    const data = await resolve(Database).client.select().from(sysDictData).where(and(
+      eq(sysDictData.dictType, dictType),
+      eq(sysDictData.isAvailable, YesOrNoEnum.YES),
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
+    ))
 
     await setAppCache(cacheKey, data, DICT_CACHE_TTL_SECONDS)
 

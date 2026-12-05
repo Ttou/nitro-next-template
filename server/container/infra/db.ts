@@ -2,7 +2,6 @@ import type { AppConfigService } from './config'
 import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import { relations } from '~db/relations'
-import { resolve } from '~server/container'
 import { Component } from '~server/container/component'
 import { logger } from '~server/lib/logger'
 
@@ -40,9 +39,4 @@ export class Database extends Component<{ config: AppConfigService }> {
   override async dispose(): Promise<void> {
     await this.#client.$client.end()
   }
-}
-
-/** @deprecated 使用 `resolve(Database).client` */
-export function getDb(): DrizzleDb {
-  return resolve(Database).client
 }

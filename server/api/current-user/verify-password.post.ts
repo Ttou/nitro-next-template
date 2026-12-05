@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -26,11 +26,7 @@ export default defineValidatedHandler({
     const currentUser = resolve(RequestContext).requireCurrentUser()
     const { password } = await event.req.json()
 
-    const [oldRecord] = await getDb()
-      .select({ password: sysUser.password })
-      .from(sysUser)
-      .where(eq(sysUser.id, currentUser.id))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ password: sysUser.password }).from(sysUser).where(eq(sysUser.id, currentUser.id)).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({

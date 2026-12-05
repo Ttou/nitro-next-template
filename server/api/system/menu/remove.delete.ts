@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -34,13 +34,10 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysMenu.id })
-      .from(sysMenu)
-      .where(and(
-        inArray(sysMenu.id, ids),
-        eq(sysMenu.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysMenu.id }).from(sysMenu).where(and(
+      inArray(sysMenu.id, ids),
+      eq(sysMenu.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
@@ -48,15 +45,12 @@ export default defineValidatedHandler({
 
     const menuIds = oldRecords.map(item => item.id)
 
-    const [childRow] = await getDb()
-      .select({
-        value: count(),
-      })
-      .from(sysMenu)
-      .where(and(
-        inArray(sysMenu.parentId, menuIds),
-        eq(sysMenu.isDelete, YesOrNoEnum.NO),
-      ))
+    const [childRow] = await resolve(Database).client.select({
+      value: count(),
+    }).from(sysMenu).where(and(
+      inArray(sysMenu.parentId, menuIds),
+      eq(sysMenu.isDelete, YesOrNoEnum.NO),
+    ))
 
     if ((childRow?.value ?? 0) > 0) {
       throw new HTTPError({
@@ -65,18 +59,15 @@ export default defineValidatedHandler({
       })
     }
 
-    const [roleRow] = await getDb()
-      .select({
-        value: count(),
-      })
-      .from(sysRole)
-      .where(and(
-        eq(sysRole.isDelete, YesOrNoEnum.NO),
-        inArray(sysRole.id, getDb()
-          .select({ roleId: relRoleMenu.roleId })
-          .from(relRoleMenu)
-          .where(inArray(relRoleMenu.menuId, menuIds))),
-      ))
+    const [roleRow] = await resolve(Database).client.select({
+      value: count(),
+    }).from(sysRole).where(and(
+      eq(sysRole.isDelete, YesOrNoEnum.NO),
+      inArray(sysRole.id, resolve(Database).client
+        .select({ roleId: relRoleMenu.roleId })
+        .from(relRoleMenu)
+        .where(inArray(relRoleMenu.menuId, menuIds))),
+    ))
 
     if ((roleRow?.value ?? 0) > 0) {
       throw new HTTPError({
@@ -85,12 +76,9 @@ export default defineValidatedHandler({
       })
     }
 
-    await getDb()
-      .update(sysMenu)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysMenu.id, menuIds))
+    await resolve(Database).client.update(sysMenu).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysMenu.id, menuIds))
   },
 })

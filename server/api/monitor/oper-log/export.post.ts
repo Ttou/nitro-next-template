@@ -1,7 +1,8 @@
 import { desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { exportMonitorOperLogExcel } from '~server/modules/excel/definitions/oper-log.excel'
@@ -36,11 +37,7 @@ export default defineValidatedHandler({
     const { page: _page, pageSize: _pageSize, ...rest } = await event.req.json()
     const where = buildOperLogCondition(rest)
 
-    const data = await getDb()
-      .select()
-      .from(sysOperLog)
-      .where(where)
-      .orderBy(desc(sysOperLog.operateTime))
+    const data = await resolve(Database).client.select().from(sysOperLog).where(where).orderBy(desc(sysOperLog.operateTime))
 
     return await exportExcel(event, exportMonitorOperLogExcel(), data)
   },

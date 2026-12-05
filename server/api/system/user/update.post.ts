@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
@@ -37,14 +37,10 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id, userName, roleIds, deptIds, postIds, ...rest } = await event.req.json()
 
-    const [oldRecord] = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.userName, userName),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
+      eq(sysUser.id, id),
+      eq(sysUser.userName, userName),
+    )).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({
@@ -62,14 +58,10 @@ export default defineValidatedHandler({
     }
 
     if (rest.email) {
-      const [emailConflict] = await getDb()
-        .select({ id: sysUser.id })
-        .from(sysUser)
-        .where(and(
-          ne(sysUser.id, id),
-          eq(sysUser.email, rest.email),
-        ))
-        .limit(1)
+      const [emailConflict] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(and(
+        ne(sysUser.id, id),
+        eq(sysUser.email, rest.email),
+      )).limit(1)
 
       if (emailConflict) {
         throw new HTTPError({
@@ -80,31 +72,22 @@ export default defineValidatedHandler({
     }
 
     const [roles, depts, posts] = await Promise.all([
-      getDb()
-        .select({ id: sysRole.id })
-        .from(sysRole)
-        .where(and(
-          inArray(sysRole.id, roleIds),
-          eq(sysRole.isDelete, YesOrNoEnum.NO),
-        )),
-      getDb()
-        .select({ id: sysDept.id })
-        .from(sysDept)
-        .where(and(
-          inArray(sysDept.id, deptIds),
-          eq(sysDept.isDelete, YesOrNoEnum.NO),
-        )),
-      getDb()
-        .select({ id: sysPost.id })
-        .from(sysPost)
-        .where(and(
-          inArray(sysPost.id, postIds),
-          eq(sysPost.isDelete, YesOrNoEnum.NO),
-        )),
+      resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
+        inArray(sysRole.id, roleIds),
+        eq(sysRole.isDelete, YesOrNoEnum.NO),
+      )),
+      resolve(Database).client.select({ id: sysDept.id }).from(sysDept).where(and(
+        inArray(sysDept.id, deptIds),
+        eq(sysDept.isDelete, YesOrNoEnum.NO),
+      )),
+      resolve(Database).client.select({ id: sysPost.id }).from(sysPost).where(and(
+        inArray(sysPost.id, postIds),
+        eq(sysPost.isDelete, YesOrNoEnum.NO),
+      )),
     ])
     const updateBy = resolve(RequestContext).requireCurrentUser().userName
 
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx
         .update(sysUser)
         .set({

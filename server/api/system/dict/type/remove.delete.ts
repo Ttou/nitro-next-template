@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData, sysDictType } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -36,13 +36,10 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
     const updateBy = resolve(RequestContext).requireCurrentUser().userName
-    const oldDictTypeRecords = await getDb()
-      .select({ id: sysDictType.id, dictType: sysDictType.dictType })
-      .from(sysDictType)
-      .where(and(
-        inArray(sysDictType.id, ids),
-        eq(sysDictType.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldDictTypeRecords = await resolve(Database).client.select({ id: sysDictType.id, dictType: sysDictType.dictType }).from(sysDictType).where(and(
+      inArray(sysDictType.id, ids),
+      eq(sysDictType.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldDictTypeRecords.length === 0) {
       return
@@ -52,7 +49,7 @@ export default defineValidatedHandler({
     const dictTypeIds = oldDictTypeRecords.map(item => item.id)
 
     // 字典类型与其字典数据需在同一事务内删除，避免只删了一半
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx
         .update(sysDictType)
         .set({ isDelete: YesOrNoEnum.YES, updateBy })

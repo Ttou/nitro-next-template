@@ -7,7 +7,8 @@ import type { SysJob } from '~db/schema'
 import type { JobQueueData } from '~server/constants'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { getJobQueue } from '~server/container/infra/queues'
 import { createLogger } from '~server/lib/logger'
 import { JobTriggerTypeEnum, YesOrNoEnum } from '~shared/enums'
@@ -58,17 +59,14 @@ export async function runJobNow(job: Pick<SysJob, 'id' | 'jobKey'>, triggerBy: s
  * 单个任务注册失败只记录日志，不阻断应用启动；下一次修改或重启会再次对齐。
  */
 export async function syncAllJobSchedulers() {
-  const enabledJobs = await getDb()
-    .select({
-      id: sysJob.id,
-      jobKey: sysJob.jobKey,
-      cronExpression: sysJob.cronExpression,
-    })
-    .from(sysJob)
-    .where(and(
-      eq(sysJob.isDelete, YesOrNoEnum.NO),
-      eq(sysJob.isAvailable, YesOrNoEnum.YES),
-    ))
+  const enabledJobs = await resolve(Database).client.select({
+    id: sysJob.id,
+    jobKey: sysJob.jobKey,
+    cronExpression: sysJob.cronExpression,
+  }).from(sysJob).where(and(
+    eq(sysJob.isDelete, YesOrNoEnum.NO),
+    eq(sysJob.isAvailable, YesOrNoEnum.YES),
+  ))
 
   const desiredIds = new Set(enabledJobs.map(job => jobSchedulerId(job.id)))
 

@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -37,17 +37,13 @@ export default defineValidatedHandler({
   async handler(event) {
     const { id } = await event.req.json()
 
-    const [oldRecord] = await getDb()
-      .select({
-        id: sysJob.id,
-        jobKey: sysJob.jobKey,
-      })
-      .from(sysJob)
-      .where(and(
-        eq(sysJob.id, id),
-        eq(sysJob.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({
+      id: sysJob.id,
+      jobKey: sysJob.jobKey,
+    }).from(sysJob).where(and(
+      eq(sysJob.id, id),
+      eq(sysJob.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({

@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
@@ -34,25 +34,19 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const oldRecords = await getDb()
-      .select({ id: sysNotice.id })
-      .from(sysNotice)
-      .where(and(
-        inArray(sysNotice.id, ids),
-        eq(sysNotice.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await resolve(Database).client.select({ id: sysNotice.id }).from(sysNotice).where(and(
+      inArray(sysNotice.id, ids),
+      eq(sysNotice.isDelete, YesOrNoEnum.NO),
+    ))
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await getDb()
-      .update(sysNotice)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(inArray(sysNotice.id, oldRecords.map(item => item.id)))
+    await resolve(Database).client.update(sysNotice).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(inArray(sysNotice.id, oldRecords.map(item => item.id)))
 
     await resolve(NoticeStreamService).publish('removed')
   },

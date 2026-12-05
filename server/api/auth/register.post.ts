@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthMailService } from '~server/container/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { bcryptCrypto } from '~server/lib/hash'
@@ -52,14 +52,10 @@ export default defineValidatedHandler({
       })
     }
 
-    const [oldRecord] = await getDb()
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(or(
-        eq(sysUser.userName, dto.userName),
-        eq(sysUser.email, dto.email),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysUser.id }).from(sysUser).where(or(
+      eq(sysUser.userName, dto.userName),
+      eq(sysUser.email, dto.email),
+    )).limit(1)
 
     if (oldRecord) {
       throw new HTTPError({
@@ -68,14 +64,10 @@ export default defineValidatedHandler({
       })
     }
 
-    const [role] = await getDb()
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(and(
-        eq(sysRole.roleKey, DEFAULT_USER_ROLE_KEY),
-        eq(sysRole.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [role] = await resolve(Database).client.select({ id: sysRole.id }).from(sysRole).where(and(
+      eq(sysRole.roleKey, DEFAULT_USER_ROLE_KEY),
+      eq(sysRole.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!role) {
       throw new HTTPError({
@@ -96,7 +88,7 @@ export default defineValidatedHandler({
       isDelete: YesOrNoEnum.NO,
     }
 
-    await getDb().transaction(async (tx) => {
+    await resolve(Database).client.transaction(async (tx) => {
       await tx.insert(sysUser).values(user)
       await tx.insert(relUserRole).values({ userId: user.id, roleId: role.id })
     })

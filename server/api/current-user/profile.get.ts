@@ -3,7 +3,7 @@ import { omit } from 'es-toolkit'
 import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
@@ -21,11 +21,7 @@ export default defineHandler({
   async handler() {
     const currentUser = resolve(RequestContext).requireCurrentUser()
 
-    const [userProfile] = await getDb()
-      .select()
-      .from(sysUser)
-      .where(eq(sysUser.id, currentUser.id))
-      .limit(1)
+    const [userProfile] = await resolve(Database).client.select().from(sysUser).where(eq(sysUser.id, currentUser.id)).limit(1)
 
     return userProfile
       ? omit(userProfile, ['password'])

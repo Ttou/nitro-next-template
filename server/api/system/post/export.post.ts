@@ -1,6 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
@@ -35,12 +36,7 @@ export default defineValidatedHandler({
     const { page, pageSize, ...rest } = await event.req.json()
     const where = buildPostCondition(rest)
 
-    const data = await getDb()
-      .select()
-      .from(sysPost)
-      .where(where)
-      .limit(pageSize)
-      .offset((page - 1) * pageSize)
+    const data = await resolve(Database).client.select().from(sysPost).where(where).limit(pageSize).offset((page - 1) * pageSize)
 
     return await exportExcel(event, exportSystemPostExcel(), data)
   },

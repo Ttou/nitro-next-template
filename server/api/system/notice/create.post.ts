@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
@@ -34,13 +34,11 @@ export default defineValidatedHandler({
   async handler(event) {
     const dto = await event.req.json()
 
-    await getDb()
-      .insert(sysNotice)
-      .values({
-        ...dto,
-        status: dto.status ?? NoticeStatusEnum.NORMAL,
-        createBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
+    await resolve(Database).client.insert(sysNotice).values({
+      ...dto,
+      status: dto.status ?? NoticeStatusEnum.NORMAL,
+      createBy: resolve(RequestContext).requireCurrentUser().userName,
+    })
 
     await resolve(NoticeStreamService).publish('created')
   },

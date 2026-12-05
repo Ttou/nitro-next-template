@@ -1,10 +1,11 @@
-import type { Database } from '~db/database'
+import type { Database as DrizzleDatabase } from '~db/database'
 import type { FindMonitorServerInfoResDto } from '~shared/dtos'
 import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as systemUptime, totalmem } from 'node:os'
 import process from 'node:process'
 import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { getRedisClient } from '~server/container/infra/redis'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -51,7 +52,7 @@ async function getRedisInfo() {
 }
 
 /** 一次性查询版本、连接数、查询量与库大小等 MySQL 全局状态 */
-async function getMysqlInfo(database: Database) {
+async function getMysqlInfo(database: DrizzleDatabase) {
   const [versionRows, variableRows, statusRows, sizeRows] = await Promise.all([
     database.execute<{ version: string }>(sql`SELECT VERSION() AS version`, 'objects'),
     database.execute<{ Variable_name: string, Value: string }>(sql`SHOW GLOBAL VARIABLES WHERE Variable_name IN ('max_connections', 'innodb_buffer_pool_size')`, 'objects'),
@@ -98,7 +99,7 @@ export default defineHandler({
   async handler() {
     const [redis, mysql] = await Promise.all([
       getRedisInfo(),
-      getMysqlInfo(getDb()),
+      getMysqlInfo(resolve(Database).client),
     ])
     const memoryUsage = process.memoryUsage()
 

@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -35,16 +35,13 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
 
-    await getDb()
-      .update(sysJob)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(and(
-        inArray(sysJob.id, ids),
-        eq(sysJob.isDelete, YesOrNoEnum.NO),
-      ))
+    await resolve(Database).client.update(sysJob).set({
+      isDelete: YesOrNoEnum.YES,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(and(
+      inArray(sysJob.id, ids),
+      eq(sysJob.isDelete, YesOrNoEnum.NO),
+    ))
 
     await Promise.all(ids.map(id => unscheduleJob(id)))
   },

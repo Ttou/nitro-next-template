@@ -1,7 +1,8 @@
 import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
-import { getDb } from '~server/container/infra/db'
+import { resolve } from '~server/container'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
 import { operLog } from '~server/modules/log/oper-log'
@@ -32,8 +33,6 @@ export default defineValidatedHandler({
   async handler(event) {
     const { ids } = await event.req.json()
 
-    await getDb()
-      .delete(sysJobLog)
-      .where(inArray(sysJobLog.id, ids))
+    await resolve(Database).client.delete(sysJobLog).where(inArray(sysJobLog.id, ids))
   },
 })

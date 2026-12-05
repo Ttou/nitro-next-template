@@ -3,7 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysDictData } from '~db/schema'
 import { ErrorEnum, systemDictCacheKey } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { getDb } from '~server/container/infra/db'
+import { Database } from '~server/container/infra/db'
 import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
@@ -35,15 +35,11 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { id, dictValue, ...rest } = await event.req.json()
-    const [oldRecord] = await getDb()
-      .select({ id: sysDictData.id, dictType: sysDictData.dictType })
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.id, id),
-        eq(sysDictData.dictValue, dictValue),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const [oldRecord] = await resolve(Database).client.select({ id: sysDictData.id, dictType: sysDictData.dictType }).from(sysDictData).where(and(
+      eq(sysDictData.id, id),
+      eq(sysDictData.dictValue, dictValue),
+      eq(sysDictData.isDelete, YesOrNoEnum.NO),
+    )).limit(1)
 
     if (!oldRecord) {
       throw new HTTPError({
@@ -52,13 +48,10 @@ export default defineValidatedHandler({
       })
     }
 
-    await getDb()
-      .update(sysDictData)
-      .set({
-        ...rest,
-        updateBy: resolve(RequestContext).requireCurrentUser().userName,
-      })
-      .where(eq(sysDictData.id, id))
+    await resolve(Database).client.update(sysDictData).set({
+      ...rest,
+      updateBy: resolve(RequestContext).requireCurrentUser().userName,
+    }).where(eq(sysDictData.id, id))
 
     // 更新可能把字典数据改挂到其他字典类型，旧、新类型的缓存都要失效
     await deleteAppCache([
