@@ -2,6 +2,7 @@ import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { getDb } from '~server/infra/db'
+import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
@@ -49,6 +50,9 @@ export default defineValidatedHandler({
         updateBy: requireCurrentUser().userName,
       })
       .where(inArray(sysUser.id, oldRecords.map(item => item.id)))
+
+    // 软删不会让已签发的令牌自动失效，必须显式踢出全部在线会话
+    await getXltInstance().stpLogic.logoutByLoginIds(oldRecords.map(item => item.id))
 
     oldRecords.forEach(item => invalidateUserSnapshot(item.id))
   },

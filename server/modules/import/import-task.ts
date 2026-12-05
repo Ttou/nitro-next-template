@@ -57,9 +57,14 @@ interface ImportTaskMeta {
 /** TTL 字符串经 ms 解析为秒后作为 EX 参数 */
 const IMPORT_TASK_TTL_SECONDS = parseMs('seconds', IMPORT_TASK_TTL)
 
-/** 元数据键：独立于业务缓存命名空间，避免出现在缓存管理里被误清 */
-function metaKey(taskId: string) {
-  return `${getConfig().appName}:import-task:${taskId}`
+/**
+ * 元数据键：独立于业务缓存命名空间，避免出现在缓存管理里被误清。
+ *
+ * 键里带归属用户：非本人即使拿到 taskId 也构造不出该键，消费请求会直接落空，
+ * 归属校验因此天然先于「取走元数据 + 删除行数据」发生。
+ */
+function metaKey(taskId: string, userId: string) {
+  return `${getConfig().appName}:import-task:${userId}:${taskId}`
 }
 
 /** 创建导入任务：行数据写对象存储，元数据写 Redis，任务绑定当前用户 */
@@ -82,19 +87,30 @@ export async function createImportTask(
     rowsKey,
   }
 
-  await getRedisClient().set(metaKey(taskId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
+  await getRedisClient().set(metaKey(taskId, userId), JSON.stringify(meta), 'EX', IMPORT_TASK_TTL_SECONDS)
 
   return taskId
 }
 
 /**
- * 一次性消费任务：元数据用 GETDEL 原子取走，行数据读完即删。
+ * 一次性消费任务：先只读校验归属，再原子取走元数据，行数据读完即删。
  *
- * 先取走元数据再读对象，保证同一个任务不会被两个 SSE 连接同时消费；
- * 读对象失败时保留对象，由孤儿清理任务按保留期回收。
+ * 归属校验必须先于任何删除动作：任务不存在、已被消费或不属于该用户时，
+ * 直接返回 undefined，不取走元数据、不读也不删对象存储上的行数据，
+ * 所有者仍可正常消费。校验通过后用 GETDEL 原子取走元数据，
+ * 保证同一个任务不会被两个 SSE 连接同时消费；读对象失败时保留对象，
+ * 由孤儿清理任务按保留期回收。
  */
-export async function consumeImportTask(taskId: string): Promise<ImportTaskPayload | undefined> {
-  const raw = await getRedisClient().getdel(metaKey(taskId))
+export async function consumeImportTask(taskId: string, userId: string): Promise<ImportTaskPayload | undefined> {
+  const key = metaKey(taskId, userId)
+  const redis = getRedisClient()
+  const peeked = destr<ImportTaskMeta>(await redis.get(key))
+
+  if (!peeked?.rowsKey || peeked.userId !== userId) {
+    return undefined
+  }
+
+  const raw = await redis.getdel(key)
 
   if (!raw) {
     return undefined

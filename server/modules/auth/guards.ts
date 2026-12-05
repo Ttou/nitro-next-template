@@ -6,6 +6,7 @@ import { HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { getDb } from '~server/infra/db'
 import { getXltInstance } from '~server/infra/xlt'
+import { YesOrNoEnum } from '~shared/enums'
 import { requireCurrentUser, runWithRequestContext, setCurrentUser } from './context'
 import { createXltHttpContext } from './http-context'
 import { isPasswordExpired } from './password-policy'
@@ -81,7 +82,7 @@ function writeCachedSnapshot(loginId: string, value: ContextCurrentUser): void {
   })
 }
 
-/** 复刻 ContextService.setCurrentUser 的快照构造，只取鉴权需要的列 */
+/** 复刻 ContextService.setCurrentUser 的快照构造，只取鉴权需要的列；仅未删除且可用的用户能取到快照 */
 async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentUser> {
   const cached = readCachedSnapshot(loginId)
 
@@ -92,6 +93,10 @@ async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentU
   const user = await getDb().query.sysUser.findFirst({
     where: {
       id: loginId,
+      // 纵深防御：令牌校验只证明「令牌有效」，删除/停用必须在这里一并生效，
+      // 避免踢出动作失败或缓存未及时失效时，旧令牌仍能在有效期内继续访问
+      isDelete: YesOrNoEnum.NO,
+      isAvailable: YesOrNoEnum.YES,
     },
     columns: {
       id: true,
@@ -121,6 +126,7 @@ async function loadCurrentUserSnapshot(loginId: string): Promise<ContextCurrentU
   })
 
   if (!user) {
+    // 查不到 = 用户不存在、已软删或已停用，一律按登录态失效处理
     throw new HTTPError({
       status: 401,
       message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),

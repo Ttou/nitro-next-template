@@ -3,6 +3,7 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { getDb } from '~server/infra/db'
+import { getXltInstance } from '~server/infra/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
 import { requireCurrentUser } from '~server/modules/auth/context'
 import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
@@ -47,6 +48,14 @@ export default defineValidatedHandler({
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
+      })
+    }
+
+    // 与 updateAvailable 保持一致：不允许通过编辑表单把当前登录用户改成停用，避免自锁
+    if (requireCurrentUser().id === id && rest.isAvailable === YesOrNoEnum.NO) {
+      throw new HTTPError({
+        status: 400,
+        message: ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR),
       })
     }
 
@@ -124,6 +133,11 @@ export default defineValidatedHandler({
           .values(posts.map(post => ({ userId: id, postId: post.id })))
       }
     })
+
+    // 停用后必须强制下线，否则已签发的令牌在 7 天有效期内仍可继续访问
+    if (rest.isAvailable === YesOrNoEnum.NO) {
+      await getXltInstance().stpLogic.logoutByLoginId(id)
+    }
 
     // 角色/部门为全量覆盖，快照里的权限与数据范围需要重建
     invalidateUserSnapshot(id)

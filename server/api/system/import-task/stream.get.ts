@@ -1,5 +1,5 @@
 import type { ImportFailureRow } from '~shared/utils'
-import { createEventStream, defineHandler, getQuery, HTTPError } from 'nitro/h3'
+import { defineHandler, EventStream, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
 import { logger } from '~server/lib/logger'
 import { requireCurrentUser } from '~server/modules/auth/context'
@@ -12,22 +12,23 @@ const HEARTBEAT_INTERVAL = 15_000
 /**
  * 订阅导入进度事件流
  *
- * 先校验任务归属并一次性消费（元数据 GETDEL + 行数据取自对象存储），
+ * 先校验任务归属并一次性消费（元数据校验后 GETDEL + 行数据取自对象存储），
  * 再按批导入并逐批推送进度，最后推送汇总结果。
+ * 归属校验在消费动作之前，非本人的请求不会取走或删除任何任务数据。
  */
 export default defineHandler({
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
-    const task = await consumeImportTask(taskId)
+    const task = await consumeImportTask(taskId, requireCurrentUser().id)
 
-    if (!task || task.userId !== requireCurrentUser().id) {
+    if (!task) {
       throw new HTTPError({
         status: 403,
         message: ErrorEnum.label(ErrorEnum.IMPORT_TASK_NOT_FOUND_ERROR),
       })
     }
 
-    const stream = createEventStream(event)
+    const stream = new EventStream(event)
     let closed = false
     const heartbeat = setInterval(() => {
       void stream.pushComment('keep-alive').catch(() => {})
