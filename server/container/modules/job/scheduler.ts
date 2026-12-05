@@ -24,6 +24,14 @@ export class JobSchedulerService extends Component<{ db: Database, queues: Queue
   static override readonly key = 'jobScheduler'
   static override readonly order = 350
 
+  /**
+   * 启动时先对齐调度器，再让 Worker 开始消费（Worker 的 order 大于本组件）。
+   * 单个任务注册失败只记录日志，不阻断应用启动。
+   */
+  override async asyncInit(): Promise<void> {
+    await this.syncAll()
+  }
+
   schedulerId(jobId: string) {
     return `${SCHEDULER_PREFIX}${jobId}`
   }
