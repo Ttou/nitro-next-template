@@ -11,7 +11,7 @@ import { currentUserFindNoticesResSchema } from '~shared/dtos'
 /** 头部通知角标与最近公告列表 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'findNotices', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取当前用户通知公告',
       responses: openAPIResponses(currentUserFindNoticesResSchema()),
     }),

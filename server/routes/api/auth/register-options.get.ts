@@ -7,7 +7,7 @@ import { authRegisterOptionsResSchema } from '~shared/dtos'
 /** 返回自助注册开关与验证码开关，前端据此决定是否展示注册入口与验证码 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Auth', 'getRegisterOptions', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取注册选项',
       responses: openAPIResponses(authRegisterOptionsResSchema()),
     }),

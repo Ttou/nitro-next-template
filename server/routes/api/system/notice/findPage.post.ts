@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemNotice', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询通知公告分页列表',
       responses: openAPIResponses(findSystemNoticePageResSchema()),
     }),

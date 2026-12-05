@@ -5,8 +5,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 导出部门空白导入模板 */
 export default defineExportTemplateHandler({
   permission: PermissionEnum.SYSTEM_DEPT_IMPORT,
-  tag: 'SystemDept',
-  action: 'exportTemplate',
+  source: import.meta.url,
   summary: '导出部门导入模板',
   excel: importSystemDeptExcel,
 })

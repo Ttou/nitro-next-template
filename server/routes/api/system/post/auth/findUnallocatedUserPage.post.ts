@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPostAuth', 'findUnallocatedUserPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询岗位未分配用户分页',
       responses: openAPIResponses(findUnallocatedUserPageForPostResSchema()),
     }),

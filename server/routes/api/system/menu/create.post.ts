@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMenu', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建菜单',
       responses: openAPIResponses(),
     }),

@@ -28,7 +28,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新系统用户',
       responses: openAPIResponses(),
     }),

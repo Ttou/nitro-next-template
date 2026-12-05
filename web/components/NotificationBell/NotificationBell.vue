@@ -34,7 +34,7 @@ async function load() {
   try {
     loading.value = true
 
-    const res = await Apis.CurrentUser.findNotices()
+    const res = await Apis.CurrentUser.notices()
 
     notices.value = res.data
     unreadTotal.value = res.unreadTotal
@@ -60,7 +60,7 @@ async function markRead(items: INoticeItem[]) {
   }
 
   try {
-    const res = await Apis.CurrentUser.readNotices({
+    const res = await Apis.CurrentUserNotices.read({
       data: {
         ids: unreadItems.map(item => item.id),
       },
@@ -77,7 +77,7 @@ async function markRead(items: INoticeItem[]) {
 /** 一键全部已读，成功后把列表项与角标一并置为已读 */
 async function markAllRead() {
   try {
-    const res = await Apis.CurrentUser.readNotices({
+    const res = await Apis.CurrentUserNotices.read({
       data: {
         all: true,
       },

@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictType', 'findByKey', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '根据字典类型查询字典数据',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐
       parameters: [

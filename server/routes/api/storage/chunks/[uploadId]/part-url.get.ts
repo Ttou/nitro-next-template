@@ -20,7 +20,7 @@ export default defineValidatedHandler({
     query: storageChunkPartQuerySchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Storage', 'chunkPartUrl', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取分片预签名上传地址',
       parameters: [
         {

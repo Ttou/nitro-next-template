@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPost', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除岗位',
       responses: openAPIResponses(),
     }),

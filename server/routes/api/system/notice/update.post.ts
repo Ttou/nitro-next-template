@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemNotice', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新通知公告',
       responses: openAPIResponses(),
     }),

@@ -24,7 +24,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'export', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '导出系统用户',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     }),

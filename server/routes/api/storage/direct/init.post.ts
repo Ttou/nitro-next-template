@@ -13,7 +13,7 @@ export default defineValidatedHandler({
     body: storageDirectInitReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Storage', 'directInit', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '初始化小文件直传',
       responses: openAPIResponses(storageDirectSessionResSchema()),
     }),

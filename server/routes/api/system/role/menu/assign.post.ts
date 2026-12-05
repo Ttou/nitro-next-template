@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRoleMenu', 'assign', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '为角色分配菜单',
       responses: openAPIResponses(),
     }),

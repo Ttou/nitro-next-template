@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictType', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建字典类型',
       responses: openAPIResponses(),
     }),

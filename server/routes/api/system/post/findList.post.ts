@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPost', 'findList', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询岗位列表',
       responses: openAPIResponses(z.array(sysPostEntityExcludeRelationSchema())),
     }),

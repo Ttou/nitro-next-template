@@ -70,7 +70,7 @@ export const useUserStore = defineStore(
      * 返回生成的路由数组，调用方（导航守卫）负责逐条 `addRoute`。
      */
     async function getInfo() {
-      const result = await Apis.CurrentUser.getInfo()
+      const result = await Apis.CurrentUser.info()
 
       const { roles, ...restInfo } = result
 

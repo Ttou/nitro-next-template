@@ -26,7 +26,7 @@ export async function uploadDirect(file: File, options: IDirectUploadOptions): P
     biz: options.biz,
     compress: options.compress ?? false,
   }
-  const session = await Apis.Storage.directInit({ data })
+  const session = await Apis.StorageDirect.init({ data })
 
   if (session.instant && session.file) {
     return session.file
@@ -45,14 +45,14 @@ export async function uploadDirect(file: File, options: IDirectUploadOptions): P
   })
 
   if (!response.ok) {
-    await Apis.Storage.directAbort({
+    await Apis.StorageDirect.uploadId({
       pathParams: { uploadId },
     }).catch(() => {})
 
     throw new Error(`文件上传失败（${response.status}）`)
   }
 
-  return await Apis.Storage.directComplete({
+  return await Apis.StorageDirect.complete({
     pathParams: { uploadId },
   })
 }

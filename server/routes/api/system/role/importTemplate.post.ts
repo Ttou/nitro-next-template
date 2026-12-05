@@ -8,8 +8,7 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_ROLE_IMPORT,
   title: '角色管理',
   method: 'SystemRoleController_importTemplate',
-  tag: 'SystemRole',
-  action: 'importTemplate',
+  source: import.meta.url,
   summary: '导入系统角色',
   excel: importSystemRoleExcel,
 })

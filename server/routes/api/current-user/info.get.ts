@@ -10,7 +10,7 @@ import { YesOrNoEnum } from '~shared/enums'
 /** 获取当前用户信息（金样：登录 → 快照 → 业务查询 → OpenAPI 元数据） */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'getInfo', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取当前用户信息',
       responses: openAPIResponses(currentUserGetInfoResSchema()),
     }),

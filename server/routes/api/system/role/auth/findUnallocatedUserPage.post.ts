@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRoleAuth', 'findUnallocatedUserPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询角色未分配用户分页',
       responses: openAPIResponses(findUnallocatedUserPageForRoleResSchema()),
     }),

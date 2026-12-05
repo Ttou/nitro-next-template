@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: verifyEmailReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Auth', 'verifyEmail', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '激活邮箱',
       responses: openAPIResponses(verifyEmailResSchema()),
     }),

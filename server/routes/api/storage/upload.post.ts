@@ -27,7 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'upload', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '上传文件',
       // nitro-openapi-schemas 的自动参数缺少描述，这里按旧文档显式给出
       parameters: [

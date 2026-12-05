@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: readCurrentUserNoticesReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'readNotices', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '标记当前用户通知已读',
       responses: openAPIResponses(readCurrentUserNoticesResSchema()),
     }),

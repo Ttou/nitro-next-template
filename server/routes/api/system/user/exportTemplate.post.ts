@@ -5,8 +5,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 导出系统用户空白导入模板 */
 export default defineExportTemplateHandler({
   permission: PermissionEnum.SYSTEM_USER_IMPORT,
-  tag: 'SystemUser',
-  action: 'exportTemplate',
+  source: import.meta.url,
   summary: '导出系统用户导入模板',
   excel: importSystemUserExcel,
 })

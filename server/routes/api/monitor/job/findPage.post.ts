@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJob', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询定时任务',
       responses: openAPIResponses(findMonitorJobPageResSchema()),
     }),

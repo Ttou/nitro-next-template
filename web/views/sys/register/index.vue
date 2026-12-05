@@ -75,7 +75,7 @@ const rules = computed<FormRules>(() => ({
 // 查询注册开关；失败时按关闭处理，避免暴露注册表单
 onMounted(async () => {
   try {
-    const result = await Apis.Auth.getRegisterOptions()
+    const result = await Apis.Auth.registerOptions()
 
     enabled.value = result.enabled
     captchaEnabled.value = result.captchaEnabled

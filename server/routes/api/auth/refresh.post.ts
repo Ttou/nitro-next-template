@@ -8,7 +8,7 @@ import { createXltHttpContext } from '~server/lib/xlt/http-context'
 /** 刷新登录令牌；旧令牌会被拉黑，前端拿到新令牌后需立即替换 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Auth', 'refresh', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '刷新登录令牌',
       responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回新令牌' }),
     }),

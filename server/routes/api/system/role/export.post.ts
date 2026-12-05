@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRole', 'export', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '导出系统角色',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
     }),

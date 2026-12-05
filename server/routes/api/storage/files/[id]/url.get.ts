@@ -10,7 +10,7 @@ export default defineValidatedHandler({
     query: storageFileUrlQuerySchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Storage', 'getFileUrl', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取文件访问地址',
       parameters: [
         {

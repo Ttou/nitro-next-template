@@ -55,7 +55,7 @@ export function useChunkUpload() {
         visibility: options.visibility ?? StorageVisibilityEnum.PRIVATE,
         biz: options.biz ?? StorageBizEnum.ATTACHMENT,
       }
-      const session = await Apis.Storage.chunkInit({ data })
+      const session = await Apis.StorageChunks.init({ data })
 
       // 秒传：同内容文件已存在，无需再上传分片
       if (session.instant && session.file) {
@@ -82,7 +82,7 @@ export function useChunkUpload() {
         const start = index * session.chunkSize
         const end = Math.min(start + session.chunkSize, file.size)
 
-        const { url } = await Apis.Storage.chunkPartUrl({
+        const { url } = await Apis.StorageChunks.partUrl({
           pathParams: { uploadId: session.uploadId },
           params: { index },
         })
@@ -101,7 +101,7 @@ export function useChunkUpload() {
         updateProgress(uploadedTotal)
       }
 
-      const result = await Apis.Storage.chunkComplete({
+      const result = await Apis.StorageChunks.complete({
         pathParams: { uploadId: session.uploadId },
       })
 
@@ -123,7 +123,7 @@ export function useChunkUpload() {
     const id = uploadId
     uploadId = ''
 
-    await Apis.Storage.chunkAbort({
+    await Apis.StorageChunks.uploadId({
       pathParams: { uploadId: id },
     }).catch(() => {})
   }

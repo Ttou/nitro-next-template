@@ -28,7 +28,7 @@ export default defineValidatedHandler({
     body: registerReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Auth', 'register', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '自助注册',
       responses: openAPIResponses(registerResSchema()),
     }),

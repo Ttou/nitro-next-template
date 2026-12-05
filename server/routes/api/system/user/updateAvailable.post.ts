@@ -32,7 +32,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'updateAvailable', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '启用或禁用系统用户',
       responses: openAPIResponses(),
     }),

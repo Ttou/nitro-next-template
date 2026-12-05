@@ -18,7 +18,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorLoginLog', 'clear', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '清空登录日志',
       responses: openAPIResponses(),
     }),

@@ -28,7 +28,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除系统用户',
       responses: openAPIResponses(),
     }),

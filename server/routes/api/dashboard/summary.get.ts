@@ -26,7 +26,7 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.DASHBOARD),
   ],
   meta: {
-    openAPI: openAPIMeta('Dashboard', 'summary', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询仪表盘统计概览',
       responses: openAPIResponses(findDashboardSummaryResSchema()),
     }),

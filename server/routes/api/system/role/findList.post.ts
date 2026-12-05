@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRole', 'findList', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询角色列表',
       responses: openAPIResponses(z.array(sysRoleEntityExcludeRelationSchema())),
     }),

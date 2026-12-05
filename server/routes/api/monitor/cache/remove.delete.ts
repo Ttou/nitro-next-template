@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorCache', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除缓存',
       responses: openAPIResponses(),
     }),

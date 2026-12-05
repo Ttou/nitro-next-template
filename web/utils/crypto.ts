@@ -32,7 +32,7 @@ function bytesToBase64(bytes: Uint8Array) {
  * 使用服务端下发的公钥加密登录密码（RSA-OAEP-SHA256）
  */
 export async function encryptPassword(password: string) {
-  const { publicKey } = await Apis.Auth.getPublicKey()
+  const { publicKey } = await Apis.Auth.publicKey()
   const key = await crypto.subtle.importKey(
     'spki',
     base64ToBytes(publicKey),

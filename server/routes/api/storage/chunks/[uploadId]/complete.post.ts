@@ -16,7 +16,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'chunkComplete', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '合并分片',
       parameters: [
         {

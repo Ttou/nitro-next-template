@@ -38,14 +38,14 @@ const formModel = ref<ILoginReqDto>({
 // 登录选项与注册开关由服务端下发，任一接口失败都不影响另一种登录方式
 onMounted(async () => {
   try {
-    const options = await Apis.Auth.getLoginOptions()
+    const options = await Apis.Auth.loginOptions()
 
     captchaEnabled.value = options.captchaEnabled
   }
   catch {}
 
   try {
-    const options = await Apis.Auth.getRegisterOptions()
+    const options = await Apis.Auth.registerOptions()
 
     registerEnabled.value = options.enabled
   }

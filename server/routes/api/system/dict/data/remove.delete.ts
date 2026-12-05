@@ -27,7 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictData', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除字典数据',
       responses: openAPIResponses(),
     }),

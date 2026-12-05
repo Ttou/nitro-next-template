@@ -51,7 +51,7 @@ async function load() {
   try {
     loading.value = true
 
-    const res = await Apis.CurrentUser.findNoticePage({
+    const res = await Apis.CurrentUserNotices.findPage({
       data: toPayload({
         page: page.value,
         pageSize: pageSize.value,
@@ -96,7 +96,7 @@ async function markRead(items: INoticeItem[]) {
   }
 
   try {
-    const res = await Apis.CurrentUser.readNotices({
+    const res = await Apis.CurrentUserNotices.read({
       data: {
         ids: unreadItems.map(item => item.id),
       },
@@ -125,7 +125,7 @@ function openDetail(item: INoticeItem) {
 /** 一键全部已读，成功后刷新列表以同步各 tab 的状态 */
 async function markAllRead() {
   try {
-    const res = await Apis.CurrentUser.readNotices({
+    const res = await Apis.CurrentUserNotices.read({
       data: {
         all: true,
       },

@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorCache', 'findByKey', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '根据键名查询缓存详情',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐
       parameters: [

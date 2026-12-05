@@ -18,7 +18,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJobLog', 'clear', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '清空调度日志',
       responses: openAPIResponses(),
     }),

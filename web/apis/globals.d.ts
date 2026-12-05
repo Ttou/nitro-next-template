@@ -3755,9 +3755,9 @@ declare global {
        * }
        * ```
        */
-      getLoginOptions<Config extends Alova2MethodConfig<IAuthLoginOptionsResDto>>(
+      loginOptions<Config extends Alova2MethodConfig<IAuthLoginOptionsResDto>>(
         config?: Config
-      ): Alova2Method<IAuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
+      ): Alova2Method<IAuthLoginOptionsResDto, 'Auth.loginOptions', Config>;
       /**
        * ---
        *
@@ -3829,9 +3829,9 @@ declare global {
        * }
        * ```
        */
-      getPublicKey<Config extends Alova2MethodConfig<IAuthPublicKeyResDto>>(
+      publicKey<Config extends Alova2MethodConfig<IAuthPublicKeyResDto>>(
         config?: Config
-      ): Alova2Method<IAuthPublicKeyResDto, 'Auth.getPublicKey', Config>;
+      ): Alova2Method<IAuthPublicKeyResDto, 'Auth.publicKey', Config>;
       /**
        * ---
        *
@@ -3866,9 +3866,9 @@ declare global {
        * }
        * ```
        */
-      getRegisterOptions<Config extends Alova2MethodConfig<IAuthRegisterOptionsResDto>>(
+      registerOptions<Config extends Alova2MethodConfig<IAuthRegisterOptionsResDto>>(
         config?: Config
-      ): Alova2Method<IAuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
+      ): Alova2Method<IAuthRegisterOptionsResDto, 'Auth.registerOptions', Config>;
       /**
        * ---
        *
@@ -4193,9 +4193,9 @@ declare global {
        * }
        * ```
        */
-      getInfo<Config extends Alova2MethodConfig<ICurrentUserGetInfoResDto>>(
+      info<Config extends Alova2MethodConfig<ICurrentUserGetInfoResDto>>(
         config?: Config
-      ): Alova2Method<ICurrentUserGetInfoResDto, 'CurrentUser.getInfo', Config>;
+      ): Alova2Method<ICurrentUserGetInfoResDto, 'CurrentUser.info', Config>;
       /**
        * ---
        *
@@ -4244,124 +4244,9 @@ declare global {
        * }
        * ```
        */
-      findNotices<Config extends Alova2MethodConfig<ICurrentUserFindNoticesResDto>>(
+      notices<Config extends Alova2MethodConfig<ICurrentUserFindNoticesResDto>>(
         config?: Config
-      ): Alova2Method<ICurrentUserFindNoticesResDto, 'CurrentUser.findNotices', Config>;
-      /**
-       * ---
-       *
-       * [POST] 分页查询当前用户通知
-       *
-       * **path:** /api/current-user/notices/findPage
-       *
-       * ---
-       *
-       * **RequestBody**
-       * ```ts
-       * type RequestBody = {
-       *   // 页码
-       *   page?: number
-       *   // 页长
-       *   pageSize?: number
-       *   // 公告标题
-       *   noticeTitle?: string | null
-       *   // 公告类型
-       *   noticeType?: ('1' | '2') | null
-       *   // 是否已读
-       *   isRead?: boolean
-       * }
-       * ```
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 页码
-       *   page: number
-       *   // 页长
-       *   pageSize: number
-       *   // 总数
-       *   total: number
-       *   // 未读公告数
-       *   unreadTotal: number
-       *   // 公告列表
-       *   // [items] start
-       *   // [items] end
-       *   data: Array<{
-       *     // 主键
-       *     id: string
-       *     // 创建人
-       *     createBy?: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy?: string | null
-       *     // 更新时间
-       *     updatedAt: string
-       *     // 公告标题
-       *     noticeTitle: string
-       *     // 公告类型
-       *     noticeType: '1' | '2'
-       *     // 公告内容
-       *     noticeContent: string
-       *     // 状态
-       *     status: '0' | '1'
-       *     // 是否删除
-       *     isDelete: '0' | '1'
-       *     // 备注
-       *     remark?: string | null
-       *     // 当前用户是否已读
-       *     isRead: boolean
-       *   }>
-       * }
-       * ```
-       */
-      findNoticePage<
-        Config extends Alova2MethodConfig<IFindCurrentUserNoticePageResDto> & {
-          data: IFindCurrentUserNoticePageReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<IFindCurrentUserNoticePageResDto, 'CurrentUser.findNoticePage', Config>;
-      /**
-       * ---
-       *
-       * [POST] 标记当前用户通知已读
-       *
-       * **path:** /api/current-user/notices/read
-       *
-       * ---
-       *
-       * **RequestBody**
-       * ```ts
-       * type RequestBody = {
-       *   // 通知ID列表
-       *   // [items] start
-       *   // [items] end
-       *   ids?: string[]
-       *   // 是否标记全部已读
-       *   all?: boolean
-       * }
-       * ```
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 未读公告数
-       *   unreadTotal: number
-       * }
-       * ```
-       */
-      readNotices<
-        Config extends Alova2MethodConfig<IReadCurrentUserNoticesResDto> & {
-          data: IReadCurrentUserNoticesReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<IReadCurrentUserNoticesResDto, 'CurrentUser.readNotices', Config>;
+      ): Alova2Method<ICurrentUserFindNoticesResDto, 'CurrentUser.notices', Config>;
       /**
        * ---
        *
@@ -4409,9 +4294,9 @@ declare global {
        * }
        * ```
        */
-      getProfile<Config extends Alova2MethodConfig<ICurrentUserGetProfileResDto>>(
+      profile<Config extends Alova2MethodConfig<ICurrentUserGetProfileResDto>>(
         config?: Config
-      ): Alova2Method<ICurrentUserGetProfileResDto, 'CurrentUser.getProfile', Config>;
+      ): Alova2Method<ICurrentUserGetProfileResDto, 'CurrentUser.profile', Config>;
       /**
        * ---
        *
@@ -4517,6 +4402,123 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'CurrentUser.verifyPassword', Config>;
+    };
+    CurrentUserNotices: {
+      /**
+       * ---
+       *
+       * [POST] 分页查询当前用户通知
+       *
+       * **path:** /api/current-user/notices/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page?: number
+       *   // 页长
+       *   pageSize?: number
+       *   // 公告标题
+       *   noticeTitle?: string | null
+       *   // 公告类型
+       *   noticeType?: ('1' | '2') | null
+       *   // 是否已读
+       *   isRead?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 未读公告数
+       *   unreadTotal: number
+       *   // 公告列表
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy?: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy?: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 公告标题
+       *     noticeTitle: string
+       *     // 公告类型
+       *     noticeType: '1' | '2'
+       *     // 公告内容
+       *     noticeContent: string
+       *     // 状态
+       *     status: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark?: string | null
+       *     // 当前用户是否已读
+       *     isRead: boolean
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<IFindCurrentUserNoticePageResDto> & {
+          data: IFindCurrentUserNoticePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<IFindCurrentUserNoticePageResDto, 'CurrentUserNotices.findPage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 标记当前用户通知已读
+       *
+       * **path:** /api/current-user/notices/read
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 通知ID列表
+       *   // [items] start
+       *   // [items] end
+       *   ids?: string[]
+       *   // 是否标记全部已读
+       *   all?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 未读公告数
+       *   unreadTotal: number
+       * }
+       * ```
+       */
+      read<
+        Config extends Alova2MethodConfig<IReadCurrentUserNoticesResDto> & {
+          data: IReadCurrentUserNoticesReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<IReadCurrentUserNoticesResDto, 'CurrentUserNotices.read', Config>;
     };
     Dashboard: {
       /**
@@ -5782,7 +5784,7 @@ declare global {
         config?: Config
       ): Alova2Method<IFindMonitorServerInfoResDto, 'MonitorServer.info', Config>;
     };
-    Storage: {
+    StorageChunks: {
       /**
        * ---
        *
@@ -5807,7 +5809,7 @@ declare global {
        * type Response = null
        * ```
        */
-      chunkAbort<
+      uploadId<
         Config extends Alova2MethodConfig<null> & {
           pathParams: {
             /**
@@ -5818,7 +5820,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<null, 'Storage.chunkAbort', Config>;
+      ): Alova2Method<null, 'StorageChunks.uploadId', Config>;
       /**
        * ---
        *
@@ -5852,7 +5854,7 @@ declare global {
        * }
        * ```
        */
-      chunkComplete<
+      complete<
         Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
@@ -5863,7 +5865,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IStorageUploadResDto, 'Storage.chunkComplete', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'StorageChunks.complete', Config>;
       /**
        * ---
        *
@@ -5903,7 +5905,7 @@ declare global {
        * }
        * ```
        */
-      chunkPartUrl<
+      partUrl<
         Config extends Alova2MethodConfig<IStorageChunkPartUrlResDto> & {
           pathParams: {
             /**
@@ -5920,7 +5922,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IStorageChunkPartUrlResDto, 'Storage.chunkPartUrl', Config>;
+      ): Alova2Method<IStorageChunkPartUrlResDto, 'StorageChunks.partUrl', Config>;
       /**
        * ---
        *
@@ -5985,13 +5987,15 @@ declare global {
        * }
        * ```
        */
-      chunkInit<
+      init<
         Config extends Alova2MethodConfig<IStorageChunkSessionResDto> & {
           data: IStorageChunkInitReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<IStorageChunkSessionResDto, 'Storage.chunkInit', Config>;
+      ): Alova2Method<IStorageChunkSessionResDto, 'StorageChunks.init', Config>;
+    };
+    StorageDirect: {
       /**
        * ---
        *
@@ -6016,7 +6020,7 @@ declare global {
        * type Response = null
        * ```
        */
-      directAbort<
+      uploadId<
         Config extends Alova2MethodConfig<null> & {
           pathParams: {
             /**
@@ -6027,7 +6031,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<null, 'Storage.directAbort', Config>;
+      ): Alova2Method<null, 'StorageDirect.uploadId', Config>;
       /**
        * ---
        *
@@ -6061,7 +6065,7 @@ declare global {
        * }
        * ```
        */
-      directComplete<
+      complete<
         Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
@@ -6072,7 +6076,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IStorageUploadResDto, 'Storage.directComplete', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'StorageDirect.complete', Config>;
       /**
        * ---
        *
@@ -6131,13 +6135,15 @@ declare global {
        * }
        * ```
        */
-      directInit<
+      init<
         Config extends Alova2MethodConfig<IStorageDirectSessionResDto> & {
           data: IStorageDirectInitReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<IStorageDirectSessionResDto, 'Storage.directInit', Config>;
+      ): Alova2Method<IStorageDirectSessionResDto, 'StorageDirect.init', Config>;
+    };
+    StorageFiles: {
       /**
        * ---
        *
@@ -6177,7 +6183,7 @@ declare global {
        * }
        * ```
        */
-      getFileUrl<
+      url<
         Config extends Alova2MethodConfig<IStorageFileUrlResDto> & {
           pathParams: {
             /**
@@ -6194,7 +6200,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IStorageFileUrlResDto, 'Storage.getFileUrl', Config>;
+      ): Alova2Method<IStorageFileUrlResDto, 'StorageFiles.url', Config>;
       /**
        * ---
        *
@@ -6279,7 +6285,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IFindStorageFilePageResDto, 'Storage.findPage', Config>;
+      ): Alova2Method<IFindStorageFilePageResDto, 'StorageFiles.findPage', Config>;
       /**
        * ---
        *
@@ -6312,7 +6318,9 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<null, 'Storage.remove', Config>;
+      ): Alova2Method<null, 'StorageFiles.remove', Config>;
+    };
+    StorageImages: {
       /**
        * ---
        *
@@ -6362,7 +6370,7 @@ declare global {
        * }
        * ```
        */
-      cropImage<
+      crop<
         Config extends Alova2MethodConfig<IStorageUploadResDto> & {
           pathParams: {
             /**
@@ -6374,7 +6382,9 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IStorageUploadResDto, 'Storage.cropImage', Config>;
+      ): Alova2Method<IStorageUploadResDto, 'StorageImages.crop', Config>;
+    };
+    Storage: {
       /**
        * ---
        *
@@ -7663,7 +7673,7 @@ declare global {
         config: Config
       ): Alova2Method<null, 'SystemDictType.update', Config>;
     };
-    SystemMail: {
+    SystemMailLog: {
       /**
        * ---
        *
@@ -7756,7 +7766,7 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<IFindSystemMailLogPageResDto, 'SystemMail.findPage', Config>;
+      ): Alova2Method<IFindSystemMailLogPageResDto, 'SystemMailLog.findPage', Config>;
       /**
        * ---
        *
@@ -7789,7 +7799,9 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<null, 'SystemMail.remove', Config>;
+      ): Alova2Method<null, 'SystemMailLog.remove', Config>;
+    };
+    SystemMailPreview: {
       /**
        * ---
        *
@@ -7813,7 +7825,7 @@ declare global {
        * type Response = string
        * ```
        */
-      preview<
+      template<
         Config extends Alova2MethodConfig<string> & {
           pathParams: {
             template: string;
@@ -7821,7 +7833,9 @@ declare global {
         }
       >(
         config: Config
-      ): Alova2Method<string, 'SystemMail.preview', Config>;
+      ): Alova2Method<string, 'SystemMailPreview.template', Config>;
+    };
+    SystemMail: {
       /**
        * ---
        *

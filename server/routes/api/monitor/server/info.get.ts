@@ -89,7 +89,7 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_SERVER),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorServer', 'info', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询服务器运行状态',
       responses: openAPIResponses(findMonitorServerInfoResSchema()),
     }),

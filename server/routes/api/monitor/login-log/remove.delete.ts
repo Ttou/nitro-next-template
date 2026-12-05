@@ -23,7 +23,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorLoginLog', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除登录日志',
       responses: openAPIResponses(),
     }),

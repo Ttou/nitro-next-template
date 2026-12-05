@@ -156,7 +156,7 @@ const pageProps = computed<PlusPageProps>(() => {
 
       Reflect.deleteProperty(_params, 'createdAt')
 
-      return await Apis.SystemMail.findPage({
+      return await Apis.SystemMailLog.findPage({
         data: toPayload(_params),
       })
     },
@@ -214,7 +214,7 @@ async function confirmTest() {
 
 // 删除
 function handleRemove(ids: string[]) {
-  Apis.SystemMail.remove({
+  Apis.SystemMailLog.remove({
     data: { ids },
   })
     .then(() => {

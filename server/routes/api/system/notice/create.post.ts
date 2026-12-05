@@ -24,7 +24,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemNotice', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建通知公告',
       responses: openAPIResponses(),
     }),

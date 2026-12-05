@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPost', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新岗位',
       responses: openAPIResponses(),
     }),

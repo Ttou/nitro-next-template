@@ -7,7 +7,7 @@ import { storageChunkIdReqSchema } from '~shared/dtos'
 /** 取消分片上传，回收存储侧已上传分片 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Storage', 'chunkAbort', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '取消分片上传',
       parameters: [
         {

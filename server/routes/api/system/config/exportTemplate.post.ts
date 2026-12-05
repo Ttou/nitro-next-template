@@ -5,8 +5,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 导出系统配置空白导入模板 */
 export default defineExportTemplateHandler({
   permission: PermissionEnum.SYSTEM_CONFIG_IMPORT,
-  tag: 'SystemConfig',
-  action: 'exportTemplate',
+  source: import.meta.url,
   summary: '导出系统配置导入模板',
   excel: importSystemConfigExcel,
 })

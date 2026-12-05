@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRole', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除系统角色',
       responses: openAPIResponses(),
     }),

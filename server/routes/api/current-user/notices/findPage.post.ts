@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: findCurrentUserNoticePageReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'findNoticePage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询当前用户通知',
       responses: openAPIResponses(findCurrentUserNoticePageResSchema()),
     }),

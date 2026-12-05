@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_AUTH_FIND_ALLOCATED_USER_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPostAuth', 'findAllocatedUserPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询岗位已分配用户分页',
       responses: openAPIResponses(findAllocatedUserPageForPostResSchema()),
     }),

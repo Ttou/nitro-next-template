@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorCache', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询缓存列表',
       responses: openAPIResponses(findMonitorCachePageResSchema()),
     }),

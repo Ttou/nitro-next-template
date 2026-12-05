@@ -27,7 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDept', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除部门',
       responses: openAPIResponses(),
     }),

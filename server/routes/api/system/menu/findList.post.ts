@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_MENU_FIND_LIST),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMenu', 'findList', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询菜单列表',
       responses: openAPIResponses(z.array(sysMenuEntityExcludeRelationSchema())),
     }),

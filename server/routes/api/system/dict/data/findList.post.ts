@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictData', 'findList', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询字典数据列表',
       responses: openAPIResponses(z.array(sysDictDataEntitySchema())),
     }),

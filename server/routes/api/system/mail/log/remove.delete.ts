@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMail', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除邮件日志',
       responses: openAPIResponses(),
     }),

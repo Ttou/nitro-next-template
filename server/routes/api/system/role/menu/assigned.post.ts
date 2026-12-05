@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRoleMenu', 'assigned', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询角色已分配菜单',
       responses: openAPIResponses(z.array(z.string())),
     }),

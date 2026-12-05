@@ -30,7 +30,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建系统用户',
       responses: openAPIResponses(),
     }),

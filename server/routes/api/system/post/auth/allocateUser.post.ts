@@ -24,7 +24,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemPostAuth', 'allocateUser', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '为岗位分配用户',
       responses: openAPIResponses(),
     }),

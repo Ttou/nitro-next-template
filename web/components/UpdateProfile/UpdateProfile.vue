@@ -142,7 +142,7 @@ function open() {
   visible.value = true
   confirmLoading.value = true
 
-  Apis.CurrentUser.getProfile()
+  Apis.CurrentUser.profile()
     .then((res) => {
       Object.assign(formModel.value, pick(res, [
         'avatar',

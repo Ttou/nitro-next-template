@@ -8,7 +8,7 @@ import { createXltHttpContext } from '~server/lib/xlt/http-context'
 /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Auth', 'logout', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '退出',
       responses: openAPIResponses(),
     }),

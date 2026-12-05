@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorLoginLog', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询登录日志',
       responses: openAPIResponses(findMonitorLoginLogPageResSchema()),
     }),

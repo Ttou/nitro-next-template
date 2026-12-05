@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRole', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建系统角色',
       responses: openAPIResponses(),
     }),

@@ -23,7 +23,7 @@ async function loadProfile() {
   loading.value = true
 
   try {
-    profile.value = await Apis.CurrentUser.getProfile()
+    profile.value = await Apis.CurrentUser.profile()
   }
   finally {
     loading.value = false

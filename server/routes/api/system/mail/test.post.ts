@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMail', 'test', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '发送测试邮件',
       responses: openAPIResponses(sendTestMailResSchema()),
     }),

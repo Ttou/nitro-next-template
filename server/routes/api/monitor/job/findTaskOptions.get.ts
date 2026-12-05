@@ -11,7 +11,7 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJob', 'findTaskOptions', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询定时任务处理器选项',
       responses: openAPIResponses(findMonitorJobTaskOptionsResSchema()),
     }),

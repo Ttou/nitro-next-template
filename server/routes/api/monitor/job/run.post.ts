@@ -27,7 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJob', 'run', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '手动执行定时任务',
       responses: openAPIResponses(),
     }),

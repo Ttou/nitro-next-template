@@ -28,7 +28,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJob', 'toggleAvailable', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '启用或停用定时任务',
       responses: openAPIResponses(),
     }),

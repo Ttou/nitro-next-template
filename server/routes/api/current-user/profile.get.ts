@@ -11,7 +11,7 @@ import { currentUserGetProfileResSchema } from '~shared/dtos'
 /** 当前用户基础资料，不含角色与部门等关联数据 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'getProfile', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取当前用户个人信息',
       responses: openAPIResponses(currentUserGetProfileResSchema()),
     }),

@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMail', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询邮件日志',
       responses: openAPIResponses(findSystemMailLogPageResSchema()),
     }),

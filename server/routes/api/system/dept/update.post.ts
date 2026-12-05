@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDept', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新部门',
       responses: openAPIResponses(),
     }),

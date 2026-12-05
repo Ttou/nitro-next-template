@@ -231,7 +231,7 @@ const pageProps = computed<PlusPageProps>(() => {
 
       Reflect.deleteProperty(_params, 'createdAt')
 
-      return await Apis.Storage.findPage({
+      return await Apis.StorageFiles.findPage({
         data: toPayload(_params),
       })
     },
@@ -246,7 +246,7 @@ const pageProps = computed<PlusPageProps>(() => {
 
 /** 预览文件：向后端换取短期可访问地址后在新标签页打开 */
 async function previewFile(id: string) {
-  const { url } = await Apis.Storage.getFileUrl({
+  const { url } = await Apis.StorageFiles.url({
     pathParams: { id },
     params: { download: 'false' },
   })
@@ -256,7 +256,7 @@ async function previewFile(id: string) {
 
 /** 下载文件：后端返回附件响应，交给浏览器直接落盘 */
 async function downloadFile(id: string) {
-  const { url } = await Apis.Storage.getFileUrl({
+  const { url } = await Apis.StorageFiles.url({
     pathParams: { id },
     params: { download: 'true' },
   })
@@ -268,7 +268,7 @@ async function downloadFile(id: string) {
 }
 
 function remove(ids: string[]) {
-  Apis.Storage.remove({
+  Apis.StorageFiles.remove({
     data: { ids },
   }).then(() => {
     ElNotification.success({

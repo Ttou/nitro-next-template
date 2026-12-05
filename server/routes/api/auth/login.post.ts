@@ -41,7 +41,7 @@ export default defineValidatedHandler({
     LoginLogService.withLoginLog(),
   ],
   meta: {
-    openAPI: openAPIMeta('Auth', 'login', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '登录',
       responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回登录令牌' }),
     }),

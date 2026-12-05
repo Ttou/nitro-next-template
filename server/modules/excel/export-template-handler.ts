@@ -8,8 +8,7 @@ import { ExcelService } from '~server/modules/excel/excel-service'
 /** 导出空白导入模板：各业务模块只提供自身元数据与 Excel 定义 */
 interface IExportTemplateHandlerOptions {
   permission: string
-  tag: string
-  action: string
+  source: string
   summary: string
   excel: () => IExcelDefinition
 }
@@ -21,7 +20,7 @@ export function defineExportTemplateHandler(options: IExportTemplateHandlerOptio
       AuthGuard.permission(options.permission),
     ],
     meta: {
-      openAPI: openAPIMeta(options.tag, options.action, {
+      openAPI: openAPIMeta(options.source, {
         summary: options.summary,
         responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
       }),

@@ -53,7 +53,7 @@ function drawCaptcha() {
 /** 返回验证码图片与标识，答案由登录接口按同一 key 校验 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Captcha', 'image', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '图形验证码',
       responses: openAPIResponses(captchaImageResSchema()),
     }),

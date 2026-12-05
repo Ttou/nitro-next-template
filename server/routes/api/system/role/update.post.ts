@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemRole', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新系统角色',
       responses: openAPIResponses(),
     }),

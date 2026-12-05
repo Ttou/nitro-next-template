@@ -33,7 +33,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'resetPassword', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '重置系统用户密码',
       responses: openAPIResponses(),
     }),

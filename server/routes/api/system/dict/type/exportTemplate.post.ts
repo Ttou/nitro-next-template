@@ -5,8 +5,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 导出字典类型空白导入模板 */
 export default defineExportTemplateHandler({
   permission: PermissionEnum.SYSTEM_DICT_TYPE_IMPORT,
-  tag: 'SystemDictType',
-  action: 'exportTemplate',
+  source: import.meta.url,
   summary: '导出字典类型导入模板',
   excel: importSystemDictTypeExcel,
 })

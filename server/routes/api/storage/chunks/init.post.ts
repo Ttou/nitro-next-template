@@ -13,7 +13,7 @@ export default defineValidatedHandler({
     body: storageChunkInitReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Storage', 'chunkInit', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '初始化分片上传',
       responses: openAPIResponses(storageChunkSessionResSchema()),
     }),

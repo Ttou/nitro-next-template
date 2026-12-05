@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_FIND_LIST),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDept', 'findList', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询部门列表',
       responses: openAPIResponses(z.array(sysDeptEntityExcludeRelationSchema())),
     }),

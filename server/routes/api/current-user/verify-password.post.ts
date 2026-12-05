@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: verifyCurrentUserPasswordReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'verifyPassword', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '校验当前用户密码（锁屏解锁）',
       responses: openAPIResponses(),
     }),

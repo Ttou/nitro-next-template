@@ -20,7 +20,7 @@ export default defineValidatedHandler({
     body: resetPasswordReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Auth', 'resetPassword', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '重置密码',
       responses: openAPIResponses(resetPasswordResSchema()),
     }),

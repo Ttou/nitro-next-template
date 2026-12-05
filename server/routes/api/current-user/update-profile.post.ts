@@ -23,7 +23,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('CurrentUser', 'updateProfile', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新当前用户个人信息',
       responses: openAPIResponses(),
     }),

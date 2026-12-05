@@ -27,7 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemConfig', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新系统配置',
       responses: openAPIResponses(),
     }),

@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemUser', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询系统用户分页列表',
       responses: openAPIResponses(findSystemUserPageResSchema()),
     }),

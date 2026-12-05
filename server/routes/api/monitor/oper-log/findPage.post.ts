@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorOperLog', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询操作日志',
       responses: openAPIResponses(findMonitorOperLogPageResSchema()),
     }),

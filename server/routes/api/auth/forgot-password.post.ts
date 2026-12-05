@@ -20,7 +20,7 @@ export default defineValidatedHandler({
     body: forgotPasswordReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Auth', 'forgotPassword', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '忘记密码',
       responses: openAPIResponses(forgotPasswordResSchema()),
     }),

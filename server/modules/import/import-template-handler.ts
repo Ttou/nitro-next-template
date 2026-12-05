@@ -22,8 +22,7 @@ interface ImportTemplateHandlerOptions {
   title: string
   /** 操作日志方法名 */
   method: string
-  tag: string
-  action: string
+  source: string
   summary: string
   excel: () => IExcelDefinition
 }
@@ -44,7 +43,7 @@ export function defineImportTemplateHandler(options: ImportTemplateHandlerOption
       }),
     ],
     meta: {
-      openAPI: openAPIMeta(options.tag, options.action, {
+      openAPI: openAPIMeta(options.source, {
         summary: options.summary,
         requestBody: {
           required: true,

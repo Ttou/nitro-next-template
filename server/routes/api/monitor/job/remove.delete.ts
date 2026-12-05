@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorJob', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除定时任务',
       responses: openAPIResponses(),
     }),

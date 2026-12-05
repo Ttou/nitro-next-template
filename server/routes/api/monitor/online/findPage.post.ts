@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorOnline', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '分页查询在线用户',
       responses: openAPIResponses(findMonitorOnlinePageResSchema()),
     }),

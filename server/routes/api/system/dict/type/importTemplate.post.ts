@@ -8,8 +8,7 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_DICT_TYPE_IMPORT,
   title: '字典类型',
   method: 'SystemDictTypeController_importTemplate',
-  tag: 'SystemDictType',
-  action: 'importTemplate',
+  source: import.meta.url,
   summary: '导入字典类型',
   excel: importSystemDictTypeExcel,
 })

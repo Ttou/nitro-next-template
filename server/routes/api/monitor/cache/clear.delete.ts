@@ -17,7 +17,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorCache', 'clear', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '清空缓存',
       responses: openAPIResponses(),
     }),

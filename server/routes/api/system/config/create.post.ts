@@ -25,7 +25,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemConfig', 'create', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '创建系统配置',
       responses: openAPIResponses(),
     }),

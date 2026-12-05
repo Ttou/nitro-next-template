@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemMenu', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除菜单',
       responses: openAPIResponses(),
     }),

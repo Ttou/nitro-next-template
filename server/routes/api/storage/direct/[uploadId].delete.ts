@@ -7,7 +7,7 @@ import { storageChunkIdReqSchema } from '~shared/dtos'
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Storage', 'directAbort', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '取消小文件直传',
       parameters: [
         {

@@ -7,7 +7,7 @@ import { authPublicKeyResSchema } from '~shared/dtos'
 /** 返回登录密码加密公钥（SPKI DER 的 Base64） */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('Auth', 'getPublicKey', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '获取登录公钥',
       responses: openAPIResponses(authPublicKeyResSchema()),
     }),

@@ -7,7 +7,7 @@ import { MailDispatchService } from '~server/modules/mail/mail-dispatch'
 /** 开发环境预览模板；非开发环境一律 404，避免暴露模板内容 */
 export default defineHandler({
   meta: {
-    openAPI: openAPIMeta('SystemMail', 'preview', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '预览邮件模板（仅开发环境）',
       parameters: [
         {

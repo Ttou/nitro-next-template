@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询存储文件分页列表',
       responses: openAPIResponses(findStorageFilePageResSchema()),
     }),

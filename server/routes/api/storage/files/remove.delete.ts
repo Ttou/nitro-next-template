@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除存储文件',
       responses: openAPIResponses(),
     }),

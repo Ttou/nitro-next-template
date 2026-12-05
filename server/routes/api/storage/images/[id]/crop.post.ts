@@ -19,7 +19,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'cropImage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '裁剪图片',
       parameters: [
         {

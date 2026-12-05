@@ -16,7 +16,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('Storage', 'directComplete', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '完成小文件直传',
       parameters: [
         {

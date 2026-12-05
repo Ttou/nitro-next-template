@@ -18,7 +18,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictType', 'findPage', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '查询字典类型分页列表',
       responses: openAPIResponses(findSystemDictTypePageResSchema()),
     }),

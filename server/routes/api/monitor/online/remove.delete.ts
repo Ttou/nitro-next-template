@@ -21,7 +21,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('MonitorOnline', 'remove', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '删除在线用户',
       responses: openAPIResponses(),
     }),

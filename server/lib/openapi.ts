@@ -5,21 +5,65 @@ import { createSchema } from 'zod-openapi'
 /** 路由级 OpenAPI operation 定义 */
 type IOpenAPIOperation = NonNullable<NitroRouteMeta['openAPI']>
 
+/** 路由文件目录前缀，用于从 `import.meta.url` 反推分组与操作名 */
+const ROUTE_FILE_PREFIX = '/server/routes/api/'
+
+/** kebab / snake 片段转 PascalCase */
+function toPascalCase(segment: string) {
+  return segment
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')
+}
+
+/**
+ * 从路由文件 URL 推导 OpenAPI 的 tag 与 action
+ *
+ * 例：`server/routes/api/system/dict/data/export.post.ts`
+ * → `{ tag: 'SystemDictData', action: 'export' }`。
+ *
+ * 目录中的动态参数（如 `[uploadId]`）不参与 tag；文件名去掉 HTTP 方法后缀，
+ * 动态文件名（如 `[template].get.ts`）取参数名作为 action。
+ */
+export function resolveOpenAPIName(source: string | URL) {
+  const { pathname } = source instanceof URL
+    ? source
+    : new URL(source)
+  const index = pathname.indexOf(ROUTE_FILE_PREFIX)
+  const matched = index !== -1
+  const relative = matched
+    ? pathname.slice(index + ROUTE_FILE_PREFIX.length)
+    : pathname
+  const withoutMethod = relative.replace(/\.(?:get|post|put|patch|delete)\.ts$/, '')
+  const segments = withoutMethod.split('/').filter(Boolean)
+  const fileBase = (segments.pop() ?? 'handler').replace(/^\[(.*)\]$/, '$1')
+  const dirs = segments.filter(segment => !segment.startsWith('['))
+  const action = toPascalCase(fileBase)
+
+  return {
+    tag: matched
+      ? dirs.map(toPascalCase).join('') || 'Api'
+      : 'Api',
+    action: action.charAt(0).toLowerCase() + action.slice(1),
+  }
+}
+
 /**
  * 构造路由 OpenAPI 元数据
  *
- * operationId 统一为 `{tag}_{action}`、tags 统一为 `[tag]`，
- * 避免每个路由重复手写且出现大小写、拼写不一致。
+ * tag 与 action 直接由所在文件路径推导，operationId 固定为 `{tag}_{action}`、
+ * tags 固定为 `[tag]`，路由文件只需关心 summary、responses 等业务字段。
  *
- * @param tag 分组标签，如 `SystemRoleAuth`
- * @param action 操作名，如 `findPage`
+ * @param source 当前路由文件 URL，传 `import.meta.url`
  * @param operation 其余 operation 字段（summary、responses、requestBody 等）
  */
 export function openAPIMeta(
-  tag: string,
-  action: string,
+  source: string | URL,
   operation: Omit<IOpenAPIOperation, 'operationId' | 'tags'> = {},
 ): IOpenAPIOperation {
+  const { tag, action } = resolveOpenAPIName(source)
+
   return {
     operationId: `${tag}_${action}`,
     tags: [tag],

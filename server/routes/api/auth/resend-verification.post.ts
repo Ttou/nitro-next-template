@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     body: resendVerificationReqSchema(),
   },
   meta: {
-    openAPI: openAPIMeta('Auth', 'resendVerification', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '重发激活邮件',
       responses: openAPIResponses(resendVerificationResSchema()),
     }),

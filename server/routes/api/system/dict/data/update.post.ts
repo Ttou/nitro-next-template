@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: openAPIMeta('SystemDictData', 'update', {
+    openAPI: openAPIMeta(import.meta.url, {
       summary: '更新字典数据',
       responses: openAPIResponses(),
     }),
