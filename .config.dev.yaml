@@ -7,6 +7,8 @@ redis:
   host: 127.0.0.1
   port: 6379
   db: 0
+  # 单次建连与启动自检预算；本地默认 5s，避免 Redis 未启动时启动干等 30s
+  connectTimeout: 5000
 drizzle:
   connection:
     host: 127.0.0.1

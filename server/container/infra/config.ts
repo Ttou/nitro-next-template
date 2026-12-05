@@ -110,6 +110,11 @@ export const appConfigSchema = z.object({
     port: portSchema,
     db: z.number().int().min(0),
     password: z.string().min(1).optional(),
+    /**
+     * 连接超时（毫秒）：既作为 ioredis 单次建连的超时，
+     * 也作为启动自检的预算——ioredis 默认无限重试，不设上限会把启动拖到容器级超时。
+     */
+    connectTimeout: z.number().int().positive().default(10_000),
   }),
   'drizzle': z.object({
     connection: z.object({
@@ -184,6 +189,7 @@ const ENV_OVERRIDES: EnvOverride[] = [
   { env: 'REDIS_PORT', path: 'redis.port', parse: asNumber },
   { env: 'REDIS_DB', path: 'redis.db', parse: asNumber },
   { env: 'REDIS_PASSWORD', path: 'redis.password' },
+  { env: 'REDIS_CONNECT_TIMEOUT', path: 'redis.connectTimeout', parse: asNumber },
 
   { env: 'DB_HOST', path: 'drizzle.connection.host' },
   { env: 'DB_PORT', path: 'drizzle.connection.port', parse: asNumber },
