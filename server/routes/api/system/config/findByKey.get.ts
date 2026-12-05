@@ -1,6 +1,6 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { maskConfigValue } from '~server/core/constants/config.constant'
+import { maskConfigValue } from '~server/core/constants/config'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { openAPIResponses } from '~server/lib/openapi'
 import { SysConfigService } from '~server/modules/system/sys-config'

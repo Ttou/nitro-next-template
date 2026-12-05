@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONFIG_VALUE_MASK, maskConfigValue } from '~server/core/constants/config.constant'
+import { CONFIG_VALUE_MASK, maskConfigValue } from '~server/core/constants/config'
 import { enumOf } from '~shared/dtos/zod'
 import { enumField } from '~shared/utils/zod'
 

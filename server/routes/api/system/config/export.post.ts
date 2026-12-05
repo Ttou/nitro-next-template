@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysConfig } from '~db/schema'
 import { resolve } from '~server/container'
-import { maskConfigValue } from '~server/core/constants/config.constant'
+import { maskConfigValue } from '~server/core/constants/config'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
