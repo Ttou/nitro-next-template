@@ -1,14 +1,24 @@
 import type { Job } from 'bullmq'
-import type { JobQueueData } from '~server/core/constants'
 import type { Database } from '~server/core/database'
 import type { QueueRegistry } from '~server/core/queue-registry'
 import type { JobLogService } from '~server/modules/job/job-log'
+import type { IJobTriggerTypeEnum } from '~shared/enums'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { QueueWorker } from '~server/container/queue-worker'
 import { QueueNameEnum } from '~server/core/constants'
 import { findJobTask } from '~server/modules/job/job-tasks'
 import { JobRunStatusEnum, YesOrNoEnum } from '~shared/enums'
+
+/** 定时任务队列任务数据 */
+export interface JobQueueData {
+  /** sys_job 主键 */
+  jobId: string
+  /** 自动调度或手动触发 */
+  triggerType: IJobTriggerTypeEnum
+  /** 手动触发人用户名 */
+  triggerBy?: string
+}
 
 const MAX_MESSAGE_LENGTH = 4000
 const MAX_ERROR_LENGTH = 8000

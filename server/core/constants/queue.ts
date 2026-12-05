@@ -1,5 +1,4 @@
 import type { JobsOptions } from 'bullmq'
-import type { IJobTriggerTypeEnum, IOperLogBusinessTypeEnum } from '~shared/enums'
 import { Enum } from 'enum-plus'
 
 /**
@@ -71,59 +70,3 @@ export const QueueForRegister: QueueRegisterOptions[] = QueueNameEnum.toList().m
           },
         },
 }))
-
-/** 登录日志队列任务数据 */
-export interface LoginLogQueueData {
-  /** 客户端 IP，消费时据此解析归属地 */
-  ip: string
-  /** 登录账号 */
-  userName: string
-  /** 客户端 UA */
-  userAgent: string
-  /** 登录请求开始时间 */
-  operateTime: Date
-  /** 登录耗时（毫秒） */
-  costTime: number
-  /** HTTP 状态码，用于区分成功/失败 */
-  status: number
-  /** 失败原因 */
-  errorMsg?: string
-}
-
-/** 定时任务队列任务数据 */
-export interface JobQueueData {
-  /** sys_job 主键 */
-  jobId: string
-  /** 自动调度或手动触发 */
-  triggerType: IJobTriggerTypeEnum
-  /** 手动触发人用户名 */
-  triggerBy?: string
-}
-
-/** 操作日志队列任务数据 */
-export interface OperLogQueueData {
-  /** 操作模块名，如「用户管理」 */
-  title: string
-  /** 业务类型（新增、修改、删除等） */
-  businessType: IOperLogBusinessTypeEnum
-  /** 控制器.方法名 */
-  method: string
-  /** HTTP 请求方法 */
-  requestMethod: string
-  /** 操作人用户名 */
-  operName: string
-  /** 请求路径 */
-  operUrl: string
-  /** 操作人 IP，消费时据此解析归属地 */
-  operIp: string
-  /** 已脱敏的请求参数 */
-  operParam?: string
-  /** 响应状态码 */
-  status: number
-  /** 失败原因 */
-  errorMsg?: string
-  /** 操作开始时间 */
-  operateTime: Date
-  /** 操作耗时（毫秒） */
-  costTime: number
-}

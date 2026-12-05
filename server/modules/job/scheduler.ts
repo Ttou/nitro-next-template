@@ -1,12 +1,12 @@
 import type { SysJob } from '~db/schema'
+import type { Database } from '~server/core/database'
+import type { QueueRegistry } from '~server/core/queue-registry'
 /**
  * 定时任务调度：数据库为调度真相来源，BullMQ Job Scheduler 只承载排期。
  *
  * 启动、增删改、启停与手动执行都经由此模块，保证 Redis 中的调度器与 sys_job 一致。
  */
-import type { JobQueueData } from '~server/core/constants'
-import type { Database } from '~server/core/database'
-import type { QueueRegistry } from '~server/core/queue-registry'
+import type { JobQueueData } from '~server/modules/worker/job-worker'
 import { and, eq } from 'drizzle-orm'
 import { sysJob } from '~db/schema'
 import { Component } from '~server/container/component'

@@ -1,6 +1,6 @@
 import type { H3Event, Middleware } from 'nitro/h3'
-import type { LoginLogQueueData } from '~server/core/constants'
 import type { QueueRegistry } from '~server/core/queue-registry'
+import type { LoginLogQueueData } from '~server/modules/worker/login-log-worker'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { getClientIp } from '~server/lib/client-ip'

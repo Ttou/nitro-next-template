@@ -1,7 +1,7 @@
 import type { H3Event, Middleware } from 'nitro/h3'
-import type { OperLogQueueData } from '~server/core/constants'
 import type { QueueRegistry } from '~server/core/queue-registry'
 import type { RequestContext } from '~server/modules/auth/request-context'
+import type { OperLogQueueData } from '~server/modules/worker/oper-log-worker'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
