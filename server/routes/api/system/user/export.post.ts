@@ -3,7 +3,7 @@ import { resolve } from '~server/container'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { UserQueryService } from '~server/modules/auth/user-query'
-import { exportSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
+import { exportSystemUserExcel } from '~server/modules/excel/definitions/user'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { OperLogService } from '~server/modules/log/oper-log'

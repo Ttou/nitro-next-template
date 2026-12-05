@@ -4,8 +4,8 @@ import { trace } from '@opentelemetry/api'
 import { pino } from 'pino'
 import pinoPretty from 'pino-pretty'
 import { APP_ENV, AppEnvEnum } from '~server/core/constants/enums'
-import { createOpenObserveLogStream } from '~server/core/telemetry/openobserve-log.stream'
-import { telemetryConfig } from '~server/core/telemetry/telemetry.config'
+import { telemetryConfig } from '~server/core/telemetry/config'
+import { createOpenObserveLogStream } from '~server/core/telemetry/openobserve-log'
 
 /** 把当前 OTel span 上下文注入日志，保持与既有日志格式一致 */
 function traceContextMixin(): Record<string, string> {

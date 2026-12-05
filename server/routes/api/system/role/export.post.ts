@@ -4,7 +4,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
+import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { OperLogService } from '~server/modules/log/oper-log'

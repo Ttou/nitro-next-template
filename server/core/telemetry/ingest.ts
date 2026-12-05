@@ -1,6 +1,6 @@
 import { resolve } from '~server/container'
 import { LoggerService } from '~server/core/logger'
-import { basicAuthHeader, telemetryConfig } from '~server/core/telemetry/telemetry.config'
+import { basicAuthHeader, telemetryConfig } from '~server/core/telemetry/config'
 
 /** 转发超时（毫秒）：OpenObserve 挂起时不能让上报请求长期占住连接与内存 */
 const FORWARD_TIMEOUT_MS = 5_000

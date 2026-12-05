@@ -3,7 +3,7 @@ import { resolve } from '~server/container'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 
-import { importSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
+import { importSystemPostExcel } from '~server/modules/excel/definitions/post'
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { PermissionEnum } from '~shared/enums'
 

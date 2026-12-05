@@ -5,7 +5,7 @@ import { maskConfigValue } from '~server/core/constants/config'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { exportSystemConfigExcel } from '~server/modules/excel/definitions/config.excel'
+import { exportSystemConfigExcel } from '~server/modules/excel/definitions/config'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { OperLogService } from '~server/modules/log/oper-log'

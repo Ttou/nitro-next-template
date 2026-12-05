@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer'
 import { Writable } from 'node:stream'
-import { basicAuthHeader, telemetryConfig } from './telemetry.config'
+import { basicAuthHeader, telemetryConfig } from './config'
 
 const LOG_STREAM_INSTANCE = Symbol.for('nitro-next-template.telemetry.log-stream')
 

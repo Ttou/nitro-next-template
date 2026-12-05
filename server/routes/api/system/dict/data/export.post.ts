@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { exportSystemDictDataExcel } from '~server/modules/excel/definitions/dict-data.excel'
+import { exportSystemDictDataExcel } from '~server/modules/excel/definitions/dict-data'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { OperLogService } from '~server/modules/log/oper-log'

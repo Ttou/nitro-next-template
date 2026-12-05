@@ -13,7 +13,7 @@ import {
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions'
 import { APP_ENV } from '~server/core/constants/enums'
-import { basicAuthHeader, telemetryConfig } from './telemetry.config'
+import { basicAuthHeader, telemetryConfig } from './config'
 
 /** 防止 dev 下模块热重载重复注册全局 provider */
 const INITIALIZED = Symbol.for('nitro-next-template.telemetry.initialized')

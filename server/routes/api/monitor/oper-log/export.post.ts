@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { exportMonitorOperLogExcel } from '~server/modules/excel/definitions/oper-log.excel'
+import { exportMonitorOperLogExcel } from '~server/modules/excel/definitions/oper-log'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { buildOperLogCondition } from '~server/modules/log/log-list-filters'

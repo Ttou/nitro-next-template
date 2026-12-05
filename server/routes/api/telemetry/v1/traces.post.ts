@@ -1,6 +1,6 @@
 import { defineHandler } from 'nitro/h3'
+import { telemetryConfig } from '~server/core/telemetry/config'
 import { forwardTelemetry } from '~server/core/telemetry/ingest'
-import { telemetryConfig } from '~server/core/telemetry/telemetry.config'
 
 /** OTLP/HTTP traces（浏览器 exporter 使用 JSON），转发到独立的 web 链路流 */
 export default defineHandler(async (event) => {

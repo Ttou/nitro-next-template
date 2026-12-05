@@ -1,9 +1,9 @@
 import type { IMailTypeEnum } from '~shared/enums'
 import type { Mailable } from '../mailable'
-import { ResetPasswordMail } from './reset-password.mail'
-import { TestMail } from './test.mail'
-import { UserCreatedMail } from './user-created.mail'
-import { VerifyEmailMail } from './verify-email.mail'
+import { ResetPasswordMail } from './reset-password'
+import { TestMail } from './test'
+import { UserCreatedMail } from './user-created'
+import { VerifyEmailMail } from './verify-email'
 
 /**
  * 邮件类型到邮件实例、模板名的映射
@@ -84,7 +84,7 @@ export interface EnqueueMailInput extends Omit<MailQueueData, 'logId'> {
   bizId?: string
 }
 
-export * from './reset-password.mail'
-export * from './test.mail'
-export * from './user-created.mail'
-export * from './verify-email.mail'
+export * from './reset-password'
+export * from './test'
+export * from './user-created'
+export * from './verify-email'

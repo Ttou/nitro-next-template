@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log.excel'
+import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log'
 
 import { ExcelService } from '~server/modules/excel/excel-service'
 import { buildLoginLogCondition } from '~server/modules/log/log-list-filters'
