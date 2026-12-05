@@ -1,5 +1,5 @@
 export * from './config'
-export * from './queue'
+export * from './queue-name'
 export * from './storage'
 export * from './time'
 export * from './upload'
