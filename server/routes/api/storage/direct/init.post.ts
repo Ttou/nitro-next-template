@@ -1,9 +1,9 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { RequestContext } from '~server/container/modules/auth/request-context'
-import { DirectUploadService } from '~server/container/modules/storage/storage-direct'
 import { openAPIResponses } from '~server/lib/openapi'
 import { assertRateLimit } from '~server/lib/rate-limit'
+import { RequestContext } from '~server/modules/auth/request-context'
+import { DirectUploadService } from '~server/modules/storage/storage-direct'
 import { storageDirectInitReqSchema, storageDirectSessionResSchema } from '~shared/dtos'
 
 /** 同一用户每分钟可发起的直传初始化次数上限 */

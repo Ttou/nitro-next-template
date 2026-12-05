@@ -79,8 +79,8 @@ flowchart LR
 ### 分层说明
 
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
-- **`server/`** — Nitro 服务端，按职责分层：`routes/api/**` 按文件路径生成接口（自动挂载 `/api` 前缀），`routes/` 根下放 `/health` 等非业务探针；`container/infra/` 放基础设施单例（db / redis / queues / xlt / storage / mail / config），`container/modules/{auth,notice,storage,mail,log,import,excel,system,job,queue}` 放业务逻辑与队列消费者；`container/` 入口按 `static order` 初始化、探活并逆序释放；`plugins/` 负责随进程启停容器；`lib/` 放无业务语义的技术能力（s3 / mail 工具包 / excel 定义 / OpenAPI 包装 / 状态码）；`constants/`、`telemetry/`、`middleware/` 各司其职。
-- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/container/modules/excel/definitions/`。
+- **`server/`** — Nitro 服务端，按职责分层：`routes/api/**` 按文件路径生成接口（自动挂载 `/api` 前缀），`routes/` 根下放 `/health` 等非业务探针；`core/` 放基础设施单例（配置 / 数据库 / Redis / 队列注册表 / 对象存储 / 邮件 / 日志 / 缓存 / 常量 / 遥测），`modules/{auth,notice,storage,mail,log,import,excel,system,job,worker}` 放业务逻辑与队列消费者；`container/` 入口按 `static order` 初始化、探活并逆序释放；`plugins/` 负责随进程启停容器；`lib/` 放无业务语义的技术能力（S3 / 文件签名 / multipart / 错误映射 / OpenAPI 包装 / 状态码）；`middleware/` 处理请求上下文、遥测与鉴权。
+- **`shared/`** — 前后端共享层：枚举（`enum-plus`）、Zod DTO、工具函数。前端默认只引 `enums` / `utils`；`dtos` 通过 `~db` 引用 Drizzle schema 类型（`import type`，运行时被擦除），而 `~db` 别名只在 `tsconfig.node.json` 中声明，所以该目录的类型检查由 node 项目负责，`tsconfig.app.json` 里做了 exclude（注意 exclude 只过滤 include 匹配，不阻止显式 import；登录页就单独引了 `loginReqSchema`）。导入导出表不在这一层，见 `server/modules/excel/definitions/`。
 - **`db/`** — Drizzle schema（`schema/`）、关系定义（`relations.ts`）、drizzle-kit 版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
@@ -90,9 +90,9 @@ flowchart LR
 
 1. 页面 `web/views/biz/system/user/index.vue` 调用 `Apis.SystemUser.findPage()`。
 2. Alova 拦截器注入 `Authorization: Bearer <token>`，丢弃空查询参数。
-3. 请求命中 `server/routes/api/system/user/findPage.post.ts`，`AuthGuard.requireLogin()` 校验 token 并把当前用户写入 ALS（`server/container/modules/auth/request-context.ts`），`AuthGuard.permission()` 校验按钮权限。
+3. 请求命中 `server/routes/api/system/user/findPage.post.ts`，`AuthGuard.requireLogin()` 校验 token 并把当前用户写入 ALS（`server/modules/auth/request-context.ts`），`AuthGuard.permission()` 校验按钮权限。
 4. `defineValidatedHandler` 用 Zod schema 校验入参，失败抛 `HTTPError`（取第一条错误信息）。
-5. `server/container/modules/**` 中的业务组件通过 `resolve(Database).client` 查询，`requireCurrentUser()` 提供当前用户与审计字段填充。
+5. `server/modules/**` 中的业务组件通过 `resolve(Database).client` 查询，`requireCurrentUser()` 提供当前用户与审计字段填充。
 6. `server/error.ts` 统一异常结构，前端 Alova `responded` 拦截器统一弹错；401 先尝试续期并重放，失败再清空登录态。
 
 ---
@@ -120,18 +120,15 @@ flowchart LR
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
 ├── server/                     # Nitro 服务端
 │   ├── routes/                 # 文件路由：health 探针在根下，业务接口在 api/（自动挂载 /api 前缀，validate + meta.openAPI 声明契约）
-│   ├── modules/                # 业务逻辑（鉴权、存储、导入、邮件、日志、系统）
-│   ├── infra/                  # 基础设施单例（config / db / redis / auth / queues / logger）
-│   ├── lib/                    # 无业务语义的技术能力（S3、邮件工具、Excel、OpenAPI 包装）
-│   ├── constants/              # 环境、枚举、队列与对象键规则
+│   ├── core/                   # 基础设施单例（config / database / redis / queue-registry / object-storage / mailer / logger / cache / xlt）
+│   │   ├── constants/          # 环境、枚举、队列与对象键规则
+│   │   └── telemetry/          # OpenTelemetry 采集与上报
+│   ├── modules/                # 业务逻辑（鉴权、存储、导入、邮件、日志、系统、任务）与队列消费者（worker/）
+│   ├── container/              # IoC 容器：组件契约、注册表、启动校验、健康检查、QueueWorker 基类
+│   ├── lib/                    # 无业务语义的技术能力（S3、文件签名、multipart、错误映射、OpenAPI 包装）
 │   ├── middleware/             # 全局中间件（请求上下文、遥测、鉴权）
-│   ├── plugins/                # 启动期钩子（BullMQ Worker、存储清理调度）
-│   ├── queue/                  # 队列消费者
-│   ├── telemetry/              # OpenTelemetry 采集与上报
+│   ├── plugins/                # 启动期钩子（容器启停、遥测关停）
 │   └── error.ts                # 统一异常响应
-│   ├── telemetry/              # OTel provider 与日志流
-│   ├── validators/             # 上传文件类型校验
-│   └── error.ts                # 统一错误响应
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # Drizzle schema / relations / migrations / seeders
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
@@ -194,7 +191,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 4. 请求上下文（ALS）
 
-`node:async_hooks` 的 `AsyncLocalStorage` 为每个请求建立独立上下文（`server/container/modules/auth/request-context.ts`）：
+`node:async_hooks` 的 `AsyncLocalStorage` 为每个请求建立独立上下文（`server/modules/auth/request-context.ts`）：
 
 - `getCurrentUser()` / `requireCurrentUser()` / `setCurrentUser()`
 - 队列任务、导入消费等异步流程通过当前快照获取操作人，避免重复查库
@@ -204,8 +201,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 5. 异步任务与监控
 
 - 登录成功/失败由 `loginLog()` 中间件投入 `login_log` 队列，不阻塞登录响应；写操作由 `operLog()` 中间件投入 `oper_log` 队列。
-- 原生 BullMQ `Worker` 在容器中注册（`server/container/modules/queue/*`），随容器初始化启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
-- 定时任务由 BullMQ Job Scheduler 驱动：`sys_job` 保存 Cron 与启停状态，进程启动时把启用记录同步为调度器，`sys_job_log` 记录每次执行的触发方式、状态、耗时与结果摘要。管理端提供增删改查、启停与手动执行；任务处理器在 `server/container/modules/job/tasks.ts` 注册，新增任务只需注册处理器即可配置调度。
+- 原生 BullMQ `Worker` 在容器中注册（`server/modules/worker/*`），随容器初始化启动：`login-log` / `oper-log` 消费任务并写入对应日志表（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
+- 定时任务由 BullMQ Job Scheduler 驱动：`sys_job` 保存 Cron 与启停状态，进程启动时把启用记录同步为调度器，`sys_job_log` 记录每次执行的触发方式、状态、耗时与结果摘要。管理端提供增删改查、启停与手动执行；任务处理器在 `server/modules/job/job-tasks.ts` 注册，新增任务只需注册处理器即可配置调度。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
@@ -468,9 +465,9 @@ docker compose --profile app up -d --build
 
 1. 在 `shared/dtos/for-api/` 定义请求/响应 schema（`lazySchema` + `defineSchema`），导出对应类型。
 2. 在 `server/routes/api/<模块>/<动作>.<method>.ts` 新建文件路由，用 `defineValidatedHandler` 声明 `validate.body` / `validate.query`、`middleware: [requireLogin(), permission(PermissionEnum.X)]`，并通过 `meta.openAPI` 固定 `operationId`、`tags` 与参数顺序。
-3. 业务逻辑放在 `server/container/modules/<领域>/`，通过 `resolve(Database).client` 访问数据库、`requireCurrentUser()` 取当前用户。
+3. 业务逻辑放在 `server/modules/<领域>/`，通过 `resolve(Database).client` 访问数据库、`requireCurrentUser()` 取当前用户。
 4. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）。
-5. 需要导入导出时，在 `server/container/modules/excel/definitions/` 建 `<模块>.excel.ts`，用 `defineExcel` 声明表格，由路由引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
+5. 需要导入导出时，在 `server/modules/excel/definitions/` 建 `<模块>.excel.ts`，用 `defineExcel` 声明表格，由路由引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
 6. 启动服务后执行 `pnpm gen:apis`，前端即可获得 `Apis.Xxx.yyy()` 的类型提示。
 
 ### 新增一个页面
@@ -489,7 +486,7 @@ docker compose --profile app up -d --build
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改 schema 并执行 `pnpm db:generate` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，导出 `XxxEnum` 与 `XxxEnumValues`（取值数组供 DTO / drizzle 使用）。
-- 配置由 c12 读取根目录 `.config.{dev,prod}.yaml`，敏感项与部署差异通过环境变量在 `server/container/infra/config.ts` 覆盖，再由 Zod schema 校验。
+- 配置由 c12 读取根目录 `.config.{dev,prod}.yaml`，敏感项与部署差异通过环境变量在 `server/core/app-config.ts` 覆盖，再由 Zod schema 校验。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server` 及服务端运行时库（`drizzle-orm`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

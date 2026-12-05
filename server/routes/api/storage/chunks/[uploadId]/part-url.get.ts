@@ -1,9 +1,9 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { RequestContext } from '~server/container/modules/auth/request-context'
-import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
 import { assertRateLimit } from '~server/lib/rate-limit'
+import { RequestContext } from '~server/modules/auth/request-context'
+import { ChunkUploadService } from '~server/modules/storage/storage-chunk'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
 
 /**

@@ -1,6 +1,6 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { forwardTelemetry } from '~server/telemetry/ingest'
-import { telemetryConfig } from '~server/telemetry/telemetry.config'
+import { forwardTelemetry } from '~server/core/telemetry/ingest'
+import { telemetryConfig } from '~server/core/telemetry/telemetry.config'
 
 /** 单次上报允许的最大条数：前端按批上报，超出说明调用方异常或恶意放大 */
 const MAX_BATCH_SIZE = 100

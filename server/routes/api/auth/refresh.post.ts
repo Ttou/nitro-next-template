@@ -1,9 +1,9 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { XltAuth } from '~server/container/infra/xlt'
-import { createXltHttpContext } from '~server/container/modules/auth/http-context'
+import { ErrorEnum } from '~server/core/constants/enums'
+import { XltAuth } from '~server/core/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
+import { createXltHttpContext } from '~server/lib/xlt/http-context'
 
 /** 刷新登录令牌；旧令牌会被拉黑，前端拿到新令牌后需立即替换 */
 export default defineHandler({

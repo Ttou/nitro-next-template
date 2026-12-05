@@ -7,9 +7,9 @@
  */
 import { HeadBucketCommand } from '@aws-sdk/client-s3'
 import { sql } from 'drizzle-orm'
-import { Database } from './infra/db'
-import { RedisClient } from './infra/redis'
-import { ObjectStorage } from './infra/storage'
+import { Database } from '../core/database'
+import { ObjectStorage } from '../core/object-storage'
+import { RedisClient } from '../core/redis'
 import { resolve, state } from './registry'
 
 /** 单个依赖检查超时：编排层按秒级轮询，必须快速返回 */

@@ -1,6 +1,6 @@
 import { definePlugin } from 'nitro'
 import { initContainer } from '~server/container'
-import { initTelemetry } from '~server/telemetry/telemetry'
+import { initTelemetry } from '~server/core/telemetry/telemetry'
 
 /**
  * 数字前缀保证先于其他插件执行：基础设施不可用时后续 worker 不会启动。

@@ -1,9 +1,9 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { RequestContext } from '~server/container/modules/auth/request-context'
+import { ErrorEnum } from '~server/core/constants/enums'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { RequestContext } from '~server/modules/auth/request-context'
 import { currentUserGetInfoResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 

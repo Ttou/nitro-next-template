@@ -1,8 +1,8 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
-import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { MailDispatchService } from '~server/container/modules/mail/mail-service'
+import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/core/constants/enums'
 import { openAPIResponses } from '~server/lib/openapi'
+import { MailDispatchService } from '~server/modules/mail/mail-dispatch'
 
 /** 开发环境预览模板；非开发环境一律 404，避免暴露模板内容 */
 export default defineHandler({

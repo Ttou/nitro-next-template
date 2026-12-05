@@ -1,14 +1,14 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { exportSystemRoleExcel } from '~server/container/modules/excel/definitions/role.excel'
-import { ExcelService } from '~server/container/modules/excel/io'
-
-import { OperLogService } from '~server/container/modules/log/oper-log'
-import { buildRoleCondition } from '~server/container/modules/system/list-query'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role.excel'
+
+import { ExcelService } from '~server/modules/excel/excel-service'
+import { OperLogService } from '~server/modules/log/oper-log'
+import { buildRoleCondition } from '~server/modules/system/system-list-filters'
 import { findSystemRolePageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

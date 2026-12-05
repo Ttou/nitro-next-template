@@ -39,7 +39,7 @@ let components: ComponentClass[] = []
 const startupDeps = new Map<string, Set<string>>()
 
 const componentModules = import.meta.glob<Record<string, unknown>>(
-  ['./infra/*.ts', './modules/**/*.ts'],
+  ['../core/*.ts', '../modules/**/*.ts'],
   { eager: true },
 )
 

@@ -1,9 +1,9 @@
 import { defineHandler, HTTPError } from 'nitro/h3'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { XltAuth } from '~server/container/infra/xlt'
-import { createXltHttpContext } from '~server/container/modules/auth/http-context'
+import { ErrorEnum } from '~server/core/constants/enums'
+import { XltAuth } from '~server/core/xlt'
 import { openAPIResponses } from '~server/lib/openapi'
+import { createXltHttpContext } from '~server/lib/xlt/http-context'
 
 /** 注销当前请求携带的令牌，令牌失效后无法再用于访问 */
 export default defineHandler({

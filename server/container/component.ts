@@ -1,5 +1,5 @@
 import type { Logger } from 'pino'
-import type { LoggerService } from './infra/logger'
+import type { LoggerService } from '../core/logger'
 
 /**
  * 容器组件基类

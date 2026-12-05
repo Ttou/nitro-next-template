@@ -1,6 +1,6 @@
 import { defineHandler, EventStream } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { NoticeStreamService } from '~server/container/modules/notice/notice-stream'
+import { NoticeStreamService } from '~server/modules/notice/notice-stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000

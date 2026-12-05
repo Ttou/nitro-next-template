@@ -1,7 +1,7 @@
 import { HTTPError } from 'nitro/h3'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { CacheService } from '~server/container/modules/system/cache'
+import { CacheService } from '~server/core/cache'
+import { ErrorEnum } from '~server/core/constants/enums'
 
 /** 限流计数命名空间：不出现在缓存监控页，也不会被「清空缓存」误删 */
 const RATE_LIMIT_NAMESPACE = 'ratelimit'

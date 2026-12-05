@@ -2,10 +2,10 @@ import { count, desc } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { RequestContext } from '~server/container/modules/auth/request-context'
-import { NoticeService } from '~server/container/modules/notice/notices'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { RequestContext } from '~server/modules/auth/request-context'
+import { NoticeService } from '~server/modules/notice/notice-service'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
 
 /** 头部通知角标与最近公告列表 */

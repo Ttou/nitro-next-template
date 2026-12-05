@@ -3,9 +3,9 @@ import { omit } from 'es-toolkit'
 import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { RequestContext } from '~server/container/modules/auth/request-context'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { RequestContext } from '~server/modules/auth/request-context'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
 
 /** 当前用户基础资料，不含角色与部门等关联数据 */

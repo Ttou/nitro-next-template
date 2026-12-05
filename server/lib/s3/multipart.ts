@@ -3,7 +3,7 @@
  */
 import { AbortMultipartUploadCommand, CompleteMultipartUploadCommand, CreateMultipartUploadCommand, ListMultipartUploadsCommand, ListPartsCommand } from '@aws-sdk/client-s3'
 import { resolve } from '~server/container'
-import { ObjectStorage } from '~server/container/infra/storage'
+import { ObjectStorage } from '~server/core/object-storage'
 
 /** 存储侧返回的分片信息 */
 export interface S3MultipartPart {

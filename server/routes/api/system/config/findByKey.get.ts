@@ -1,9 +1,9 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
-import { maskConfigValue } from '~server/constants/config.constant'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { SysConfigService } from '~server/container/modules/system/sys-config'
+import { maskConfigValue } from '~server/core/constants/config.constant'
+import { ErrorEnum } from '~server/core/constants/enums'
 import { openAPIResponses } from '~server/lib/openapi'
+import { SysConfigService } from '~server/modules/system/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
 
 /** 按 configKey 查询，结果与内部读取共用缓存；写操作会主动清除对应缓存 */

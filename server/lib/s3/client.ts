@@ -1,5 +1,5 @@
 import { resolve } from '~server/container'
-import { AppConfigService } from '~server/container/infra/config'
+import { AppConfigService } from '~server/core/app-config'
 /**
  * S3 兼容存储的配置读取与对象地址拼接；客户端实例由 storageProvider 管理。
  */

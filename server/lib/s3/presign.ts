@@ -4,7 +4,7 @@
 import { GetObjectCommand, PutObjectCommand, UploadPartCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { resolve } from '~server/container'
-import { ObjectStorage } from '~server/container/infra/storage'
+import { ObjectStorage } from '~server/core/object-storage'
 
 /** 私密文件签名地址有效期（秒） */
 export const SIGNED_URL_EXPIRES_IN = 300

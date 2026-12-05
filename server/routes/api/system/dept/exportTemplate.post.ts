@@ -1,10 +1,10 @@
 import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { importSystemDeptExcel } from '~server/container/modules/excel/definitions/dept.excel'
-
-import { ExcelService } from '~server/container/modules/excel/io'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+
+import { importSystemDeptExcel } from '~server/modules/excel/definitions/dept.excel'
+import { ExcelService } from '~server/modules/excel/excel-service'
 import { PermissionEnum } from '~shared/enums'
 
 /** 导出空白导入模板 */

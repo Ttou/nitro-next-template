@@ -2,10 +2,10 @@ import { and, inArray, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { RequestContext } from '~server/container/modules/auth/request-context'
-import { NoticeService } from '~server/container/modules/notice/notices'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { RequestContext } from '~server/modules/auth/request-context'
+import { NoticeService } from '~server/modules/notice/notice-service'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
 
 /** 标记通知已读；all 为 true 时标记全部已发布公告 */

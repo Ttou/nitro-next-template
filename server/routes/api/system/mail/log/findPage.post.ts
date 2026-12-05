@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { MailLogService } from '~server/container/modules/mail/mail-log'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { MailLogService } from '~server/modules/mail/mail-log'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 

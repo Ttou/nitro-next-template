@@ -1,12 +1,12 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { UserQueryService } from '~server/container/modules/auth/user-query'
-import { exportSystemUserExcel } from '~server/container/modules/excel/definitions/user.excel'
-import { ExcelService } from '~server/container/modules/excel/io'
-
-import { OperLogService } from '~server/container/modules/log/oper-log'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { UserQueryService } from '~server/modules/auth/user-query'
+import { exportSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
+
+import { ExcelService } from '~server/modules/excel/excel-service'
+import { OperLogService } from '~server/modules/log/oper-log'
 import { findSystemUserPageReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 

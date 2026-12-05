@@ -1,9 +1,9 @@
 import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { OperLogService } from '~server/container/modules/log/oper-log'
-import { CacheService } from '~server/container/modules/system/cache'
+import { CacheService } from '~server/core/cache'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { OperLogService } from '~server/modules/log/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 清空本应用写入的全部缓存 */

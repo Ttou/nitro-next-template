@@ -1,5 +1,5 @@
 import type { H3Event, Middleware } from 'nitro/h3'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
 
 /** 无需登录即可访问的接口；其余 /api 路由默认要求登录 */
 const PUBLIC_PATHS = new Set([

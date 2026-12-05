@@ -1,10 +1,10 @@
 import { defineHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { OperLogService } from '~server/container/modules/log/oper-log'
+import { Database } from '~server/core/database'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { OperLogService } from '~server/modules/log/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 
 /** 清空全部操作日志 */

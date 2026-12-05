@@ -1,17 +1,17 @@
 import { and, eq, inArray, or } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
-import { ErrorEnum } from '~server/constants/enums'
 import { resolve } from '~server/container'
-import { Database } from '~server/container/infra/db'
-import { LoggerService } from '~server/container/infra/logger'
-import { MailService } from '~server/container/infra/mail'
-import { AuthGuard } from '~server/container/modules/auth/auth-guard'
-import { RequestContext } from '~server/container/modules/auth/request-context'
-import { OperLogService } from '~server/container/modules/log/oper-log'
-import { MailDispatchService } from '~server/container/modules/mail/mail-service'
+import { ErrorEnum } from '~server/core/constants/enums'
+import { Database } from '~server/core/database'
+import { LoggerService } from '~server/core/logger'
+import { MailerService } from '~server/core/mailer'
 import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
+import { AuthGuard } from '~server/modules/auth/auth-guard'
+import { RequestContext } from '~server/modules/auth/request-context'
+import { OperLogService } from '~server/modules/log/oper-log'
+import { MailDispatchService } from '~server/modules/mail/mail-dispatch'
 import { createSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
@@ -119,7 +119,7 @@ export default defineValidatedHandler({
         bizId: id,
         data: {
           userName: rest.nickName || userName,
-          loginUrl: `${resolve(MailService).publicUrl}/login`,
+          loginUrl: `${resolve(MailerService).publicUrl}/login`,
         },
       }).catch(error => resolve(LoggerService).for('user-create').error(error))
     }

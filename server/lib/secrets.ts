@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
+import { APP_ENV, AppEnvEnum } from '~server/core/constants/enums'
 
 /** dev 读源码目录，prod 读构建产物复制出的 secrets/（相对进程工作目录） */
 const keyDir = APP_ENV === AppEnvEnum.DEV
