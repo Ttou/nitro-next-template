@@ -7,6 +7,7 @@
  */
 import { HeadBucketCommand } from '@aws-sdk/client-s3'
 import { sql } from 'drizzle-orm'
+import { withTimeout } from '~server/lib/with-timeout'
 import { Database } from '../core/database'
 import { ObjectStorage } from '../core/object-storage'
 import { RedisClient } from '../core/redis'
@@ -18,16 +19,6 @@ const READY_CHECK_TIMEOUT_MS = 2_000
 interface DependencyCheck {
   key: string
   run: () => Promise<unknown>
-}
-
-function withTimeout(promise: Promise<unknown>, timeoutMs: number, label: string): Promise<unknown> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label}超时（${timeoutMs}ms）`)), timeoutMs)
-  })
-
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
 /** 容器未就绪时不解析实例，直接视为不可用 */

@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
+import { verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/lib/xlt/http-context'
 import { PasswordPolicyService } from '~server/modules/auth/password-policy'
@@ -63,22 +63,9 @@ export default defineValidatedHandler({
       })
     }
 
-    await resolve(PasswordPolicyService).assertNotReused(oldRecord, newPassword)
-
-    const oldPasswordHash = oldRecord.password
-    const password = await bcryptCrypto(newPassword)
-
-    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await resolve(Database).client.transaction(async (tx) => {
-      await tx
-        .update(sysUser)
-        .set({
-          password,
-          passwordUpdatedAt: new Date(),
-        })
-        .where(eq(sysUser.id, oldRecord.id))
-
-      await resolve(PasswordPolicyService).recordChange(tx, oldRecord.id, oldPasswordHash)
+    await resolve(PasswordPolicyService).changePassword({
+      user: oldRecord,
+      newPassword,
     })
 
     // 密码更新时间已变，快照里的 passwordExpired 必须立即刷新，否则本次会话仍会被判定过期

@@ -45,18 +45,11 @@ export const ALLOWED_UPLOAD_CONTENT_TYPES = [
 /** 临时对象根前缀：分片上传与导入任务的中转数据都落在这里，超期由清理任务统一回收 */
 export const STORAGE_TEMP_PREFIX = 'tmp/'
 
-/** 分片上传临时对象前缀 */
-export const CHUNK_TEMP_PREFIX = `${STORAGE_TEMP_PREFIX}chunks/`
-
 /** 导入任务行数据前缀，任务被消费后立即删除 */
 export const IMPORT_TASK_PREFIX = `${STORAGE_TEMP_PREFIX}imports/`
 
-/**
- * 分片上传临时对象键
- */
-export function buildChunkTempKey(uploadId: string, index: number) {
-  return `${CHUNK_TEMP_PREFIX}${uploadId}/${index}`
-}
+/** 对象存储批量删除的分片大小（S3 DeleteObjects 单次上限 1000） */
+export const STORAGE_DELETE_BATCH_SIZE = 1000
 
 /**
  * 生成上传对象键

@@ -4,7 +4,7 @@ import type { MailMessage } from './mailable'
 import nodemailer from 'nodemailer'
 import { MailError } from './mailable'
 
-export interface TransportResult {
+interface TransportResult {
   accepted: string[]
   providerMessageId?: string
   response?: string
@@ -32,7 +32,7 @@ export class LogMailTransport implements MailTransport {
   }
 }
 
-export interface SmtpTransportConfig {
+interface SmtpTransportConfig {
   host: string
   port: number
   secure: boolean

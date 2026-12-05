@@ -1,67 +1,15 @@
-import { Readable } from 'node:stream'
-import { defineHandler } from 'nitro/h3'
-import { resolve } from '~server/container'
-import { receiveUpload } from '~server/lib/multipart'
-import { openAPIResponses } from '~server/lib/openapi'
-import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { RequestContext } from '~server/modules/auth/request-context'
 import { importSystemPostExcel } from '~server/modules/excel/definitions/post'
-import { ExcelService } from '~server/modules/excel/excel-service'
-import { ImportTaskService } from '~server/modules/import/import-task'
-import { OperLogService } from '~server/modules/log/oper-log'
-import { importTaskStartResSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
-
-const MAX_IMPORT_SIZE = 10 * 1024 * 1024
+import { defineImportTemplateHandler } from '~server/modules/import/import-template-handler'
+import { PermissionEnum } from '~shared/enums'
 
 /** 上传并解析岗位模板，暂存为导入任务，后续由 SSE 接口分批落库 */
-export default defineHandler({
-  middleware: [
-    AuthGuard.permission(PermissionEnum.SYSTEM_POST_IMPORT),
-    OperLogService.withOperLog({
-      title: '岗位管理',
-      businessType: OperLogBusinessTypeEnum.IMPORT,
-      method: 'SystemPostController_importTemplate',
-    }),
-  ],
-  meta: {
-    openAPI: {
-      operationId: 'SystemPost_importTemplate',
-      tags: ['SystemPost'],
-      summary: '导入系统岗位',
-      requestBody: {
-        required: true,
-        content: {
-          'multipart/form-data': {
-            schema: {
-              type: 'object',
-              properties: {
-                file: {
-                  type: 'string',
-                  format: 'binary',
-                },
-              },
-            },
-          },
-        },
-      },
-      responses: openAPIResponses(importTaskStartResSchema()),
-    },
-  },
-  async handler(event) {
-    const file = await receiveUpload(event, {
-      maxSize: MAX_IMPORT_SIZE,
-      xlsxOnly: true,
-    })
-    const excel = importSystemPostExcel()
-    const rows = await resolve(ExcelService).readRows(excel, Readable.from(file.data))
-    const taskId = await resolve(ImportTaskService).createTask(
-      'post',
-      rows,
-      resolve(ExcelService).getHeaders(excel),
-      resolve(RequestContext).requireCurrentUser().id,
-    )
-
-    return { taskId }
-  },
+export default defineImportTemplateHandler({
+  module: 'post',
+  permission: PermissionEnum.SYSTEM_POST_IMPORT,
+  title: '岗位管理',
+  method: 'SystemPostController_importTemplate',
+  operationId: 'SystemPost_importTemplate',
+  tags: ['SystemPost'],
+  summary: '导入系统岗位',
+  excel: importSystemPostExcel,
 })

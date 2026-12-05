@@ -5,7 +5,6 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { PasswordPolicyService } from '~server/modules/auth/password-policy'
 import { resetPasswordReqSchema, resetPasswordResSchema } from '~shared/dtos'
@@ -52,22 +51,9 @@ export default defineValidatedHandler({
       })
     }
 
-    await resolve(PasswordPolicyService).assertNotReused(user, dto.newPassword)
-
-    const oldPasswordHash = user.password
-    const password = await bcryptCrypto(dto.newPassword)
-
-    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await resolve(Database).client.transaction(async (tx) => {
-      await tx
-        .update(sysUser)
-        .set({
-          password,
-          passwordUpdatedAt: new Date(),
-        })
-        .where(eq(sysUser.id, loginId))
-
-      await resolve(PasswordPolicyService).recordChange(tx, loginId, oldPasswordHash)
+    await resolve(PasswordPolicyService).changePassword({
+      user,
+      newPassword: dto.newPassword,
     })
 
     // 密码已变更，登出该账号全部设备的在线会话

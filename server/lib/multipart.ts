@@ -5,13 +5,13 @@ import { assertBodySize, HTTPError } from 'nitro/h3'
 /** xlsx 文件头：ZIP 容器签名 */
 const ZIP_MAGIC = Buffer.from([0x50, 0x4B, 0x03, 0x04])
 
-export interface ReceivedFile {
+interface ReceivedFile {
   filename: string
   contentType: string
   data: Buffer
 }
 
-export interface ReceiveUploadOptions {
+interface ReceiveUploadOptions {
   /** 表单字段名，默认 file */
   field?: string
   /** 单文件字节上限 */

@@ -3,6 +3,7 @@ import { defineHandler, EventStream, getQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { LoggerService } from '~server/core/logger'
+import { startHeartbeat } from '~server/lib/sse'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { IMPORT_TASK_CHUNK_SIZE, ImportTaskService } from '~server/modules/import/import-task'
 import { ImporterService } from '~server/modules/import/importer-service'
@@ -31,12 +32,10 @@ export default defineHandler({
 
     const stream = new EventStream(event)
     let closed = false
-    const heartbeat = setInterval(() => {
-      void stream.pushComment('keep-alive').catch(() => {})
-    }, HEARTBEAT_INTERVAL)
+    const stopHeartbeat = startHeartbeat(stream, HEARTBEAT_INTERVAL)
     stream.onClosed(() => {
       closed = true
-      clearInterval(heartbeat)
+      stopHeartbeat()
     })
 
     void (async () => {
@@ -95,7 +94,7 @@ export default defineHandler({
         }).catch(() => {})
       }
       finally {
-        clearInterval(heartbeat)
+        stopHeartbeat()
         await stream.close().catch(() => {})
       }
     })()

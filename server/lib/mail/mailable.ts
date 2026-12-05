@@ -10,7 +10,7 @@ export interface MailRenderContext {
  * 邮件类返回的原始内容：subject 必填，template/context 交给模板引擎渲染；
  * 也可以直接给出 html/text，绕过模板
  */
-export interface RenderedMail {
+interface RenderedMail {
   subject: string
   template?: string
   context?: Record<string, unknown>

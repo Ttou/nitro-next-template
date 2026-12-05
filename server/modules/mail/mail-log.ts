@@ -2,10 +2,10 @@ import type { Database } from '~server/core/database'
 import type { MailSendResult } from '~server/lib/mail/mailable'
 import type { EnqueueMailInput } from '~server/lib/mail/mails'
 import type { FindSystemMailLogPageReqDto, RemoveReqDto } from '~shared/dtos'
-import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, like } from 'drizzle-orm'
 import { sysMailLog } from '~db/schema'
 import { Component } from '~server/container/component'
-import { parseFilterTime } from '~server/lib/date-range'
+import { buildTimeRangeCondition } from '~server/lib/date-range'
 import { MailStatusEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 
@@ -123,11 +123,7 @@ export class MailLogService extends Component<{ db: Database }> {
       remainingFields.status
         ? eq(sysMailLog.status, remainingFields.status)
         : undefined,
-      remainingFields.beginTime
-        ? and(gte(sysMailLog.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
-            ? lte(sysMailLog.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
-            : undefined)
-        : undefined,
+      buildTimeRangeCondition(sysMailLog.createdAt, remainingFields.beginTime, remainingFields.endTime),
     )
 
     const [data, [totalRow]] = await Promise.all([

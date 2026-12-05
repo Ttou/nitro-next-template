@@ -3,11 +3,12 @@ import type { SysUser } from '~db/schema'
 import type { Database } from '~server/core/database'
 import { desc, eq, inArray } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
-import { sysPasswordHistory } from '~db/schema'
+import { sysPasswordHistory, sysUser } from '~db/schema'
 import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
+import { DAY_IN_MS } from '~server/core/constants'
 import { ErrorEnum } from '~server/core/constants/enums'
-import { verifyBcrypt } from '~server/lib/hash'
+import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
 import { SysConfigService } from '~server/modules/system/sys-config'
 
 /** 密码策略 */
@@ -25,8 +26,6 @@ type DbExecutor = Pick<DrizzleDatabase, 'select' | 'delete' | 'insert'>
 const DEFAULT_HISTORY_COUNT = 5
 /** 未配置有效期时的默认值，0 表示永不过期 */
 const DEFAULT_EXPIRE_DAYS = 0
-/** 一天的毫秒数，用于有效期换算 */
-const DAY_MS = 24 * 60 * 60 * 1000
 
 /** 解析非负整数配置，非法值回退默认 */
 function toNonNegativeInt(value: string | undefined, fallback: number) {
@@ -71,7 +70,7 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
     // 历史数据没有密码更新时间时，以创建时间作为起点
     const updatedAt = user.passwordUpdatedAt ?? user.createdAt
 
-    return Date.now() - new Date(updatedAt).getTime() > expireDays * DAY_MS
+    return Date.now() - new Date(updatedAt).getTime() > expireDays * DAY_IN_MS
   }
 
   /** 新密码不能与当前密码或最近 N 次历史密码相同 */
@@ -103,6 +102,39 @@ export class PasswordPolicyService extends Component<{ db: Database }> {
         })
       }
     }
+  }
+
+  /**
+   * 修改密码：校验复用策略后，在同一事务内更新密码并写入历史。
+   *
+   * 密码历史裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚，
+   * 避免历史已被清理但密码未生效。
+   */
+  async changePassword(options: {
+    user: Pick<SysUser, 'id' | 'password'>
+    newPassword: string
+    updateBy?: string
+  }): Promise<void> {
+    const { user, newPassword, updateBy } = options
+
+    await this.assertNotReused(user, newPassword)
+
+    const password = await bcryptCrypto(newPassword)
+
+    await this.deps.db.client.transaction(async (tx) => {
+      await tx
+        .update(sysUser)
+        .set({
+          password,
+          passwordUpdatedAt: new Date(),
+          ...(updateBy
+            ? { updateBy }
+            : {}),
+        })
+        .where(eq(sysUser.id, user.id))
+
+      await this.recordChange(tx, user.id, user.password)
+    })
   }
 
   /**

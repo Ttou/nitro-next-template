@@ -5,7 +5,6 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { DataScopeService } from '~server/modules/auth/data-scope'
@@ -59,27 +58,12 @@ export default defineValidatedHandler({
     // 重置密码属于高危写操作，目标账号必须在当前数据范围内
     await resolve(DataScopeService).assertUserAccessible(id)
 
-    await resolve(PasswordPolicyService).assertNotReused(oldRecord, password)
-
-    const oldPasswordHash = oldRecord.password
-    const hashedPassword = await bcryptCrypto(password)
     const updateBy = resolve(RequestContext).requireCurrentUser().userName
 
-    // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
-    await resolve(Database).client.transaction(async (tx) => {
-      await tx
-        .update(sysUser)
-        .set({
-          password: hashedPassword,
-          passwordUpdatedAt: new Date(),
-          updateBy,
-        })
-        .where(and(
-          eq(sysUser.id, id),
-          eq(sysUser.isDelete, YesOrNoEnum.NO),
-        ))
-
-      await resolve(PasswordPolicyService).recordChange(tx, id, oldPasswordHash)
+    await resolve(PasswordPolicyService).changePassword({
+      user: oldRecord,
+      newPassword: password,
+      updateBy,
     })
 
     if (resolve(RequestContext).requireCurrentUser().id !== id) {

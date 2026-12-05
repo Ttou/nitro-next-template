@@ -3,7 +3,7 @@ import { Enum } from 'enum-plus'
 /**
  * 缓存键前缀枚举，用于聚合参数、字典等低频变更数据的缓存命名
  */
-export const CacheKeyEnum = Enum({
+const CacheKeyEnum = Enum({
   /** 系统参数缓存前缀，完整键为 `sys_config:{configKey}` */
   SYS_CONFIG_KEY: 'sys_config:',
   /** 字典数据缓存前缀，完整键为 `sys_dict:{dictType}` */

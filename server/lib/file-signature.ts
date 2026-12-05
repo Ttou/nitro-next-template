@@ -5,7 +5,7 @@ import { ALLOWED_UPLOAD_CONTENT_TYPES } from '~server/core/constants'
 import { getObjectRange } from '~server/lib/s3/object'
 
 /** 内容类型对应的对象后缀 */
-export const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
+const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/gif': '.gif',

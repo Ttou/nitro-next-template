@@ -7,7 +7,7 @@
  */
 import { Buffer } from 'node:buffer'
 
-export interface ImageSize {
+interface ImageSize {
   width: number
   height: number
 }

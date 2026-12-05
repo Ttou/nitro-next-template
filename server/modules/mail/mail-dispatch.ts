@@ -5,12 +5,7 @@ import type { EnqueueMailInput, MailType } from '~server/lib/mail/mails'
 import type { MailLogService } from './mail-log'
 import { Component } from '~server/container/component'
 import { isMailType, MAIL_REGISTRY, MAIL_SAMPLE_DATA } from '~server/lib/mail/mails'
-
-function toArray(value: string | string[]) {
-  return Array.isArray(value)
-    ? value
-    : [value]
-}
+import { toRecipients } from '~server/lib/mail/recipients'
 
 /** 邮件业务入口：落日志、渲染校验主题、投递队列 */
 export class MailDispatchService extends Component<{
@@ -30,7 +25,7 @@ export class MailDispatchService extends Component<{
       const rendered = await this.deps.mail.mailer.render(entry.mail, {
         data: input.data,
         locale: input.locale,
-        to: toArray(input.to),
+        to: toRecipients(input.to),
       })
 
       await this.deps.mailLog.setSubject(log.id, rendered.subject)

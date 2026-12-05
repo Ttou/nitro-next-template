@@ -1,7 +1,7 @@
 import type { Mailable } from '../mailable'
 
 /** 重置密码邮件的模板数据 */
-export interface ResetPasswordMailData {
+interface ResetPasswordMailData {
   /** 收件人展示名 */
   userName: string
   /** 含一次性令牌的重置链接 */

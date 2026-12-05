@@ -5,6 +5,7 @@ import { Component } from '~server/container/component'
 import { resolve } from '~server/container/registry'
 import { CacheService } from '~server/core/cache'
 import { ErrorEnum } from '~server/core/constants/enums'
+import { assertRateLimit } from '~server/lib/rate-limit'
 import { readSecretFile } from '~server/lib/secrets'
 import { SysConfigService } from '~server/modules/system/sys-config'
 import { YesOrNoEnum } from '~shared/enums'
@@ -130,14 +131,12 @@ export class AuthSecurityService extends Component {
 
   /** 领取验证码图片的频率限制：同 IP 每分钟不超过 {@link MAX_CAPTCHA_REQUESTS} 次 */
   async assertCaptchaRequestAllowed(ip: string): Promise<void> {
-    const requests = await this.#cache().incr(`captcha:req:${ip}`, CAPTCHA_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
-
-    if (requests > MAX_CAPTCHA_REQUESTS) {
-      throw new HTTPError({
-        status: 429,
-        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
-      })
-    }
+    await assertRateLimit({
+      key: `captcha:req:${ip}`,
+      limit: MAX_CAPTCHA_REQUESTS,
+      windowSeconds: CAPTCHA_WINDOW_SECONDS,
+      namespace: LOGIN_NAMESPACE,
+    })
   }
 
   /**
@@ -147,14 +146,12 @@ export class AuthSecurityService extends Component {
    * 计数放在验证码校验之后：猜错验证码不消耗注册额度，避免正常用户重试几次就被误伤。
    */
   async assertRegisterAllowed(ip: string): Promise<void> {
-    const count = await this.#cache().incr(`register:${ip}`, REGISTER_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
-
-    if (count > MAX_REGISTER_PER_IP) {
-      throw new HTTPError({
-        status: 429,
-        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
-      })
-    }
+    await assertRateLimit({
+      key: `register:${ip}`,
+      limit: MAX_REGISTER_PER_IP,
+      windowSeconds: REGISTER_WINDOW_SECONDS,
+      namespace: LOGIN_NAMESPACE,
+    })
   }
 
   /** 解密 RSA-OAEP(SHA-256) 密文，格式错误时按调用方给的提示处理 */
@@ -256,14 +253,12 @@ export class AuthSecurityService extends Component {
    * 单邮箱冷却挡不住「换邮箱批量触发」：不加按 IP 的额度，匿名请求就能刷爆 SMTP 额度。
    */
   async assertMailRequestAllowed(ip: string): Promise<void> {
-    const count = await this.#cache().incr(`mail:req:${ip}`, MAIL_REQUEST_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
-
-    if (count > MAX_MAIL_REQUESTS_PER_IP) {
-      throw new HTTPError({
-        status: 429,
-        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
-      })
-    }
+    await assertRateLimit({
+      key: `mail:req:${ip}`,
+      limit: MAX_MAIL_REQUESTS_PER_IP,
+      windowSeconds: MAIL_REQUEST_WINDOW_SECONDS,
+      namespace: LOGIN_NAMESPACE,
+    })
   }
 
   /** 记录一次验证码失败：达到尝试上限即作废该验证码，并按需累加 IP 失败次数 */

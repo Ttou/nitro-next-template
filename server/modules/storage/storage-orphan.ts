@@ -7,17 +7,11 @@ import { and, asc, eq, gt, inArray, or } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { sysStorageFile } from '~db/schema'
 import { Component } from '~server/container/component'
-import { isManagedStorageKey, STORAGE_TEMP_PREFIX } from '~server/core/constants'
+import { DAY_IN_MS, isManagedStorageKey, STORAGE_DELETE_BATCH_SIZE, STORAGE_TEMP_PREFIX } from '~server/core/constants'
 import { abortMultipart, deleteObjects, listAllObjects, listMultipartUploads } from '~server/lib/s3'
-
-/** 单次 DeleteObjects 上限，S3 协议限制 */
-const DELETE_BATCH_SIZE = 1000
 
 /** 数据库分页扫描的页长 */
 const RECORD_PAGE_SIZE = 500
-
-/** 一天的毫秒数，用于把保留天数换算为时间边界 */
-const DAY_IN_MS = 24 * 60 * 60 * 1000
 
 /** 单次清理的统计结果，dryRun 时全部为预估数量 */
 export interface StorageOrphanSweepResult {
@@ -198,17 +192,17 @@ export class StorageOrphanService extends Component<{ config: AppConfigService, 
     }
 
     // 先删对象再删记录：即使中途失败，留下的也是「有记录无对象」，下一轮仍可自愈
-    for (const keys of chunk(orphanKeys, DELETE_BATCH_SIZE)) {
+    for (const keys of chunk(orphanKeys, STORAGE_DELETE_BATCH_SIZE)) {
       await deleteObjects(keys)
       result.deletedObjects += keys.length
     }
 
-    for (const keys of chunk(expiredTempKeys, DELETE_BATCH_SIZE)) {
+    for (const keys of chunk(expiredTempKeys, STORAGE_DELETE_BATCH_SIZE)) {
       await deleteObjects(keys)
       result.deletedTempObjects += keys.length
     }
 
-    for (const ids of chunk(danglingIds, DELETE_BATCH_SIZE)) {
+    for (const ids of chunk(danglingIds, STORAGE_DELETE_BATCH_SIZE)) {
       const [deleted] = await db
         .delete(sysStorageFile)
         .where(inArray(sysStorageFile.id, ids))

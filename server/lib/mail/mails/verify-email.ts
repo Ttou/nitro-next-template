@@ -1,7 +1,7 @@
 import type { Mailable } from '../mailable'
 
 /** 邮箱激活邮件的模板数据 */
-export interface VerifyEmailMailData {
+interface VerifyEmailMailData {
   /** 收件人展示名 */
   userName: string
   /** 激活链接 */

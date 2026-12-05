@@ -8,7 +8,7 @@ import { enumLabelField, lazySchema } from '~shared/utils'
  *
  * 枚举列填写标签（如「是」），导入时按标签反查枚举值
  */
-export const importSystemConfigSchema = lazySchema(() => z.object({
+const importSystemConfigSchema = lazySchema(() => z.object({
   configName: z.string().describe('参数名称'),
   configKey: z.string().describe('参数标识'),
   configValue: z.string().describe('参数键值'),

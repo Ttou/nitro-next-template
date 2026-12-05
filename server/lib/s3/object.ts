@@ -5,19 +5,17 @@ import { Buffer } from 'node:buffer'
 import { DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3'
 import { chunk } from 'es-toolkit'
 import { resolve } from '~server/container'
+import { STORAGE_DELETE_BATCH_SIZE } from '~server/core/constants'
 import { ObjectStorage } from '~server/core/object-storage'
 
-/** 单次 DeleteObjects 上限，S3 协议限制 */
-const DELETE_BATCH_SIZE = 1000
-
-export interface StoredObject {
+interface StoredObject {
   key: string
   size: number
   lastModified: Date
   etag?: string
 }
 
-export interface ObjectStat {
+interface ObjectStat {
   size: number
   contentType: string
   lastModified: Date
@@ -73,7 +71,7 @@ export async function deleteObjects(keys: string | string[]) {
       : [keys]),
   ].filter(Boolean)
 
-  for (const batch of chunk(unique, DELETE_BATCH_SIZE)) {
+  for (const batch of chunk(unique, STORAGE_DELETE_BATCH_SIZE)) {
     await resolve(ObjectStorage).client.send(new DeleteObjectsCommand({
       Bucket: resolve(ObjectStorage).bucket,
       Delete: {

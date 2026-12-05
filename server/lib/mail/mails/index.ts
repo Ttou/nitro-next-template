@@ -10,7 +10,7 @@ import { VerifyEmailMail } from './verify-email'
  *
  * `satisfies` 保证枚举值与注册项一一对应，新增类型时漏注册会直接编译失败。
  */
-export interface MailRegistryEntry {
+interface MailRegistryEntry {
   mail: Mailable<any>
   template: string
 }

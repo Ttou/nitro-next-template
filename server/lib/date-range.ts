@@ -1,4 +1,7 @@
+import type { AnyColumn, SQL } from 'drizzle-orm'
 import { env } from 'node:process'
+import { and, gte, lte } from 'drizzle-orm'
+import { DAY_IN_MS } from '~server/core/constants'
 
 /**
  * 列表时间筛选的解析规则
@@ -20,10 +23,8 @@ const HAS_OFFSET_PATTERN = /(?:Z|[+-]\d{2}:?\d{2})$/
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
-const DAY_IN_MS = 24 * 60 * 60 * 1000
-
 /** 解析时区偏移，非法值回落到默认值 */
-export function resolveTimezoneOffset(): string {
+function resolveTimezoneOffset(): string {
   const raw = env.DB_TIMEZONE?.trim()
 
   return raw && OFFSET_PATTERN.test(raw)
@@ -38,7 +39,7 @@ export function resolveTimezoneOffset(): string {
  * - 无偏移的墙上时间按 {@link resolveTimezoneOffset} 解析；
  * - 纯日期的结束边界补到当天最后一毫秒，否则 `endTime=2026-12-05` 会漏掉整天。
  */
-export function parseFilterTime(value: string, boundary: 'begin' | 'end'): Date {
+function parseFilterTime(value: string, boundary: 'begin' | 'end'): Date {
   const text = value.trim().replace(' ', 'T')
   const hasOffset = HAS_OFFSET_PATTERN.test(text)
   const date = new Date(hasOffset
@@ -54,4 +55,26 @@ export function parseFilterTime(value: string, boundary: 'begin' | 'end'): Date 
   }
 
   return date
+}
+
+/**
+ * 列表时间区间筛选：beginTime 存在时按 [begin, end] 生成条件。
+ *
+ * 只传 endTime 时保持原有行为（忽略），由调用方决定是否需要此语义。
+ */
+export function buildTimeRangeCondition(
+  column: AnyColumn,
+  beginTime?: string,
+  endTime?: string,
+): SQL | undefined {
+  if (!beginTime) {
+    return undefined
+  }
+
+  return and(
+    gte(column, parseFilterTime(beginTime, 'begin')),
+    endTime
+      ? lte(column, parseFilterTime(endTime, 'end'))
+      : undefined,
+  )
 }

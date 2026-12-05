@@ -22,14 +22,14 @@ interface CompiledTemplate {
   render: (data: Record<string, unknown>) => string
 }
 
-export class MailTemplateError extends Error {
+class MailTemplateError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options)
     this.name = 'MailTemplateError'
   }
 }
 
-export interface MailRendererOptions {
+interface MailRendererOptions {
   /** 模板目录绝对路径 */
   dir: string
   /** 布局模板名，缺省不套布局 */
@@ -38,7 +38,7 @@ export interface MailRendererOptions {
   cache: boolean
 }
 
-export interface RenderedTemplate {
+interface RenderedTemplate {
   html: string
   text?: string
 }

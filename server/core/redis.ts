@@ -1,17 +1,7 @@
 import type { AppConfigService } from './app-config'
 import { Redis } from 'ioredis'
 import { Component } from '~server/container/component'
-
-/** 给启动自检加预算：ioredis 失败后会无限重试，没有上限就会拖到容器级 30s 超时 */
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label}超时（${timeoutMs}ms）`)), timeoutMs)
-  })
-
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
-}
+import { withTimeout } from '~server/lib/with-timeout'
 
 /** ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
 export class RedisClient extends Component<{ config: AppConfigService }> {

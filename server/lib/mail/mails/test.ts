@@ -1,7 +1,7 @@
 import type { Mailable } from '../mailable'
 
 /** 测试邮件的模板数据 */
-export interface TestMailData {
+interface TestMailData {
   /** 发送时间，仅用于页面展示 */
   sentAt: string
 }

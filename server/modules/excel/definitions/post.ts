@@ -8,7 +8,7 @@ import { enumLabelField, lazySchema } from '~shared/utils'
  *
  * 枚举列填写标签（如「是」），导入时按标签反查枚举值
  */
-export const importSystemPostSchema = lazySchema(() => z.object({
+const importSystemPostSchema = lazySchema(() => z.object({
   postKey: z.string().describe('岗位标识'),
   postName: z.string().describe('岗位名称'),
   isAvailable: z.string().describe('是否可用'),

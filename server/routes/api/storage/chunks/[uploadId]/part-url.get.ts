@@ -1,5 +1,6 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
+import { UPLOAD_RATE_WINDOW_SECONDS } from '~server/core/constants'
 import { openAPIResponses } from '~server/lib/openapi'
 import { assertRateLimit } from '~server/lib/rate-limit'
 import { RequestContext } from '~server/modules/auth/request-context'
@@ -12,9 +13,6 @@ import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartU
  * 单个文件最多 1GB / 5MB = 205 个分片，放宽到 600 次/分钟以支持并行上传多个大文件。
  */
 const MAX_PART_URLS_PER_MINUTE = 600
-
-/** 限流计数窗口（秒） */
-const WINDOW_SECONDS = 60
 
 /** 获取分片预签名上传地址：每次只签一个分片 */
 export default defineValidatedHandler({
@@ -60,7 +58,7 @@ export default defineValidatedHandler({
     await assertRateLimit({
       key: `storage:chunk-part-url:${resolve(RequestContext).requireCurrentUser().id}`,
       limit: MAX_PART_URLS_PER_MINUTE,
-      windowSeconds: WINDOW_SECONDS,
+      windowSeconds: UPLOAD_RATE_WINDOW_SECONDS,
     })
 
     const parsed = storageChunkIdReqSchema().safeParse({

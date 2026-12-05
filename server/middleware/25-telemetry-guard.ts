@@ -1,10 +1,9 @@
 import type { H3Event } from 'nitro/h3'
 import { assertBodySize, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { CacheService } from '~server/core/cache'
-import { ErrorEnum } from '~server/core/constants/enums'
 import { LoggerService } from '~server/core/logger'
 import { getClientIp } from '~server/lib/client-ip'
+import { assertRateLimit } from '~server/lib/rate-limit'
 
 /** 单次上报体积上限：OTLP JSON 批量上报远小于此，超出直接拒绝 */
 const MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -36,25 +35,21 @@ export default async function telemetryGuard(event: H3Event, next: () => unknown
   assertBodySize(event, MAX_BODY_BYTES)
 
   try {
-    const cache = resolve(CacheService)
     const ip = getClientIp(event)
-    const requests = await cache.incr(`req:${ip}`, WINDOW_SECONDS, { namespace: 'telemetry' })
 
-    if (requests > MAX_REQUESTS_PER_WINDOW) {
-      throw new HTTPError({
-        status: 429,
-        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
-      })
-    }
+    await assertRateLimit({
+      key: `req:${ip}`,
+      limit: MAX_REQUESTS_PER_WINDOW,
+      windowSeconds: WINDOW_SECONDS,
+      namespace: 'telemetry',
+    })
 
-    const daily = await cache.incr(`req:day:${ip}`, DAY_SECONDS, { namespace: 'telemetry' })
-
-    if (daily > MAX_REQUESTS_PER_DAY) {
-      throw new HTTPError({
-        status: 429,
-        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
-      })
-    }
+    await assertRateLimit({
+      key: `req:day:${ip}`,
+      limit: MAX_REQUESTS_PER_DAY,
+      windowSeconds: DAY_SECONDS,
+      namespace: 'telemetry',
+    })
   }
   catch (error) {
     if (error instanceof HTTPError) {

@@ -8,13 +8,13 @@ import type { FindStorageFilePageReqDto, RemoveReqDto, StorageImageCropReqDto, S
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { createHash } from 'node:crypto'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
-import { and, count, desc, eq, gte, inArray, like, lte } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, like } from 'drizzle-orm'
 import { HTTPError } from 'nitro/h3'
 import { sysStorageFile, sysUser } from '~db/schema'
 import { Component } from '~server/container/component'
 import { buildStorageKey } from '~server/core/constants'
 import { ErrorEnum } from '~server/core/constants/enums'
-import { parseFilterTime } from '~server/lib/date-range'
+import { buildTimeRangeCondition } from '~server/lib/date-range'
 import { probeImageSize } from '~server/lib/image-size'
 import { publicObjectUrl, SIGNED_URL_EXPIRES_IN, signedGetUrl } from '~server/lib/s3'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3/object'
@@ -244,11 +244,7 @@ export class StorageFileService extends Component<{ db: Database, requestContext
       remainingFields.visibility
         ? eq(sysStorageFile.visibility, remainingFields.visibility)
         : undefined,
-      remainingFields.beginTime
-        ? and(gte(sysStorageFile.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
-            ? lte(sysStorageFile.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
-            : undefined)
-        : undefined,
+      buildTimeRangeCondition(sysStorageFile.createdAt, remainingFields.beginTime, remainingFields.endTime),
     )
 
     const [data, [totalRow]] = await Promise.all([

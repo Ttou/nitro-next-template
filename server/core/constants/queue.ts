@@ -16,7 +16,7 @@ export const QueueNameEnum = Enum({
   JOB: 'scheduled_job',
 } as const)
 
-export interface QueueRegisterOptions {
+interface QueueRegisterOptions {
   name: string
   defaultJobOptions?: JobsOptions
 }

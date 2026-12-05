@@ -31,7 +31,7 @@ export const exportSystemUserExcel = lazySchema(() => defineExcel({
  *
  * 只声明模板里出现的列，导入时按这份 schema 的顺序逐列取值
  */
-export const importSystemUserSchema = lazySchema(() => z.object({
+const importSystemUserSchema = lazySchema(() => z.object({
   userName: z.string().describe('账号'),
   nickName: z.string().describe('昵称'),
   phone: z.string().describe('手机号码'),

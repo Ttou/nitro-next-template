@@ -7,7 +7,7 @@ import { createSchema } from 'zod-openapi'
  * zod 的 output 方向会渲染出 `additionalProperties: false`（解析时剥离未知字段），
  * 但接口响应并非封闭结构，保留会与实际返回不符。
  */
-export function stripAdditionalProperties<T>(value: T): T {
+function stripAdditionalProperties<T>(value: T): T {
   if (Array.isArray(value)) {
     return value.map(item => stripAdditionalProperties(item)) as T
   }
@@ -33,7 +33,7 @@ export function stripAdditionalProperties<T>(value: T): T {
  * 这里改用 zod-openapi 转换（与迁移前文档保持一致），并把组件放进 `$defs`，
  * 由文档模块统一提升到 `components/schemas`。
  */
-export function openAPIResponseSchema(schema: unknown) {
+function openAPIResponseSchema(schema: unknown) {
   const convert = (io: 'input' | 'output') => {
     const { schema: root, components } = createSchema(schema as never, {
       io,

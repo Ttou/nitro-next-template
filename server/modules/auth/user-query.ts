@@ -110,4 +110,60 @@ export class UserQueryService extends Component<{ db: Database, dataScope: DataS
         : notInArray(table.id, allocatedUsers),
     ) ?? sql`true`
   }
+
+  /**
+   * 角色/岗位授权页的用户分页：按关联关系筛选并返回用户列表。
+   *
+   * 四个授权页的查询逻辑完全一致，仅关联表与返回的关系不同，统一在这里构造；
+   * 条件只构造一次，列表与 count 共用，避免两边口径不一致。
+   */
+  async findGrantedUserPage(options: {
+    page: number
+    pageSize: number
+    userName?: string
+    nickName?: string
+    allocatedUsers: SQLWrapper
+    allocated: boolean
+    relation: 'roles' | 'posts'
+  }) {
+    const { page, pageSize, userName, nickName, allocatedUsers, allocated, relation } = options
+    const db = this.deps.db.client
+    const buildCondition = this.buildAllocatedCondition({
+      userName,
+      nickName,
+      allocatedUsers,
+      allocated,
+    })
+    const findPageArgs = {
+      where: { RAW: buildCondition },
+      columns: { password: false as const },
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+    }
+
+    const [data, [totalRow]] = await Promise.all([
+      relation === 'roles'
+        ? db.query.sysUser.findMany({
+            ...findPageArgs,
+            with: { roles: true },
+          })
+        : db.query.sysUser.findMany({
+            ...findPageArgs,
+            with: { posts: true },
+          }),
+      db
+        .select({
+          value: count(),
+        })
+        .from(sysUser)
+        .where(buildCondition(sysUser)),
+    ])
+
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
+  }
 }

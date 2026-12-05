@@ -1,6 +1,6 @@
-import { count, eq } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
-import { relUserPost, sysUser } from '~db/schema'
+import { relUserPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
@@ -29,32 +29,14 @@ export default defineValidatedHandler({
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()
 
-    // 条件只构造一次，列表与 count 共用；是否已关联用子查询表达，省掉一次预查询
-    const buildCondition = resolve(UserQueryService).buildAllocatedCondition({
+    return resolve(UserQueryService).findGrantedUserPage({
+      page,
+      pageSize,
       userName: remainingFields.userName,
       nickName: remainingFields.nickName,
       allocatedUsers: resolve(Database).client.select({ userId: relUserPost.userId }).from(relUserPost).where(eq(relUserPost.postId, remainingFields.id)),
       allocated: false,
+      relation: 'posts',
     })
-
-    const [data, [totalRow]] = await Promise.all([
-      resolve(Database).client.query.sysUser.findMany({
-        where: { RAW: buildCondition },
-        columns: { password: false },
-        with: { posts: true },
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-      }),
-      resolve(Database).client.select({
-        value: count(),
-      }).from(sysUser).where(buildCondition(sysUser)),
-    ])
-
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
   },
 })

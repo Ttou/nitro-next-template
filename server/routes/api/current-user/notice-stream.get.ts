@@ -1,5 +1,6 @@
 import { defineHandler, EventStream } from 'nitro/h3'
 import { resolve } from '~server/container'
+import { startHeartbeat } from '~server/lib/sse'
 import { NoticeStreamService } from '~server/modules/notice/notice-stream'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
@@ -19,12 +20,10 @@ export default defineHandler({
       void stream.push({ data: message }).catch(() => {})
     })
 
-    const heartbeat = setInterval(() => {
-      void stream.pushComment('keep-alive').catch(() => {})
-    }, HEARTBEAT_INTERVAL)
+    const stopHeartbeat = startHeartbeat(stream, HEARTBEAT_INTERVAL)
 
     stream.onClosed(() => {
-      clearInterval(heartbeat)
+      stopHeartbeat()
       unsubscribe()
     })
 

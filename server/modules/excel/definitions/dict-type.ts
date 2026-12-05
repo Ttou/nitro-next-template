@@ -8,7 +8,7 @@ import { enumLabelField, lazySchema } from '~shared/utils'
  *
  * 枚举列填写标签（如「是」），导入时按标签反查枚举值
  */
-export const importSystemDictTypeSchema = lazySchema(() => z.object({
+const importSystemDictTypeSchema = lazySchema(() => z.object({
   dictName: z.string().describe('字典名称'),
   dictType: z.string().describe('字典类型'),
   isAvailable: z.string().describe('可用状态'),

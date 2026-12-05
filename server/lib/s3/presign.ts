@@ -13,7 +13,7 @@ export const SIGNED_URL_EXPIRES_IN = 300
  * `attachment; filename="..."; filename*=UTF-8''...`：ASCII 回退与精确文件名。
  * 引号、反斜杠与控制字符无法突破响应头。
  */
-export function contentDisposition(type: 'inline' | 'attachment', filename?: string) {
+function contentDisposition(type: 'inline' | 'attachment', filename?: string) {
   if (filename === undefined) {
     return type
   }

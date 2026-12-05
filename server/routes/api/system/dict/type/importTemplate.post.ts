@@ -1,67 +1,15 @@
-import { Readable } from 'node:stream'
-import { defineHandler } from 'nitro/h3'
-import { resolve } from '~server/container'
-import { receiveUpload } from '~server/lib/multipart'
-import { openAPIResponses } from '~server/lib/openapi'
-import { AuthGuard } from '~server/modules/auth/auth-guard'
-import { RequestContext } from '~server/modules/auth/request-context'
 import { importSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type'
-import { ExcelService } from '~server/modules/excel/excel-service'
-import { ImportTaskService } from '~server/modules/import/import-task'
-import { OperLogService } from '~server/modules/log/oper-log'
-import { importTaskStartResSchema } from '~shared/dtos'
-import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
-
-const MAX_IMPORT_SIZE = 10 * 1024 * 1024
+import { defineImportTemplateHandler } from '~server/modules/import/import-template-handler'
+import { PermissionEnum } from '~shared/enums'
 
 /** 上传并解析字典类型模板，暂存为导入任务，后续由 SSE 接口分批落库 */
-export default defineHandler({
-  middleware: [
-    AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT),
-    OperLogService.withOperLog({
-      title: '字典类型',
-      businessType: OperLogBusinessTypeEnum.IMPORT,
-      method: 'SystemDictTypeController_importTemplate',
-    }),
-  ],
-  meta: {
-    openAPI: {
-      operationId: 'SystemDictType_importTemplate',
-      tags: ['SystemDictType'],
-      summary: '导入字典类型',
-      requestBody: {
-        required: true,
-        content: {
-          'multipart/form-data': {
-            schema: {
-              type: 'object',
-              properties: {
-                file: {
-                  type: 'string',
-                  format: 'binary',
-                },
-              },
-            },
-          },
-        },
-      },
-      responses: openAPIResponses(importTaskStartResSchema()),
-    },
-  },
-  async handler(event) {
-    const file = await receiveUpload(event, {
-      maxSize: MAX_IMPORT_SIZE,
-      xlsxOnly: true,
-    })
-    const excel = importSystemDictTypeExcel()
-    const rows = await resolve(ExcelService).readRows(excel, Readable.from(file.data))
-    const taskId = await resolve(ImportTaskService).createTask(
-      'dict-type',
-      rows,
-      resolve(ExcelService).getHeaders(excel),
-      resolve(RequestContext).requireCurrentUser().id,
-    )
-
-    return { taskId }
-  },
+export default defineImportTemplateHandler({
+  module: 'dict-type',
+  permission: PermissionEnum.SYSTEM_DICT_TYPE_IMPORT,
+  title: '字典类型',
+  method: 'SystemDictTypeController_importTemplate',
+  operationId: 'SystemDictType_importTemplate',
+  tags: ['SystemDictType'],
+  summary: '导入字典类型',
+  excel: importSystemDictTypeExcel,
 })

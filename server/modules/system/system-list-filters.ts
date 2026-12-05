@@ -5,9 +5,9 @@ import type {
   FindSystemPostPageReqDto,
   FindSystemRolePageReqDto,
 } from '~shared/dtos'
-import { and, eq, gte, like, lte, sql } from 'drizzle-orm'
+import { and, eq, like, sql } from 'drizzle-orm'
 import { sysConfig, sysDictType, sysPost, sysRole } from '~db/schema'
-import { parseFilterTime } from '~server/lib/date-range'
+import { buildTimeRangeCondition } from '~server/lib/date-range'
 import { YesOrNoEnum } from '~shared/enums'
 
 /**
@@ -32,11 +32,7 @@ export function buildConfigCondition(filter: Filter<FindSystemConfigPageReqDto>)
     isBuiltin
       ? eq(sysConfig.isBuiltin, isBuiltin)
       : undefined,
-    beginTime
-      ? and(gte(sysConfig.createdAt, parseFilterTime(beginTime, 'begin')), endTime
-          ? lte(sysConfig.createdAt, parseFilterTime(endTime, 'end'))
-          : undefined)
-      : undefined,
+    buildTimeRangeCondition(sysConfig.createdAt, beginTime, endTime),
     eq(sysConfig.isDelete, YesOrNoEnum.NO),
   ) ?? sql`true`
 }
@@ -54,11 +50,7 @@ export function buildPostCondition(filter: Filter<FindSystemPostPageReqDto>): SQ
     isAvailable
       ? eq(sysPost.isAvailable, isAvailable)
       : undefined,
-    beginTime
-      ? and(gte(sysPost.createdAt, parseFilterTime(beginTime, 'begin')), endTime
-          ? lte(sysPost.createdAt, parseFilterTime(endTime, 'end'))
-          : undefined)
-      : undefined,
+    buildTimeRangeCondition(sysPost.createdAt, beginTime, endTime),
     eq(sysPost.isDelete, YesOrNoEnum.NO),
   ) ?? sql`true`
 }
@@ -77,11 +69,7 @@ export function buildRoleCondition(filter: Filter<FindSystemRolePageReqDto>) {
     isAvailable
       ? eq(table.isAvailable, isAvailable)
       : undefined,
-    beginTime
-      ? and(gte(table.createdAt, parseFilterTime(beginTime, 'begin')), endTime
-          ? lte(table.createdAt, parseFilterTime(endTime, 'end'))
-          : undefined)
-      : undefined,
+    buildTimeRangeCondition(table.createdAt, beginTime, endTime),
     eq(table.isDelete, YesOrNoEnum.NO),
   ) ?? sql`true`
 }
@@ -99,11 +87,7 @@ export function buildDictTypeCondition(filter: Filter<FindSystemDictTypePageReqD
     isAvailable
       ? eq(sysDictType.isAvailable, isAvailable)
       : undefined,
-    beginTime
-      ? and(gte(sysDictType.createdAt, parseFilterTime(beginTime, 'begin')), endTime
-          ? lte(sysDictType.createdAt, parseFilterTime(endTime, 'end'))
-          : undefined)
-      : undefined,
+    buildTimeRangeCondition(sysDictType.createdAt, beginTime, endTime),
     eq(sysDictType.isDelete, YesOrNoEnum.NO),
   ) ?? sql`true`
 }

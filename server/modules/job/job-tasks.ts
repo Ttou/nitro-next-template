@@ -7,7 +7,7 @@ import { StorageOrphanService } from '~server/modules/storage/storage-orphan'
  * 新增可调度任务时在此登记：`jobKey` 落库后不可修改，`run` 在 Worker 内执行。
  */
 
-export interface JobTaskDefinition {
+interface JobTaskDefinition {
   /** 任务处理器标识，对应 sys_job.jobKey */
   key: string
   /** 展示名称 */
@@ -15,7 +15,7 @@ export interface JobTaskDefinition {
   run: () => Promise<unknown>
 }
 
-export const JOB_TASKS: JobTaskDefinition[] = [
+const JOB_TASKS: JobTaskDefinition[] = [
   {
     key: 'storage-orphan-sweep',
     label: '孤儿文件清理',

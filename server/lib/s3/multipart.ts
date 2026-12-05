@@ -6,14 +6,14 @@ import { resolve } from '~server/container'
 import { ObjectStorage } from '~server/core/object-storage'
 
 /** 存储侧返回的分片信息 */
-export interface S3MultipartPart {
+interface S3MultipartPart {
   partNumber: number
   size: number
   etag: string
 }
 
 /** 存储侧尚未完成的分片上传 */
-export interface S3MultipartUpload {
+interface S3MultipartUpload {
   key: string
   uploadId: string
   initiated: Date

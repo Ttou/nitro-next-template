@@ -4,12 +4,12 @@ import { AppConfigService } from '~server/core/app-config'
  * S3 兼容存储的配置读取与对象地址拼接；客户端实例由 storageProvider 管理。
  */
 
-export function getStorageS3() {
+function getStorageS3() {
   return resolve(AppConfigService).value.storage.s3
 }
 
 /** RFC 3986 编码，S3 签名要求对 `!'()*` 也做转义 */
-export function encodeKeyPath(key: string) {
+function encodeKeyPath(key: string) {
   return key
     .split('/')
     .map(segment => encodeURIComponent(segment).replace(/[!'()*]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`))

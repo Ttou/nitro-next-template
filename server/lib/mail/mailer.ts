@@ -4,28 +4,20 @@ import type { MailTransport } from './transport'
 import { randomUUID } from 'node:crypto'
 import { htmlToText } from './html-to-text'
 import { MailError } from './mailable'
+import { toRecipients } from './recipients'
 
-export interface MailerOptions {
+interface MailerOptions {
   from: string
   replyTo?: string
   transport: MailTransport
   renderer?: MailRenderer
 }
 
-export interface RenderedMessage {
+interface RenderedMessage {
   subject: string
   template?: string
   html?: string
   text?: string
-}
-
-function toArray(value: string | string[] | undefined) {
-  if (value === undefined) {
-    return undefined
-  }
-  return Array.isArray(value)
-    ? value
-    : [value]
 }
 
 function senderDomain(from: string) {
@@ -105,10 +97,10 @@ export class Mailer {
     const rendered = await this.render(type, {
       data: options.data,
       locale: options.locale,
-      to: toArray(options.to),
+      to: toRecipients(options.to),
     })
 
-    const to = toArray(options.to) ?? []
+    const to = toRecipients(options.to) ?? []
     const cc = options.cc
     const bcc = options.bcc
     if (to.length === 0 && !cc?.length && !bcc?.length) {

@@ -1,16 +1,11 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
+import { MAX_UPLOAD_INIT_PER_MINUTE, UPLOAD_RATE_WINDOW_SECONDS } from '~server/core/constants'
 import { openAPIResponses } from '~server/lib/openapi'
 import { assertRateLimit } from '~server/lib/rate-limit'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { ChunkUploadService } from '~server/modules/storage/storage-chunk'
 import { storageChunkInitReqSchema, storageChunkSessionResSchema } from '~shared/dtos'
-
-/** 同一用户每分钟可发起的分片上传初始化次数上限 */
-const MAX_INIT_PER_MINUTE = 60
-
-/** 限流计数窗口（秒） */
-const WINDOW_SECONDS = 60
 
 /** 初始化分片上传：命中秒传直接返回文件，否则创建存储侧分片任务 */
 export default defineValidatedHandler({
@@ -29,8 +24,8 @@ export default defineValidatedHandler({
     // 每次初始化都会在存储侧创建分片任务并写缓存，必须按用户限流
     await assertRateLimit({
       key: `storage:chunk-init:${resolve(RequestContext).requireCurrentUser().id}`,
-      limit: MAX_INIT_PER_MINUTE,
-      windowSeconds: WINDOW_SECONDS,
+      limit: MAX_UPLOAD_INIT_PER_MINUTE,
+      windowSeconds: UPLOAD_RATE_WINDOW_SECONDS,
     })
 
     return await resolve(ChunkUploadService).initSession(await event.req.json())

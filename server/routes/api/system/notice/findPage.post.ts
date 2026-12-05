@@ -1,9 +1,9 @@
-import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm'
+import { and, count, desc, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { parseFilterTime } from '~server/lib/date-range'
+import { buildTimeRangeCondition } from '~server/lib/date-range'
 import { openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemNoticePageReqSchema, findSystemNoticePageResSchema } from '~shared/dtos'
@@ -37,11 +37,7 @@ export default defineValidatedHandler({
       remainingFields.status
         ? eq(sysNotice.status, remainingFields.status)
         : undefined,
-      remainingFields.beginTime
-        ? and(gte(sysNotice.createdAt, parseFilterTime(remainingFields.beginTime, 'begin')), remainingFields.endTime
-            ? lte(sysNotice.createdAt, parseFilterTime(remainingFields.endTime, 'end'))
-            : undefined)
-        : undefined,
+      buildTimeRangeCondition(sysNotice.createdAt, remainingFields.beginTime, remainingFields.endTime),
       eq(sysNotice.isDelete, YesOrNoEnum.NO),
     )
 
