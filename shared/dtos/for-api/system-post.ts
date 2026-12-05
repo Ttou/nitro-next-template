@@ -19,11 +19,10 @@ export const findSystemPostPageReqSchema = lazySchema(() => defineSchema(pageReq
 
 export type IFindSystemPostPageReqDto = z.infer<ReturnType<typeof findSystemPostPageReqSchema>>
 
-/** 下拉选择用全量列表，不分页 */
+/** 下拉选择用全量列表：仅返回启用项，不分页 */
 export const findSystemPostListReqSchema = lazySchema(() => defineSchema(z.object({
   postKey: optionalText().describe('岗位标识'),
   postName: optionalText().describe('岗位名称'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
 }), { id: 'IFindSystemPostListReqDto' }))
 
 export type IFindSystemPostListReqDto = z.infer<ReturnType<typeof findSystemPostListReqSchema>>

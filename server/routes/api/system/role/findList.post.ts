@@ -9,7 +9,7 @@ import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemRoleListReqSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
-/** 查询角色全量列表（含禁用项），供下拉选择使用 */
+/** 查询角色全量列表（仅启用项），供下拉选择使用 */
 export default defineValidatedHandler({
   validate: {
     body: findSystemRoleListReqSchema(),
@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { roleName, roleKey, isAvailable } = await event.req.json()
+    const { roleName, roleKey } = await event.req.json()
 
     return await resolve(Database).client.select().from(sysRole).where(and(
       roleName
@@ -35,9 +35,7 @@ export default defineValidatedHandler({
       roleKey
         ? like(sysRole.roleKey, `%${roleKey}%`)
         : undefined,
-      isAvailable
-        ? eq(sysRole.isAvailable, isAvailable)
-        : undefined,
+      eq(sysRole.isAvailable, YesOrNoEnum.YES),
       eq(sysRole.isDelete, YesOrNoEnum.NO),
     )).orderBy(asc(sysRole.createdAt))
   },

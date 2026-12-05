@@ -9,7 +9,7 @@ import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemPostListReqSchema, sysPostEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
-/** 查询岗位全量列表（含禁用项），供下拉选择使用 */
+/** 查询岗位全量列表（仅启用项），供下拉选择使用 */
 export default defineValidatedHandler({
   validate: {
     body: findSystemPostListReqSchema(),
@@ -26,7 +26,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { postName, postKey, isAvailable } = await event.req.json()
+    const { postName, postKey } = await event.req.json()
 
     return await resolve(Database).client.select().from(sysPost).where(and(
       postName
@@ -35,9 +35,7 @@ export default defineValidatedHandler({
       postKey
         ? like(sysPost.postKey, `%${postKey}%`)
         : undefined,
-      isAvailable
-        ? eq(sysPost.isAvailable, isAvailable)
-        : undefined,
+      eq(sysPost.isAvailable, YesOrNoEnum.YES),
       eq(sysPost.isDelete, YesOrNoEnum.NO),
     )).orderBy(asc(sysPost.createdAt))
   },

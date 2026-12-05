@@ -1189,10 +1189,6 @@ export interface IFindSystemPostListReqDto {
    * 岗位名称
    */
   postName?: string | null;
-  /**
-   * 是否可用
-   */
-  isAvailable?: ('0' | '1') | null;
 }
 export interface IUpdateSystemPostReqDto {
   /**
@@ -1315,10 +1311,6 @@ export interface IFindSystemRoleListReqDto {
    * 角色标识
    */
   roleKey?: string | null;
-  /**
-   * 是否可用
-   */
-  isAvailable?: ('0' | '1') | null;
 }
 export interface IAssignMenuForRoleReqDto {
   /**
@@ -8694,8 +8686,6 @@ declare global {
        *   postKey?: string | null
        *   // 岗位名称
        *   postName?: string | null
-       *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *
@@ -9329,8 +9319,6 @@ declare global {
        *   roleName?: string | null
        *   // 角色标识
        *   roleKey?: string | null
-       *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
        * }
        * ```
        *

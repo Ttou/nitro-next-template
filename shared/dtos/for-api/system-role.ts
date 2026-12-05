@@ -19,11 +19,10 @@ export const findSystemRolePageReqSchema = lazySchema(() => defineSchema(pageReq
 
 export type IFindSystemRolePageReqDto = z.infer<ReturnType<typeof findSystemRolePageReqSchema>>
 
-/** 下拉选择用全量列表，不分页 */
+/** 下拉选择用全量列表：仅返回启用项，不分页 */
 export const findSystemRoleListReqSchema = lazySchema(() => defineSchema(z.object({
   roleName: optionalText().describe('角色名称'),
   roleKey: optionalText().describe('角色标识'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
 }), { id: 'IFindSystemRoleListReqDto' }))
 
 export type IFindSystemRoleListReqDto = z.infer<ReturnType<typeof findSystemRoleListReqSchema>>
