@@ -30,6 +30,12 @@ const FORGOT_DAILY_MAX = 10
 /** 找回密码每日计数窗口（秒） */
 const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
 
+/** 同 IP 在窗口期内的注册次数上限 */
+const MAX_REGISTER_PER_IP = 5
+
+/** 注册计数窗口（秒） */
+const REGISTER_WINDOW_SECONDS = 10 * 60
+
 /** 验证码缓存有效期（秒），领取接口与尝试计数共用 */
 export const CAPTCHA_TTL_SECONDS = 3 * 60
 
@@ -121,6 +127,23 @@ export class AuthSecurityService extends Component {
     const requests = await this.#cache().incr(`captcha:req:${ip}`, CAPTCHA_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
 
     if (requests > MAX_CAPTCHA_REQUESTS) {
+      throw new HTTPError({
+        status: 429,
+        message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),
+      })
+    }
+  }
+
+  /**
+   * 注册频率限制：同 IP 在 {@link REGISTER_WINDOW_SECONDS} 秒内不超过 {@link MAX_REGISTER_PER_IP} 次。
+   *
+   * 邮箱维度的发信冷却挡不住「换邮箱批量注册」，因此再按 IP 独立计数。
+   * 计数放在验证码校验之后：猜错验证码不消耗注册额度，避免正常用户重试几次就被误伤。
+   */
+  async assertRegisterAllowed(ip: string): Promise<void> {
+    const count = await this.#cache().incr(`register:${ip}`, REGISTER_WINDOW_SECONDS, { namespace: LOGIN_NAMESPACE })
+
+    if (count > MAX_REGISTER_PER_IP) {
       throw new HTTPError({
         status: 429,
         message: ErrorEnum.label(ErrorEnum.REQUEST_TOO_MANY_ERROR),

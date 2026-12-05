@@ -1,5 +1,5 @@
 import { datetime, mysqlEnum, varchar } from 'drizzle-orm/mysql-core'
-import { generateId } from '../../shared/utils/index.ts'
+import { generateId } from '../../shared/utils/id.ts'
 
 /** 主键与审计字段，对应原 BaseEntity；每次调用返回全新列定义 */
 export function baseColumns() {

@@ -14,10 +14,10 @@ export class Database extends Component<{ config: AppConfigService }> {
 
   #client!: DrizzleDb
 
-  override async asyncInit(): Promise<void> {
+  override async asyncInit(signal?: AbortSignal): Promise<void> {
     const { connection, debug } = this.deps.config.value.drizzle
 
-    this.#client = drizzle({
+    const client = drizzle({
       connection,
       relations,
       logger: debug
@@ -26,6 +26,13 @@ export class Database extends Component<{ config: AppConfigService }> {
           }
         : false,
     })
+
+    // 初始化超时被中止时关闭连接池，避免回滚释放之后又建起新的连接
+    signal?.addEventListener('abort', () => {
+      void client.$client.end()
+    }, { once: true })
+
+    this.#client = client
   }
 
   get client(): DrizzleDb {

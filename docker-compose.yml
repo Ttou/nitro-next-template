@@ -8,6 +8,9 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: nitro_template
+      # 运行期应用账号：仅对 nitro_template 有 DML 权限，避免应用以 root 运行
+      MYSQL_USER: ${MYSQL_APP_USER:-nitro_app}
+      MYSQL_PASSWORD: ${MYSQL_APP_PASSWORD:-nitro_app}
       TZ: Asia/Shanghai
     command:
       - --character-set-server=utf8mb4
@@ -82,6 +85,7 @@ services:
 
   # 以下为应用镜像，默认不启动；使用 `docker compose --profile app up -d --build` 拉起完整应用
   # 一次性迁移任务：server 启动前把 db/migrations 应用到目标库，避免 schema 靠人工应用
+  # 迁移需要 DDL，仍使用管理员账号；运行期的 server 使用仅 DML 的应用账号
   migrate:
     profiles: [app]
     build:
@@ -112,8 +116,9 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      # 运行期最小权限账号（仅 DML），DDL 由 migrate 任务以管理员执行
+      DB_USER: ${MYSQL_APP_USER:-nitro_app}
+      DB_PASSWORD: ${MYSQL_APP_PASSWORD:-nitro_app}
       DB_NAME: nitro_template
       # 与 MySQL 容器时区一致；显式化后时间筛选不再依赖进程时区
       DB_TIMEZONE: ${DB_TIMEZONE:-+08:00}
@@ -144,7 +149,8 @@ services:
       # nginx 在 compose 网络内直连 server:3000；对外只暴露 web
       - '127.0.0.1:3000:3000'
     healthcheck:
-      test: [CMD-SHELL, wget -qO- http://127.0.0.1:3000/health || exit 1]
+      # 就绪探针：容器就绪且 DB / Redis / 对象存储全部可用才算健康，依赖异常时摘流量
+      test: [CMD-SHELL, wget -qO- http://127.0.0.1:3000/health/ready || exit 1]
       interval: 10s
       timeout: 5s
       retries: 12

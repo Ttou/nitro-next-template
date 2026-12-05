@@ -1,8 +1,20 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { ChunkUploadService } from '~server/container/modules/storage/storage-chunk'
 import { openAPIResponses } from '~server/lib/openapi'
+import { assertRateLimit } from '~server/lib/rate-limit'
 import { storageChunkIdReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema } from '~shared/dtos'
+
+/**
+ * 同一用户每分钟可签发的分片地址次数上限。
+ *
+ * 单个文件最多 1GB / 5MB = 205 个分片，放宽到 600 次/分钟以支持并行上传多个大文件。
+ */
+const MAX_PART_URLS_PER_MINUTE = 600
+
+/** 限流计数窗口（秒） */
+const WINDOW_SECONDS = 60
 
 /** 获取分片预签名上传地址：每次只签一个分片 */
 export default defineValidatedHandler({
@@ -44,6 +56,13 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
+    // 每个分片都要单独签发地址，必须按用户限流，避免刷接口签发大量预签名地址
+    await assertRateLimit({
+      key: `storage:chunk-part-url:${resolve(RequestContext).requireCurrentUser().id}`,
+      limit: MAX_PART_URLS_PER_MINUTE,
+      windowSeconds: WINDOW_SECONDS,
+    })
+
     const parsed = storageChunkIdReqSchema().safeParse({
       uploadId: getRouterParam(event, 'uploadId'),
     })

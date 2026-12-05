@@ -7,6 +7,7 @@
     "lint": "eslint . && stylelint \"web/**/*.{css,vue}\" --allow-empty-input",
     "lint:fix": "eslint . --fix && stylelint \"web/**/*.{css,vue}\" --fix --allow-empty-input",
     "typecheck": "tsc -b",
+    "test": "vitest run",
     "build:web": "cross-env APP_ENV=prod vite build",
     "build:server": "cross-env APP_ENV=prod nitro build",
     "gen:apis": "alova gen -f",
@@ -100,6 +101,7 @@
     "stylelint-config-standard": "^41.1.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
-    "vite-plugin-ejs": "^2.0.0"
+    "vite-plugin-ejs": "^2.0.0",
+    "vitest": "^5.1.2"
   }
 }

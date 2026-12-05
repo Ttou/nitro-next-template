@@ -12,7 +12,7 @@ export default defineConfig({
       handleApi: (apiDescriptor) => {
         const internal = apiDescriptor.url === '/api/current-user/notice-stream'
           || apiDescriptor.url === '/api/system/import-task/stream'
-          || apiDescriptor.url === '/health'
+          || apiDescriptor.url.startsWith('/health')
           || apiDescriptor.url.startsWith('/api/telemetry/')
           || apiDescriptor.url.includes('{*')
 

@@ -54,6 +54,8 @@ export default defineValidatedHandler({
       await security.verifyCaptcha(dto.captchaId, dto.captchaValue, ip)
     }
 
+    await security.assertRegisterAllowed(ip)
+
     const password = security.decryptPassword(dto.password, '密码格式不正确')
     const passwordCheck = passwordText().safeParse(password)
 

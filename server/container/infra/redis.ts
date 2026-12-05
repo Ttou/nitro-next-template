@@ -15,7 +15,7 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
   /** 断线重试期间只提示一次，避免重连日志刷屏 */
   #connectionErrorLogged = false
 
-  override async asyncInit(): Promise<void> {
+  override async asyncInit(signal?: AbortSignal): Promise<void> {
     const { redis } = this.deps.config.value
     const client = new Redis({
       host: redis.host,
@@ -35,6 +35,11 @@ export class RedisClient extends Component<{ config: AppConfigService }> {
     client.on('ready', () => {
       this.#connectionErrorLogged = false
     })
+
+    // 初始化超时被中止时立即断开，避免重连逻辑在回滚释放之后才连上
+    signal?.addEventListener('abort', () => {
+      void client.quit()
+    }, { once: true })
 
     this.#client = client
   }

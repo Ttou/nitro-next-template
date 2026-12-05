@@ -38,8 +38,11 @@ export abstract class Component<Deps = Record<string, never>> {
   /**
    * 异步初始化：连接、加载配置等异步工作放这里。
    * 依赖已在构造期注入，因此可以安全读取 `this.deps`。
+   *
+   * `signal` 在初始化超时时被中止：超出该时刻仍在建立连接的组件应先关闭已创建的
+   * 资源再退出，避免回滚释放之后才连上、把连接泄漏在进程里。
    */
-  asyncInit(): void | Promise<void> {}
+  asyncInit(_signal?: AbortSignal): void | Promise<void> {}
 
   /** 探活：启动期并行执行，失败会中止启动 */
   probe(): void | Promise<unknown> {}

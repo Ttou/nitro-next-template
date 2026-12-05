@@ -38,13 +38,18 @@ export class Queues extends Component<{ config: AppConfigService }> {
     return `${this.deps.config.value.appName}:bull`
   }
 
-  override async asyncInit(): Promise<void> {
+  override async asyncInit(signal?: AbortSignal): Promise<void> {
     this.#queues = {
       operLog: this.#createQueue(QueueNameEnum.OPER_LOG),
       loginLog: this.#createQueue(QueueNameEnum.LOGIN_LOG),
       mail: this.#createQueue(QueueNameEnum.MAIL),
       job: this.#createQueue(QueueNameEnum.JOB),
     }
+
+    // 初始化超时被中止时关闭全部队列连接，避免回滚之后仍持有 Redis 连接
+    signal?.addEventListener('abort', () => {
+      void Promise.allSettled(Object.values(this.#queues).map(queue => queue.close()))
+    }, { once: true })
   }
 
   #createQueue(name: string): Queue {

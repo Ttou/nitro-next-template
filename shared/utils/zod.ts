@@ -118,12 +118,20 @@ interface IEnumLabelSource<T extends string> {
 /**
  * 枚举字段
  *
- * `z.enum` 要求字面量元组，而枚举库导出的是普通数组，这里统一收口类型转换
- *
- * @param values 允许的枚举值
+ * `z.enum` 要求字面量元组，而枚举库导出的是普通数组，这里统一收口类型转换。
+ * 传入 `message` 时缺省与非法取值分别提示（`missingMessage` 默认同 `message`），
+ * 未传则沿用 zod 默认行为。
  */
-export function enumField<T extends string>(values: readonly T[]) {
-  return z.enum(values as unknown as [T, ...T[]])
+export function enumField<T extends string>(values: readonly T[], message?: string, missingMessage = message) {
+  const tuple = values as unknown as [T, ...T[]]
+
+  return message === undefined
+    ? z.enum(tuple)
+    : z.enum(tuple, {
+        error: issue => (issue.input === undefined
+          ? missingMessage
+          : message),
+      })
 }
 
 /**

@@ -224,7 +224,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`server/lib/excel.ts` 基于 documonster + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，解析出的行数据落到对象存储的 `tmp/imports/`，Redis 只保留带 30 分钟 TTL 的元数据；实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，元数据用 `GETDEL` 一次性取走，行数据读完即删，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
+`server/lib/excel.ts` 基于 documonster + Zod：`defineExcel({ fileName, schema })` 即定义一张表的结构，导出按 schema 流式写出，导入按 schema 列顺序读取原始值交给业务校验。导入接口对数据行数有上限（50000 行），超限直接返回 400 并提示拆分；导出接口按筛选条件导出**当前页**（受 `MAX_PAGE_SIZE=200` 约束），需要全量导出时请按页调用或调整分页上限。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，解析出的行数据落到对象存储的 `tmp/imports/`，Redis 只保留带 30 分钟 TTL 的元数据；实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，元数据用 `GETDEL` 一次性取走，行数据读完即删，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 
@@ -430,6 +430,8 @@ docker compose --profile app up -d --build
 ```
 
 - 首次使用前需在 RustFS 控制台（`http://localhost:9001`）创建 `nitro-template` 桶，并为直传配置 CORS。
+- RustFS 的 9000（S3）/ 9001（控制台）默认发布到 `0.0.0.0`：预签名直传要求浏览器可达，生产部署必须放到反向代理后并收紧来源（`RUSTFS_CORS_ALLOWED_ORIGINS`），不要直接暴露公网。
+- 数据库运行期使用最小权限账号：Compose 由 `MYSQL_APP_USER` / `MYSQL_APP_PASSWORD`（默认 `nitro_app`）创建仅有 DML 权限的账号，`server` 以该账号连接，`migrate` 仍用管理员执行 DDL。已有数据卷不会重跑初始化脚本，需手动执行 `CREATE USER` + `GRANT SELECT, INSERT, UPDATE, DELETE ON nitro_template.*`。
 - 预签名上传地址由 `S3_ENDPOINT` 生成，浏览器与容器都必须能访问；本地默认 `http://host.docker.internal:9000` 仅容器可达，需要直传时请把 `S3_ENDPOINT` / `S3_PUBLIC_URL` 都改成宿主机局域网地址（如 `http://192.168.1.10:9000`）。
 - 数据库 / Redis / SMTP 通过 `DB_*`、`REDIS_*`、`MAIL_*` 环境变量注入；未配置 SMTP 时 Compose 默认 `MAIL_TRANSPORT=log`，生产请改为 `smtp` 并补齐凭证。
 - `docker-compose.override.yml` 固定使用本机已有镜像且 `pull_policy: never`，在新机器上首次启动前请先删除该文件。
@@ -486,7 +488,7 @@ docker compose --profile app up -d --build
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改 schema 并执行 `pnpm db:generate` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
-- 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
+- 枚举统一用 `enum-plus` 定义，导出 `XxxEnum` 与 `XxxEnumValues`（取值数组供 DTO / drizzle 使用）。
 - 配置由 c12 读取根目录 `.config.{dev,prod}.yaml`，敏感项与部署差异通过环境变量在 `server/container/infra/config.ts` 覆盖，再由 Zod schema 校验。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server` 及服务端运行时库（`drizzle-orm`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。

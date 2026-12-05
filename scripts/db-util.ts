@@ -7,8 +7,9 @@ import { resolve } from './util.ts'
 /**
  * 脚本侧数据库连接：供建库、迁移与种子脚本共用。
  *
- * 默认连接本地开发库；部署环境可通过 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 覆盖，
- * 迁移脚本据此在生产库上执行。
+ * 这里默认用管理员账号（需要 DDL 权限），与运行期的最小权限应用账号分开：
+ * 运行期账号见 `.config.*.yaml` 的 `drizzle.connection`（可用 DB_USER / DB_PASSWORD 覆盖）。
+ * 部署环境可通过 DB_HOST / DB_PORT / DB_USER / DB_PASSWORD / DB_NAME 覆盖。
  */
 const connection = {
   host: env.DB_HOST || '127.0.0.1',

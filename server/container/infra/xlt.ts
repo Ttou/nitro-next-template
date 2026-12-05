@@ -6,22 +6,29 @@ import { Component } from '~server/container/component'
 import { RequestContext } from '~server/container/modules/auth/request-context'
 import { resolve } from '~server/container/registry'
 
-/** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
-const stpInterface: StpInterface = {
-  async getPermissionList() {
-    return resolve(RequestContext).getCurrentUser()?.permissions ?? []
-  },
-  async getRoleList() {
-    return resolve(RequestContext).getCurrentUser()?.roles ?? []
-  },
-}
-
 /** xlt-token 会话与权限校验：会话存储复用 Redis 单例 */
 export class XltAuth extends Component<{ redis: RedisClient }> {
   static override readonly key = 'xlt'
   static override readonly order = 50
 
   #instance!: XltInstance
+
+  /**
+   * 权限与角色均取当前请求的 ALS 快照，不回查数据库。
+   *
+   * `RequestContext`（order 100）晚于本组件初始化，因此不能在构造期注入，
+   * 只能在请求期 `resolve`；放在 `asyncInit` 内组装，避免模块顶层持有依赖绑定。
+   */
+  #stpInterface(): StpInterface {
+    return {
+      async getPermissionList() {
+        return resolve(RequestContext).getCurrentUser()?.permissions ?? []
+      },
+      async getRoleList() {
+        return resolve(RequestContext).getCurrentUser()?.roles ?? []
+      },
+    }
+  }
 
   override async asyncInit(): Promise<void> {
     /**
@@ -50,7 +57,7 @@ export class XltAuth extends Component<{ redis: RedisClient }> {
         },
       },
       store: new IORedisStore(this.deps.redis.client),
-      stpInterface,
+      stpInterface: this.#stpInterface(),
     })
   }
 

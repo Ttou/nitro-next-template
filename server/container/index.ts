@@ -16,6 +16,9 @@ const logger = createLogger('container')
 /** 单个组件探活超时，避免连接异常时启动一直挂起 */
 const PROBE_TIMEOUT_MS = 5_000
 
+/** 就绪探针超时：编排层按秒级间隔轮询，必须快速返回，不能拖住调度 */
+const READY_PROBE_TIMEOUT_MS = 2_000
+
 /** 单个组件初始化超时：连接异常时快速失败并回滚，而不是让启动永久挂起 */
 const INIT_TIMEOUT_MS = 30_000
 
@@ -31,6 +34,14 @@ const DISPOSE_PRIORITY_FACTOR = -1
 
 let manager: AwilixManager | undefined
 let components: ComponentClass[] = []
+
+/**
+ * 组件在构造与初始化期间实际访问过的依赖（记录到启动完成）。
+ *
+ * PROXY 注入模式下依赖是隐式的，只有真正访问 `this.deps.xxx` 才知道依赖关系；
+ * 借此把「构造注入的依赖 order 必须更小」从注释约定变成启动期校验。
+ */
+const startupDeps = new Map<string, Set<string>>()
 
 const componentModules = import.meta.glob<Record<string, unknown>>(
   ['./infra/*.ts', './modules/**/*.ts'],
@@ -100,12 +111,26 @@ function assertValidComponents(list: ComponentClass[]): void {
   }
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+/**
+ * 给初始化加超时；超时后中止 `signal`，让仍在建连的组件主动关闭已创建的资源。
+ *
+ * 只 `Promise.race` 而不 abort 的话，超时的 `asyncInit` 仍会在后台继续跑，
+ * 可能在 rollback / dispose 之后才把连接建好，进程里就留下一批无人释放的连接。
+ */
+function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  label: string,
+  signal?: AbortController,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`${label}超时（${timeoutMs}ms）`)),
+      () => {
+        signal?.abort(new Error(`${label}超时（${timeoutMs}ms）`))
+        reject(new Error(`${label}超时（${timeoutMs}ms）`))
+      },
       timeoutMs,
     )
   })
@@ -116,6 +141,65 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): 
 interface ProbeFailure {
   key: string
   error: unknown
+}
+
+/**
+ * 包一层记录依赖访问的构造器。
+ *
+ * 只包装注册用的类，元数据校验仍针对原始类；`overrides` 替换的组件不参与记录。
+ */
+function trackDependencies(Type: ComponentClass): ComponentClass {
+  const accessed = new Set<string>()
+  startupDeps.set(Type.key, accessed)
+
+  const Tracked = class extends Type {
+    constructor(cradle: unknown) {
+      super(new Proxy(cradle as object, {
+        get(target, property, receiver) {
+          if (typeof property === 'string') {
+            accessed.add(property)
+          }
+          return Reflect.get(target, property, receiver)
+        },
+      }))
+    }
+  }
+
+  return Tracked as unknown as ComponentClass
+}
+
+/**
+ * 校验构造期依赖的 order 契约：被依赖组件的 order 必须严格小于自身。
+ *
+ * 违反时该依赖只完成了构造、未执行 `asyncInit`，拿到的是半初始化实例；
+ * 这类问题只在特定启动顺序下暴露，必须在启动期直接失败。
+ */
+function assertDependencyOrder(list: ComponentClass[]): void {
+  const orderByKey = new Map(list.map(Type => [Type.key, Type.order ?? 0]))
+
+  for (const Type of list) {
+    const selfOrder = Type.order ?? 0
+
+    for (const dep of startupDeps.get(Type.key) ?? []) {
+      const depOrder = orderByKey.get(dep)
+
+      if (depOrder === undefined || depOrder < selfOrder) {
+        continue
+      }
+
+      throw new Error(
+        `组件 ${Type.key}（order ${selfOrder}）在构造期依赖 ${dep}（order ${depOrder}），`
+        + '被依赖组件必须更早初始化；运行期才能用的依赖请改用 resolve()',
+      )
+    }
+  }
+}
+
+interface ProbeOptions {
+  /** 单个组件探活超时 */
+  timeoutMs?: number
+  /** 是否记录成功日志：就绪探针高频调用，只记录失败 */
+  logSuccess?: boolean
 }
 
 /** 子类是否覆盖了基类的生命周期钩子：未覆盖时按「无此生命周期」处理 */
@@ -146,13 +230,16 @@ function registerComponents(list: ComponentClass[]): void {
 
     const order = Type.order ?? 0
 
-    container.register(Type.key, asClass(Type, {
+    container.register(Type.key, asClass(trackDependencies(Type), {
       lifetime: 'SINGLETON',
       asyncInit: async (instance: unknown) => {
+        const controller = new AbortController()
+
         await withTimeout(
-          Promise.resolve((instance as Component).asyncInit()),
+          Promise.resolve((instance as Component).asyncInit(controller.signal)),
           INIT_TIMEOUT_MS,
           `${Type.key} 初始化`,
+          controller,
         )
       },
       asyncInitPriority: order,
@@ -210,10 +297,15 @@ function assertLifecycleOptions(list: ComponentClass[]): void {
 }
 
 /** 并行探活，返回全部失败项（不中断启动），由调用方决定是否回滚 */
-async function probeAll(list: ComponentClass[]): Promise<ProbeFailure[]> {
+async function probeAll(
+  list: ComponentClass[],
+  { timeoutMs = PROBE_TIMEOUT_MS, logSuccess = true }: ProbeOptions = {},
+): Promise<ProbeFailure[]> {
   const results = await Promise.all(list.map(async (Type): Promise<ProbeFailure | undefined> => {
     if (!overridesHook(Type, 'probe')) {
-      logger.info(`${Type.key} 初始化成功`)
+      if (logSuccess) {
+        logger.info(`${Type.key} 初始化成功`)
+      }
       return undefined
     }
 
@@ -222,19 +314,39 @@ async function probeAll(list: ComponentClass[]): Promise<ProbeFailure[]> {
     try {
       await withTimeout(
         Promise.resolve((container.resolve(Type.key) as Component).probe()),
-        PROBE_TIMEOUT_MS,
+        timeoutMs,
         `${Type.key} 探活`,
       )
-      logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
+      if (logSuccess) {
+        logger.info(`${Type.key} 初始化成功 (${Math.round(performance.now() - startedAt)}ms)`)
+      }
       return undefined
     }
     catch (error) {
-      logger.error({ err: error }, `${Type.key} 初始化失败`)
+      logger.error({ err: error }, logSuccess
+        ? `${Type.key} 初始化失败`
+        : `${Type.key} 健康检查失败`)
       return { key: Type.key, error }
     }
   }))
 
   return results.filter((failure): failure is ProbeFailure => failure !== undefined)
+}
+
+/**
+ * 就绪探针：并行检查全部覆盖了 `probe` 的组件（DB / Redis / 对象存储），返回失败组件的 key。
+ *
+ * 与启动期探活共用同一套逻辑，但用更短的超时且只记录失败日志；不改动容器状态，
+ * 编排层据此决定是否摘流量。
+ */
+export async function probeDependencies(): Promise<string[]> {
+  if (state.current !== 'ready') {
+    return ['container']
+  }
+
+  const failures = await probeAll(components, { timeoutMs: READY_PROBE_TIMEOUT_MS, logSuccess: false })
+
+  return failures.map(failure => failure.key)
 }
 
 /** 把全部注册项固化为 undefined 并清空实例缓存，避免释放后误用残留实例 */
@@ -321,6 +433,8 @@ export async function initContainer(): Promise<void> {
       `容器初始化失败：${failures.map(failure => failure.key).join('、')}`,
     )
   }
+
+  assertDependencyOrder(components)
 
   logger.info('容器初始化完成')
 }

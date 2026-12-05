@@ -11,8 +11,10 @@ drizzle:
   connection:
     host: 127.0.0.1
     port: 3306
-    user: root
-    password: root
+    # 与 docker-compose 的 MYSQL_USER 一致：运行期只用应用账号（仅 DML），
+    # 建库 / 迁移 / 种子脚本走 scripts/db-util.ts 的管理员账号
+    user: nitro_app
+    password: nitro_app
     database: nitro_template
   debug: true
 mail:

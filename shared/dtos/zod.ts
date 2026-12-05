@@ -1,5 +1,6 @@
 import { isValidPhoneNumber } from 'libphonenumber-js'
 import { z } from 'zod'
+import { enumField } from '~shared/utils/zod'
 
 /**
  * 非空文本
@@ -56,18 +57,17 @@ export function dateText(message = '日期格式不正确') {
 }
 
 /**
- * 枚举值
+ * 枚举值（`enumField` 的带提示版本）
+ *
+ * 实现统一收敛在 `shared/utils/zod.ts` 的 `enumField`，这里只补默认提示，
+ * 避免两套 `z.enum` 类型转换逻辑各自演化。
  *
  * @param values 允许的枚举值
  * @param message 取值不合法时的提示
  * @param missingMessage 缺省时的提示，默认与取值不合法时相同
  */
 export function enumOf<T extends string>(values: readonly T[], message: string, missingMessage = message) {
-  return z.enum(values as unknown as [T, ...T[]], {
-    error: issue => (issue.input === undefined
-      ? missingMessage
-      : message),
-  })
+  return enumField(values, message, missingMessage)
 }
 
 /**

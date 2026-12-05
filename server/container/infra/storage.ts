@@ -13,7 +13,7 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
 
   #client!: S3Client
 
-  override async asyncInit(): Promise<void> {
+  override async asyncInit(signal?: AbortSignal): Promise<void> {
     const s3 = this.deps.config.value.storage.s3
     const options: S3ClientConfig = {
       endpoint: s3.endpoint,
@@ -27,7 +27,14 @@ export class ObjectStorage extends Component<{ config: AppConfigService }> {
       responseChecksumValidation: 'WHEN_REQUIRED',
     }
 
-    this.#client = new S3Client(options)
+    const client = new S3Client(options)
+
+    // 初始化超时被中止时销毁客户端，避免回滚之后仍有请求继续发出
+    signal?.addEventListener('abort', () => {
+      client.destroy()
+    }, { once: true })
+
+    this.#client = client
   }
 
   get client(): S3Client {

@@ -3,11 +3,20 @@ import type { z } from 'zod'
 import type { IExcelDefinition } from '~server/lib/excel'
 import { PassThrough, Readable } from 'node:stream'
 import { Column, Stream } from 'documonster/excel'
+import { HTTPError } from 'nitro/h3'
 import { Component } from '~server/container/component'
 import { logger } from '~server/lib/logger'
 
 const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const BATCH_SIZE = 1000
+
+/**
+ * 单次导入的数据行数上限。
+ *
+ * 导入会把全部行累积到内存再暂存为任务，10MB 的 xlsx 可以塞进上百万行；
+ * 超限直接拒绝，避免单个请求把进程内存打满。
+ */
+const MAX_IMPORT_ROWS = 50_000
 
 /** 未指定工作表名与文件名时的兜底值 */
 const DEFAULT_SHEET_NAME = 'Sheet1'
@@ -104,7 +113,7 @@ export class ExcelService extends Component {
 
   /**
    * 读取表格：按 schema 字段顺序取列，只取原始单元格值（跳过表头），
-   * 不做校验与转换
+   * 不做校验与转换；数据行超过 {@link MAX_IMPORT_ROWS} 时抛 400
    */
   async readRows<S extends z.ZodObject>(definition: IExcelDefinition<S>, stream: Readable): Promise<z.infer<S>[]> {
     const reader = new Stream.WorkbookReader(stream, {
@@ -122,6 +131,13 @@ export class ExcelService extends Component {
 
         if (rowCount === 1) {
           continue
+        }
+
+        if (rows.length >= MAX_IMPORT_ROWS) {
+          throw new HTTPError({
+            status: 400,
+            message: `导入行数超过上限（${MAX_IMPORT_ROWS} 行），请拆分后重试`,
+          })
         }
 
         const item: Record<string, unknown> = {}

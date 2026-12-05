@@ -26,7 +26,18 @@ interface TelemetryState {
 const globalStore = globalThis as { [INITIALIZED]?: TelemetryState }
 const state: TelemetryState = globalStore[INITIALIZED] ?? {}
 
-if (telemetryConfig.enabled && !state.tracerProvider) {
+/**
+ * 安装全局 Tracer / Meter Provider。
+ *
+ * 必须由容器初始化完成后显式调用：模块顶层安装 provider 会让遥测初始化异常
+ * 直接拖垮整个中间件模块的加载，也会在容器回滚之后留下仍在导出的 provider。
+ * 重复调用安全（dev 热重载时复用 `globalThis` 上的状态）。
+ */
+export function initTelemetry(): void {
+  if (!telemetryConfig.enabled || state.tracerProvider) {
+    return
+  }
+
   // sdk-trace 3.x 不再自动安装上下文管理器，需显式启用 AsyncLocalStorage
   const contextManager = new AsyncLocalStorageContextManager()
   contextManager.enable()
