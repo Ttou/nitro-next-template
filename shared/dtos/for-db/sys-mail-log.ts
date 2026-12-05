@@ -3,7 +3,7 @@ import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { MailStatusEnumValues, MailTypeEnumValues } from '~shared/enums'
 import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import { baseEntitySchema } from './base'
 
 /**
  * 邮件发送日志

@@ -3,7 +3,7 @@
  */
 import type { z } from 'zod'
 import { sysLoginLogEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { dateText, optionalText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 

@@ -2,7 +2,7 @@
  * 缓存监控接口的 DTO：缓存分页、按键查询与批量删除。
  */
 import { z } from 'zod'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { optionalText, requiredText } from '~shared/dtos/zod'
 import { defineSchema, lazySchema } from '~shared/utils'
 

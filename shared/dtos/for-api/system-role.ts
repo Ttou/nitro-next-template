@@ -2,9 +2,9 @@
  * 系统角色接口的 DTO：分页查询、增删改与导入结果。
  */
 import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
+import { importResultSchema } from '~shared/dtos/for-api/import-result'
 import { sysDeptEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { DataScopeEnum, DataScopeEnumValues, YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'

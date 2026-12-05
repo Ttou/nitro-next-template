@@ -3,7 +3,7 @@ import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { NoticeStatusEnumValues, NoticeTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
 import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import { baseEntitySchema } from './base'
 
 /**
  * 系统通知公告

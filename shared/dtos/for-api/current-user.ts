@@ -3,7 +3,7 @@
  */
 import { z } from 'zod'
 import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { pageReqSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema } from '~shared/dtos/page'
 import { emailText, optionalEnumOf, optionalText, passwordText, phoneText, requiredText, uuid } from '~shared/dtos/zod'
 import { NoticeTypeEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'

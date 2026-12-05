@@ -3,7 +3,7 @@ import type { EntityDtoSchema } from './entity-constraint'
 import { z } from 'zod'
 import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import { baseEntitySchema } from './base'
 
 /**
  * 存储文件

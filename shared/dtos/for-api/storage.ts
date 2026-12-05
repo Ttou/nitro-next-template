@@ -3,7 +3,7 @@
  */
 import { z } from 'zod'
 import { sysStorageFileEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { dateText, enumOf, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
 import { StorageBizEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'

@@ -3,7 +3,7 @@
  */
 import type { z } from 'zod'
 import { sysJobLogEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { dateText, optionalEnumOf, optionalText } from '~shared/dtos/zod'
 import { JobRunStatusEnumValues, JobTriggerTypeEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'

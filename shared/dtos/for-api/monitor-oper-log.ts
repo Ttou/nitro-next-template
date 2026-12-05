@@ -3,7 +3,7 @@
  */
 import { z } from 'zod'
 import { sysOperLogEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
+import { pageReqSchema, pageResSchema } from '~shared/dtos/page'
 import { dateText, optionalEnumOf, optionalText, uuid } from '~shared/dtos/zod'
 import { OperLogBusinessTypeEnumValues } from '~shared/enums'
 import { defineSchema, lazySchema } from '~shared/utils'
