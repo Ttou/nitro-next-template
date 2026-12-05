@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportSystemDictDataExcel } from '~server/modules/excel/definitions/dict-data'
 
@@ -26,12 +26,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDictData_export',
-      tags: ['SystemDictData'],
+    openAPI: openAPIMeta('SystemDictData', 'export', {
       summary: '导出字典数据',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { dictType, dictLabel, isAvailable } = await event.req.json()

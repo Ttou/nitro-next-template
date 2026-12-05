@@ -4,7 +4,7 @@ import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { UserSnapshotService } from '~server/modules/auth/user-snapshot'
 import { OperLogService } from '~server/modules/log/oper-log'
@@ -25,12 +25,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRoleMenu_assign',
-      tags: ['SystemRoleMenu'],
+    openAPI: openAPIMeta('SystemRoleMenu', 'assign', {
       summary: '为角色分配菜单',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

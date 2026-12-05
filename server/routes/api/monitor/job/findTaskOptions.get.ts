@@ -1,5 +1,5 @@
 import { defineHandler } from 'nitro/h3'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { jobTaskOptions } from '~server/modules/job/job-tasks'
 import { findMonitorJobTaskOptionsResSchema } from '~shared/dtos'
@@ -11,12 +11,10 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJob_findTaskOptions',
-      tags: ['MonitorJob'],
+    openAPI: openAPIMeta('MonitorJob', 'findTaskOptions', {
       summary: '查询定时任务处理器选项',
       responses: openAPIResponses(findMonitorJobTaskOptionsResSchema()),
-    },
+    }),
   },
   handler() {
     return jobTaskOptions()

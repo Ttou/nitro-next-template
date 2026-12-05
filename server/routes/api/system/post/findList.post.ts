@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sysPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemPostListReqSchema, sysPostEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPost_findList',
-      tags: ['SystemPost'],
+    openAPI: openAPIMeta('SystemPost', 'findList', {
       summary: '查询岗位列表',
       responses: openAPIResponses(z.array(sysPostEntityExcludeRelationSchema())),
-    },
+    }),
   },
   async handler(event) {
     const { postName, postKey } = await event.req.json()

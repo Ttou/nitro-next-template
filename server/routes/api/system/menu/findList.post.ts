@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sysMenu } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemMenuListReqSchema, sysMenuEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_MENU_FIND_LIST),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemMenu_findList',
-      tags: ['SystemMenu'],
+    openAPI: openAPIMeta('SystemMenu', 'findList', {
       summary: '查询菜单列表',
       responses: openAPIResponses(z.array(sysMenuEntityExcludeRelationSchema())),
-    },
+    }),
   },
   async handler(event) {
     const { menuName, menuKey, isAvailable } = await event.req.json()

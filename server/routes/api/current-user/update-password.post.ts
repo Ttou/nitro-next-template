@@ -6,7 +6,7 @@ import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
 import { verifyBcrypt } from '~server/lib/hash'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/lib/xlt/http-context'
 import { PasswordPolicyService } from '~server/modules/auth/password-policy'
 import { RequestContext } from '~server/modules/auth/request-context'
@@ -28,12 +28,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_updatePassword',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'updatePassword', {
       summary: '更新当前用户密码',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const currentUser = resolve(RequestContext).requireCurrentUser()

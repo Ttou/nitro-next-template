@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { NoticeService } from '~server/modules/notice/notice-service'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
@@ -14,12 +14,10 @@ export default defineValidatedHandler({
     body: readCurrentUserNoticesReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_readNotices',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'readNotices', {
       summary: '标记当前用户通知已读',
       responses: openAPIResponses(readCurrentUserNoticesResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const userId = resolve(RequestContext).requireCurrentUser().id

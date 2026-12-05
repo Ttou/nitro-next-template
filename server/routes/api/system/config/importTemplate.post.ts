@@ -8,8 +8,8 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_CONFIG_IMPORT,
   title: '配置管理',
   method: 'SystemConfigController_importTemplate',
-  operationId: 'SystemConfig_importTemplate',
-  tags: ['SystemConfig'],
+  tag: 'SystemConfig',
+  action: 'importTemplate',
   summary: '导入系统配置',
   excel: importSystemConfigExcel,
 })

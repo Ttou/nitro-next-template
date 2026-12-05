@@ -2,7 +2,7 @@ import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { maskConfigValue } from '~server/core/constants/config'
 import { ErrorEnum } from '~server/core/constants/enums'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { SysConfigService } from '~server/modules/system/sys-config'
 import { findSystemConfigByKeyReqSchema, sysConfigEntitySchema } from '~shared/dtos'
 
@@ -12,9 +12,7 @@ export default defineValidatedHandler({
     query: findSystemConfigByKeyReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'SystemConfig_findByKey',
-      tags: ['SystemConfig'],
+    openAPI: openAPIMeta('SystemConfig', 'findByKey', {
       summary: '根据键名查询系统配置',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐
       parameters: [
@@ -27,7 +25,7 @@ export default defineValidatedHandler({
         },
       ],
       responses: openAPIResponses(sysConfigEntitySchema()),
-    },
+    }),
   },
   async handler(event) {
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串

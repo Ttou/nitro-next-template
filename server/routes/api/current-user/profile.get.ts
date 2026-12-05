@@ -4,19 +4,17 @@ import { defineHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { currentUserGetProfileResSchema } from '~shared/dtos'
 
 /** 当前用户基础资料，不含角色与部门等关联数据 */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_getProfile',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'getProfile', {
       summary: '获取当前用户个人信息',
       responses: openAPIResponses(currentUserGetProfileResSchema()),
-    },
+    }),
   },
   async handler() {
     const currentUser = resolve(RequestContext).requireCurrentUser()

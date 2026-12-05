@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     body: verifyEmailReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Auth_verifyEmail',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'verifyEmail', {
       summary: '激活邮箱',
       responses: openAPIResponses(verifyEmailResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { token } = await event.req.json()

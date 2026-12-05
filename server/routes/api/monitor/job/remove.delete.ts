@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { JobSchedulerService } from '~server/modules/job/scheduler'
@@ -25,12 +25,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJob_remove',
-      tags: ['MonitorJob'],
+    openAPI: openAPIMeta('MonitorJob', 'remove', {
       summary: '删除定时任务',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { ids } = await event.req.json()

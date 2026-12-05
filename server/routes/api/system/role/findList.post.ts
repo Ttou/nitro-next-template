@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemRoleListReqSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRole_findList',
-      tags: ['SystemRole'],
+    openAPI: openAPIMeta('SystemRole', 'findList', {
       summary: '查询角色列表',
       responses: openAPIResponses(z.array(sysRoleEntityExcludeRelationSchema())),
-    },
+    }),
   },
   async handler(event) {
     const { roleName, roleKey } = await event.req.json()

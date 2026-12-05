@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDept } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportSystemDeptExcel } from '~server/modules/excel/definitions/dept'
 
@@ -26,12 +26,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDept_export',
-      tags: ['SystemDept'],
+    openAPI: openAPIMeta('SystemDept', 'export', {
       summary: '导出部门',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { deptName, deptKey, isAvailable } = await event.req.json()

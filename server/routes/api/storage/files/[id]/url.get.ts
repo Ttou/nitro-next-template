@@ -1,6 +1,6 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { StorageFileService } from '~server/modules/storage/storage-file'
 import { storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema } from '~shared/dtos'
 
@@ -10,9 +10,7 @@ export default defineValidatedHandler({
     query: storageFileUrlQuerySchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Storage_getFileUrl',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'getFileUrl', {
       summary: '获取文件访问地址',
       parameters: [
         {
@@ -44,7 +42,7 @@ export default defineValidatedHandler({
         },
       ],
       responses: openAPIResponses(storageFileUrlResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const parsed = storageFileUrlReqSchema().safeParse({

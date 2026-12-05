@@ -2,7 +2,7 @@ import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { CacheService } from '~server/core/cache'
 import { ErrorEnum } from '~server/core/constants/enums'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findMonitorCacheByKeyReqSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -16,9 +16,7 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorCache_findByKey',
-      tags: ['MonitorCache'],
+    openAPI: openAPIMeta('MonitorCache', 'findByKey', {
       summary: '根据键名查询缓存详情',
       // nitro-openapi-schemas 不会把 schema 上的 description 提升到参数层，这里显式补齐
       parameters: [
@@ -31,7 +29,7 @@ export default defineValidatedHandler({
         },
       ],
       responses: openAPIResponses({ type: 'object' }),
-    },
+    }),
   },
   async handler(event) {
     // validate.query 已在进入 handler 前校验过，这里直接取已规范化的字符串

@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { parseUserAgent } from '~server/lib/user-agent'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildLoginLogCondition } from '~server/modules/log/log-list-filters'
@@ -19,12 +19,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorLoginLog_findPage',
-      tags: ['MonitorLoginLog'],
+    openAPI: openAPIMeta('MonitorLoginLog', 'findPage', {
       summary: '分页查询登录日志',
       responses: openAPIResponses(findMonitorLoginLogPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

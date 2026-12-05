@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { StorageFileService } from '~server/modules/storage/storage-file'
@@ -21,12 +21,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Storage_remove',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'remove', {
       summary: '删除存储文件',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     await resolve(StorageFileService).removeFiles(await event.req.json())

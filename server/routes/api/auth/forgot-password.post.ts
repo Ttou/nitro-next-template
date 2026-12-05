@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { getClientIp } from '~server/lib/client-ip'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthMailService } from '~server/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/modules/auth/auth-security'
 import { forgotPasswordReqSchema, forgotPasswordResSchema } from '~shared/dtos'
@@ -20,12 +20,10 @@ export default defineValidatedHandler({
     body: forgotPasswordReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Auth_forgotPassword',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'forgotPassword', {
       summary: '忘记密码',
       responses: openAPIResponses(forgotPasswordResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { email } = await event.req.json()

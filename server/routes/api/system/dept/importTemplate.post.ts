@@ -8,8 +8,8 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_DEPT_IMPORT,
   title: '部门管理',
   method: 'SystemDeptController_importTemplate',
-  operationId: 'SystemDept_importTemplate',
-  tags: ['SystemDept'],
+  tag: 'SystemDept',
+  action: 'importTemplate',
   summary: '导入部门',
   excel: importSystemDeptExcel,
 })

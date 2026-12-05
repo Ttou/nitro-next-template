@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { NoticeService } from '~server/modules/notice/notice-service'
 import { findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema } from '~shared/dtos'
@@ -14,12 +14,10 @@ export default defineValidatedHandler({
     body: findCurrentUserNoticePageReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_findNoticePage',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'findNoticePage', {
       summary: '分页查询当前用户通知',
       responses: openAPIResponses(findCurrentUserNoticePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const userId = resolve(RequestContext).requireCurrentUser().id

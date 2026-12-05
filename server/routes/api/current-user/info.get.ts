@@ -2,7 +2,7 @@ import { defineHandler, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { currentUserGetInfoResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -10,12 +10,10 @@ import { YesOrNoEnum } from '~shared/enums'
 /** 获取当前用户信息（金样：登录 → 快照 → 业务查询 → OpenAPI 元数据） */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_getInfo',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'getInfo', {
       summary: '获取当前用户信息',
       responses: openAPIResponses(currentUserGetInfoResSchema()),
-    },
+    }),
   },
   async handler() {
     const currentUser = resolve(RequestContext).requireCurrentUser()

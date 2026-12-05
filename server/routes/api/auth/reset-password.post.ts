@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { PasswordPolicyService } from '~server/modules/auth/password-policy'
 import { resetPasswordReqSchema, resetPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -20,12 +20,10 @@ export default defineValidatedHandler({
     body: resetPasswordReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Auth_resetPassword',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'resetPassword', {
       summary: '重置密码',
       responses: openAPIResponses(resetPasswordResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

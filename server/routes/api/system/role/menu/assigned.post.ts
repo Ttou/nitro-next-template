@@ -5,7 +5,7 @@ import { relRoleMenu, sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findAssignedMenuForRoleReqSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -19,12 +19,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRoleMenu_assigned',
-      tags: ['SystemRoleMenu'],
+    openAPI: openAPIMeta('SystemRoleMenu', 'assigned', {
       summary: '查询角色已分配菜单',
       responses: openAPIResponses(z.array(z.string())),
-    },
+    }),
   },
   async handler(event) {
     const { id } = await event.req.json()

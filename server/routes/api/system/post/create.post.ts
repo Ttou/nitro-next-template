@@ -4,7 +4,7 @@ import { sysPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { OperLogService } from '~server/modules/log/oper-log'
@@ -25,12 +25,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPost_create',
-      tags: ['SystemPost'],
+    openAPI: openAPIMeta('SystemPost', 'create', {
       summary: '创建岗位',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

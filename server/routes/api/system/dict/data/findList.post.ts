@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { sysDictData } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemDictDataListReqSchema, sysDictDataEntitySchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDictData_findList',
-      tags: ['SystemDictData'],
+    openAPI: openAPIMeta('SystemDictData', 'findList', {
       summary: '查询字典数据列表',
       responses: openAPIResponses(z.array(sysDictDataEntitySchema())),
-    },
+    }),
   },
   async handler(event) {
     const { dictType, dictLabel, isAvailable } = await event.req.json()

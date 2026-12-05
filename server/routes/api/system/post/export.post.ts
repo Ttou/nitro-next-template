@@ -2,7 +2,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post'
 
@@ -26,12 +26,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPost_export',
-      tags: ['SystemPost'],
+    openAPI: openAPIMeta('SystemPost', 'export', {
       summary: '导出岗位',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

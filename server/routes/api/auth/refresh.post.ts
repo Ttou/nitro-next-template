@@ -2,18 +2,16 @@ import { defineHandler, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { createXltHttpContext } from '~server/lib/xlt/http-context'
 
 /** 刷新登录令牌；旧令牌会被拉黑，前端拿到新令牌后需立即替换 */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'Auth_refresh',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'refresh', {
       summary: '刷新登录令牌',
       responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回新令牌' }),
-    },
+    }),
   },
   async handler(event) {
     const { stpLogic } = resolve(XltAuth).instance

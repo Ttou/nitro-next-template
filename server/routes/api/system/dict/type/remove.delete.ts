@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { CacheService } from '~server/core/cache'
 import { systemDictCacheKey } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { softDeleteKey } from '~server/lib/soft-delete'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
@@ -27,12 +27,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDictType_remove',
-      tags: ['SystemDictType'],
+    openAPI: openAPIMeta('SystemDictType', 'remove', {
       summary: '删除字典类型',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { ids } = await event.req.json()

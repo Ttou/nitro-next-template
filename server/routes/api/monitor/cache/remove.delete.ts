@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { CacheService } from '~server/core/cache'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { removeMonitorCacheReqSchema } from '~shared/dtos'
@@ -21,12 +21,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorCache_remove',
-      tags: ['MonitorCache'],
+    openAPI: openAPIMeta('MonitorCache', 'remove', {
       summary: '删除缓存',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { keys } = await event.req.json()

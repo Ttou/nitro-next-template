@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
@@ -23,12 +23,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJobLog_remove',
-      tags: ['MonitorJobLog'],
+    openAPI: openAPIMeta('MonitorJobLog', 'remove', {
       summary: '删除调度日志',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { ids } = await event.req.json()

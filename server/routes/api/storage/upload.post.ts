@@ -3,7 +3,7 @@ import { resolve } from '~server/container'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/core/constants'
 import { detectUploadContentType, resolveUploadContentType } from '~server/lib/file-signature'
 import { receiveUpload } from '~server/lib/multipart'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { deleteObjects, putObject } from '~server/lib/s3'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { StorageFileService } from '~server/modules/storage/storage-file'
@@ -27,9 +27,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Storage_upload',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'upload', {
       summary: '上传文件',
       // nitro-openapi-schemas 的自动参数缺少描述，这里按旧文档显式给出
       parameters: [
@@ -94,7 +92,7 @@ export default defineValidatedHandler({
         },
       },
       responses: openAPIResponses(storageUploadResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const query = await getValidatedQuery(event, storageUploadQuerySchema())

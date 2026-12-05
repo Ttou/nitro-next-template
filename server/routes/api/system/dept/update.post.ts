@@ -4,7 +4,7 @@ import { sysDept } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { DataScopeService } from '~server/modules/auth/data-scope'
 import { RequestContext } from '~server/modules/auth/request-context'
@@ -26,12 +26,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDept_update',
-      tags: ['SystemDept'],
+    openAPI: openAPIMeta('SystemDept', 'update', {
       summary: '更新部门',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, deptKey, ...remainingFields } = await event.req.json()

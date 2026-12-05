@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
@@ -23,12 +23,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_updateProfile',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'updateProfile', {
       summary: '更新当前用户个人信息',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const currentUser = resolve(RequestContext).requireCurrentUser()

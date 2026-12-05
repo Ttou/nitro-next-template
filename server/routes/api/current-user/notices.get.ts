@@ -3,7 +3,7 @@ import { defineHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { NoticeService } from '~server/modules/notice/notice-service'
 import { currentUserFindNoticesResSchema } from '~shared/dtos'
@@ -11,12 +11,10 @@ import { currentUserFindNoticesResSchema } from '~shared/dtos'
 /** 头部通知角标与最近公告列表 */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_findNotices',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'findNotices', {
       summary: '获取当前用户通知公告',
       responses: openAPIResponses(currentUserFindNoticesResSchema()),
-    },
+    }),
   },
   async handler() {
     const userId = resolve(RequestContext).requireCurrentUser().id

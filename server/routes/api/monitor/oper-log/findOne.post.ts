@@ -4,7 +4,7 @@ import { sysOperLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorOperLog_findOne',
-      tags: ['MonitorOperLog'],
+    openAPI: openAPIMeta('MonitorOperLog', 'findOne', {
       summary: '查询操作日志详情',
       responses: openAPIResponses(findMonitorOperLogDetailResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { id } = await event.req.json()

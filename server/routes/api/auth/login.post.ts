@@ -7,7 +7,7 @@ import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
 import { getClientIp } from '~server/lib/client-ip'
 import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthSecurityService } from '~server/modules/auth/auth-security'
 import { LoginLogService } from '~server/modules/log/login-log'
 import { loginReqSchema } from '~shared/dtos'
@@ -41,12 +41,10 @@ export default defineValidatedHandler({
     LoginLogService.withLoginLog(),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Auth_login',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'login', {
       summary: '登录',
       responses: openAPIResponses({ type: 'string' }, { description: '请求成功，返回登录令牌' }),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

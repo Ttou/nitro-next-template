@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { UserQueryService } from '~server/modules/auth/user-query'
 import { findSystemUserPageReqSchema, findSystemUserPageResSchema } from '~shared/dtos'
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_USER_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemUser_findPage',
-      tags: ['SystemUser'],
+    openAPI: openAPIMeta('SystemUser', 'findPage', {
       summary: '查询系统用户分页列表',
       responses: openAPIResponses(findSystemUserPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     return await resolve(UserQueryService).findPage(await event.req.json())

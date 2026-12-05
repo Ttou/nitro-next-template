@@ -8,8 +8,8 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_POST_IMPORT,
   title: '岗位管理',
   method: 'SystemPostController_importTemplate',
-  operationId: 'SystemPost_importTemplate',
-  tags: ['SystemPost'],
+  tag: 'SystemPost',
+  action: 'importTemplate',
   summary: '导入系统岗位',
   excel: importSystemPostExcel,
 })

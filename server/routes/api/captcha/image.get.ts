@@ -4,7 +4,7 @@ import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { CacheService } from '~server/core/cache'
 import { getClientIp } from '~server/lib/client-ip'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthSecurityService, CAPTCHA_TTL_SECONDS } from '~server/modules/auth/auth-security'
 import { captchaImageResSchema } from '~shared/dtos'
 import { generateId } from '~shared/utils'
@@ -53,12 +53,10 @@ function drawCaptcha() {
 /** 返回验证码图片与标识，答案由登录接口按同一 key 校验 */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'Captcha_image',
-      tags: ['Captcha'],
+    openAPI: openAPIMeta('Captcha', 'image', {
       summary: '图形验证码',
       responses: openAPIResponses(captchaImageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     // 出图要跑 canvas 渲染并写 Redis，不限流等于开放免费算力与存储

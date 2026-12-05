@@ -4,7 +4,7 @@ import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { buildTimeRangeCondition } from '~server/lib/date-range'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findSystemNoticePageReqSchema, findSystemNoticePageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemNotice_findPage',
-      tags: ['SystemNotice'],
+    openAPI: openAPIMeta('SystemNotice', 'findPage', {
       summary: '查询通知公告分页列表',
       responses: openAPIResponses(findSystemNoticePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

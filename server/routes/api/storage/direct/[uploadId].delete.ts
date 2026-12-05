@@ -1,15 +1,13 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { DirectUploadService } from '~server/modules/storage/storage-direct'
 import { storageChunkIdReqSchema } from '~shared/dtos'
 
 /** 取消小文件直传：删除可能已写入的对象并清理会话 */
 export default defineHandler({
   meta: {
-    openAPI: {
-      operationId: 'Storage_directAbort',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'directAbort', {
       summary: '取消小文件直传',
       parameters: [
         {
@@ -26,7 +24,7 @@ export default defineHandler({
         },
       ],
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const parsed = storageChunkIdReqSchema().safeParse({

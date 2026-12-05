@@ -8,8 +8,8 @@ export default defineImportTemplateHandler({
   permission: PermissionEnum.SYSTEM_USER_IMPORT,
   title: '用户管理',
   method: 'SystemUserController_importTemplate',
-  operationId: 'SystemUser_importTemplate',
-  tags: ['SystemUser'],
+  tag: 'SystemUser',
+  action: 'importTemplate',
   summary: '导入系统用户',
   excel: importSystemUserExcel,
 })

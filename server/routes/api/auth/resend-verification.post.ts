@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { getClientIp } from '~server/lib/client-ip'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthMailService } from '~server/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/modules/auth/auth-security'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
@@ -16,12 +16,10 @@ export default defineValidatedHandler({
     body: resendVerificationReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Auth_resendVerification',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'resendVerification', {
       summary: '重发激活邮件',
       responses: openAPIResponses(resendVerificationResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { email } = await event.req.json()

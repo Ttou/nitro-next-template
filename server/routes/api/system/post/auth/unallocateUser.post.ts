@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { unallocateUserForPostReqSchema } from '~shared/dtos'
@@ -24,12 +24,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPostAuth_unallocateUser',
-      tags: ['SystemPostAuth'],
+    openAPI: openAPIMeta('SystemPostAuth', 'unallocateUser', {
       summary: '为岗位取消分配用户',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, ids } = await event.req.json()

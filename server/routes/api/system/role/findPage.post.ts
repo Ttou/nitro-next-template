@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildRoleCondition } from '~server/modules/system/system-list-filters'
 import { findSystemRolePageReqSchema, findSystemRolePageResSchema } from '~shared/dtos'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRole_findPage',
-      tags: ['SystemRole'],
+    openAPI: openAPIMeta('SystemRole', 'findPage', {
       summary: '查询系统角色分页列表',
       responses: openAPIResponses(findSystemRolePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

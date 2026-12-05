@@ -6,7 +6,7 @@ import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { getClientIp } from '~server/lib/client-ip'
 import { bcryptCrypto } from '~server/lib/hash'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthMailService } from '~server/modules/auth/auth-mail'
 import { AuthSecurityService } from '~server/modules/auth/auth-security'
 import { registerReqSchema, registerResSchema } from '~shared/dtos'
@@ -28,12 +28,10 @@ export default defineValidatedHandler({
     body: registerReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Auth_register',
-      tags: ['Auth'],
+    openAPI: openAPIMeta('Auth', 'register', {
       summary: '自助注册',
       responses: openAPIResponses(registerResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const security = resolve(AuthSecurityService)

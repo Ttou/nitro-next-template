@@ -6,7 +6,7 @@ import { CacheService } from '~server/core/cache'
 import { CONFIG_VALUE_MASK, SENSITIVE_CONFIG_KEYS } from '~server/core/constants/config'
 import { ErrorEnum, systemConfigCacheKey } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { OperLogService } from '~server/modules/log/oper-log'
@@ -27,12 +27,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemConfig_update',
-      tags: ['SystemConfig'],
+    openAPI: openAPIMeta('SystemConfig', 'update', {
       summary: '更新系统配置',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, configKey, ...remainingFields } = await event.req.json()

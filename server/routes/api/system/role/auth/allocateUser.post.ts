@@ -4,7 +4,7 @@ import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { allocateUserForRoleReqSchema } from '~shared/dtos'
@@ -24,12 +24,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRoleAuth_allocateUser',
-      tags: ['SystemRoleAuth'],
+    openAPI: openAPIMeta('SystemRoleAuth', 'allocateUser', {
       summary: '为角色分配用户',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, ids } = await event.req.json()

@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getRouterParam, getValidatedQuery, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { UPLOAD_RATE_WINDOW_SECONDS } from '~server/core/constants'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { assertRateLimit } from '~server/lib/rate-limit'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { ChunkUploadService } from '~server/modules/storage/storage-chunk'
@@ -20,9 +20,7 @@ export default defineValidatedHandler({
     query: storageChunkPartQuerySchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'Storage_chunkPartUrl',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'chunkPartUrl', {
       summary: '获取分片预签名上传地址',
       parameters: [
         {
@@ -51,7 +49,7 @@ export default defineValidatedHandler({
         },
       ],
       responses: openAPIResponses(storageChunkPartUrlResSchema()),
-    },
+    }),
   },
   async handler(event) {
     // 每个分片都要单独签发地址，必须按用户限流，避免刷接口签发大量预签名地址

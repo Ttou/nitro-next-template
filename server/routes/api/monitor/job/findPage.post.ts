@@ -4,7 +4,7 @@ import { sysJob } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { nextRunAt } from '~server/lib/cron'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildJobCondition } from '~server/modules/job/job-list-filters'
 import { findMonitorJobPageReqSchema, findMonitorJobPageResSchema } from '~shared/dtos'
@@ -19,12 +19,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJob_findPage',
-      tags: ['MonitorJob'],
+    openAPI: openAPIMeta('MonitorJob', 'findPage', {
       summary: '分页查询定时任务',
       responses: openAPIResponses(findMonitorJobPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

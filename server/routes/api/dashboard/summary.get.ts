@@ -7,7 +7,7 @@ import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sys
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findDashboardSummaryResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -26,12 +26,10 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.DASHBOARD),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Dashboard_summary',
-      tags: ['Dashboard'],
+    openAPI: openAPIMeta('Dashboard', 'summary', {
       summary: '查询仪表盘统计概览',
       responses: openAPIResponses(findDashboardSummaryResSchema()),
-    },
+    }),
   },
   async handler() {
     const startOfToday = dayjs().startOf('day').toDate()

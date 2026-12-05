@@ -4,7 +4,7 @@ import { relRoleDept, relUserDept, sysDept, sysRole, sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { softDeleteKey } from '~server/lib/soft-delete'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { DataScopeService } from '~server/modules/auth/data-scope'
@@ -27,12 +27,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDept_remove',
-      tags: ['SystemDept'],
+    openAPI: openAPIMeta('SystemDept', 'remove', {
       summary: '删除部门',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { ids } = await event.req.json()

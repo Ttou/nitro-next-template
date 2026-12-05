@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildJobLogCondition } from '~server/modules/job/job-list-filters'
 import { findMonitorJobLogPageReqSchema, findMonitorJobLogPageResSchema } from '~shared/dtos'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_JOB_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJobLog_findPage',
-      tags: ['MonitorJobLog'],
+    openAPI: openAPIMeta('MonitorJobLog', 'findPage', {
       summary: '分页查询调度日志',
       responses: openAPIResponses(findMonitorJobLogPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

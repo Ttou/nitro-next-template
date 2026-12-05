@@ -2,7 +2,7 @@ import { defineHandler } from 'nitro/h3'
 import { sysJobLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -18,12 +18,10 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJobLog_clear',
-      tags: ['MonitorJobLog'],
+    openAPI: openAPIMeta('MonitorJobLog', 'clear', {
       summary: '清空调度日志',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler() {
     await resolve(Database).client.delete(sysJobLog)

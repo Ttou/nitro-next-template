@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { UserQueryService } from '~server/modules/auth/user-query'
 import { findUnallocatedUserPageForPostReqSchema, findUnallocatedUserPageForPostResSchema } from '~shared/dtos'
@@ -19,12 +19,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPostAuth_findUnallocatedUserPage',
-      tags: ['SystemPostAuth'],
+    openAPI: openAPIMeta('SystemPostAuth', 'findUnallocatedUserPage', {
       summary: '查询岗位未分配用户分页',
       responses: openAPIResponses(findUnallocatedUserPageForPostResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

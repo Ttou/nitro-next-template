@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { CacheService } from '~server/core/cache'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorCache_findPage',
-      tags: ['MonitorCache'],
+    openAPI: openAPIMeta('MonitorCache', 'findPage', {
       summary: '查询缓存列表',
       responses: openAPIResponses(findMonitorCachePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { key, page, pageSize } = await event.req.json()

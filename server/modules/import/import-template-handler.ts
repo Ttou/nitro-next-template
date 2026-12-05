@@ -5,7 +5,7 @@ import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { MAX_IMPORT_SIZE } from '~server/core/constants'
 import { receiveUpload } from '~server/lib/multipart'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { ExcelService } from '~server/modules/excel/excel-service'
@@ -22,8 +22,8 @@ interface ImportTemplateHandlerOptions {
   title: string
   /** 操作日志方法名 */
   method: string
-  operationId: string
-  tags: string[]
+  tag: string
+  action: string
   summary: string
   excel: () => IExcelDefinition
 }
@@ -44,9 +44,7 @@ export function defineImportTemplateHandler(options: ImportTemplateHandlerOption
       }),
     ],
     meta: {
-      openAPI: {
-        operationId: options.operationId,
-        tags: options.tags,
+      openAPI: openAPIMeta(options.tag, options.action, {
         summary: options.summary,
         requestBody: {
           required: true,
@@ -65,7 +63,7 @@ export function defineImportTemplateHandler(options: ImportTemplateHandlerOption
           },
         },
         responses: openAPIResponses(importTaskStartResSchema()),
-      },
+      }),
     },
     async handler(event) {
       const file = await receiveUpload(event, {

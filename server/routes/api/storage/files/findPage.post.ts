@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { StorageFileService } from '~server/modules/storage/storage-file'
 import { findStorageFilePageReqSchema, findStorageFilePageResSchema } from '~shared/dtos'
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Storage_findPage',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'findPage', {
       summary: '查询存储文件分页列表',
       responses: openAPIResponses(findStorageFilePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     return await resolve(StorageFileService).findPage(await event.req.json())

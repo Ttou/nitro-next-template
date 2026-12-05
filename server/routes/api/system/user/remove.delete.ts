@@ -4,7 +4,7 @@ import { sysUser } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { softDeleteKey } from '~server/lib/soft-delete'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { DataScopeService } from '~server/modules/auth/data-scope'
@@ -28,12 +28,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemUser_remove',
-      tags: ['SystemUser'],
+    openAPI: openAPIMeta('SystemUser', 'remove', {
       summary: '删除系统用户',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { ids } = await event.req.json()

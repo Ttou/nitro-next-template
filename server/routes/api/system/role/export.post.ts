@@ -2,7 +2,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportSystemRoleExcel } from '~server/modules/excel/definitions/role'
 
@@ -26,12 +26,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRole_export',
-      tags: ['SystemRole'],
+    openAPI: openAPIMeta('SystemRole', 'export', {
       summary: '导出系统角色',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

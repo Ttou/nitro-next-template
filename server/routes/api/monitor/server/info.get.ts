@@ -7,7 +7,7 @@ import { defineHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
 import { RedisClient } from '~server/core/redis'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -89,12 +89,10 @@ export default defineHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_SERVER),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorServer_info',
-      tags: ['MonitorServer'],
+    openAPI: openAPIMeta('MonitorServer', 'info', {
       summary: '查询服务器运行状态',
       responses: openAPIResponses(findMonitorServerInfoResSchema()),
-    },
+    }),
   },
   async handler() {
     const [redis, mysql] = await Promise.all([

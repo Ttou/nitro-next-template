@@ -2,7 +2,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { OperLogService } from '~server/modules/log/oper-log'
@@ -24,12 +24,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemNotice_create',
-      tags: ['SystemNotice'],
+    openAPI: openAPIMeta('SystemNotice', 'create', {
       summary: '创建通知公告',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

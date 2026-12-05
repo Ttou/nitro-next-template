@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { verifyBcrypt } from '~server/lib/hash'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     body: verifyCurrentUserPasswordReqSchema(),
   },
   meta: {
-    openAPI: {
-      operationId: 'CurrentUser_verifyPassword',
-      tags: ['CurrentUser'],
+    openAPI: openAPIMeta('CurrentUser', 'verifyPassword', {
       summary: '校验当前用户密码（锁屏解锁）',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const currentUser = resolve(RequestContext).requireCurrentUser()

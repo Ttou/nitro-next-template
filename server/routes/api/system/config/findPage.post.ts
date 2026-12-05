@@ -4,7 +4,7 @@ import { sysConfig } from '~db/schema'
 import { resolve } from '~server/container'
 import { maskConfigValue } from '~server/core/constants/config'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildConfigCondition } from '~server/modules/system/system-list-filters'
 import { findSystemConfigPageReqSchema, findSystemConfigPageResSchema } from '~shared/dtos'
@@ -19,12 +19,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_CONFIG_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemConfig_findPage',
-      tags: ['SystemConfig'],
+    openAPI: openAPIMeta('SystemConfig', 'findPage', {
       summary: '查询系统配置分页列表',
       responses: openAPIResponses(findSystemConfigPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { UserQueryService } from '~server/modules/auth/user-query'
 import { exportSystemUserExcel } from '~server/modules/excel/definitions/user'
@@ -24,12 +24,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemUser_export',
-      tags: ['SystemUser'],
+    openAPI: openAPIMeta('SystemUser', 'export', {
       summary: '导出系统用户',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { data } = await resolve(UserQueryService).findPage(await event.req.json())

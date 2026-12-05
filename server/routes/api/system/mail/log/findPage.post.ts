@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { MailLogService } from '~server/modules/mail/mail-log'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
@@ -15,12 +15,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemMail_findPage',
-      tags: ['SystemMail'],
+    openAPI: openAPIMeta('SystemMail', 'findPage', {
       summary: '分页查询邮件日志',
       responses: openAPIResponses(findSystemMailLogPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

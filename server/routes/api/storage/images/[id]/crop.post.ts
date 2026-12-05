@@ -1,6 +1,6 @@
 import { defineValidatedHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { StorageFileService } from '~server/modules/storage/storage-file'
 import { storageFileUrlReqSchema, storageImageCropReqSchema, storageUploadResSchema } from '~shared/dtos'
@@ -19,9 +19,7 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Storage_cropImage',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'cropImage', {
       summary: '裁剪图片',
       parameters: [
         {
@@ -38,7 +36,7 @@ export default defineValidatedHandler({
         },
       ],
       responses: openAPIResponses(storageUploadResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const parsed = storageFileUrlReqSchema().safeParse({

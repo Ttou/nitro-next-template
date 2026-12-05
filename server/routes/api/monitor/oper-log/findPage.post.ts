@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildOperLogCondition } from '~server/modules/log/log-list-filters'
 import { findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema } from '~shared/dtos'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorOperLog_findPage',
-      tags: ['MonitorOperLog'],
+    openAPI: openAPIMeta('MonitorOperLog', 'findPage', {
       summary: '分页查询操作日志',
       responses: openAPIResponses(findMonitorOperLogPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

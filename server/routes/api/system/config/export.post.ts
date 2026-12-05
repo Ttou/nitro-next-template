@@ -3,7 +3,7 @@ import { sysConfig } from '~db/schema'
 import { resolve } from '~server/container'
 import { maskConfigValue } from '~server/core/constants/config'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportSystemConfigExcel } from '~server/modules/excel/definitions/config'
 
@@ -27,12 +27,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemConfig_export',
-      tags: ['SystemConfig'],
+    openAPI: openAPIMeta('SystemConfig', 'export', {
       summary: '导出系统配置',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

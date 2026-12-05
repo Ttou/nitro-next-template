@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { MailDispatchService } from '~server/modules/mail/mail-dispatch'
@@ -21,12 +21,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemMail_test',
-      tags: ['SystemMail'],
+    openAPI: openAPIMeta('SystemMail', 'test', {
       summary: '发送测试邮件',
       responses: openAPIResponses(sendTestMailResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { to } = await event.req.json()

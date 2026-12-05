@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { MailLogService } from '~server/modules/mail/mail-log'
@@ -21,12 +21,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemMail_remove',
-      tags: ['SystemMail'],
+    openAPI: openAPIMeta('SystemMail', 'remove', {
       summary: '删除邮件日志',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

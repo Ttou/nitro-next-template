@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { unallocateUserForRoleReqSchema } from '~shared/dtos'
@@ -24,12 +24,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemRoleAuth_unallocateUser',
-      tags: ['SystemRoleAuth'],
+    openAPI: openAPIMeta('SystemRoleAuth', 'unallocateUser', {
       summary: '为角色取消分配用户',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, ids } = await event.req.json()

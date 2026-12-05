@@ -1,6 +1,6 @@
 import { defineHandler, getRouterParam, HTTPError } from 'nitro/h3'
 import { resolve } from '~server/container'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { OperLogService } from '~server/modules/log/oper-log'
 import { ChunkUploadService } from '~server/modules/storage/storage-chunk'
 import { storageChunkIdReqSchema, storageUploadResSchema } from '~shared/dtos'
@@ -16,9 +16,7 @@ export default defineHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'Storage_chunkComplete',
-      tags: ['Storage'],
+    openAPI: openAPIMeta('Storage', 'chunkComplete', {
       summary: '合并分片',
       parameters: [
         {
@@ -35,7 +33,7 @@ export default defineHandler({
         },
       ],
       responses: openAPIResponses(storageUploadResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const parsed = storageChunkIdReqSchema().safeParse({

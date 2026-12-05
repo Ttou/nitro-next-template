@@ -7,7 +7,7 @@ import { Database } from '~server/core/database'
 import { LoggerService } from '~server/core/logger'
 import { MailerService } from '~server/core/mailer'
 import { bcryptCrypto } from '~server/lib/hash'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { OperLogService } from '~server/modules/log/oper-log'
@@ -30,12 +30,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemUser_create',
-      tags: ['SystemUser'],
+    openAPI: openAPIMeta('SystemUser', 'create', {
       summary: '创建系统用户',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { userName, email, roleIds, deptIds, postIds, ...remainingFields } = await event.req.json()

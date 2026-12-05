@@ -4,7 +4,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { assertValidCron } from '~server/lib/cron'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { RequestContext } from '~server/modules/auth/request-context'
 import { findJobTask } from '~server/modules/job/job-tasks'
@@ -28,12 +28,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorJob_create',
-      tags: ['MonitorJob'],
+    openAPI: openAPIMeta('MonitorJob', 'create', {
       summary: '创建定时任务',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const dto = await event.req.json()

@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildPostCondition } from '~server/modules/system/system-list-filters'
 import { findSystemPostPageReqSchema, findSystemPostPageResSchema } from '~shared/dtos'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_POST_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemPost_findPage',
-      tags: ['SystemPost'],
+    openAPI: openAPIMeta('SystemPost', 'findPage', {
       summary: '查询岗位分页列表',
       responses: openAPIResponses(findSystemPostPageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

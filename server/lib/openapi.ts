@@ -1,5 +1,31 @@
+import type { NitroRouteMeta } from 'nitro/types'
 import type { z } from 'zod'
 import { createSchema } from 'zod-openapi'
+
+/** 路由级 OpenAPI operation 定义 */
+type IOpenAPIOperation = NonNullable<NitroRouteMeta['openAPI']>
+
+/**
+ * 构造路由 OpenAPI 元数据
+ *
+ * operationId 统一为 `{tag}_{action}`、tags 统一为 `[tag]`，
+ * 避免每个路由重复手写且出现大小写、拼写不一致。
+ *
+ * @param tag 分组标签，如 `SystemRoleAuth`
+ * @param action 操作名，如 `findPage`
+ * @param operation 其余 operation 字段（summary、responses、requestBody 等）
+ */
+export function openAPIMeta(
+  tag: string,
+  action: string,
+  operation: Omit<IOpenAPIOperation, 'operationId' | 'tags'> = {},
+): IOpenAPIOperation {
+  return {
+    operationId: `${tag}_${action}`,
+    tags: [tag],
+    ...operation,
+  }
+}
 
 /**
  * 递归去掉 `additionalProperties`

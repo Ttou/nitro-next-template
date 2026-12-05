@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { buildDictTypeCondition } from '~server/modules/system/system-list-filters'
 import { findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema } from '~shared/dtos'
@@ -18,12 +18,10 @@ export default defineValidatedHandler({
     AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemDictType_findPage',
-      tags: ['SystemDictType'],
+    openAPI: openAPIMeta('SystemDictType', 'findPage', {
       summary: '查询字典类型分页列表',
       responses: openAPIResponses(findSystemDictTypePageResSchema()),
-    },
+    }),
   },
   async handler(event) {
     const { page, pageSize, ...remainingFields } = await event.req.json()

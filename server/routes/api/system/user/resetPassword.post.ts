@@ -5,7 +5,7 @@ import { resolve } from '~server/container'
 import { ErrorEnum } from '~server/core/constants/enums'
 import { Database } from '~server/core/database'
 import { XltAuth } from '~server/core/xlt'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { DataScopeService } from '~server/modules/auth/data-scope'
 import { PasswordPolicyService } from '~server/modules/auth/password-policy'
@@ -33,12 +33,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'SystemUser_resetPassword',
-      tags: ['SystemUser'],
+    openAPI: openAPIMeta('SystemUser', 'resetPassword', {
       summary: '重置系统用户密码',
       responses: openAPIResponses(),
-    },
+    }),
   },
   async handler(event) {
     const { id, password } = await event.req.json()

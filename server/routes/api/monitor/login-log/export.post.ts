@@ -3,7 +3,7 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { resolve } from '~server/container'
 import { Database } from '~server/core/database'
-import { openAPIResponses } from '~server/lib/openapi'
+import { openAPIMeta, openAPIResponses } from '~server/lib/openapi'
 import { AuthGuard } from '~server/modules/auth/auth-guard'
 import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log'
 
@@ -27,12 +27,10 @@ export default defineValidatedHandler({
     }),
   ],
   meta: {
-    openAPI: {
-      operationId: 'MonitorLoginLog_export',
-      tags: ['MonitorLoginLog'],
+    openAPI: openAPIMeta('MonitorLoginLog', 'export', {
       summary: '导出登录日志',
       responses: openAPIResponses({ type: 'string', format: 'binary' }, { contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
-    },
+    }),
   },
   async handler(event) {
     const { page: _page, pageSize: _pageSize, ...remainingFields } = await event.req.json()
