@@ -1,4 +1,5 @@
 import type { InfraProvider } from '~server/lib/provider-registry'
+import type { AppConfig } from './config'
 import { Queue } from 'bullmq'
 import { QueueForRegister, QueueNameEnum } from '~server/constants'
 import { createLogger } from '~server/lib/logger'
@@ -9,7 +10,11 @@ const logger = createLogger('queue')
 
 /** 统一队列连接：同一 `${appName}:bull` 前缀与同一 Redis，生产方与消费者共用 */
 export function getBullConnection() {
-  const { redis } = getConfig()
+  return buildBullConnection(getConfig())
+}
+
+function buildBullConnection(config: AppConfig) {
+  const { redis } = config
 
   return {
     host: redis.host,
@@ -22,7 +27,11 @@ export function getBullConnection() {
 }
 
 export function getBullPrefix() {
-  return `${getConfig().appName}:bull`
+  return buildBullPrefix(getConfig())
+}
+
+function buildBullPrefix(config: AppConfig) {
+  return `${config.appName}:bull`
 }
 
 const defaultJobOptions = new Map(
@@ -32,10 +41,10 @@ const defaultJobOptions = new Map(
 /** 队列共享同一 Redis，断线期间只提示一次，避免每个队列重复刷屏 */
 let connectionErrorLogged = false
 
-function createQueue(name: string) {
+function createQueue(name: string, config: AppConfig) {
   const queue = new Queue(name, {
-    prefix: getBullPrefix(),
-    connection: getBullConnection(),
+    prefix: buildBullPrefix(config),
+    connection: buildBullConnection(config),
     defaultJobOptions: defaultJobOptions.get(name),
   })
 
@@ -58,15 +67,16 @@ interface Queues {
   job: Queue
 }
 
-export const queuesProvider: InfraProvider<Queues> = {
+export const queuesProvider: InfraProvider<Queues, { config: AppConfig }> = {
+  key: 'queues',
   name: 'BullMQ',
   order: 40,
-  create() {
+  create({ config }) {
     return {
-      operLog: createQueue(QueueNameEnum.OPER_LOG),
-      loginLog: createQueue(QueueNameEnum.LOGIN_LOG),
-      mail: createQueue(QueueNameEnum.MAIL),
-      job: createQueue(QueueNameEnum.JOB),
+      operLog: createQueue(QueueNameEnum.OPER_LOG, config),
+      loginLog: createQueue(QueueNameEnum.LOGIN_LOG, config),
+      mail: createQueue(QueueNameEnum.MAIL, config),
+      job: createQueue(QueueNameEnum.JOB, config),
     }
   },
   dispose: async (queues) => {

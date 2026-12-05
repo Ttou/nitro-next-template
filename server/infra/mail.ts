@@ -1,5 +1,6 @@
 import type { Mailer } from '~server/lib/mail/mailer'
 import type { InfraProvider } from '~server/lib/provider-registry'
+import type { AppConfig } from './config'
 import { isAbsolute, resolve } from 'node:path'
 import { cwd } from 'node:process'
 import { APP_ENV, AppEnvEnum } from '~server/constants/enums'
@@ -10,8 +11,8 @@ import { LogMailTransport, SmtpMailTransport } from '~server/lib/mail/transport'
 import { resolveInfra } from '~server/lib/provider-registry'
 import { getConfig } from './config'
 
-function createTransport() {
-  const { mail } = getConfig()
+function createTransport(config: AppConfig) {
+  const { mail } = config
 
   if (mail.transport === 'log') {
     return new LogMailTransport()
@@ -22,8 +23,8 @@ function createTransport() {
   return new SmtpMailTransport(mail.smtp)
 }
 
-function createMailer(): Mailer {
-  const { mail } = getConfig()
+function createMailer(config: AppConfig): Mailer {
+  const { mail } = config
   const templateDir = isAbsolute(mail.templateDir)
     ? mail.templateDir
     : resolve(cwd(), mail.templateDir)
@@ -38,16 +39,17 @@ function createMailer(): Mailer {
   return new MailerImpl({
     from: mail.from,
     replyTo: mail.replyTo,
-    transport: createTransport(),
+    transport: createTransport(config),
     renderer,
   })
 }
 
 /** 邮件单例：传输层与模板渲染器随进程常驻 */
-export const mailProvider: InfraProvider<Mailer> = {
+export const mailProvider: InfraProvider<Mailer, { config: AppConfig }> = {
+  key: 'mail',
   name: 'Mail',
   order: 60,
-  create: createMailer,
+  create: ({ config }) => createMailer(config),
   dispose: mailer => mailer.close(),
 }
 

@@ -260,7 +260,8 @@ function envOverrides(): Record<string, unknown> {
   return pruneEmptyObjects(overrides)
 }
 
-export const configProvider: InfraProvider<AppConfig> = {
+export const configProvider: InfraProvider<AppConfig, Record<string, never>> = {
+  key: 'config',
   name: 'Config',
   order: 0,
   async create() {

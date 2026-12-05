@@ -1,8 +1,8 @@
 import type { InfraProvider } from '~server/lib/provider-registry'
+import type { AppConfig } from './config'
 import { Redis } from 'ioredis'
 import { createLogger } from '~server/lib/logger'
 import { resolveInfra } from '~server/lib/provider-registry'
-import { getConfig } from './config'
 
 const logger = createLogger('redis')
 
@@ -10,11 +10,12 @@ const logger = createLogger('redis')
 let connectionErrorLogged = false
 
 /** h3 侧 ioredis 单例：令牌存储、缓存与队列共用同一连接配置 */
-export const redisProvider: InfraProvider<Redis> = {
+export const redisProvider: InfraProvider<Redis, { config: AppConfig }> = {
+  key: 'redis',
   name: 'Redis',
   order: 20,
-  create() {
-    const { redis } = getConfig()
+  create({ config }) {
+    const { redis } = config
     const client = new Redis({
       host: redis.host,
       port: redis.port,

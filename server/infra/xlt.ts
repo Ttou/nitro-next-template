@@ -1,10 +1,10 @@
 import type { StpInterface, XltInstance } from '@xlt-token/core'
+import type { Redis } from 'ioredis'
 import type { InfraProvider } from '~server/lib/provider-registry'
 import { createXltInstance } from '@xlt-token/core'
 import { IORedisStore } from '@xlt-token/store-redis'
 import { resolveInfra } from '~server/lib/provider-registry'
 import { getCurrentUser } from '~server/modules/auth/context'
-import { getRedisClient } from './redis'
 
 /** 权限与角色均取当前请求的 ALS 快照，不再按 loginId 回查数据库 */
 const stpInterface: StpInterface = {
@@ -16,10 +16,11 @@ const stpInterface: StpInterface = {
   },
 }
 
-export const xltProvider: InfraProvider<XltInstance> = {
+export const xltProvider: InfraProvider<XltInstance, { redis: Redis }> = {
+  key: 'xlt',
   name: 'XLT',
   order: 50,
-  create() {
+  create({ redis }) {
     /**
      * 不指定 strategy，默认使用 UuidStrategy 的不透明令牌：
      * 历史上签发的就是 UUID 令牌，沿用同一策略以保持已有令牌兼容。
@@ -41,7 +42,7 @@ export const xltProvider: InfraProvider<XltInstance> = {
           },
         },
       },
-      store: new IORedisStore(getRedisClient()),
+      store: new IORedisStore(redis),
       stpInterface,
     })
   },
