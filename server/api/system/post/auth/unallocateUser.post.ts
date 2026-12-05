@@ -2,8 +2,8 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserPost } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses, openAPIValidatedSchema } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { unallocateUserForPostReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: openAPIValidatedSchema(unallocateUserForPostReqSchema()),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER),
+    AuthGuard.permission(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER),
     operLog({
       title: '岗位分配用户',
       businessType: OperLogBusinessTypeEnum.GRANT,

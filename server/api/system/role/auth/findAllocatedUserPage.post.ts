@@ -1,10 +1,11 @@
 import { count, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { relUserRole, sysUser } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { UserQueryService } from '~server/container/modules/auth/user-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
-import { buildAllocatedUserCondition } from '~server/modules/auth/user-query'
 import { findAllocatedUserPageForRoleReqSchema, findAllocatedUserPageForRoleResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -14,7 +15,7 @@ export default defineValidatedHandler({
     body: findAllocatedUserPageForRoleReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE),
   ],
   meta: {
     openAPI: {
@@ -28,7 +29,7 @@ export default defineValidatedHandler({
     const { page, pageSize, ...rest } = await event.req.json()
 
     // 条件只构造一次，列表与 count 共用；是否已关联用子查询表达，省掉一次预查询
-    const buildCondition = buildAllocatedUserCondition({
+    const buildCondition = resolve(UserQueryService).buildAllocatedCondition({
       userName: rest.userName,
       nickName: rest.nickName,
       allocatedUsers: getDb()

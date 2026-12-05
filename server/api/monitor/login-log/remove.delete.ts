@@ -2,8 +2,8 @@ import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
+    AuthGuard.permission(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE),
     operLog({
       title: '登录日志',
       businessType: OperLogBusinessTypeEnum.DELETE,

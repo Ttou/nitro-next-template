@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findStorageFilePage } from '~server/modules/storage/storage'
 import { findStorageFilePageReqSchema, findStorageFilePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -11,7 +11,7 @@ export default defineValidatedHandler({
     body: findStorageFilePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE),
   ],
   meta: {
     openAPI: {

@@ -1,7 +1,7 @@
 import { defineValidatedHandler, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { getAppCache } from '~server/modules/system/cache'
 import { findMonitorCacheByKeyReqSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     query: findMonitorCacheByKeyReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY),
+    AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY),
   ],
   meta: {
     openAPI: {

@@ -2,8 +2,8 @@ import { desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysLoginLog } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { exportMonitorLoginLogExcel } from '~server/modules/excel/definitions/login-log.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { buildLoginLogCondition } from '~server/modules/log/list-query'
@@ -17,7 +17,7 @@ export default defineValidatedHandler({
     body: findMonitorLoginLogPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
+    AuthGuard.permission(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT),
     operLog({
       title: '登录日志',
       businessType: OperLogBusinessTypeEnum.EXPORT,

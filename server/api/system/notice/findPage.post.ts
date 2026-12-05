@@ -2,8 +2,8 @@ import { and, count, desc, eq, gte, like, lte } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findSystemNoticePageReqSchema, findSystemNoticePageResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -13,7 +13,7 @@ export default defineValidatedHandler({
     body: findSystemNoticePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE),
   ],
   meta: {
     openAPI: {

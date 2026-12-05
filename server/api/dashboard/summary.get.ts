@@ -6,8 +6,8 @@ import { defineHandler } from 'nitro/h3'
 import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sysUser } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findDashboardSummaryResSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -25,7 +25,7 @@ async function countRows(table: MySqlTable, where?: SQL) {
 /** 汇总运营概览：实体数量、在线人数、当日登录/操作次数与最近 8 条登录记录 */
 export default defineHandler({
   middleware: [
-    permission(PermissionEnum.DASHBOARD),
+    AuthGuard.permission(PermissionEnum.DASHBOARD),
   ],
   meta: {
     openAPI: {

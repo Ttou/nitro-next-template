@@ -1,6 +1,7 @@
 import { defineHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { openAPIResponses } from '~server/lib/openapi'
-import { isRegisterEnabled } from '~server/modules/auth/auth'
 import { authRegisterOptionsResSchema } from '~shared/dtos'
 
 /** 返回自助注册开关，前端据此决定是否展示注册入口 */
@@ -15,7 +16,7 @@ export default defineHandler({
   },
   async handler() {
     return {
-      enabled: await isRegisterEnabled(),
+      enabled: await resolve(AuthSecurityService).isRegisterEnabled(),
     }
   },
 })

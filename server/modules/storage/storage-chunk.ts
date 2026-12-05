@@ -5,10 +5,11 @@ import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
+import { resolve } from '~server/container'
 import { getConfig } from '~server/container/infra/config'
 import { getRedisClient } from '~server/container/infra/redis'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { abortMultipart, completeMultipart, createMultipart, deleteObjects, listMultipartParts, presignUploadPart } from '~server/lib/s3'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { findReusableFile, registerUpload, toUploadResult } from '~server/modules/storage/storage'
 import { detectUploadContentType, readObjectHead, resolveUploadContentType } from '~server/modules/storage/storage-content'
 import { generateId } from '~shared/utils'
@@ -56,7 +57,7 @@ function fingerprintKey(ownerId: string, fingerprint: string) {
  * 否则中止旧会话后新建上传任务。
  */
 export async function initChunkUpload(dto: StorageChunkInitReqDto): Promise<StorageChunkSessionResDto> {
-  const ownerId = requireCurrentUser().id
+  const ownerId = resolve(RequestContext).requireCurrentUser().id
   const fpKey = fingerprintKey(ownerId, dto.fingerprint)
   const existingId = await getRedisClient().get(fpKey)
   const existing = existingId
@@ -285,7 +286,7 @@ async function assertOwnedSession(uploadId: string) {
     })
   }
 
-  if (session.ownerId !== requireCurrentUser().id) {
+  if (session.ownerId !== resolve(RequestContext).requireCurrentUser().id) {
     throw new HTTPError({
       status: 400,
       message: '无权操作该上传会话',

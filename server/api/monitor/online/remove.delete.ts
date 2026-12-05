@@ -1,7 +1,7 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_ONLINE_REMOVE),
+    AuthGuard.permission(PermissionEnum.MONITOR_ONLINE_REMOVE),
     operLog({
       title: '在线用户',
       businessType: OperLogBusinessTypeEnum.FORCE,

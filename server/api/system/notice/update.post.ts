@@ -2,10 +2,11 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { publishNoticeChange } from '~server/modules/notice/notice-stream'
 import { updateSystemNoticeReqSchema } from '~shared/dtos'
@@ -17,7 +18,7 @@ export default defineValidatedHandler({
     body: updateSystemNoticeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_NOTICE_UPDATE),
     operLog({
       title: '通知公告',
       businessType: OperLogBusinessTypeEnum.UPDATE,
@@ -54,7 +55,7 @@ export default defineValidatedHandler({
       .update(sysNotice)
       .set({
         ...rest,
-        updateBy: requireCurrentUser().userName,
+        updateBy: resolve(RequestContext).requireCurrentUser().userName,
       })
       .where(eq(sysNotice.id, id))
 

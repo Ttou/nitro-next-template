@@ -2,8 +2,8 @@ import { count } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysRole } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { buildRoleCondition } from '~server/modules/system/list-query'
 import { findSystemRolePageReqSchema, findSystemRolePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: findSystemRolePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE),
   ],
   meta: {
     openAPI: {

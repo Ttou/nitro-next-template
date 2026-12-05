@@ -1,6 +1,6 @@
 import { defineHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { jobTaskOptions } from '~server/modules/job/tasks'
 import { findMonitorJobTaskOptionsResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -8,7 +8,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 可调度的内置任务处理器选项 */
 export default defineHandler({
   middleware: [
-    permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
     openAPI: {

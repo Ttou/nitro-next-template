@@ -2,12 +2,13 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
+import { RequestContext } from '~server/container/modules/auth/request-context'
+import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { bcryptCrypto, verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot } from '~server/modules/auth/guards'
-import { assertPasswordNotReused, recordPasswordChange } from '~server/modules/auth/password-policy'
 import { operLog } from '~server/modules/log/oper-log'
 import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum } from '~shared/enums'
@@ -33,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const currentUser = requireCurrentUser()
+    const currentUser = resolve(RequestContext).requireCurrentUser()
     const { oldPassword, newPassword } = await event.req.json()
 
     const [oldRecord] = await getDb()
@@ -64,7 +65,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await assertPasswordNotReused(oldRecord, newPassword)
+    await resolve(PasswordPolicyService).assertNotReused(oldRecord, newPassword)
 
     const oldPasswordHash = oldRecord.password
     const password = await bcryptCrypto(newPassword)
@@ -79,10 +80,10 @@ export default defineValidatedHandler({
         })
         .where(eq(sysUser.id, oldRecord.id))
 
-      await recordPasswordChange(tx, oldRecord.id, oldPasswordHash)
+      await resolve(PasswordPolicyService).recordChange(tx, oldRecord.id, oldPasswordHash)
     })
 
     // 密码更新时间已变，快照里的 passwordExpired 必须立即刷新，否则本次会话仍会被判定过期
-    invalidateUserSnapshot(oldRecord.id)
+    resolve(UserSnapshotService).invalidate(oldRecord.id)
   },
 })

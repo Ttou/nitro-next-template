@@ -1,8 +1,9 @@
 import { Readable } from 'node:stream'
 import { defineHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { importSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
 import { getExcelHeaders, readExcelRows } from '~server/modules/excel/io'
 import { createImportTask } from '~server/modules/import/import-task'
@@ -16,7 +17,7 @@ const MAX_IMPORT_SIZE = 10 * 1024 * 1024
 /** 上传并解析用户模板，暂存为导入任务，后续由 SSE 接口分批落库 */
 export default defineHandler({
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_IMPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_IMPORT),
     operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.IMPORT,
@@ -58,7 +59,7 @@ export default defineHandler({
       'user',
       rows,
       getExcelHeaders(excel),
-      requireCurrentUser().id,
+      resolve(RequestContext).requireCurrentUser().id,
     )
 
     return { taskId }

@@ -1,9 +1,10 @@
 import { and, count, desc, eq, exists, like, notExists } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, getReadNoticeIds, publishedNoticeWhere, readNoticeSubquery } from '~server/modules/notice/notices'
 import { findCurrentUserNoticePageReqSchema, findCurrentUserNoticePageResSchema } from '~shared/dtos'
 
@@ -21,7 +22,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const userId = requireCurrentUser().id
+    const userId = resolve(RequestContext).requireCurrentUser().id
     const { page, pageSize, noticeTitle, noticeType, isRead } = await event.req.json()
     const readIds = await getReadNoticeIds(userId)
     const readSubquery = readNoticeSubquery(userId)

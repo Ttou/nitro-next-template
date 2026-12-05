@@ -1,7 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { UserQueryService } from '~server/container/modules/auth/user-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
-import { findUsersPage } from '~server/modules/auth/user-query'
 import { exportSystemUserExcel } from '~server/modules/excel/definitions/user.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -14,7 +15,7 @@ export default defineValidatedHandler({
     body: findSystemUserPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_EXPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_EXPORT),
     operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,
@@ -30,7 +31,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const { data } = await findUsersPage(await event.req.json())
+    const { data } = await resolve(UserQueryService).findPage(await event.req.json())
 
     return await exportExcel(event, exportSystemUserExcel(), data)
   },

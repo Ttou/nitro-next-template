@@ -1,9 +1,10 @@
 import { and, inArray, sql } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysNotice, sysNoticeRead } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { countUnreadNotices, publishedNoticeWhere } from '~server/modules/notice/notices'
 import { readCurrentUserNoticesReqSchema, readCurrentUserNoticesResSchema } from '~shared/dtos'
 
@@ -21,7 +22,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const userId = requireCurrentUser().id
+    const userId = resolve(RequestContext).requireCurrentUser().id
     const { all, ids } = await event.req.json()
 
     // insert ... select 在库内直接生成已读记录，避免把公告 ID 拉回应用层逐条插入

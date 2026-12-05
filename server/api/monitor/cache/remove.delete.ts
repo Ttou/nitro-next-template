@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { deleteAppCache } from '~server/modules/system/cache'
 import { removeMonitorCacheReqSchema } from '~shared/dtos'
@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: removeMonitorCacheReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_CACHE_REMOVE),
+    AuthGuard.permission(PermissionEnum.MONITOR_CACHE_REMOVE),
     operLog({
       title: '缓存监控',
       businessType: OperLogBusinessTypeEnum.DELETE,

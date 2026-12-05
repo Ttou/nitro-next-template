@@ -3,8 +3,8 @@ import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { allocateUserForRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: allocateUserForRoleReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER),
     operLog({
       title: '角色分配用户',
       businessType: OperLogBusinessTypeEnum.GRANT,

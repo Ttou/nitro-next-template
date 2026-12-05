@@ -2,10 +2,11 @@ import { and, count, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleDept, relUserDept, sysDept, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -16,7 +17,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DEPT_REMOVE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_REMOVE),
     operLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
@@ -102,7 +103,7 @@ export default defineValidatedHandler({
       .update(sysDept)
       .set({
         isDelete: YesOrNoEnum.YES,
-        updateBy: requireCurrentUser().userName,
+        updateBy: resolve(RequestContext).requireCurrentUser().userName,
       })
       .where(inArray(sysDept.id, deptIds))
   },

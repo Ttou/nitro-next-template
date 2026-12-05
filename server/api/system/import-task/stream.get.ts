@@ -1,8 +1,9 @@
 import type { ImportFailureRow } from '~shared/utils'
 import { defineHandler, EventStream, getQuery, HTTPError } from 'nitro/h3'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { logger } from '~server/lib/logger'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { consumeImportTask, IMPORT_TASK_CHUNK_SIZE } from '~server/modules/import/import-task'
 import { runImportChunk } from '~server/modules/import/importers'
 
@@ -19,7 +20,7 @@ const HEARTBEAT_INTERVAL = 15_000
 export default defineHandler({
   async handler(event) {
     const taskId = String(getQuery<{ taskId?: string }>(event).taskId ?? '')
-    const task = await consumeImportTask(taskId, requireCurrentUser().id)
+    const task = await consumeImportTask(taskId, resolve(RequestContext).requireCurrentUser().id)
 
     if (!task) {
       throw new HTTPError({

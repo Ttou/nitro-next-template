@@ -2,10 +2,11 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictData, sysDictType } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { deleteAppCache } from '~server/modules/system/cache'
 import { removeReqSchema } from '~shared/dtos'
@@ -17,7 +18,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE),
     operLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.DELETE,
@@ -34,7 +35,7 @@ export default defineValidatedHandler({
   },
   async handler(event) {
     const { ids } = await event.req.json()
-    const updateBy = requireCurrentUser().userName
+    const updateBy = resolve(RequestContext).requireCurrentUser().userName
     const oldDictTypeRecords = await getDb()
       .select({ id: sysDictType.id, dictType: sysDictType.dictType })
       .from(sysDictType)

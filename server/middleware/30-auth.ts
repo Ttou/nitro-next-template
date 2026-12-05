@@ -1,5 +1,5 @@
 import type { H3Event } from 'nitro/h3'
-import { requireLogin } from '~server/modules/auth/guards'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 
 /** 无需登录即可访问的接口；其余 /api 路由默认要求登录 */
 const PUBLIC_PATHS = new Set([
@@ -20,7 +20,7 @@ const PUBLIC_PREFIXES = [
   '/api/telemetry/',
 ]
 
-const loginRequired = requireLogin()
+const loginRequired = AuthGuard.requireLogin()
 
 /**
  * 全局中间件：/api 路由默认需要登录，公开接口在下方白名单中显式放行。

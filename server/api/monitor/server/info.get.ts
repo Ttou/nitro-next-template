@@ -6,8 +6,8 @@ import { sql } from 'drizzle-orm'
 import { defineHandler } from 'nitro/h3'
 import { getDb } from '~server/container/infra/db'
 import { getRedisClient } from '~server/container/infra/redis'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findMonitorServerInfoResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -85,7 +85,7 @@ async function getMysqlInfo(database: Database) {
 /** 聚合 OS、进程、Redis 与 MySQL 指标，内存字段单位均为字节 */
 export default defineHandler({
   middleware: [
-    permission(PermissionEnum.MONITOR_SERVER),
+    AuthGuard.permission(PermissionEnum.MONITOR_SERVER),
   ],
   meta: {
     openAPI: {

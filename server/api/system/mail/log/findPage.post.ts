@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findMailLogPage } from '~server/modules/mail/mail-log'
 import { findSystemMailLogPageReqSchema, findSystemMailLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -11,7 +11,7 @@ export default defineValidatedHandler({
     body: findSystemMailLogPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
   ],
   meta: {
     openAPI: {

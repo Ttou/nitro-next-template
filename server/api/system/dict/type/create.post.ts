@@ -2,10 +2,11 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { createSystemDictTypeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -16,7 +17,7 @@ export default defineValidatedHandler({
     body: createSystemDictTypeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE),
     operLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.INSERT,
@@ -51,7 +52,7 @@ export default defineValidatedHandler({
       .values({
         ...dto,
         isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-        createBy: requireCurrentUser().userName,
+        createBy: resolve(RequestContext).requireCurrentUser().userName,
       })
   },
 })

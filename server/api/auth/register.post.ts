@@ -2,10 +2,12 @@ import { and, eq, or } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserRole, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthMailService } from '~server/container/modules/auth/auth-mail'
+import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { decryptPassword, isRegisterEnabled, sendVerifyEmail } from '~server/modules/auth/auth'
 import { registerReqSchema, registerResSchema } from '~shared/dtos'
 import { passwordText } from '~shared/dtos/zod'
 import { YesOrNoEnum } from '~shared/enums'
@@ -32,7 +34,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    if (!(await isRegisterEnabled())) {
+    if (!(await resolve(AuthSecurityService).isRegisterEnabled())) {
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.REGISTER_DISABLED_ERROR),
@@ -40,7 +42,7 @@ export default defineValidatedHandler({
     }
 
     const dto = await event.req.json()
-    const password = decryptPassword(dto.password, '密码格式不正确')
+    const password = resolve(AuthSecurityService).decryptPassword(dto.password, '密码格式不正确')
     const passwordCheck = passwordText().safeParse(password)
 
     if (!passwordCheck.success) {
@@ -99,7 +101,7 @@ export default defineValidatedHandler({
       await tx.insert(relUserRole).values({ userId: user.id, roleId: role.id })
     })
 
-    await sendVerifyEmail(user)
+    await resolve(AuthMailService).sendVerifyEmail(user)
 
     return {
       message: '注册成功，请查收激活邮件，激活后即可登录',

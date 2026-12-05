@@ -2,10 +2,11 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { runJobNow } from '~server/modules/job/scheduler'
 import { findJobTask } from '~server/modules/job/tasks'
 import { operLog } from '~server/modules/log/oper-log'
@@ -18,7 +19,7 @@ export default defineValidatedHandler({
     body: runMonitorJobReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_JOB_RUN),
+    AuthGuard.permission(PermissionEnum.MONITOR_JOB_RUN),
     operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.OTHER,
@@ -62,6 +63,6 @@ export default defineValidatedHandler({
       })
     }
 
-    await runJobNow(oldRecord, requireCurrentUser().userName)
+    await runJobNow(oldRecord, resolve(RequestContext).requireCurrentUser().userName)
   },
 })

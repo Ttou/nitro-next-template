@@ -1,7 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { resolve } from '~server/container'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { UserQueryService } from '~server/container/modules/auth/user-query'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
-import { findUsersPage } from '~server/modules/auth/user-query'
 import { findSystemUserPageReqSchema, findSystemUserPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -11,7 +12,7 @@ export default defineValidatedHandler({
     body: findSystemUserPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_FIND_PAGE),
   ],
   meta: {
     openAPI: {
@@ -22,6 +23,6 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    return await findUsersPage(await event.req.json())
+    return await resolve(UserQueryService).findPage(await event.req.json())
   },
 })

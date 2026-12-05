@@ -2,11 +2,12 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { PasswordPolicyService } from '~server/container/modules/auth/password-policy'
 import { bcryptCrypto } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { assertPasswordNotReused, recordPasswordChange } from '~server/modules/auth/password-policy'
 import { resetPasswordReqSchema, resetPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -55,7 +56,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await assertPasswordNotReused(user, dto.newPassword)
+    await resolve(PasswordPolicyService).assertNotReused(user, dto.newPassword)
 
     const oldPasswordHash = user.password
     const password = await bcryptCrypto(dto.newPassword)
@@ -70,7 +71,7 @@ export default defineValidatedHandler({
         })
         .where(eq(sysUser.id, loginId))
 
-      await recordPasswordChange(tx, loginId, oldPasswordHash)
+      await resolve(PasswordPolicyService).recordChange(tx, loginId, oldPasswordHash)
     })
 
     // 密码已变更，登出该账号全部设备的在线会话

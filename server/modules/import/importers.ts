@@ -10,10 +10,11 @@ import type { ImportFailureRow } from '~shared/utils'
 import { and, eq } from 'drizzle-orm'
 import { relUserDept, relUserPost, relUserRole, sysConfig, sysDept, sysDictData, sysDictType, sysPost, sysRole, sysUser } from '~db/schema'
 import { systemDictCacheKey } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { getUniqueConstraintMessage } from '~server/lib/database-error'
 import { bcryptCrypto } from '~server/lib/hash'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { deleteAppCache } from '~server/modules/system/cache'
 import { getSysConfigValue } from '~server/modules/system/sys-config'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
@@ -67,7 +68,7 @@ export async function runImportChunk(module: ImportTaskModule, rows: Record<stri
 async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChunkResult> {
   let fail = 0
   const items: ImportFailureRow[] = []
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()
@@ -111,7 +112,7 @@ async function importConfig(data: ImportSystemConfigSerDto[]): Promise<ImportChu
 async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkResult> {
   let fail = 0
   const items: ImportFailureRow[] = []
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
   // 连同软删除记录一起比对，与 create 的唯一性校验保持一致
   const allDepts = await getDb()
     .select({ id: sysDept.id, deptKey: sysDept.deptKey, isDelete: sysDept.isDelete })
@@ -177,7 +178,7 @@ async function importDept(data: ImportSystemDeptSerDto[]): Promise<ImportChunkRe
 async function importDictType(data: ImportSystemDictTypeSerDto[]): Promise<ImportChunkResult> {
   let fail = 0
   const items: ImportFailureRow[] = []
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()
@@ -219,7 +220,7 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
   let fail = 0
   const items: ImportFailureRow[] = []
   const dictTypes = new Set<string>()
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()
@@ -267,7 +268,7 @@ async function importDictData(data: ImportSystemDictDataSerDto[]): Promise<Impor
 async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkResult> {
   let fail = 0
   const items: ImportFailureRow[] = []
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()
@@ -308,7 +309,7 @@ async function importPost(data: ImportSystemPostSerDto[]): Promise<ImportChunkRe
 async function importRole(data: ImportSystemRoleSerDto[]): Promise<ImportChunkResult> {
   let fail = 0
   const items: ImportFailureRow[] = []
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()
@@ -377,7 +378,7 @@ async function importUser(data: ImportSystemUserSerDto[]): Promise<ImportChunkRe
   const roleMap = new Map(roles.map(item => [item.roleKey, item]))
   const deptMap = new Map(depts.map(item => [item.deptKey, item]))
   const postMap = new Map(posts.map(item => [item.postKey, item]))
-  const createBy = requireCurrentUser().userName
+  const createBy = resolve(RequestContext).requireCurrentUser().userName
 
   for (const [index, item] of data.entries()) {
     const [oldRecord] = await getDb()

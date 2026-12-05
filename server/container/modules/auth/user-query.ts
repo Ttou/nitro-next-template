@@ -1,0 +1,108 @@
+import type { SQL, SQLWrapper } from 'drizzle-orm'
+import type { Database } from '~server/container/infra/db'
+import type { FindSystemUserPageReqDto } from '~shared/dtos'
+import type { DataScopeService, UserTable } from './data-scope'
+import { and, count, eq, inArray, like, notInArray, sql } from 'drizzle-orm'
+import { relUserDept, sysUser } from '~db/schema'
+import { YesOrNoEnum } from '~shared/enums'
+
+/** 用户查询：分页列表与授权页筛选条件 */
+export class UserQueryService {
+  static readonly key = 'userQuery'
+  static readonly order = 170
+
+  constructor(private readonly deps: { db: Database, dataScope: DataScopeService }) {}
+
+  /**
+   * 分页查询用户，按当前登录人的数据权限过滤并支持部门筛选；findPage 与 export 共用
+   *
+   * 条件只构造一次，关系查询与 count 共用同一份逻辑：
+   * 之前两边各写一遍，改动漏掉一处就会出现「列表有数据但 total 为 0」。
+   * 关系查询会把表别名成 `d0`，所以条件按「传入哪张表就基于哪张表」构造。
+   */
+  async findPage(dto: FindSystemUserPageReqDto) {
+    const { page, pageSize, deptId, ...rest } = dto
+    const dataScope = await this.deps.dataScope.getFilter()
+    const db = this.deps.db.client
+
+    // and() 在参数全空时返回 undefined，关系查询的 RAW 回调不接受，这里兜底成恒真条件
+    const buildCondition = (table: UserTable): SQL => and(
+      rest.userName
+        ? like(table.userName, `%${rest.userName}%`)
+        : undefined,
+      rest.nickName
+        ? like(table.nickName, `%${rest.nickName}%`)
+        : undefined,
+      rest.phone
+        ? like(table.phone, `%${rest.phone}%`)
+        : undefined,
+      rest.email
+        ? like(table.email, `%${rest.email}%`)
+        : undefined,
+      rest.sex
+        ? eq(table.sex, rest.sex)
+        : undefined,
+      rest.isAvailable
+        ? eq(table.isAvailable, rest.isAvailable)
+        : undefined,
+      eq(table.isDelete, YesOrNoEnum.NO),
+      dataScope(table) ?? undefined,
+      deptId
+        ? inArray(table.id, db
+            .select({ userId: relUserDept.userId })
+            .from(relUserDept)
+            .where(eq(relUserDept.deptId, deptId)))
+        : undefined,
+    ) ?? sql`true`
+
+    const [data, [totalRow]] = await Promise.all([
+      db.query.sysUser.findMany({
+        where: { RAW: buildCondition },
+        columns: { password: false },
+        with: { roles: true, depts: true, posts: true },
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+      }),
+      db
+        .select({
+          value: count(),
+        })
+        .from(sysUser)
+        .where(buildCondition(sysUser)),
+    ])
+
+    return {
+      page,
+      pageSize,
+      data,
+      total: totalRow?.value ?? 0,
+    }
+  }
+
+  /**
+   * 角色/岗位授权页的公共筛选条件：按账号昵称过滤 + 是否已关联
+   *
+   * 与列表查询同样返回「按表构造」的函数，列表与 count 复用同一份条件。
+   */
+  buildAllocatedCondition(options: {
+    userName?: string
+    nickName?: string
+    /** 关联用户 ID 子查询 */
+    allocatedUsers: SQLWrapper
+    allocated: boolean
+  }): (table: UserTable) => SQL {
+    const { userName, nickName, allocatedUsers, allocated } = options
+
+    return (table: UserTable): SQL => and(
+      userName
+        ? like(table.userName, `%${userName}%`)
+        : undefined,
+      nickName
+        ? like(table.nickName, `%${nickName}%`)
+        : undefined,
+      allocated
+        ? inArray(table.id, allocatedUsers)
+        : notInArray(table.id, allocatedUsers),
+    ) ?? sql`true`
+  }
+}

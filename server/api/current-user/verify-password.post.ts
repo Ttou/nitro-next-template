@@ -2,10 +2,11 @@ import { eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { verifyCurrentUserPasswordReqSchema } from '~shared/dtos'
 
 /** 仅校验密码是否正确，供锁屏解锁使用，不修改任何数据 */
@@ -22,7 +23,7 @@ export default defineValidatedHandler({
     },
   },
   async handler(event) {
-    const currentUser = requireCurrentUser()
+    const currentUser = resolve(RequestContext).requireCurrentUser()
     const { password } = await event.req.json()
 
     const [oldRecord] = await getDb()

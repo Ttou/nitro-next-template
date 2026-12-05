@@ -5,10 +5,11 @@ import type { StorageDirectInitReqDto, StorageDirectSessionResDto } from '~share
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { HTTPError } from 'nitro/h3'
 import { buildStorageKey } from '~server/constants'
+import { resolve } from '~server/container'
 import { getConfig } from '~server/container/infra/config'
 import { getRedisClient } from '~server/container/infra/redis'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { deleteObjects, presignPutObject, statObject } from '~server/lib/s3'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { compressImage, findReusableFile, registerUpload, toUploadResult } from '~server/modules/storage/storage'
 import { detectUploadContentType, readObjectHead, resolveUploadContentType } from '~server/modules/storage/storage-content'
 import { generateId } from '~shared/utils'
@@ -44,7 +45,7 @@ function sessionKey(uploadId: string) {
 
 /** 初始化直传：命中秒传直接返回已有文件，否则下发预签名 PUT 地址 */
 export async function initDirectUpload(dto: StorageDirectInitReqDto): Promise<StorageDirectSessionResDto> {
-  const ownerId = requireCurrentUser().id
+  const ownerId = resolve(RequestContext).requireCurrentUser().id
 
   // 秒传：同用户上传过相同内容时直接返回已有文件
   if (dto.hash && !dto.compress) {
@@ -197,7 +198,7 @@ async function assertOwnedSession(uploadId: string) {
     })
   }
 
-  if (hash.ownerId !== requireCurrentUser().id) {
+  if (hash.ownerId !== resolve(RequestContext).requireCurrentUser().id) {
     throw new HTTPError({
       status: 400,
       message: '无权操作该上传会话',

@@ -2,10 +2,11 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleDept, sysDept, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { updateSystemRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -16,7 +17,7 @@ export default defineValidatedHandler({
     body: updateSystemRoleReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_UPDATE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_UPDATE),
     operLog({
       title: '角色管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
@@ -57,7 +58,7 @@ export default defineValidatedHandler({
         inArray(sysDept.id, deptIds),
         eq(sysDept.isDelete, YesOrNoEnum.NO),
       ))
-    const updateBy = requireCurrentUser().userName
+    const updateBy = resolve(RequestContext).requireCurrentUser().userName
 
     await getDb().transaction(async (tx) => {
       await tx

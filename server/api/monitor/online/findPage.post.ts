@@ -4,8 +4,8 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findMonitorOnlinePageReqSchema, findMonitorOnlinePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 
@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: findMonitorOnlinePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
   ],
   meta: {
     openAPI: {

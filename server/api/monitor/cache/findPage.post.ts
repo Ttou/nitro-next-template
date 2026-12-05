@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { cacheKey, findCachePage } from '~server/modules/system/cache'
 import { findMonitorCachePageReqSchema, findMonitorCachePageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -11,7 +11,7 @@ export default defineValidatedHandler({
     body: findMonitorCachePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_CACHE_FIND_PAGE),
   ],
   meta: {
     openAPI: {

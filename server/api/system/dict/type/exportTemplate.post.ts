@@ -1,6 +1,6 @@
 import { defineHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { importSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { PermissionEnum } from '~shared/enums'
@@ -8,7 +8,7 @@ import { PermissionEnum } from '~shared/enums'
 /** 导出空白导入模板 */
 export default defineHandler({
   middleware: [
-    permission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_IMPORT),
   ],
   meta: {
     openAPI: {

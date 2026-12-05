@@ -11,11 +11,12 @@ import { HTTPError } from 'nitro/h3'
 import { sysStorageFile, sysUser } from '~db/schema'
 import { buildStorageKey } from '~server/constants'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { logger } from '~server/lib/logger'
 import { publicObjectUrl, SIGNED_URL_EXPIRES_IN, signedGetUrl } from '~server/lib/s3'
 import { deleteObjects, getObjectBuffer, putObject } from '~server/lib/s3/object'
-import { requireCurrentUser } from '~server/modules/auth/context'
 import { PermissionEnum, StorageVisibilityEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 
@@ -123,7 +124,7 @@ export function toUploadResult(record: Pick<SysStorageFile, 'id' | 'key' | 'visi
  * 单文件上传与分片合并共用；数据库写入失败时回收对象，避免孤儿文件。
  */
 export async function registerUpload(file: UploadRecord) {
-  const currentUser = requireCurrentUser()
+  const currentUser = resolve(RequestContext).requireCurrentUser()
   const record = {
     id: generateId(),
     key: file.key,
@@ -420,7 +421,7 @@ function canPreviewInline(contentType: string) {
 
 /** 文件所有者本人或具备文件管理权限的用户可访问 */
 function assertCanAccess(record: SysStorageFile) {
-  const currentUser = requireCurrentUser()
+  const currentUser = resolve(RequestContext).requireCurrentUser()
   const canManage = currentUser.permissions?.includes(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
 
   if (record.ownerId !== currentUser.id && !canManage) {

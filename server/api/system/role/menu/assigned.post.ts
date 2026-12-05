@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { relRoleMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findAssignedMenuForRoleReqSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: findAssignedMenuForRoleReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED),
   ],
   meta: {
     openAPI: {

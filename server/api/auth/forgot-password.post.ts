@@ -1,21 +1,13 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
-import { getPublicUrl } from '~server/container/infra/mail'
-import { getXltInstance } from '~server/container/infra/xlt'
-import { logger } from '~server/lib/logger'
+import { AuthMailService } from '~server/container/modules/auth/auth-mail'
+import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { openAPIResponses } from '~server/lib/openapi'
-import { allowMailSend } from '~server/modules/auth/auth'
-import { enqueueMail } from '~server/modules/mail/mail-service'
 import { forgotPasswordReqSchema, forgotPasswordResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
-
-/** 密码重置临时令牌有效期 */
-const RESET_PASSWORD_TTL = '15m'
-
-/** 重置链接有效期（分钟），与令牌保持一致 */
-const RESET_PASSWORD_EXPIRES_MINUTES = 15
 
 /**
  * 忘记密码
@@ -47,27 +39,8 @@ export default defineValidatedHandler({
       ))
       .limit(1)
 
-    if (user && await allowMailSend('forgot', email)) {
-      try {
-        const token = await getXltInstance().stpLogic.createTempToken(user.id, RESET_PASSWORD_TTL)
-        const resetUrl = `${getPublicUrl()}/reset-password?token=${encodeURIComponent(token)}`
-
-        await enqueueMail({
-          mailType: 'resetPassword',
-          to: email,
-          bizType: 'user',
-          bizId: user.id,
-          data: {
-            userName: user.nickName || user.userName,
-            resetUrl,
-            expiresMinutes: RESET_PASSWORD_EXPIRES_MINUTES,
-          },
-        })
-      }
-      catch (error) {
-        // 邮件投递失败不回传，避免通过接口探测邮箱是否存在
-        logger.error(error)
-      }
+    if (user && await resolve(AuthSecurityService).allowMailSend('forgot', email)) {
+      await resolve(AuthMailService).sendResetPasswordEmail(user)
     }
 
     return {

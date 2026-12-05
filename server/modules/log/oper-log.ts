@@ -1,11 +1,12 @@
 import type { Middleware } from 'nitro/h3'
 import type { OperLogQueueData } from '~server/constants'
 import type { IOperLogBusinessTypeEnum } from '~shared/enums'
+import { resolve } from '~server/container'
 import { getOperLogQueue } from '~server/container/infra/queues'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { getClientIp } from '~server/lib/client-ip'
 import { resolveErrorStatus } from '~server/lib/http-status'
 import { logger } from '~server/lib/logger'
-import { getCurrentUser } from '../auth/context'
 
 /** 命中即视为敏感字段，其值在日志中替换为掩码 */
 const SENSITIVE_KEY_PATTERN = /password|token|secret|credential/i
@@ -71,7 +72,7 @@ export function operLog(metadata: OperLogMetadata): Middleware {
       businessType: metadata.businessType,
       method: metadata.method,
       requestMethod,
-      operName: getCurrentUser()?.userName ?? '',
+      operName: resolve(RequestContext).getCurrentUser()?.userName ?? '',
       operUrl: `${event.url.pathname}${event.url.search}`,
       operIp: getClientIp(event),
       operParam,

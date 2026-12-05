@@ -3,8 +3,8 @@ import { defineValidatedHandler } from 'nitro/h3'
 import { z } from 'zod'
 import { sysDept } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { findSystemDeptListReqSchema, sysDeptEntityExcludeRelationSchema } from '~shared/dtos'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 
@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: findSystemDeptListReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DEPT_FIND_LIST),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_FIND_LIST),
   ],
   meta: {
     openAPI: {

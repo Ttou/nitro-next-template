@@ -2,11 +2,13 @@ import { and, eq, inArray, ne } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
+import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { updateSystemUserReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -17,7 +19,7 @@ export default defineValidatedHandler({
     body: updateSystemUserReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_UPDATE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_UPDATE),
     operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.UPDATE,
@@ -52,7 +54,7 @@ export default defineValidatedHandler({
     }
 
     // 与 updateAvailable 保持一致：不允许通过编辑表单把当前登录用户改成停用，避免自锁
-    if (requireCurrentUser().id === id && rest.isAvailable === YesOrNoEnum.NO) {
+    if (resolve(RequestContext).requireCurrentUser().id === id && rest.isAvailable === YesOrNoEnum.NO) {
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR),
@@ -100,7 +102,7 @@ export default defineValidatedHandler({
           eq(sysPost.isDelete, YesOrNoEnum.NO),
         )),
     ])
-    const updateBy = requireCurrentUser().userName
+    const updateBy = resolve(RequestContext).requireCurrentUser().userName
 
     await getDb().transaction(async (tx) => {
       await tx
@@ -140,6 +142,6 @@ export default defineValidatedHandler({
     }
 
     // 角色/部门为全量覆盖，快照里的权限与数据范围需要重建
-    invalidateUserSnapshot(id)
+    resolve(UserSnapshotService).invalidate(id)
   },
 })

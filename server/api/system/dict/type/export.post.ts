@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDictType } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { exportSystemDictTypeExcel } from '~server/modules/excel/definitions/dict-type.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     body: findSystemDictTypePageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT),
     operLog({
       title: '字典类型',
       businessType: OperLogBusinessTypeEnum.EXPORT,

@@ -2,13 +2,14 @@ import { and, eq, inArray, or } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relUserDept, relUserPost, relUserRole, sysDept, sysPost, sysRole, sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { getPublicUrl } from '~server/container/infra/mail'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { bcryptCrypto } from '~server/lib/hash'
 import { logger } from '~server/lib/logger'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { enqueueMail } from '~server/modules/mail/mail-service'
 import { createSystemUserReqSchema } from '~shared/dtos'
@@ -21,7 +22,7 @@ export default defineValidatedHandler({
     body: createSystemUserReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_CREATE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_CREATE),
     operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.INSERT,
@@ -82,7 +83,7 @@ export default defineValidatedHandler({
         )),
     ])
     const id = generateId()
-    const createBy = requireCurrentUser().userName
+    const createBy = resolve(RequestContext).requireCurrentUser().userName
 
     await getDb().transaction(async (tx) => {
       await tx

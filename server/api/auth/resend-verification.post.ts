@@ -1,9 +1,11 @@
 import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthMailService } from '~server/container/modules/auth/auth-mail'
+import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { openAPIResponses } from '~server/lib/openapi'
-import { allowMailSend, sendVerifyEmail } from '~server/modules/auth/auth'
 import { resendVerificationReqSchema, resendVerificationResSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
 
@@ -33,8 +35,8 @@ export default defineValidatedHandler({
       ))
       .limit(1)
 
-    if (user && await allowMailSend('verify', email)) {
-      await sendVerifyEmail(user)
+    if (user && await resolve(AuthSecurityService).allowMailSend('verify', email)) {
+      await resolve(AuthMailService).sendVerifyEmail(user)
     }
 
     return {

@@ -2,8 +2,8 @@ import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysOperLog } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { buildOperLogCondition } from '~server/modules/log/list-query'
 import { findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
@@ -14,7 +14,7 @@ export default defineValidatedHandler({
     body: findMonitorOperLogPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE),
   ],
   meta: {
     openAPI: {

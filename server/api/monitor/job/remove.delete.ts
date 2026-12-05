@@ -1,10 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { unscheduleJob } from '~server/modules/job/scheduler'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
@@ -16,7 +17,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_JOB_REMOVE),
+    AuthGuard.permission(PermissionEnum.MONITOR_JOB_REMOVE),
     operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.DELETE,
@@ -38,7 +39,7 @@ export default defineValidatedHandler({
       .update(sysJob)
       .set({
         isDelete: YesOrNoEnum.YES,
-        updateBy: requireCurrentUser().userName,
+        updateBy: resolve(RequestContext).requireCurrentUser().userName,
       })
       .where(and(
         inArray(sysJob.id, ids),

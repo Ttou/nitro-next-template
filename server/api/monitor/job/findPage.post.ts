@@ -2,8 +2,8 @@ import { count, desc } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { nextRunAt } from '~server/modules/job/cron'
 import { buildJobCondition } from '~server/modules/job/list-query'
 import { findMonitorJobPageReqSchema, findMonitorJobPageResSchema } from '~shared/dtos'
@@ -15,7 +15,7 @@ export default defineValidatedHandler({
     body: findMonitorJobPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
+    AuthGuard.permission(PermissionEnum.MONITOR_JOB_FIND_PAGE),
   ],
   meta: {
     openAPI: {

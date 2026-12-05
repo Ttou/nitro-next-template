@@ -2,12 +2,13 @@ import { and, eq } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysUser } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthSecurityService } from '~server/container/modules/auth/auth-security'
 import { getClientIp } from '~server/lib/client-ip'
 import { verifyBcrypt } from '~server/lib/hash'
 import { openAPIResponses } from '~server/lib/openapi'
-import { assertIpNotBlocked, assertNotLocked, clearFailure, decryptPassword, isCaptchaEnabled, recordFailure, verifyCaptcha } from '~server/modules/auth/auth'
 import { loginLog } from '~server/modules/log/login-log'
 import { loginReqSchema } from '~shared/dtos'
 import { YesOrNoEnum } from '~shared/enums'
@@ -37,11 +38,11 @@ export default defineValidatedHandler({
     const dto = await event.req.json()
     const ip = getClientIp(event)
 
-    await assertNotLocked(dto.userName)
-    await assertIpNotBlocked(ip)
+    await resolve(AuthSecurityService).assertNotLocked(dto.userName)
+    await resolve(AuthSecurityService).assertIpNotBlocked(ip)
 
-    if (await isCaptchaEnabled()) {
-      await verifyCaptcha(dto.captchaId, dto.captchaValue)
+    if (await resolve(AuthSecurityService).isCaptchaEnabled()) {
+      await resolve(AuthSecurityService).verifyCaptcha(dto.captchaId, dto.captchaValue)
     }
 
     const [oldRecord] = await getDb()
@@ -55,7 +56,7 @@ export default defineValidatedHandler({
       .limit(1)
 
     if (!oldRecord) {
-      await recordFailure(dto.userName, ip)
+      await resolve(AuthSecurityService).recordFailure(dto.userName, ip)
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR),
@@ -63,12 +64,12 @@ export default defineValidatedHandler({
     }
 
     const isMatch = await verifyBcrypt({
-      password: decryptPassword(dto.password),
+      password: resolve(AuthSecurityService).decryptPassword(dto.password),
       hash: oldRecord.password,
     })
 
     if (!isMatch) {
-      await recordFailure(dto.userName, ip)
+      await resolve(AuthSecurityService).recordFailure(dto.userName, ip)
       throw new HTTPError({
         status: 400,
         message: ErrorEnum.label(ErrorEnum.ACCOUNT_OR_PASSWORD_ERROR),
@@ -82,7 +83,7 @@ export default defineValidatedHandler({
       })
     }
 
-    await clearFailure(dto.userName)
+    await resolve(AuthSecurityService).clearFailure(dto.userName)
 
     return await getXltInstance().stpLogic.login(oldRecord.id)
   },

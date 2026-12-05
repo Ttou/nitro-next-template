@@ -1,11 +1,13 @@
 import { inArray } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysUser } from '~db/schema'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
 import { getXltInstance } from '~server/container/infra/xlt'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
+import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { invalidateUserSnapshot, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -16,7 +18,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_USER_REMOVE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_USER_REMOVE),
     operLog({
       title: '用户管理',
       businessType: OperLogBusinessTypeEnum.DELETE,
@@ -47,13 +49,13 @@ export default defineValidatedHandler({
       .update(sysUser)
       .set({
         isDelete: YesOrNoEnum.YES,
-        updateBy: requireCurrentUser().userName,
+        updateBy: resolve(RequestContext).requireCurrentUser().userName,
       })
       .where(inArray(sysUser.id, oldRecords.map(item => item.id)))
 
     // 软删不会让已签发的令牌自动失效，必须显式踢出全部在线会话
     await getXltInstance().stpLogic.logoutByLoginIds(oldRecords.map(item => item.id))
 
-    oldRecords.forEach(item => invalidateUserSnapshot(item.id))
+    oldRecords.forEach(item => resolve(UserSnapshotService).invalidate(item.id))
   },
 })

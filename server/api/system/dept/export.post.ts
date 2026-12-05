@@ -2,8 +2,8 @@ import { and, eq, like } from 'drizzle-orm'
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysDept } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { exportSystemDeptExcel } from '~server/modules/excel/definitions/dept.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     body: findSystemDeptListReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_DEPT_EXPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_DEPT_EXPORT),
     operLog({
       title: '部门管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,

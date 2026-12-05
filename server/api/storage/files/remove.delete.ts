@@ -1,6 +1,6 @@
 import { defineValidatedHandler } from 'nitro/h3'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { removeStorageFiles } from '~server/modules/storage/storage'
 import { removeReqSchema } from '~shared/dtos'
@@ -12,7 +12,7 @@ export default defineValidatedHandler({
     body: removeReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
+    AuthGuard.permission(PermissionEnum.SYSTEM_STORAGE_REMOVE),
     operLog({
       title: '文件存储',
       businessType: OperLogBusinessTypeEnum.DELETE,

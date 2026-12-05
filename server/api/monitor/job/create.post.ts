@@ -1,10 +1,11 @@
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { sysJob } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { RequestContext } from '~server/container/modules/auth/request-context'
 import { openAPIResponses } from '~server/lib/openapi'
-import { requireCurrentUser } from '~server/modules/auth/context'
-import { permission } from '~server/modules/auth/guards'
 import { assertValidCron } from '~server/modules/job/cron'
 import { scheduleJob } from '~server/modules/job/scheduler'
 import { findJobTask } from '~server/modules/job/tasks'
@@ -19,7 +20,7 @@ export default defineValidatedHandler({
     body: createMonitorJobReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.MONITOR_JOB_CREATE),
+    AuthGuard.permission(PermissionEnum.MONITOR_JOB_CREATE),
     operLog({
       title: '定时任务',
       businessType: OperLogBusinessTypeEnum.INSERT,
@@ -55,7 +56,7 @@ export default defineValidatedHandler({
         ...dto,
         id,
         isAvailable,
-        createBy: requireCurrentUser().userName,
+        createBy: resolve(RequestContext).requireCurrentUser().userName,
       })
 
     if (isAvailable === YesOrNoEnum.YES) {

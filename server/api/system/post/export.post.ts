@@ -1,8 +1,8 @@
 import { defineValidatedHandler } from 'nitro/h3'
 import { sysPost } from '~db/schema'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
 import { openAPIResponses } from '~server/lib/openapi'
-import { permission } from '~server/modules/auth/guards'
 import { exportSystemPostExcel } from '~server/modules/excel/definitions/post.excel'
 import { exportExcel } from '~server/modules/excel/io'
 import { operLog } from '~server/modules/log/oper-log'
@@ -16,7 +16,7 @@ export default defineValidatedHandler({
     body: findSystemPostPageReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_POST_EXPORT),
+    AuthGuard.permission(PermissionEnum.SYSTEM_POST_EXPORT),
     operLog({
       title: '岗位管理',
       businessType: OperLogBusinessTypeEnum.EXPORT,

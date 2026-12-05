@@ -2,9 +2,11 @@ import { and, eq, inArray } from 'drizzle-orm'
 import { defineValidatedHandler, HTTPError } from 'nitro/h3'
 import { relRoleMenu, sysMenu, sysRole } from '~db/schema'
 import { ErrorEnum } from '~server/constants/enums'
+import { resolve } from '~server/container'
 import { getDb } from '~server/container/infra/db'
+import { AuthGuard } from '~server/container/modules/auth/auth-guard'
+import { UserSnapshotService } from '~server/container/modules/auth/user-snapshot'
 import { openAPIResponses } from '~server/lib/openapi'
-import { clearUserSnapshotCache, permission } from '~server/modules/auth/guards'
 import { operLog } from '~server/modules/log/oper-log'
 import { assignMenuForRoleReqSchema } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
@@ -15,7 +17,7 @@ export default defineValidatedHandler({
     body: assignMenuForRoleReqSchema(),
   },
   middleware: [
-    permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
+    AuthGuard.permission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN),
     operLog({
       title: '角色分配菜单',
       businessType: OperLogBusinessTypeEnum.GRANT,
@@ -69,6 +71,6 @@ export default defineValidatedHandler({
     })
 
     // 角色菜单变化影响该角色下所有用户，直接清空快照
-    clearUserSnapshotCache()
+    resolve(UserSnapshotService).clear()
   },
 })
