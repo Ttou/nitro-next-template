@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "jiti scripts/dev",
-    "lint": "eslint . && stylelint \"web/**/*.{css,vue}\" --allow-empty-input",
-    "lint:fix": "eslint . --fix && stylelint \"web/**/*.{css,vue}\" --fix --allow-empty-input",
+    "lint": "jiti scripts/lint",
+    "lint:fix": "jiti scripts/lint --fix",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "build:web": "cross-env APP_ENV=prod vite build",
