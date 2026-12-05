@@ -18,6 +18,7 @@
     "scripts/**/*.ts",
     "server/**/*.ts",
     "shared/**/*.ts",
+    "tests/**/*.ts",
     "types/global.d.ts",
     "alova.config.ts",
     "nitro.config.ts",

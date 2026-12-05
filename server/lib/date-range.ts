@@ -24,7 +24,7 @@ const HAS_OFFSET_PATTERN = /(?:Z|[+-]\d{2}:?\d{2})$/
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
 /** 解析时区偏移，非法值回落到默认值 */
-function resolveTimezoneOffset(): string {
+export function resolveTimezoneOffset(): string {
   const raw = env.DB_TIMEZONE?.trim()
 
   return raw && OFFSET_PATTERN.test(raw)
@@ -39,18 +39,21 @@ function resolveTimezoneOffset(): string {
  * - 无偏移的墙上时间按 {@link resolveTimezoneOffset} 解析；
  * - 纯日期的结束边界补到当天最后一毫秒，否则 `endTime=2026-12-05` 会漏掉整天。
  */
-function parseFilterTime(value: string, boundary: 'begin' | 'end'): Date {
+export function parseFilterTime(value: string, boundary: 'begin' | 'end'): Date {
   const text = value.trim().replace(' ', 'T')
   const hasOffset = HAS_OFFSET_PATTERN.test(text)
+  const isDateOnly = DATE_ONLY_PATTERN.test(text)
   const date = new Date(hasOffset
     ? text
-    : `${text}${resolveTimezoneOffset()}`)
+    : `${isDateOnly
+      ? `${text}T00:00:00`
+      : text}${resolveTimezoneOffset()}`)
 
   if (Number.isNaN(date.getTime())) {
     throw new TypeError(`无法解析时间：${value}`)
   }
 
-  if (boundary === 'end' && !hasOffset && DATE_ONLY_PATTERN.test(text)) {
+  if (boundary === 'end' && !hasOffset && isDateOnly) {
     return new Date(date.getTime() + DAY_IN_MS - 1)
   }
 
