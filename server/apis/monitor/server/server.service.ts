@@ -6,8 +6,8 @@ import type { FindMonitorServerInfoResDto } from '~shared/dtos'
 import { arch, cpus, freemem, hostname, loadavg, platform, release, uptime as systemUptime, totalmem } from 'node:os'
 import process from 'node:process'
 import { EntityManager } from '@mikro-orm/mysql'
-import { InjectRedis } from '@nestjs-modules/ioredis'
 import { Injectable } from '@nestjs/common'
+import { InjectRedis } from '~nestjs-modules/redis'
 
 /** 主机与中间件指标采集 */
 @Injectable()

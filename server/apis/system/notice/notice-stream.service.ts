@@ -1,9 +1,9 @@
 import type { MessageEvent, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import type { Redis } from 'ioredis'
 import type { Observable } from 'rxjs'
-import { InjectRedis } from '@nestjs-modules/ioredis'
 import { Injectable, Logger } from '@nestjs/common'
 import { interval, map, merge, Subject } from 'rxjs'
+import { InjectRedis } from '~nestjs-modules/redis'
 
 /** 通知公告变更类型，仅作为刷新信号 */
 export type NoticeStreamEventType = 'created' | 'updated' | 'removed'

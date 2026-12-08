@@ -82,7 +82,7 @@ flowchart LR
 - **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、DTO 类与工具函数。DTO 使用 class-validator / class-transformer 装饰器，同一份类既用于服务端校验与 OpenAPI 文档，也用于前端表单规则；`for-db` 的响应 DTO 通过 `EntityDtoInstance` 约束与 `~db` 实体字段保持一致。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
 - **`db/`** — MikroORM 实体（`defineEntity`）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
-- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`，通过 `registerAsync` 注入配置，全局注册。
+- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心后全局提供 `NacosService`。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
 ### 一次请求的完整链路
@@ -140,7 +140,7 @@ flowchart LR
 │   └── main.ts                 # 启动入口、OpenAPI 文档生成、Basic Auth
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / seeders
-├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
+├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova/redis/nacos）
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
 ├── resource/                   # 部署资源（.env.deploy、nacos/、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
@@ -505,7 +505,7 @@ docker compose --profile app up -d --build
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
-- 应用配置统一从 Nacos 读取（`server/configs/runtime-config.ts`）：启动时拉取 YAML、校验必填项并订阅变更；连接级配置（MySQL / Redis / S3）变更后需重启生效。只有 `NACOS_*` 与密钥路径等引导信息来自环境变量。
+- 应用配置统一从 Nacos 读取（`nestjs-modules/nacos`）：启动阶段一次性拉取 YAML 并校验必填项，不订阅变更；连接级配置（MySQL / Redis / S3）变更后需重启生效。只有 `NACOS_*` 与密钥路径等引导信息来自环境变量。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

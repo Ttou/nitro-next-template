@@ -3,7 +3,8 @@
  */
 import type { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, RemoveMonitorCacheReqDto } from '~shared/dtos'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { CacheRedisExtendService, CacheService } from '~nestjs-modules/cache'
+import { CacheService } from '~nestjs-modules/cache'
+import { RedisService } from '~nestjs-modules/redis'
 import { ErrorEnum } from '~server/enums'
 
 /** 缓存键浏览与清理 */
@@ -11,7 +12,7 @@ import { ErrorEnum } from '~server/enums'
 export class MonitorCacheService {
   constructor(
     private cacheService: CacheService,
-    private cacheRedisExtendService: CacheRedisExtendService,
+    private redisService: RedisService,
   ) {}
 
   /** 按 `key` 前缀分页扫描缓存，`ttl` 返回毫秒级过期时间戳而非剩余秒数 */
@@ -24,7 +25,7 @@ export class MonitorCacheService {
       pattern += ':*'
     }
 
-    const { data, ...rest } = await this.cacheRedisExtendService.page(pattern, page, pageSize)
+    const { data, ...rest } = await this.redisService.page(pattern, page, pageSize)
 
     const cacheKeyPrefix = this.cacheService.getKey('')
     const items = data.map(item => ({

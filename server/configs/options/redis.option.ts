@@ -1,4 +1,4 @@
-import type { RedisModuleOptionsFactory } from '@nestjs-modules/ioredis'
+import type { RedisModuleOptionsFactory } from '~nestjs-modules/redis'
 import type { IConfig } from '../config.interface'
 import { Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config'
 export class RedisModuleOptions implements RedisModuleOptionsFactory {
   constructor(private readonly configService: ConfigService) {}
 
-  createRedisModuleOptions() {
+  createRedisOptions() {
     return this.configService.getOrThrow<IConfig['redis']>('redis')
   }
 }

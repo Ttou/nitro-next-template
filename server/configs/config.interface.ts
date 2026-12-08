@@ -1,6 +1,5 @@
 import type { BullBoardModuleOptions } from '@bull-board/nestjs'
 import type { MikroOrmModuleOptions } from '@mikro-orm/nestjs'
-import type { RedisModuleOptions } from '@nestjs-modules/ioredis'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
 import type { StorageModuleOptions } from '@nestjs/storage'
@@ -13,6 +12,7 @@ import type { CacheModuleOptions } from '~nestjs-modules/cache'
 import type { CaptchaModuleOptions } from '~nestjs-modules/captcha'
 import type { ExcelModuleOptions } from '~nestjs-modules/excel'
 import type { HashModuleOptions } from '~nestjs-modules/hash'
+import type { RedisModuleOptions } from '~nestjs-modules/redis'
 
 /**
  * 应用配置的类型定义集合。

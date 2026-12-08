@@ -6,8 +6,6 @@ import { destr } from 'destr'
 import { parseMs } from '~shared/utils'
 import { CACHE_REDIS, defaultOptions } from './cache.constant'
 import { MODULE_OPTIONS_TOKEN } from './cache.module-define'
-// eslint-disable-next-line ts/consistent-type-imports
-import { CacheRedisExtendService } from './cache.redis-extend.service'
 
 /**
  * 缓存服务：封装基于 Redis 的读写，键统一加 keyPrefix 前缀；
@@ -21,7 +19,6 @@ export class CacheService {
   constructor(
     @Inject(CACHE_REDIS) private redisClient: Redis,
     @Inject(MODULE_OPTIONS_TOKEN) private moduleOptions: CacheModuleOptions,
-    private cacheRedisExtendService: CacheRedisExtendService,
   ) {
     this.options = Object.assign({}, defaultOptions, this.moduleOptions)
   }
@@ -84,7 +81,7 @@ export class CacheService {
   async clear() {
     try {
       const pattern = this.getKey('*')
-      const keys = await this.cacheRedisExtendService.scan(pattern)
+      const keys = await this.scanKeys(pattern)
 
       if (keys.length === 0) {
         return
@@ -95,6 +92,25 @@ export class CacheService {
     catch (error) {
       this.logger.error(`清空缓存失败: ${error}`)
     }
+  }
+
+  /** 游标扫描匹配 pattern 的全部键 */
+  private async scanKeys(pattern: string): Promise<string[]> {
+    let cursor = '0'
+    const keys: string[] = []
+
+    do {
+      const [nextCursor, batch] = await this.redisClient.scan(
+        cursor,
+        'MATCH',
+        pattern,
+      )
+
+      cursor = nextCursor
+      keys.push(...batch)
+    } while (cursor !== '0')
+
+    return keys
   }
 
   /** 拼接带前缀的完整缓存键 */

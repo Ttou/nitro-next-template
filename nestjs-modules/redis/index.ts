@@ -1,0 +1,5 @@
+export { RedisConnection } from './redis.connection'
+export { InjectRedis, REDIS_CLIENT } from './redis.constant'
+export type { RedisModuleOptions, RedisModuleOptionsFactory } from './redis.interface'
+export { RedisModule } from './redis.module'
+export { RedisService } from './redis.service'

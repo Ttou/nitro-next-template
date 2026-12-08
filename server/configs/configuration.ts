@@ -1,8 +1,8 @@
 import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
+import type { IRuntimeConfig, IRuntimeMailConfig, IRuntimeStorageS3Config } from '~nestjs-modules/nacos'
 import type { IAuthConfig, IConfig, ISharedConfig } from './config.interface'
-import type { IRuntimeConfig, IRuntimeMailConfig, IRuntimeStorageS3Config } from './runtime-config'
 import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -18,12 +18,12 @@ import pinoPretty from 'pino-pretty'
 import { match, P } from 'ts-pattern'
 import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
+import { loadNacosRuntimeConfig } from '~nestjs-modules/nacos'
 import { CustomOrmLogger } from '~server/customs'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
-import { getRuntimeConfig } from './runtime-config'
 
 /**
  * 按 `APP_ENV` 生成全部运行时配置（Nest `registerAs` 命名空间为空字符串，即平铺到根）。
@@ -168,12 +168,10 @@ export let s3Disk = new S3Disk(s3DiskOptions)
 /**
  * 把 Nacos 配置同步到模块级的共享状态。
  *
- * 必须在创建 Nest 应用之前调用；导出的是 `let` 绑定，
- * 调用方在配置加载后能读到新的取值。
+ * 在 `configuration` 工厂内调用（Nacos 配置已加载完成）；
+ * 导出的是 `let` 绑定，调用方在配置加载后能读到新的取值。
  */
-export function refreshRuntimeState(): void {
-  const runtime = getRuntimeConfig()
-
+export function refreshRuntimeState(runtime: IRuntimeConfig): void {
   if (runtime.appName) {
     sharedConfig.appName = runtime.appName
   }
@@ -441,10 +439,10 @@ function createLogStream(pretty: boolean) {
   return pino.multistream(streams)
 }
 
-export const configuration = registerAs<IConfig>('', (): IConfig => {
-  // Nacos 加载完成后同步共享状态；工厂可能在测试中被直接调用，这里幂等刷新一次
-  refreshRuntimeState()
-  const runtime = getRuntimeConfig()
+export const configuration = registerAs<IConfig>('', async (): Promise<IConfig> => {
+  // 配置在 Nest 初始化阶段从 Nacos 一次性拉取；加载结果同步到共享状态
+  const runtime = await loadNacosRuntimeConfig()
+  refreshRuntimeState(runtime)
   const { appName, redis } = sharedConfig
 
   return {
@@ -487,16 +485,10 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
     'redis': match(APP_ENV)
       .returnType<IConfig['redis']>()
       .with(AppEnvEnum.DEV, () => ({
-        type: 'single',
-        options: {
-          ...redis,
-        },
+        ...redis,
       }))
       .with(AppEnvEnum.PROD, () => ({
-        type: 'single',
-        options: {
-          ...redis,
-        },
+        ...redis,
       }))
       .run(),
     'rate-limit': createRateLimitConfig(runtime['rate-limit']),

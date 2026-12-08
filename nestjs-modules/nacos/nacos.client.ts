@@ -1,3 +1,4 @@
+import type { INacosClientHandle, INacosConfigOptions, IRuntimeConfig } from './nacos.interface'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { env } from 'node:process'
@@ -16,35 +17,9 @@ const REQUEST_TIMEOUT_MS = 5_000
 /** SDK 快照目录：放到系统临时目录，避免污染运行目录与用户 home */
 const CACHE_DIR = join(tmpdir(), 'nitro-nacos-cache')
 
-/** Nacos 配置读取参数 */
-export interface INacosConfigOptions {
-  /** 服务地址，如 `http://127.0.0.1:8848` */
-  url: string
-  /** 配置 ID，默认 `nitro-next-template-{env}.yaml` */
-  dataId: string
-  group: string
-  /** 命名空间 ID，空串表示 public */
-  namespace: string
-  username?: string
-  password?: string
-}
-
-/** 配置订阅句柄 */
-export interface INacosConfigWatcher {
-  close: () => void
-}
-
-/** Nacos 客户端与鉴权刷新信息 */
-export interface INacosClientHandle {
-  client: NacosConfigClient
-  /** 开启鉴权时的 token 刷新间隔（毫秒），未开启为 undefined */
-  refreshAfterMs?: number
-}
-
 /** 登录结果 */
 interface INacosLoginResult {
   accessToken: string
-  tokenTtl: number
 }
 
 /** 未设置或空串视为未配置 */
@@ -109,7 +84,7 @@ async function loginNacos(options: INacosConfigOptions): Promise<INacosLoginResu
     throw new Error(`[config] Nacos 登录失败：HTTP ${response.status}（${options.url}）`)
   }
 
-  const body = await response.json() as { accessToken?: string, tokenTtl?: number }
+  const body = await response.json() as { accessToken?: string }
 
   if (!body.accessToken || body.accessToken === 'AUTH_DISABLED') {
     return undefined
@@ -117,8 +92,6 @@ async function loginNacos(options: INacosConfigOptions): Promise<INacosLoginResu
 
   return {
     accessToken: body.accessToken,
-    // 默认按 1 小时处理
-    tokenTtl: body.tokenTtl ?? 3600,
   }
 }
 
@@ -146,13 +119,7 @@ export async function createNacosClient(options: INacosConfigOptions): Promise<I
       : {}),
   })
 
-  return {
-    client,
-    // token 过期前 5 分钟刷新
-    refreshAfterMs: auth
-      ? Math.max(60_000, (auth.tokenTtl - 300) * 1000)
-      : undefined,
-  }
+  return { client }
 }
 
 /** 读取 Nacos 上的配置文本，失败时抛出带 dataId / group 的错误 */
@@ -208,91 +175,111 @@ export async function publishNacosConfig(options: INacosConfigOptions, content: 
   }
 }
 
+/** 必填项校验：配置中心漏配时启动直接失败，避免带着空配置运行 */
+function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfig {
+  const value = raw as unknown as IRuntimeConfig
+  const missing: string[] = []
+  const redis = value.redis
+  const db = value['mikro-orm']
+  const s3 = value.storage?.s3
+
+  if (!redis?.host) {
+    missing.push('redis.host')
+  }
+  if (!Number.isInteger(redis?.port)) {
+    missing.push('redis.port')
+  }
+  if (!Number.isInteger(redis?.db)) {
+    missing.push('redis.db')
+  }
+
+  for (const key of ['host', 'user', 'dbName'] as const) {
+    if (!db?.[key]) {
+      missing.push(`mikro-orm.${key}`)
+    }
+  }
+  if (!Number.isInteger(db?.port)) {
+    missing.push('mikro-orm.port')
+  }
+
+  for (const key of [
+    'endpoint',
+    'publicUrl',
+    'bucket',
+    'accessKeyId',
+    'secretAccessKey',
+  ] as const) {
+    if (!s3?.[key]) {
+      missing.push(`storage.s3.${key}`)
+    }
+  }
+
+  if (value.mail?.transport === 'smtp') {
+    for (const key of ['host', 'user', 'pass'] as const) {
+      if (!value.mail.smtp?.[key]) {
+        missing.push(`mail.smtp.${key}`)
+      }
+    }
+    if (!value.mail.from) {
+      missing.push('mail.from')
+    }
+    if (!value.mail.publicUrl) {
+      missing.push('mail.publicUrl')
+    }
+  }
+
+  if (missing.length > 0) {
+    throw new Error(`[config] Nacos 配置缺少必填项：${missing.join(', ')}`)
+  }
+
+  return value
+}
+
+let config = {} as IRuntimeConfig
+let handle: INacosClientHandle | undefined
+let loading: Promise<IRuntimeConfig> | undefined
+
+/** 启动阶段读取一次配置，之后不再订阅变更 */
+async function doLoad(): Promise<IRuntimeConfig> {
+  const appEnv = env.APP_ENV ?? 'dev'
+  const options = resolveNacosConfigOptions(appEnv)
+  const current = await createNacosClient(options)
+
+  try {
+    const content = await fetchNacosConfig(current.client, options)
+    config = assertRuntimeConfig(parseNacosConfig(content))
+    handle = current
+
+    console.warn(`[config] env=${appEnv} source=nacos url=${options.url} dataId=${options.dataId} group=${options.group}`)
+
+    return config
+  }
+  catch (error) {
+    current.client.close()
+    throw error
+  }
+}
+
 /**
- * 订阅 Nacos 配置变更。
+ * 加载 Nacos 应用配置（幂等）。
  *
- * SDK 内部维护长轮询与 MD5 比对，只在内容真正变化时回调；
- * 首次同步拿到的内容与 `initialContent` 相同，会直接跳过。
- * 开启鉴权时按 token 有效期自动重建客户端并重新订阅；`close()` 停止刷新与订阅。
+ * 由 `configuration` 工厂在 Nest 初始化阶段调用，失败直接终止启动；
+ * 已加载时复用同一个 Promise，`NacosService` 读取的是同一份快照。
  */
-export function watchNacosConfig(
-  handle: INacosClientHandle,
-  options: INacosConfigOptions,
-  initialContent: string,
-  onChange: (content: string) => void | Promise<void>,
-  onError: (error: Error) => void,
-): INacosConfigWatcher {
-  let { client, refreshAfterMs } = handle
-  let content = initialContent
-  let closed = false
-  let refreshTimer: ReturnType<typeof setTimeout> | undefined
+export function loadNacosRuntimeConfig(): Promise<IRuntimeConfig> {
+  loading ??= doLoad()
 
-  /** 绑定监听；token 刷新后会换到新客户端 */
-  function subscribe(target: NacosConfigClient) {
-    target.on?.('error', (error: Error) => onError(error))
-    target.subscribe({
-      dataId: options.dataId,
-      group: options.group,
-    }, (nextContent: string) => {
-      if (nextContent === content) {
-        return
-      }
+  return loading
+}
 
-      // 监听回调由 SDK 异步触发，异常不能再抛回 SDK；失败时保留旧快照
-      Promise.resolve()
-        .then(() => onChange(nextContent))
-        .then(() => {
-          content = nextContent
-        })
-        .catch(onError)
-    })
-  }
+/** 当前配置快照；未加载时返回空对象 */
+export function getNacosRuntimeConfig(): IRuntimeConfig {
+  return config
+}
 
-  function scheduleRefresh() {
-    if (!refreshAfterMs || closed) {
-      return
-    }
-
-    refreshTimer = setTimeout(refresh, refreshAfterMs)
-    // 不因刷新定时器阻止进程退出
-    refreshTimer.unref?.()
-  }
-
-  async function refresh() {
-    if (closed) {
-      return
-    }
-
-    try {
-      const next = await createNacosClient(options)
-      subscribe(next.client)
-
-      const previous = client
-      client = next.client
-      refreshAfterMs = next.refreshAfterMs
-      previous.close()
-      scheduleRefresh()
-    }
-    catch (error) {
-      onError(error as Error)
-      // token 可能已过期，尽快重试刷新
-      refreshTimer = setTimeout(refresh, 60_000)
-      refreshTimer.unref?.()
-    }
-  }
-
-  subscribe(client)
-  scheduleRefresh()
-
-  return {
-    close: () => {
-      closed = true
-
-      if (refreshTimer) {
-        clearTimeout(refreshTimer)
-      }
-
-      client.close()
-    },
-  }
+/** 关闭 Nacos 客户端 */
+export function closeNacosClient(): void {
+  handle?.client.close()
+  handle = undefined
+  loading = undefined
 }

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { argv } from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { publishNacosConfig, resolveNacosConfigOptions } from '../server/configs/nacos-config.ts'
+import { publishNacosConfig, resolveNacosConfigOptions } from '../nestjs-modules/nacos/nacos.client.ts'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 

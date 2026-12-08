@@ -1,8 +1,8 @@
 import type { ThrottlerAsyncOptions } from '@nestjs/throttler'
 import type { RedisClient } from '~server/interfaces'
 import type { IConfig } from '../config.interface'
-import { getRedisConnectionToken } from '@nestjs-modules/ioredis'
 import { ConfigService } from '@nestjs/config'
+import { REDIS_CLIENT } from '~nestjs-modules/redis'
 import { RedisThrottlerStorage } from '~server/customs'
 
 /**
@@ -11,7 +11,7 @@ import { RedisThrottlerStorage } from '~server/customs'
 export const throttlerModuleAsyncOptions: ThrottlerAsyncOptions = {
   inject: [
     ConfigService,
-    getRedisConnectionToken(),
+    REDIS_CLIENT,
   ],
   useFactory: (configService: ConfigService, redis: RedisClient) => {
     const { limit, windowSeconds } = configService.getOrThrow<IConfig['rate-limit']>('rate-limit')

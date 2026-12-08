@@ -1,6 +1,5 @@
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { MikroOrmModule } from '@mikro-orm/nestjs'
-import { getRedisConnectionToken, RedisModule } from '@nestjs-modules/ioredis'
 import { BadRequestException, Module, ValidationPipe } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
@@ -14,6 +13,8 @@ import { CacheModule } from '~nestjs-modules/cache'
 import { CaptchaModule } from '~nestjs-modules/captcha'
 import { ExcelModule } from '~nestjs-modules/excel'
 import { HashModule } from '~nestjs-modules/hash'
+import { NacosModule } from '~nestjs-modules/nacos'
+import { REDIS_CLIENT, RedisModule } from '~nestjs-modules/redis'
 import { ApisModule } from './apis'
 import {
   AlovaModuleOptions,
@@ -54,9 +55,11 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       skipProcessEnv: true,
       load: [configuration],
     }),
+    NacosModule,
     ClsModule.forRootAsync(clsModuleAsyncOptions),
     LoggerModule.forRootAsync(loggerModuleAsyncOptions),
-    RedisModule.forRootAsync({
+    RedisModule.registerAsync({
+      isGlobal: true,
       useClass: RedisModuleOptions,
       inject: [ConfigService],
     }),
@@ -79,13 +82,13 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
     XltTokenModule.forRootAsync(xltTokenModuleAsyncOptions),
     CacheModule.registerAsync({
       isGlobal: true,
-      redisToken: getRedisConnectionToken(),
+      redisToken: REDIS_CLIENT,
       useClass: CacheModuleOptions,
       inject: [ConfigService],
     }),
     CaptchaModule.registerAsync({
       isGlobal: true,
-      redisToken: getRedisConnectionToken(),
+      redisToken: REDIS_CLIENT,
       useClass: CaptchaModuleOptions,
       inject: [ConfigService],
     }),

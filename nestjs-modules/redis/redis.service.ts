@@ -1,18 +1,18 @@
 import type { Redis } from 'ioredis'
-import { Inject, Injectable, Logger } from '@nestjs/common'
+import { Injectable, Logger } from '@nestjs/common'
 import { destr } from 'destr'
-import { CACHE_REDIS } from './cache.constant'
+import { InjectRedis } from './redis.constant'
 
 /**
  * Redis 扩展服务：提供按 pattern 扫描键、分页浏览键值等原生客户端不便直接完成的能力，
  * 供缓存管理端等场景使用
  */
 @Injectable()
-export class CacheRedisExtendService {
-  private readonly logger = new Logger(CacheRedisExtendService.name)
+export class RedisService {
+  private readonly logger = new Logger(RedisService.name)
 
   constructor(
-    @Inject(CACHE_REDIS) private redisClient: Redis,
+    @InjectRedis() private redisClient: Redis,
   ) {}
 
   /** 扫描匹配 pattern 的所有键，失败时记录日志并返回空数组 */
@@ -43,9 +43,7 @@ export class CacheRedisExtendService {
     }
   }
 
-  /**
-   * 扫描返回键名数组
-   */
+  /** 扫描返回键名数组 */
   private async scanKeys(pattern: string): Promise<string[]> {
     let cursor = '0'
     const allKeys: string[] = []
@@ -64,9 +62,7 @@ export class CacheRedisExtendService {
     return allKeys
   }
 
-  /**
-   * 获取键值对数组
-   */
+  /** 获取键值对数组 */
   private async getValues(keys: string[]) {
     if (keys.length === 0) {
       return []
