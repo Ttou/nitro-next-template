@@ -1,10 +1,9 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemMenuReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { createSystemMenuReqSchema } from '~shared/dtos'
-import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
+import { CreateSystemMenuReqDto } from '~shared/dtos'
+import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -29,7 +28,9 @@ export function useCreate({ pageInstance, columns, getTree }: UseCreateParams) {
       labelWidth: '120px',
       labelPosition: 'right',
       columns: unref(columns),
-      rules: zodFormRules(createSystemMenuReqSchema()),
+      rules: validatorFormRules(CreateSystemMenuReqDto, {
+        model: () => createValues.value,
+      }),
     },
   }))
 

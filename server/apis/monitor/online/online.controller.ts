@@ -1,12 +1,11 @@
 /**
  * 在线用户接口：查看当前在线会话与强制下线。
  */
-import type { FindMonitorOnlinePageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { findMonitorOnlinePageReqSchema, findMonitorOnlinePageResSchema, removeReqSchema } from '~shared/dtos'
+import { FindMonitorOnlinePageReqDto, FindMonitorOnlinePageResDto, RemoveReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorOnlineService } from './online.service'
 
@@ -20,13 +19,11 @@ export class MonitorOnlineController {
   @ApiOperation({ summary: '分页查询在线用户' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findMonitorOnlinePageResSchema(),
+    type: FindMonitorOnlinePageResDto,
   })
   @XltCheckPermission(PermissionEnum.MONITOR_ONLINE_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findMonitorOnlinePageReqSchema(),
-  }) dto: FindMonitorOnlinePageReqDto,
+  async findPage(@Body() dto: FindMonitorOnlinePageReqDto,
   ) {
     return await this.monitorOnlineService.findPage(dto)
   }
@@ -36,9 +33,7 @@ export class MonitorOnlineController {
   @OperLog({ title: '在线用户', businessType: OperLogBusinessTypeEnum.FORCE })
   @XltCheckPermission(PermissionEnum.MONITOR_ONLINE_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.monitorOnlineService.remove(dto)
   }

@@ -1,13 +1,12 @@
 /**
  * 登录日志接口：分页查询、批量删除、清空与导出 Excel。
  */
-import type { FindMonitorLoginLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { OperLog } from '~server/interceptors'
-import { findMonitorLoginLogPageReqSchema, findMonitorLoginLogPageResSchema, removeReqSchema } from '~shared/dtos'
+import { FindMonitorLoginLogPageReqDto, FindMonitorLoginLogPageResDto, RemoveReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportMonitorLoginLogExcel } from './login-log.excel'
 import { MonitorLoginLogService } from './login-log.service'
@@ -25,13 +24,11 @@ export class MonitorLoginLogController {
   @ApiOperation({ summary: '分页查询登录日志' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findMonitorLoginLogPageResSchema(),
+    type: FindMonitorLoginLogPageResDto,
   })
   @XltCheckPermission(PermissionEnum.MONITOR_LOGIN_LOG_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findMonitorLoginLogPageReqSchema(),
-  }) dto: FindMonitorLoginLogPageReqDto,
+  async findPage(@Body() dto: FindMonitorLoginLogPageReqDto,
   ) {
     return this.monitorLoginLogService.findPage(dto)
   }
@@ -41,9 +38,7 @@ export class MonitorLoginLogController {
   @OperLog({ title: '登录日志', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.MONITOR_LOGIN_LOG_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.monitorLoginLogService.remove(dto)
   }
@@ -69,9 +64,7 @@ export class MonitorLoginLogController {
   @OperLog({ title: '登录日志', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.MONITOR_LOGIN_LOG_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findMonitorLoginLogPageReqSchema(),
-  }) dto: FindMonitorLoginLogPageReqDto,
+  async export(@Body() dto: FindMonitorLoginLogPageReqDto,
   ) {
     const data = await this.monitorLoginLogService.findList(dto)
     return this.excelService.exportFile(exportMonitorLoginLogExcel(), data)

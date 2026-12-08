@@ -1,22 +1,19 @@
-import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
 /**
  * 鉴权核心服务：登录风控、令牌签发与刷新、注册与邮箱激活、密码找回与重置。
  */
 import type { Redis } from 'ioredis'
-import type { Database } from '~db/database'
-import type { SysUser } from '~db/schema'
 import type { IConfig } from '~server/configs'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
+import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { InjectRedis } from '@nestjs-modules/ioredis'
 import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { InjectDrizzle } from '@nestjs/drizzle'
 import { StpLogic } from '@xlt-token/core'
-import { and, eq, or } from 'drizzle-orm'
-import { relUserRole, sysRole, sysUser } from '~db/schema'
+import { SysRoleEntity, SysUserEntity } from '~db/entities'
 import { CaptchaService } from '~nestjs-modules/captcha'
 import { HashService } from '~nestjs-modules/hash'
 import { sharedConfig } from '~server/configs'
@@ -24,9 +21,8 @@ import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
 import { MailService } from '~server/modules/mail'
 import { PasswordPolicyService } from '~server/modules/password'
-import { passwordText } from '~shared/dtos/zod'
+import { getPasswordStrengthMessage } from '~shared/dtos/validators'
 import { YesOrNoEnum } from '~shared/enums'
-import { generateId } from '~shared/utils'
 
 /** 同账号连续失败次数上限，达到后锁定 */
 const MAX_LOGIN_FAILURES = 5
@@ -74,12 +70,12 @@ export class AuthService {
     private configService: ConfigService,
     private hashService: HashService,
     private contextService: ContextService,
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private stp: StpLogic,
     private mailService: MailService,
     private passwordPolicyService: PasswordPolicyService,
     @InjectRedis() private redis: Redis,
-    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /**
@@ -99,15 +95,11 @@ export class AuthService {
       await this.verifyCaptcha(captchaId, captchaValue)
     }
 
-    const [oldRecord] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.userName, userName),
-        eq(sysUser.isAvailable, YesOrNoEnum.YES),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      userName: { $eq: userName },
+      isAvailable: { $eq: YesOrNoEnum.YES },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (!oldRecord) {
       await this.recordFailure(userName, ip)
@@ -202,40 +194,37 @@ export class AuthService {
     }
 
     const password = this.decryptPassword(dto.password, '密码格式不正确')
-    const passwordCheck = passwordText().safeParse(password)
+    const passwordMessage = getPasswordStrengthMessage(password)
 
-    if (!passwordCheck.success) {
-      throw new BadRequestException(passwordCheck.error.issues[0]?.message ?? '密码格式不正确')
+    if (passwordMessage) {
+      throw new BadRequestException(passwordMessage)
     }
 
-    const [oldRecord] = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(or(
-        eq(sysUser.userName, dto.userName),
-        eq(sysUser.email, dto.email),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $or: [
+        {
+          userName: { $eq: dto.userName },
+        },
+        {
+          email: { $eq: dto.email },
+        },
+      ],
+    })
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR))
     }
 
-    const [role] = await this.db
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(and(
-        eq(sysRole.roleKey, DEFAULT_USER_ROLE_KEY),
-        eq(sysRole.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const role = await this.em.findOne(SysRoleEntity, {
+      roleKey: { $eq: DEFAULT_USER_ROLE_KEY },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (!role) {
       throw new InternalServerErrorException(`缺少默认角色 ${DEFAULT_USER_ROLE_KEY}，请执行 pnpm db:seed`)
     }
 
-    const user = {
-      id: generateId(),
+    const user = this.em.create(SysUserEntity, {
       userName: dto.userName,
       nickName: dto.nickName,
       email: dto.email,
@@ -244,13 +233,11 @@ export class AuthService {
       isAvailable: YesOrNoEnum.YES,
       isEmailVerified: YesOrNoEnum.NO,
       isDelete: YesOrNoEnum.NO,
-    }
-
-    await this.db.transaction(async (tx) => {
-      await tx.insert(sysUser).values(user)
-      await tx.insert(relUserRole).values({ userId: user.id, roleId: role.id })
     })
 
+    user.roles.set([role])
+
+    await this.em.persist(user).flush()
     await this.sendVerifyEmail(user)
 
     return {
@@ -264,15 +251,11 @@ export class AuthService {
    * 无论邮箱是否存在、是否已激活都返回同一提示。
    */
   async resendVerification(dto: ResendVerificationReqDto) {
-    const [user] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.email, dto.email),
-        eq(sysUser.isEmailVerified, YesOrNoEnum.NO),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const user = await this.em.findOne(SysUserEntity, {
+      email: { $eq: dto.email },
+      isEmailVerified: { $eq: YesOrNoEnum.NO },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (user && await this.allowMailSend('verify', dto.email)) {
       await this.sendVerifyEmail(user)
@@ -295,24 +278,18 @@ export class AuthService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.EMAIL_VERIFY_TOKEN_INVALID_ERROR))
     }
 
-    const [user] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, loginId),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const user = await this.em.findOne(SysUserEntity, {
+      id: { $eq: loginId },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (!user) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
     if (user.isEmailVerified !== YesOrNoEnum.YES) {
-      await this.db
-        .update(sysUser)
-        .set({ isEmailVerified: YesOrNoEnum.YES })
-        .where(eq(sysUser.id, user.id))
+      user.isEmailVerified = YesOrNoEnum.YES
+      await this.em.persist(user).flush()
     }
 
     return {
@@ -321,7 +298,7 @@ export class AuthService {
   }
 
   /** 发送激活邮件；发送失败只记录日志，用户可通过重发接口再次获取 */
-  private async sendVerifyEmail(user: Pick<SysUser, 'id' | 'email' | 'nickName' | 'userName'>) {
+  private async sendVerifyEmail(user: SysUserEntity) {
     try {
       const token = await this.stp.createTempToken(user.id, EMAIL_VERIFY_TTL)
       const verifyUrl = `${this.mailService.getPublicUrl()}/activate?token=${encodeURIComponent(token)}`
@@ -349,15 +326,11 @@ export class AuthService {
    * 无论邮箱是否存在都返回同一提示；命中用户时生成一次性临时令牌并异步投递邮件。
    */
   async forgotPassword(dto: ForgotPasswordReqDto) {
-    const [user] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.email, dto.email),
-        eq(sysUser.isAvailable, YesOrNoEnum.YES),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const user = await this.em.findOne(SysUserEntity, {
+      email: { $eq: dto.email },
+      isAvailable: { $eq: YesOrNoEnum.YES },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (user && await this.allowMailSend('forgot', dto.email)) {
       try {
@@ -399,14 +372,10 @@ export class AuthService {
       throw new BadRequestException('重置链接已失效或已使用，请重新发起')
     }
 
-    const [user] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, loginId),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const user = await this.em.findOne(SysUserEntity, {
+      id: { $eq: loginId },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (!user) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
@@ -419,17 +388,20 @@ export class AuthService {
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
     await this.transactionHost.withTransaction(async () => {
-      const tx = this.transactionHost.tx
+      const em = this.transactionHost.tx
+      const record = await em.findOne(SysUserEntity, {
+        id: { $eq: loginId },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      })
 
-      await tx
-        .update(sysUser)
-        .set({
-          password,
-          passwordUpdatedAt: new Date(),
-        })
-        .where(eq(sysUser.id, loginId))
+      if (!record) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+      }
 
-      await this.passwordPolicyService.recordPasswordChange(tx, loginId, oldPasswordHash)
+      record.password = password
+      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
+
+      await em.persist(record).flush()
     })
 
     // 密码已变更，登出该账号全部设备的在线会话

@@ -8,8 +8,8 @@ import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { resendVerificationReqSchema } from '~shared/dtos'
-import { zodFormRules } from '~web/utils'
+import { ResendVerificationReqDto } from '~shared/dtos'
+import { validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'ActivateView',
@@ -29,7 +29,7 @@ const resendVisible = ref(false)
 const resending = ref(false)
 const resendFormRef = ref<FormInstance>()
 const resendForm = ref({ email: '' })
-const resendRules = zodFormRules(resendVerificationReqSchema())
+const resendRules = validatorFormRules(ResendVerificationReqDto)
 
 // 进入页面即校验 token 并调用激活接口，结果统一落到 status/message
 onMounted(async () => {

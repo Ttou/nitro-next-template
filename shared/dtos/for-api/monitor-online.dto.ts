@@ -1,29 +1,35 @@
 /**
  * 在线用户接口的 DTO：分页查询请求、分页项与分页响应。
  */
-import type { z } from 'zod'
-import { sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { optionalText } from '~shared/dtos/zod'
-import { defineSchema, lazySchema } from '~shared/utils'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsOptional, IsString } from 'class-validator'
+import { SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
+import { PageReqDto, PageResDto } from '../page.dto'
 
 /**
  * 分页查询在线用户请求
  */
-export const findMonitorOnlinePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  userName: optionalText().describe('用户名'),
-  nickName: optionalText().describe('昵称'),
-}), { id: 'FindMonitorOnlinePageReqDto' }))
+export class FindMonitorOnlinePageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '用户名' })
+  @IsOptional()
+  @IsString()
+  userName?: string
 
-export type FindMonitorOnlinePageReqDto = z.infer<ReturnType<typeof findMonitorOnlinePageReqSchema>>
+  @ApiPropertyOptional({ description: '昵称' })
+  @IsOptional()
+  @IsString()
+  nickName?: string
+}
 
 /**
  * 在线用户分页项响应传输对象
  */
-export const findMonitorOnlinePageItemResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'FindMonitorOnlinePageItemResDto' }))
+export class FindMonitorOnlinePageItemResDto extends SysUserEntityNoPasswordDto {}
 
-export type FindMonitorOnlinePageItemResDto = z.infer<ReturnType<typeof findMonitorOnlinePageItemResSchema>>
-
-export const findMonitorOnlinePageResSchema = lazySchema(() => pageResSchema('FindMonitorOnlinePageResDto', findMonitorOnlinePageItemResSchema()))
-
-export type FindMonitorOnlinePageResDto = z.infer<ReturnType<typeof findMonitorOnlinePageResSchema>>
+export class FindMonitorOnlinePageResDto extends PageResDto<FindMonitorOnlinePageItemResDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [FindMonitorOnlinePageItemResDto],
+  })
+  override data: FindMonitorOnlinePageItemResDto[] = []
+}

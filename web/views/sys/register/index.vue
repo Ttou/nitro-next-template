@@ -8,9 +8,9 @@ import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { registerReqSchema } from '~shared/dtos'
-import { passwordText } from '~shared/dtos/zod'
-import { encryptPassword, zodFormRules } from '~web/utils'
+import { RegisterReqDto } from '~shared/dtos'
+import { getPasswordStrengthMessage } from '~shared/dtos/validators'
+import { encryptPassword, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'RegisterView',
@@ -31,9 +31,9 @@ const form = ref({
   password: '',
   confirmPassword: '',
 })
-// 在服务端 schema 基础上补充「两次密码一致」的前端校验
+// 在服务端 DTO 基础上补充「两次密码一致」的前端校验
 const rules: FormRules = {
-  ...zodFormRules(registerReqSchema()),
+  ...validatorFormRules(RegisterReqDto),
   confirmPassword: [
     {
       trigger: ['blur', 'change'],
@@ -74,10 +74,10 @@ async function handleSubmit() {
     return
   }
 
-  const passwordCheck = passwordText().safeParse(form.value.password)
+  const passwordMessage = getPasswordStrengthMessage(form.value.password)
 
-  if (!passwordCheck.success) {
-    ElMessage.error(passwordCheck.error.issues[0]?.message ?? '密码格式不正确')
+  if (passwordMessage) {
+    ElMessage.error(passwordMessage)
     return
   }
 

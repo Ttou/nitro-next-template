@@ -1,19 +1,25 @@
-import type { SysPost } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysPostEntity } from '~db/entities/sys-post.entity'
+import type { IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统岗位（不含关联）
  */
-export const sysPostEntityExcludeRelationSchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  postKey: z.string().describe('岗位键值'),
-  postName: z.string().describe('岗位名称'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  remark: z.string().nullish().describe('备注'),
-}), { id: 'SysPostEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysPost>))
+export class SysPostEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysPostEntity> {
+  @ApiProperty({ description: '岗位键值' })
+  postKey!: string
 
-export type SysPostEntityExcludeRelationDto = z.infer<ReturnType<typeof sysPostEntityExcludeRelationSchema>>
+  @ApiProperty({ description: '岗位名称' })
+  postName!: string
+
+  @ApiProperty({ description: '是否可用' })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除' })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

@@ -1,9 +1,8 @@
-import type { AllocateUserForRoleReqDto, FindAllocatedUserPageForRoleReqDto, FindUnallocatedUserPageForRoleReqDto, UnallocateUserForRoleReqDto } from '~shared/dtos'
 import { Body, Controller, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { allocateUserForRoleReqSchema, findAllocatedUserPageForRoleReqSchema, findAllocatedUserPageForRoleResSchema, findUnallocatedUserPageForRoleReqSchema, findUnallocatedUserPageForRoleResSchema, unallocateUserForRoleReqSchema } from '~shared/dtos'
+import { AllocateUserForRoleReqDto, FindAllocatedUserPageForRoleReqDto, FindAllocatedUserPageForRoleResDto, FindUnallocatedUserPageForRoleReqDto, FindUnallocatedUserPageForRoleResDto, UnallocateUserForRoleReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleAuthService } from './auth.service'
 
@@ -24,9 +23,7 @@ export class SystemRoleAuthController {
   @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_ALLOCATE_USER)
   @Post('allocateUser')
-  async allocateUser(@Body({
-    schema: allocateUserForRoleReqSchema(),
-  }) dto: AllocateUserForRoleReqDto,
+  async allocateUser(@Body() dto: AllocateUserForRoleReqDto,
   ) {
     await this.systemRoleAuthService.allocateUser(dto)
   }
@@ -34,13 +31,11 @@ export class SystemRoleAuthController {
   @ApiOperation({ summary: '查询角色已分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findAllocatedUserPageForRoleResSchema(),
+    type: FindAllocatedUserPageForRoleResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_ALLOCATED_USER_PAGE)
   @Post('findAllocatedUserPage')
-  async findAllocatedUserPage(@Body({
-    schema: findAllocatedUserPageForRoleReqSchema(),
-  }) dto: FindAllocatedUserPageForRoleReqDto,
+  async findAllocatedUserPage(@Body() dto: FindAllocatedUserPageForRoleReqDto,
   ) {
     return await this.systemRoleAuthService.findAllocatedUserPage(dto)
   }
@@ -48,13 +43,11 @@ export class SystemRoleAuthController {
   @ApiOperation({ summary: '查询角色未分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findUnallocatedUserPageForRoleResSchema(),
+    type: FindUnallocatedUserPageForRoleResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_FIND_UNALLOCATED_USER_PAGE)
   @Post('findUnallocatedUserPage')
-  async findUnallocatedUserPage(@Body({
-    schema: findUnallocatedUserPageForRoleReqSchema(),
-  }) dto: FindUnallocatedUserPageForRoleReqDto,
+  async findUnallocatedUserPage(@Body() dto: FindUnallocatedUserPageForRoleReqDto,
   ) {
     return await this.systemRoleAuthService.findUnallocatedUserPage(dto)
   }
@@ -64,9 +57,7 @@ export class SystemRoleAuthController {
   @OperLog({ title: '角色分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_AUTH_UNALLOCATE_USER)
   @Post('unallocateUser')
-  async unallocateUser(@Body({
-    schema: unallocateUserForRoleReqSchema(),
-  }) dto: UnallocateUserForRoleReqDto,
+  async unallocateUser(@Body() dto: UnallocateUserForRoleReqDto,
   ) {
     await this.systemRoleAuthService.unallocateUser(dto)
   }

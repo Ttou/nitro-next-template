@@ -1,136 +1,197 @@
 /**
  * 当前用户接口的 DTO：个人信息、密码、角色菜单、通知公告与收件箱。
  */
-import { z } from 'zod'
-import { sysDeptEntityExcludeRelationSchema, sysMenuEntityExcludeRelationSchema, sysNoticeEntitySchema, sysRoleEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { pageReqSchema } from '~shared/dtos/page.dto'
-import { emailText, optionalEnumOf, optionalText, passwordText, phoneText, requiredText, uuid } from '~shared/dtos/zod'
+import type { INoticeTypeEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { ArrayNotEmpty, IsArray, IsBoolean, IsEmail, IsNotEmpty, IsOptional, IsPhoneNumber, IsString, IsUUID, Matches, MaxLength, MinLength, ValidateIf } from 'class-validator'
+import { SysDeptEntityExcludeRelationDto, SysMenuEntityExcludeRelationDto, SysNoticeEntityDto, SysRoleEntityExcludeRelationDto, SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
 import { NoticeTypeEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import { PageReqDto, PageResDto } from '../page.dto'
+import { IsEnumValues, IsEqual, IsPasswordStrength } from '../validators'
 
 /**
  * 更新当前用户密码请求体
  */
-export const updateCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
-  oldPassword: requiredText('旧密码不能为空').describe('旧密码'),
-  newPassword: passwordText('新密码不能为空').describe('新密码'),
-  confirmPassword: requiredText('确认密码不能为空').describe('确认密码'),
-}).refine(dto => dto.confirmPassword === dto.newPassword, {
-  error: '两次密码不一致',
-  path: ['confirmPassword'],
-}), { id: 'UpdateCurrentUserPasswordReqDto' }))
+export class UpdateCurrentUserPasswordReqDto {
+  @ApiProperty({ description: '旧密码' })
+  @IsString()
+  @IsNotEmpty({ message: '旧密码不能为空' })
+  oldPassword!: string
 
-export type UpdateCurrentUserPasswordReqDto = z.infer<ReturnType<typeof updateCurrentUserPasswordReqSchema>>
+  @ApiProperty({ description: '新密码' })
+  @IsNotEmpty({ message: '新密码不能为空' })
+  @MinLength(8, { message: '密码长度不能少于8位' })
+  @MaxLength(32, { message: '密码长度不能超过32位' })
+  @Matches(/^\S*$/, { message: '密码不能包含空白字符' })
+  @IsPasswordStrength({ message: '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类' })
+  newPassword!: string
+
+  @ApiProperty({ description: '确认密码' })
+  @IsEqual('newPassword', { message: '两次密码不一致' })
+  confirmPassword!: string
+}
 
 /**
  * 更新当前用户个人信息请求体
  */
-export const updateCurrentUserProfileReqSchema = lazySchema(() => defineSchema(z.object({
-  nickName: optionalText().describe('昵称'),
-  sex: optionalText().describe('性别'),
-  phone: phoneText().nullish().transform(value => value ?? undefined).describe('手机号码'),
-  email: emailText().nullish().transform(value => value ?? undefined).describe('邮箱'),
-  avatar: optionalText().describe('头像'),
-}), { id: 'UpdateCurrentUserProfileReqDto' }))
+export class UpdateCurrentUserProfileReqDto {
+  @ApiPropertyOptional({ description: '昵称' })
+  @IsOptional()
+  @IsString()
+  nickName?: string
 
-export type UpdateCurrentUserProfileReqDto = z.infer<ReturnType<typeof updateCurrentUserProfileReqSchema>>
+  @ApiPropertyOptional({ description: '性别' })
+  @IsOptional()
+  @IsString()
+  sex?: string
+
+  @ApiPropertyOptional({ description: '手机号码' })
+  @IsOptional()
+  @IsPhoneNumber('CN', { message: '手机号码格式不正确' })
+  phone?: string
+
+  @ApiPropertyOptional({ description: '邮箱' })
+  @IsOptional()
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  email?: string
+
+  @ApiPropertyOptional({ description: '头像' })
+  @IsOptional()
+  @IsString()
+  avatar?: string
+}
 
 /**
  * 校验当前用户密码请求体（锁屏解锁）
  */
-export const verifyCurrentUserPasswordReqSchema = lazySchema(() => defineSchema(z.object({
-  password: requiredText('密码不能为空').describe('密码'),
-}), { id: 'VerifyCurrentUserPasswordReqDto' }))
-
-export type VerifyCurrentUserPasswordReqDto = z.infer<ReturnType<typeof verifyCurrentUserPasswordReqSchema>>
+export class VerifyCurrentUserPasswordReqDto {
+  @ApiProperty({ description: '密码' })
+  @IsString()
+  @IsNotEmpty({ message: '密码不能为空' })
+  password!: string
+}
 
 /**
  * 当前用户的角色（含菜单）
  */
-const sysRoleEntityWithMenusRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
-  menus: z.array(sysMenuEntityExcludeRelationSchema()).describe('菜单列表'),
-}), { id: 'SysRoleEntityWithMenusRelation' }))
+class SysRoleEntityWithMenusRelationDto extends SysRoleEntityExcludeRelationDto {
+  @ApiProperty({
+    description: '菜单列表',
+    type: () => [SysMenuEntityExcludeRelationDto],
+  })
+  menus!: SysMenuEntityExcludeRelationDto[]
+}
 
 /**
  * 当前用户信息响应传输对象
  */
-export const currentUserGetInfoResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema().extend({
-  roles: z.array(sysRoleEntityWithMenusRelationSchema()).describe('角色列表'),
-  depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('部门列表'),
-  passwordExpired: z.boolean().describe('密码是否已过期，需先修改密码'),
-}), { id: 'CurrentUserGetInfoResDto' }))
+export class CurrentUserGetInfoResDto extends SysUserEntityNoPasswordDto {
+  @ApiProperty({
+    description: '角色列表',
+    type: () => [SysRoleEntityWithMenusRelationDto],
+  })
+  roles!: SysRoleEntityWithMenusRelationDto[]
 
-export type CurrentUserGetInfoResDto = z.infer<ReturnType<typeof currentUserGetInfoResSchema>>
+  @ApiProperty({
+    description: '部门列表',
+    type: () => [SysDeptEntityExcludeRelationDto],
+  })
+  depts!: SysDeptEntityExcludeRelationDto[]
+
+  @ApiProperty({ description: '密码是否已过期，需先修改密码' })
+  passwordExpired!: boolean
+}
 
 /**
  * 当前用户个人信息响应传输对象
  */
-export const currentUserGetProfileResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'CurrentUserGetProfileResDto' }))
-
-export type CurrentUserGetProfileResDto = z.infer<ReturnType<typeof currentUserGetProfileResSchema>>
+export class CurrentUserGetProfileResDto extends SysUserEntityNoPasswordDto {}
 
 /**
  * 当前用户可见的公告（含已读状态）
  */
-export const currentUserNoticeItemSchema = lazySchema(() => defineSchema(sysNoticeEntitySchema().extend({
-  isRead: z.boolean().describe('当前用户是否已读'),
-}), { id: 'CurrentUserNoticeItemDto' }))
-
-export type CurrentUserNoticeItemDto = z.infer<ReturnType<typeof currentUserNoticeItemSchema>>
+export class CurrentUserNoticeItemDto extends SysNoticeEntityDto {
+  @ApiProperty({ description: '当前用户是否已读' })
+  isRead!: boolean
+}
 
 /**
  * 头部通知角标响应传输对象
  */
-export const currentUserFindNoticesResSchema = lazySchema(() => defineSchema(z.object({
-  total: z.number().describe('公告总数'),
-  unreadTotal: z.number().describe('未读公告数'),
-  data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
-}), { id: 'CurrentUserFindNoticesResDto' }))
+export class CurrentUserFindNoticesResDto {
+  @ApiProperty({ description: '公告总数', type: Number })
+  total!: number
 
-export type CurrentUserFindNoticesResDto = z.infer<ReturnType<typeof currentUserFindNoticesResSchema>>
+  @ApiProperty({ description: '未读公告数', type: Number })
+  unreadTotal!: number
+
+  @ApiProperty({
+    description: '公告列表',
+    type: () => [CurrentUserNoticeItemDto],
+  })
+  data!: CurrentUserNoticeItemDto[]
+}
 
 /**
  * 收件箱分页请求
  */
-export const findCurrentUserNoticePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  noticeTitle: optionalText().describe('公告标题'),
-  noticeType: optionalEnumOf(NoticeTypeEnumValues, '公告类型枚举值不正确').describe('公告类型'),
-  isRead: z.boolean().optional().describe('是否已读'),
-}), { id: 'FindCurrentUserNoticePageReqDto' }))
+export class FindCurrentUserNoticePageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '公告标题' })
+  @IsOptional()
+  @IsString()
+  noticeTitle?: string
 
-export type FindCurrentUserNoticePageReqDto = z.infer<ReturnType<typeof findCurrentUserNoticePageReqSchema>>
+  @ApiPropertyOptional({ description: '公告类型' })
+  @IsOptional()
+  @IsEnumValues(NoticeTypeEnumValues, { message: '公告类型枚举值不正确' })
+  noticeType?: INoticeTypeEnum
+
+  @ApiPropertyOptional({ description: '是否已读' })
+  @IsOptional()
+  @IsBoolean()
+  isRead?: boolean
+}
 
 /**
  * 收件箱分页响应
  */
-export const findCurrentUserNoticePageResSchema = lazySchema(() => defineSchema(z.object({
-  page: z.number().describe('页码'),
-  pageSize: z.number().describe('页长'),
-  total: z.number().describe('总数'),
-  unreadTotal: z.number().describe('未读公告数'),
-  data: z.array(currentUserNoticeItemSchema()).describe('公告列表'),
-}), { id: 'FindCurrentUserNoticePageResDto' }))
+export class FindCurrentUserNoticePageResDto extends PageResDto<CurrentUserNoticeItemDto> {
+  @ApiProperty({ description: '未读公告数', type: Number })
+  unreadTotal!: number
 
-export type FindCurrentUserNoticePageResDto = z.infer<ReturnType<typeof findCurrentUserNoticePageResSchema>>
+  @ApiProperty({
+    description: '公告列表',
+    type: () => [CurrentUserNoticeItemDto],
+  })
+  override data: CurrentUserNoticeItemDto[] = []
+}
 
 /**
  * 标记通知已读请求
  */
-export const readCurrentUserNoticesReqSchema = lazySchema(() => defineSchema(z.object({
-  ids: z.array(uuid('通知ID格式不正确')).default([]).describe('通知ID列表'),
-  all: z.boolean().default(false).describe('是否标记全部已读'),
-}).refine(value => value.all || value.ids.length > 0, {
-  error: '请选择要标记的通知',
-  path: ['ids'],
-}), { id: 'ReadCurrentUserNoticesReqDto' }))
+export class ReadCurrentUserNoticesReqDto {
+  @ApiPropertyOptional({
+    description: '通知ID列表',
+    type: 'array',
+    items: { type: 'string' },
+    default: [],
+  })
+  @ValidateIf(value => !value.all)
+  @IsArray()
+  @ArrayNotEmpty({ message: '请选择要标记的通知' })
+  @IsUUID('7', { each: true, message: '通知ID格式不正确' })
+  ids: string[] = []
 
-export type ReadCurrentUserNoticesReqDto = z.infer<ReturnType<typeof readCurrentUserNoticesReqSchema>>
+  @ApiPropertyOptional({ description: '是否标记全部已读', default: false })
+  @IsOptional()
+  @IsBoolean()
+  all: boolean = false
+}
 
 /**
  * 标记通知已读响应
  */
-export const readCurrentUserNoticesResSchema = lazySchema(() => defineSchema(z.object({
-  unreadTotal: z.number().describe('未读公告数'),
-}), { id: 'ReadCurrentUserNoticesResDto' }))
-
-export type ReadCurrentUserNoticesResDto = z.infer<ReturnType<typeof readCurrentUserNoticesResSchema>>
+export class ReadCurrentUserNoticesResDto {
+  @ApiProperty({ description: '未读公告数', type: Number })
+  unreadTotal!: number
+}

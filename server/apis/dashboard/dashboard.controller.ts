@@ -4,7 +4,7 @@
 import { Controller, Get } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
-import { findDashboardSummaryResSchema } from '~shared/dtos'
+import { FindDashboardSummaryResDto } from '~shared/dtos'
 import { PermissionEnum } from '~shared/enums'
 import { DashboardService } from './dashboard.service'
 
@@ -20,7 +20,7 @@ export class DashboardController {
   @ApiOperation({ summary: '查询仪表盘统计概览' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findDashboardSummaryResSchema(),
+    type: FindDashboardSummaryResDto,
   })
   @XltCheckPermission(PermissionEnum.DASHBOARD)
   @Get('summary')

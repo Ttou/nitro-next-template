@@ -2,17 +2,18 @@
  * 存储接口：单文件上传、直传 / 分片上传、文件管理与图片裁剪。
  */
 import type { StoredUpload } from '@nestjs/storage'
-import type { FindStorageFilePageReqDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageDirectInitReqDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
 import { uploadToDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
+import { plainToInstance } from 'class-transformer'
+import { validateSync } from 'class-validator'
 import { s3Disk } from '~server/configs'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
-import { findStorageFilePageReqSchema, findStorageFilePageResSchema, removeReqSchema, storageChunkIdReqSchema, storageChunkInitReqSchema, storageChunkPartQuerySchema, storageChunkPartUrlResSchema, storageChunkSessionResSchema, storageDirectInitReqSchema, storageDirectSessionResSchema, storageFileUrlQuerySchema, storageFileUrlReqSchema, storageFileUrlResSchema, storageImageCropReqSchema, storageUploadQuerySchema, storageUploadResSchema } from '~shared/dtos'
+import { FindStorageFilePageReqDto, FindStorageFilePageResDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageChunkPartUrlResDto, StorageChunkSessionResDto, StorageDirectInitReqDto, StorageDirectSessionResDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum, StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { StorageChunkService } from './storage-chunk.service'
@@ -28,13 +29,18 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024
  * 上传拦截器先于管道执行，参数非法时文件已经写入，只能在此处提前拦截
  */
 function parseUploadQuery(query: unknown): StorageUploadQueryDto {
-  const result = storageUploadQuerySchema().safeParse(query)
+  const dto = plainToInstance(StorageUploadQueryDto, query)
+  const [error] = validateSync(dto, { whitelist: true })
 
-  if (!result.success) {
-    throw new BadRequestException(result.error.issues[0]?.message)
+  if (error) {
+    throw new BadRequestException(
+      error.constraints
+        ? Object.values(error.constraints)[0]
+        : '请求参数格式不正确',
+    )
   }
 
-  return result.data
+  return dto
 }
 
 @ApiTags('存储接口')
@@ -75,7 +81,7 @@ export class StorageController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageUploadResSchema(),
+    type: StorageUploadResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',
@@ -99,9 +105,7 @@ export class StorageController {
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
   @Post('upload')
   async upload(
-    @Query({
-      schema: storageUploadQuerySchema(),
-    }) dto: StorageUploadQueryDto,
+    @Query() dto: StorageUploadQueryDto,
     @UploadedFile() file?: StoredUpload,
   ): Promise<StorageUploadResDto> {
     if (!file) {
@@ -114,13 +118,11 @@ export class StorageController {
   @ApiOperation({ summary: '初始化小文件直传' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageDirectSessionResSchema(),
+    type: StorageDirectSessionResDto,
   })
   @Post('direct/init')
   async directInit(
-    @Body({
-      schema: storageDirectInitReqSchema(),
-    }) dto: StorageDirectInitReqDto,
+    @Body() dto: StorageDirectInitReqDto,
   ) {
     return await this.storageDirectService.init(dto)
   }
@@ -128,14 +130,12 @@ export class StorageController {
   @ApiOperation({ summary: '完成小文件直传' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageUploadResSchema(),
+    type: StorageUploadResDto,
   })
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
   @Post('direct/:uploadId/complete')
   async directComplete(
-    @Param({
-      schema: storageChunkIdReqSchema(),
-    }) param: StorageChunkIdReqDto,
+    @Param() param: StorageChunkIdReqDto,
   ) {
     return await this.storageDirectService.complete(param.uploadId)
   }
@@ -144,9 +144,7 @@ export class StorageController {
   @ApiOkResponse({ description: '请求成功' })
   @Delete('direct/:uploadId')
   async directAbort(
-    @Param({
-      schema: storageChunkIdReqSchema(),
-    }) param: StorageChunkIdReqDto,
+    @Param() param: StorageChunkIdReqDto,
   ) {
     await this.storageDirectService.abort(param.uploadId)
   }
@@ -154,13 +152,11 @@ export class StorageController {
   @ApiOperation({ summary: '初始化分片上传' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageChunkSessionResSchema(),
+    type: StorageChunkSessionResDto,
   })
   @Post('chunks/init')
   async chunkInit(
-    @Body({
-      schema: storageChunkInitReqSchema(),
-    }) dto: StorageChunkInitReqDto,
+    @Body() dto: StorageChunkInitReqDto,
   ) {
     return await this.storageChunkService.init(dto)
   }
@@ -168,7 +164,7 @@ export class StorageController {
   @ApiOperation({ summary: '获取分片预签名上传地址' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageChunkPartUrlResSchema(),
+    type: StorageChunkPartUrlResDto,
   })
   // 大文件分片请求量大，单独放宽该接口的限流阈值
   @Throttle({
@@ -179,12 +175,8 @@ export class StorageController {
   })
   @Get('chunks/:uploadId/part-url')
   async chunkPartUrl(
-    @Param({
-      schema: storageChunkIdReqSchema(),
-    }) param: StorageChunkIdReqDto,
-    @Query({
-      schema: storageChunkPartQuerySchema(),
-    }) query: StorageChunkPartQueryDto,
+    @Param() param: StorageChunkIdReqDto,
+    @Query() query: StorageChunkPartQueryDto,
   ) {
     return await this.storageChunkService.getPartUrl(param.uploadId, query.index)
   }
@@ -192,14 +184,12 @@ export class StorageController {
   @ApiOperation({ summary: '合并分片' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageUploadResSchema(),
+    type: StorageUploadResDto,
   })
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
   @Post('chunks/:uploadId/complete')
   async chunkComplete(
-    @Param({
-      schema: storageChunkIdReqSchema(),
-    }) param: StorageChunkIdReqDto,
+    @Param() param: StorageChunkIdReqDto,
   ) {
     return await this.storageChunkService.complete(param.uploadId)
   }
@@ -208,9 +198,7 @@ export class StorageController {
   @ApiOkResponse({ description: '请求成功' })
   @Delete('chunks/:uploadId')
   async chunkAbort(
-    @Param({
-      schema: storageChunkIdReqSchema(),
-    }) param: StorageChunkIdReqDto,
+    @Param() param: StorageChunkIdReqDto,
   ) {
     await this.storageChunkService.abort(param.uploadId)
   }
@@ -218,13 +206,11 @@ export class StorageController {
   @ApiOperation({ summary: '查询存储文件分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findStorageFilePageResSchema(),
+    type: FindStorageFilePageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_FIND_PAGE)
   @Post('files/findPage')
-  async findPage(@Body({
-    schema: findStorageFilePageReqSchema(),
-  }) dto: FindStorageFilePageReqDto,
+  async findPage(@Body() dto: FindStorageFilePageReqDto,
   ) {
     return await this.storageService.findPage(dto)
   }
@@ -234,9 +220,7 @@ export class StorageController {
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_STORAGE_REMOVE)
   @Delete('files/remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.storageService.remove(dto)
   }
@@ -245,17 +229,13 @@ export class StorageController {
   @ApiParam({ name: 'id', description: '文件记录 ID' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageUploadResSchema(),
+    type: StorageUploadResDto,
   })
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPDATE })
   @Post('images/:id/crop')
   async cropImage(
-    @Param({
-      schema: storageFileUrlReqSchema(),
-    }) param: StorageFileUrlReqDto,
-    @Body({
-      schema: storageImageCropReqSchema(),
-    }) dto: StorageImageCropReqDto,
+    @Param() param: StorageFileUrlReqDto,
+    @Body() dto: StorageImageCropReqDto,
   ) {
     return await this.storageService.cropImage(param.id, dto)
   }
@@ -264,16 +244,12 @@ export class StorageController {
   @ApiParam({ name: 'id', description: '文件记录 ID' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: storageFileUrlResSchema(),
+    type: StorageFileUrlResDto,
   })
   @Get('files/:id/url')
   async getFileUrl(
-    @Param({
-      schema: storageFileUrlReqSchema(),
-    }) dto: StorageFileUrlReqDto,
-    @Query({
-      schema: storageFileUrlQuerySchema(),
-    }) query: StorageFileUrlQueryDto,
+    @Param() dto: StorageFileUrlReqDto,
+    @Query() query: StorageFileUrlQueryDto,
   ): Promise<StorageFileUrlResDto> {
     return await this.storageService.getFileUrl(dto.id, query.download)
   }

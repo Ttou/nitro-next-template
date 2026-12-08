@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, RemoveReqDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Get, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -13,7 +12,7 @@ import { systemDictCacheKey } from '~server/enums'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDictTypeReqSchema, findSystemDictDetailByKeyReqSchema, findSystemDictTypePageReqSchema, findSystemDictTypePageResSchema, importTaskStartResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictTypeReqSchema } from '~shared/dtos'
+import { CreateSystemDictTypeReqDto, FindSystemDictDetailByKeyReqDto, FindSystemDictTypePageReqDto, FindSystemDictTypePageResDto, ImportTaskStartResDto, RemoveReqDto, SysDictDataEntityDto, UpdateSystemDictTypeReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDictTypeExcel, importSystemDictTypeExcel } from './type.excel'
@@ -39,9 +38,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemDictTypeReqSchema(),
-  }) dto: CreateSystemDictTypeReqDto,
+  async create(@Body() dto: CreateSystemDictTypeReqDto,
   ) {
     await this.systemDictTypeService.create(dto)
   }
@@ -49,16 +46,13 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '根据字典类型查询字典数据' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: sysDictDataEntitySchema(),
-    isArray: true,
+    type: [SysDictDataEntityDto],
   })
   @CacheKey(ctx => systemDictCacheKey(ctx.switchToHttp().getRequest().query.dictType))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
-  async findByKey(@Query({
-    schema: findSystemDictDetailByKeyReqSchema(),
-  }) dto: FindSystemDictDetailByKeyReqDto,
+  async findByKey(@Query() dto: FindSystemDictDetailByKeyReqDto,
   ) {
     return await this.systemDictTypeService.findByKey(dto)
   }
@@ -66,13 +60,11 @@ export class SystemDictTypeController {
   @ApiOperation({ summary: '查询字典类型分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemDictTypePageResSchema(),
+    type: FindSystemDictTypePageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemDictTypePageReqSchema(),
-  }) dto: FindSystemDictTypePageReqDto,
+  async findPage(@Body() dto: FindSystemDictTypePageReqDto,
   ) {
     return await this.systemDictTypeService.findPage(dto)
   }
@@ -82,9 +74,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemDictTypeService.remove(dto)
   }
@@ -94,9 +84,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemDictTypeReqSchema(),
-  }) dto: UpdateSystemDictTypeReqDto,
+  async update(@Body() dto: UpdateSystemDictTypeReqDto,
   ) {
     return await this.systemDictTypeService.update(dto)
   }
@@ -113,9 +101,7 @@ export class SystemDictTypeController {
   @OperLog({ title: '字典类型', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_TYPE_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemDictTypePageReqSchema(),
-  }) dto: FindSystemDictTypePageReqDto,
+  async export(@Body() dto: FindSystemDictTypePageReqDto,
   ) {
     const { data } = await this.systemDictTypeService.findPage(dto)
     return this.excelService.exportFile(exportSystemDictTypeExcel(), data)
@@ -151,7 +137,7 @@ export class SystemDictTypeController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

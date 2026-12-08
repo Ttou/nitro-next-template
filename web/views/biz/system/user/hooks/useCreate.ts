@@ -1,10 +1,9 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemUserReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { createSystemUserReqSchema } from '~shared/dtos'
-import { emptyPayload, toPayload, zodFormRules } from '~web/utils'
+import { CreateSystemUserReqDto } from '~shared/dtos'
+import { emptyPayload, toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -28,7 +27,9 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       labelWidth: '120px',
       labelPosition: 'right',
       columns: unref(columns),
-      rules: zodFormRules(createSystemUserReqSchema()),
+      rules: validatorFormRules(CreateSystemUserReqDto, {
+        model: () => createValues.value,
+      }),
     },
   }))
 

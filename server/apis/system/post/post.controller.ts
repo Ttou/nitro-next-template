@@ -11,7 +11,7 @@ import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemPostReqSchema, findSystemPostPageReqSchema, findSystemPostPageResSchema, importTaskStartResSchema, removeReqSchema, updateSystemPostReqSchema } from '~shared/dtos'
+import { FindSystemPostPageResDto, ImportTaskStartResDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemPostExcel, importSystemPostExcel } from './post.excel'
@@ -37,24 +37,18 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemPostReqSchema(),
-  }) dto: CreateSystemPostReqDto,
-  ) {
+  async create(@Body() dto: CreateSystemPostReqDto) {
     return await this.systemPostService.create(dto)
   }
 
   @ApiOperation({ summary: '查询岗位分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemPostPageResSchema(),
+    type: FindSystemPostPageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemPostPageReqSchema(),
-  }) dto: FindSystemPostPageReqDto,
-  ) {
+  async findPage(@Body() dto: FindSystemPostPageReqDto) {
     return await this.systemPostService.findPage(dto)
   }
 
@@ -63,10 +57,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
-  ) {
+  async remove(@Body() dto: RemoveReqDto) {
     return await this.systemPostService.remove(dto)
   }
 
@@ -75,10 +66,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemPostReqSchema(),
-  }) dto: UpdateSystemPostReqDto,
-  ) {
+  async update(@Body() dto: UpdateSystemPostReqDto) {
     return await this.systemPostService.update(dto)
   }
 
@@ -94,10 +82,7 @@ export class SystemPostController {
   @OperLog({ title: '岗位管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemPostPageReqSchema(),
-  }) dto: FindSystemPostPageReqDto,
-  ) {
+  async export(@Body() dto: FindSystemPostPageReqDto) {
     const { data } = await this.systemPostService.findPage(dto)
     return this.excelService.exportFile(exportSystemPostExcel(), data)
   }
@@ -132,7 +117,7 @@ export class SystemPostController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

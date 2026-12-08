@@ -1,6 +1,6 @@
 import type { PageInfo, PlusPageInstance } from 'plus-pro-components'
 
-/** 未开启分页时的兜底值，与服务端 `pageReqSchema` 的默认值保持一致 */
+/** 未开启分页时的兜底值，与服务端 `PageReqDto` 的默认值保持一致 */
 const defaultPageParams: PageInfo = { page: 1, pageSize: 20 }
 
 /**

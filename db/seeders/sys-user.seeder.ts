@@ -1,39 +1,33 @@
-import type { Database } from '../database.ts'
+import type { Dictionary, EntityManager } from '@mikro-orm/core'
+import { Seeder } from '@mikro-orm/seeder'
 import { bcrypt } from 'hash-wasm'
 import { genSalt } from '../../nestjs-modules/hash/hash.constant.ts'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
-import { generateId } from '../../shared/utils/index.ts'
-import { relUserRole, sysUser } from '../schema/index.ts'
+import { SysUserEntity } from '../entities/index.ts'
 
 /**
  * 用户种子数据：创建内置管理员账号。
  *
- * 密码按初始密码用 bcrypt 动态加密，成本因子与后端 HashService 保持一致。
+ * 密码按 context.initPassword 用 bcrypt 动态加密，成本因子与后端 HashService 保持一致。
  */
-export async function seedSysUser(
-  db: Database,
-  initPassword: string,
-  adminRoleId: string,
-  sex: string,
-) {
-  // 与后端 HashService.bcryptCrypto 保持一致，按初始密码动态生成 bcrypt 密文
-  const password = await bcrypt({
-    password: initPassword,
-    salt: genSalt(),
-    costFactor: 10,
-  })
+export class SysUserSeeder extends Seeder {
+  async run(em: EntityManager, context: Dictionary) {
+    // 与后端 HashService.bcryptCrypto 保持一致，按初始密码动态生成 bcrypt 密文
+    const password = await bcrypt({
+      password: context.initPassword,
+      salt: genSalt(),
+      costFactor: 10,
+    })
 
-  const admin = {
-    id: generateId(),
-    userName: 'admin',
-    nickName: '若依',
-    password,
-    email: '1361572192@qq.com',
-    sex,
-    isAvailable: YesOrNoEnum.YES,
-    isDelete: YesOrNoEnum.NO,
+    em.create(SysUserEntity, {
+      userName: 'admin',
+      nickName: '若依',
+      password,
+      email: '1361572192@qq.com',
+      sex: context.sexMaleDictData.dictValue,
+      isAvailable: YesOrNoEnum.YES,
+      isDelete: YesOrNoEnum.NO,
+      roles: [context.adminRole],
+    })
   }
-
-  await db.insert(sysUser).values(admin)
-  await db.insert(relUserRole).values({ userId: admin.id, roleId: adminRoleId })
 }

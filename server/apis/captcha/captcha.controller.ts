@@ -5,7 +5,7 @@ import { Controller, Get } from '@nestjs/common'
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { CaptchaService } from '~nestjs-modules/captcha'
-import { captchaImageResSchema } from '~shared/dtos'
+import { CaptchaImageResDto } from '~shared/dtos'
 
 @ApiTags('验证码接口')
 @Controller()
@@ -18,7 +18,7 @@ export class CaptchaController {
   @ApiOperation({ summary: '图形验证码' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: captchaImageResSchema(),
+    type: CaptchaImageResDto,
   })
   @XltIgnore()
   @Get('image')

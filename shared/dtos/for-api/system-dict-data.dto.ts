@@ -1,39 +1,64 @@
 /**
  * 字典数据接口的 DTO：列表查询、增删改与导入结果。
  */
-import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
-import { optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { IsEnumValues } from '../validators'
+import { ImportResultDto } from './import-result.dto'
 
-export const findSystemDictDataListReqSchema = lazySchema(() => defineSchema(z.object({
-  dictType: requiredText('字典类型不能为空').describe('字典类型'),
-  dictLabel: optionalText().describe('字典标签'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-}), { id: 'FindSystemDictDataListReqDto' }))
+export class FindSystemDictDataListReqDto {
+  @ApiProperty({ description: '字典类型' })
+  @IsString()
+  @IsNotEmpty({ message: '字典类型不能为空' })
+  dictType!: string
 
-export type FindSystemDictDataListReqDto = z.infer<ReturnType<typeof findSystemDictDataListReqSchema>>
+  @ApiPropertyOptional({ description: '字典标签' })
+  @IsOptional()
+  @IsString()
+  dictLabel?: string
 
-export const createSystemDictDataReqSchema = lazySchema(() => defineSchema(z.object({
-  dictLabel: requiredText('字典标签不能为空').describe('字典标签'),
-  dictValue: requiredText('字典值不能为空').describe('字典值'),
-  dictType: requiredText('字典类型不能为空').describe('字典类型'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-  remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemDictDataReqDto' }))
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+}
 
-export type CreateSystemDictDataReqDto = z.infer<ReturnType<typeof createSystemDictDataReqSchema>>
+export class CreateSystemDictDataReqDto {
+  @ApiProperty({ description: '字典标签' })
+  @IsString()
+  @IsNotEmpty({ message: '字典标签不能为空' })
+  dictLabel!: string
 
-export const updateSystemDictDataReqSchema = lazySchema(() => defineSchema(createSystemDictDataReqSchema().extend({
-  id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemDictDataReqDto' }))
+  @ApiProperty({ description: '字典值' })
+  @IsString()
+  @IsNotEmpty({ message: '字典值不能为空' })
+  dictValue!: string
 
-export type UpdateSystemDictDataReqDto = z.infer<ReturnType<typeof updateSystemDictDataReqSchema>>
+  @ApiProperty({ description: '字典类型' })
+  @IsString()
+  @IsNotEmpty({ message: '字典类型不能为空' })
+  dictType!: string
+
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  remark?: string
+}
+
+export class UpdateSystemDictDataReqDto extends CreateSystemDictDataReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
 
 /**
  * 导入系统字典数据响应传输对象
  */
-export const importSystemDictDataResSchema = importResultSchema('ImportSystemDictDataResDto')
-
-export type ImportSystemDictDataResDto = z.infer<ReturnType<typeof importSystemDictDataResSchema>>
+export class ImportSystemDictDataResDto extends ImportResultDto {}

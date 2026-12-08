@@ -1,30 +1,75 @@
-import { z } from 'zod'
-import { dateTimeField, defineSchema, lazySchema } from '~shared/utils'
+/**
+ * 仪表盘统计概览的响应 DTO。
+ */
+import { ApiProperty } from '@nestjs/swagger'
+
+/**
+ * 仪表盘统计概览
+ */
+class DashboardTotalsDto {
+  @ApiProperty({ description: '用户数', type: Number })
+  users!: number
+
+  @ApiProperty({ description: '角色数', type: Number })
+  roles!: number
+
+  @ApiProperty({ description: '部门数', type: Number })
+  depts!: number
+
+  @ApiProperty({ description: '岗位数', type: Number })
+  posts!: number
+
+  @ApiProperty({ description: '文件数', type: Number })
+  storageFiles!: number
+
+  @ApiProperty({ description: '在线用户数', type: Number })
+  onlineUsers!: number
+
+  @ApiProperty({ description: '今日登录次数', type: Number })
+  todayLogins!: number
+
+  @ApiProperty({ description: '今日操作次数', type: Number })
+  todayOpers!: number
+}
+
+/**
+ * 最近登录记录
+ */
+class DashboardRecentLoginDto {
+  @ApiProperty({ description: '主键' })
+  id!: string
+
+  @ApiProperty({ description: '用户账号' })
+  userName!: string
+
+  @ApiProperty({ description: 'IP地址' })
+  ip!: string
+
+  @ApiProperty({ description: '登录地点' })
+  location!: string
+
+  @ApiProperty({ description: '登录状态', type: Number })
+  status!: number
+
+  @ApiProperty({ description: '登录时间' })
+  operateTime!: Date
+}
 
 /**
  * 仪表盘统计概览
  *
  * 用户 / 角色 / 部门 / 岗位 / 文件数量、在线用户数与今日登录、操作次数
  */
-export const findDashboardSummaryResSchema = lazySchema(() => defineSchema(z.object({
-  totals: z.object({
-    users: z.number().int().describe('用户数'),
-    roles: z.number().int().describe('角色数'),
-    depts: z.number().int().describe('部门数'),
-    posts: z.number().int().describe('岗位数'),
-    storageFiles: z.number().int().describe('文件数'),
-    onlineUsers: z.number().int().describe('在线用户数'),
-    todayLogins: z.number().int().describe('今日登录次数'),
-    todayOpers: z.number().int().describe('今日操作次数'),
-  }).describe('统计概览'),
-  recentLogins: z.array(z.object({
-    id: z.string().describe('主键'),
-    userName: z.string().describe('用户账号'),
-    ip: z.string().describe('IP地址'),
-    location: z.string().describe('登录地点'),
-    status: z.number().int().describe('登录状态'),
-    operateTime: dateTimeField('登录时间'),
-  })).describe('最近登录记录'),
-}), { id: 'FindDashboardSummaryResDto' }))
+export class FindDashboardSummaryResDto {
+  @ApiProperty({
+    description: '统计概览',
+    type: () => DashboardTotalsDto,
+  })
+  totals!: DashboardTotalsDto
 
-export type FindDashboardSummaryResDto = z.infer<ReturnType<typeof findDashboardSummaryResSchema>>
+  @ApiProperty({
+    description: '最近登录记录',
+    type: () => [DashboardRecentLoginDto],
+  })
+  recentLogins!: DashboardRecentLoginDto[]
+}

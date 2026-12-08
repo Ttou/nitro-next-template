@@ -1,35 +1,32 @@
-import type { Database } from '../database.ts'
+import type { Dictionary, EntityManager } from '@mikro-orm/core'
+import { Seeder } from '@mikro-orm/seeder'
 import { YesOrNoEnum } from '../../shared/enums/index.ts'
-import { sysDictData } from '../schema/index.ts'
+import { SysDictDataEntity } from '../entities/index.ts'
 
 /**
- * 字典数据种子：初始化性别字典项，依次为男、女、未知。
+ * 字典数据种子：初始化性别字典项。
  *
- * 返回「男」的字典值，供用户 Seeder 写入性别。
+ * dictType 取自 context.sexDictType，需保证字典类型 Seeder 先执行。
  */
-export async function seedSysDictData(db: Database, dictType: string) {
-  const sexMaleDictData = {
-    dictLabel: '男',
-    dictValue: '1',
-    dictType,
-    isAvailable: YesOrNoEnum.YES,
-  }
-
-  await db.insert(sysDictData).values([
-    sexMaleDictData,
-    {
+export class SysDictDataSeeder extends Seeder {
+  run(em: EntityManager, context: Dictionary) {
+    context.sexMaleDictData = em.create(SysDictDataEntity, {
+      dictLabel: '男',
+      dictValue: '1',
+      dictType: context.sexDictType.dictType,
+      isAvailable: YesOrNoEnum.YES,
+    })
+    em.create(SysDictDataEntity, {
       dictLabel: '女',
       dictValue: '2',
-      dictType,
+      dictType: context.sexDictType.dictType,
       isAvailable: YesOrNoEnum.YES,
-    },
-    {
+    })
+    em.create(SysDictDataEntity, {
       dictLabel: '未知',
       dictValue: '3',
-      dictType,
+      dictType: context.sexDictType.dictType,
       isAvailable: YesOrNoEnum.YES,
-    },
-  ])
-
-  return { sexMaleDictData }
+    })
+  }
 }

@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -11,7 +10,7 @@ import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDictDataReqSchema, findSystemDictDataListReqSchema, importTaskStartResSchema, removeReqSchema, sysDictDataEntitySchema, updateSystemDictDataReqSchema } from '~shared/dtos'
+import { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, ImportTaskStartResDto, RemoveReqDto, SysDictDataEntityDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDictDataExcel, importSystemDictDataExcel } from './data.excel'
@@ -37,9 +36,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemDictDataReqSchema(),
-  }) dto: CreateSystemDictDataReqDto,
+  async create(@Body() dto: CreateSystemDictDataReqDto,
   ) {
     await this.systemDictDataService.create(dto)
   }
@@ -47,14 +44,11 @@ export class SystemDictDataController {
   @ApiOperation({ summary: '查询字典数据列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: sysDictDataEntitySchema(),
-    isArray: true,
+    type: [SysDictDataEntityDto],
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_FIND_LIST)
   @Post('findList')
-  async findList(@Body({
-    schema: findSystemDictDataListReqSchema(),
-  }) dto: FindSystemDictDataListReqDto,
+  async findList(@Body() dto: FindSystemDictDataListReqDto,
   ) {
     return await this.systemDictDataService.findList(dto)
   }
@@ -64,9 +58,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemDictDataService.remove(dto)
   }
@@ -76,9 +68,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemDictDataReqSchema(),
-  }) dto: UpdateSystemDictDataReqDto,
+  async update(@Body() dto: UpdateSystemDictDataReqDto,
   ) {
     return await this.systemDictDataService.update(dto)
   }
@@ -95,9 +85,7 @@ export class SystemDictDataController {
   @OperLog({ title: '字典数据', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DICT_DATA_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemDictDataListReqSchema(),
-  }) dto: FindSystemDictDataListReqDto,
+  async export(@Body() dto: FindSystemDictDataListReqDto,
   ) {
     const data = await this.systemDictDataService.findList(dto)
     return this.excelService.exportFile(exportSystemDictDataExcel(), data)
@@ -133,7 +121,7 @@ export class SystemDictDataController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

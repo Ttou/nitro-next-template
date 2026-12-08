@@ -1,47 +1,89 @@
-import { z } from 'zod'
-import { defineExcel } from '~nestjs-modules/excel'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { Transform } from 'class-transformer'
+import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumLabelField, lazySchema } from '~shared/utils'
 
 /**
  * 系统字典数据导入列
  *
  * 枚举列填写标签（如「是」），导入时按标签反查枚举值
  */
-export const importSystemDictDataSchema = lazySchema(() => z.object({
-  dictType: z.string().describe('字典类型'),
-  dictLabel: z.string().describe('字典标签'),
-  dictValue: z.string().describe('字典值'),
-  isAvailable: z.string().describe('是否可用'),
-  remark: z.string().describe('备注'),
-}))
-
-export type ImportSystemDictDataSerDto = z.infer<ReturnType<typeof importSystemDictDataSchema>>
-
-/**
- * 系统字典数据导入模板
- */
-export const importSystemDictDataExcel = lazySchema(() => defineExcel({
+@ExcelFile({
   fileName: '系统字典数据导入模板.xlsx',
   sheetName: '字典数据',
-  schema: importSystemDictDataSchema(),
-}))
+})
+export class ImportSystemDictDataSerDto {
+  [key: string]: unknown
+
+  @ExcelColumn({ header: '字典类型' })
+  dictType: string
+
+  @ExcelColumn({ header: '字典标签' })
+  dictLabel: string
+
+  @ExcelColumn({ header: '字典值' })
+  dictValue: string
+
+  @ExcelColumn({ header: '是否可用' })
+  isAvailable: string
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
 
 /**
  * 系统字典数据导出表
  */
-export const exportSystemDictDataExcel = lazySchema(() => defineExcel({
+@ExcelFile({
   fileName: '系统字典数据.xlsx',
-  schema: z.object({
-    id: z.string().describe('ID'),
-    dictLabel: z.string().describe('字典标签'),
-    dictValue: z.string().describe('字典值'),
-    dictType: z.string().describe('字典类型'),
-    isAvailable: enumLabelField(YesOrNoEnum).describe('是否可用'),
-    remark: z.string().describe('备注'),
-    createBy: z.string().describe('创建人'),
-    createdAt: z.date().describe('创建时间'),
-    updateBy: z.string().describe('更新人'),
-    updatedAt: z.date().describe('更新时间'),
-  }),
-}))
+})
+export class ExportSystemDictDataSerDto {
+  @ExcelColumn({ header: 'ID' })
+  id: string
+
+  @ExcelColumn({ header: '字典标签' })
+  dictLabel: string
+
+  @ExcelColumn({ header: '字典值' })
+  dictValue: string
+
+  @ExcelColumn({ header: '字典类型' })
+  dictType: string
+
+  @ExcelColumn({ header: '是否可用' })
+  @Transform(({ value }) => YesOrNoEnum.label(value))
+  isAvailable: IYesOrNoEnum
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  @ExcelColumn({ header: '创建人' })
+  createBy: string
+
+  @ExcelColumn({ header: '创建时间' })
+  createdAt: Date
+
+  @ExcelColumn({ header: '更新人' })
+  updateBy: string
+
+  @ExcelColumn({ header: '更新时间' })
+  updatedAt: Date
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
+
+/**
+ * 系统字典数据导入模板
+ */
+export const importSystemDictDataExcel = () => ImportSystemDictDataSerDto
+
+/**
+ * 系统字典数据导出表
+ */
+export const exportSystemDictDataExcel = () => ExportSystemDictDataSerDto

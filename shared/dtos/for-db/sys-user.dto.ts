@@ -1,40 +1,123 @@
-import type { SysUser } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { dateTimeField, defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysUserEntity } from '~db/entities/sys-user.entity'
+import type { IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { YesOrNoEnumMap } from '~shared/enums'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统用户（不含关联）
  */
-export const sysUserEntityExcludeRelationSchema = lazySchema(() => ((baseEntitySchema().extend({
-  userName: z.string().describe('账号'),
-  nickName: z.string().describe('昵称'),
-  password: z.string().describe('密码'),
-  passwordUpdatedAt: dateTimeField('密码更新时间').nullish().describe('密码更新时间'),
-  email: z.string().nullish().describe('邮箱'),
-  phone: z.string().nullish().describe('手机号码'),
-  sex: z.string().nullish().describe('性别'),
-  avatar: z.string().nullish().describe('头像'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isEmailVerified: enumField(YesOrNoEnumValues).describe('邮箱是否已验证'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  remark: z.string().nullish().describe('备注'),
-})) satisfies EntityDtoSchema<SysUser>))
+export class SysUserEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysUserEntity> {
+  @ApiProperty({ description: '账号' })
+  userName!: string
 
-export type SysUserEntityExcludeRelationDto = z.infer<ReturnType<typeof sysUserEntityExcludeRelationSchema>>
+  @ApiProperty({ description: '昵称' })
+  nickName!: string
+
+  @ApiProperty({ description: '密码' })
+  password!: string
+
+  @ApiProperty({ description: '密码更新时间', type: Date, nullable: true })
+  passwordUpdatedAt!: Date | null
+
+  @ApiProperty({ description: '邮箱', type: String, nullable: true })
+  email!: string | null
+
+  @ApiProperty({ description: '手机号码', type: String, nullable: true })
+  phone!: string | null
+
+  @ApiProperty({ description: '性别', type: String, nullable: true })
+  sex!: string | null
+
+  @ApiProperty({ description: '头像', type: String, nullable: true })
+  avatar!: string | null
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '邮箱是否已验证', enum: YesOrNoEnumMap })
+  isEmailVerified!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}
 
 /**
  * 系统用户（不含关联、不含密码）
  */
-export const sysUserEntityNoPasswordSchema = lazySchema(() => sysUserEntityExcludeRelationSchema().omit({ password: true }))
+export class SysUserEntityNoPasswordDto extends BaseEntityDto {
+  @ApiProperty({ description: '账号' })
+  userName!: string
 
-export type SysUserEntityNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoPasswordSchema>>
+  @ApiProperty({ description: '昵称' })
+  nickName!: string
+
+  @ApiProperty({ description: '密码更新时间', type: Date, nullable: true })
+  passwordUpdatedAt!: Date | null
+
+  @ApiProperty({ description: '邮箱', type: String, nullable: true })
+  email!: string | null
+
+  @ApiProperty({ description: '手机号码', type: String, nullable: true })
+  phone!: string | null
+
+  @ApiProperty({ description: '性别', type: String, nullable: true })
+  sex!: string | null
+
+  @ApiProperty({ description: '头像', type: String, nullable: true })
+  avatar!: string | null
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '邮箱是否已验证', enum: YesOrNoEnumMap })
+  isEmailVerified!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}
 
 /**
  * 系统用户分页项
  */
-export const sysUserEntityNoRelationsNoPasswordSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema(), { id: 'SysUserEntityNoRelationsNoPasswordDto' }))
+export class SysUserEntityNoRelationsNoPasswordDto extends BaseEntityDto {
+  @ApiProperty({ description: '账号' })
+  userName!: string
 
-export type SysUserEntityNoRelationsNoPasswordDto = z.infer<ReturnType<typeof sysUserEntityNoRelationsNoPasswordSchema>>
+  @ApiProperty({ description: '昵称' })
+  nickName!: string
+
+  @ApiProperty({ description: '密码更新时间', type: Date, nullable: true })
+  passwordUpdatedAt!: Date | null
+
+  @ApiProperty({ description: '邮箱', type: String, nullable: true })
+  email!: string | null
+
+  @ApiProperty({ description: '手机号码', type: String, nullable: true })
+  phone!: string | null
+
+  @ApiProperty({ description: '性别', type: String, nullable: true })
+  sex!: string | null
+
+  @ApiProperty({ description: '头像', type: String, nullable: true })
+  avatar!: string | null
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '邮箱是否已验证', enum: YesOrNoEnumMap })
+  isEmailVerified!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

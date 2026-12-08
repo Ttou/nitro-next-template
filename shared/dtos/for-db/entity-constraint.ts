@@ -1,21 +1,27 @@
-import type { z } from 'zod'
+import type { Collection } from '@mikro-orm/core'
+
+/**
+ * 实体上的关联字段
+ *
+ * DTO 约定「不含关联」，所以这些字段不参与约束；
+ * 新增关联不会要求改 DTO，新增普通字段才会
+ */
+type RelationKeys<E> = {
+  [K in keyof E]: E[K] extends Collection<any, any> ? K : never
+}[keyof E]
 
 /**
  * 实体上要求 DTO 覆盖的普通字段
  *
- * Drizzle 的行类型不包含关联字段，直接用字符串键即可；
- * 用 `Extract<keyof E, string>` 过滤调内部符号
+ * 用 `Extract<keyof E, string>` 过滤掉 MikroORM 的 `[PrimaryKeyProp]` 等内部符号
  */
-export type EntityScalarKeys<E> = Extract<keyof E, string>
+export type EntityScalarKeys<E> = Exclude<Extract<keyof E, string>, RelationKeys<E>>
 
 /**
- * 实体 DTO 的 schema 约束
+ * 实体 DTO 的字段约束
  *
- * 用法：`export const sysXxxEntitySchema = defineSchema(z.object({...}), { id: 'SysXxxEntityDto' }) satisfies EntityDtoSchema<SysXxx>`
+ * 用法：`export class SysXxxEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysXxxEntity> { ... }`
  * 实体新增/改名字段而 DTO 没跟上时，编译期直接报错。
  * 允许 DTO 比实体多字段（例如 `userAgentParsed` 这种派生字段）
  */
-export type EntityDtoSchema<E> = z.ZodObject<{
-  // 可空列允许 DTO 用 nullish 声明：DTO 关注返回体形态，undefined 仅用于省略字段
-  [K in EntityScalarKeys<E>]: z.ZodType<E[K] | (null extends E[K] ? undefined : never)>
-}>
+export type EntityDtoInstance<E> = Pick<E, EntityScalarKeys<E>>

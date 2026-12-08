@@ -1,10 +1,9 @@
 import type { FieldValues, PlusDialogProps, PlusFormProps, PlusPageInstance } from 'plus-pro-components'
 import type { Ref } from 'vue'
-import type { ResetSystemUserPasswordReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { resetSystemUserPasswordReqSchema } from '~shared/dtos'
-import { zodFormRules } from '~web/utils'
+import { ResetSystemUserPasswordReqDto } from '~shared/dtos'
+import { validatorFormRules } from '~web/utils'
 
 interface UseResetPasswordParams {
   pageInstance: Ref<PlusPageInstance>
@@ -39,7 +38,7 @@ export function useResetPassword({ pageInstance }: UseResetPasswordParams) {
         },
       },
     ],
-    rules: zodFormRules(resetSystemUserPasswordReqSchema()),
+    rules: validatorFormRules(ResetSystemUserPasswordReqDto),
   }))
 
   function showReset(row: { id: string }) {

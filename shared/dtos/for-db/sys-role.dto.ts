@@ -1,20 +1,29 @@
-import type { SysRole } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { DataScopeEnumValues, YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysRoleEntity } from '~db/entities/sys-role.entity'
+import type { IDataScopeEnum, IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { YesOrNoEnumMap } from '~shared/enums'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统角色（不含关联）
  */
-export const sysRoleEntityExcludeRelationSchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  roleKey: z.string().describe('角色键值'),
-  roleName: z.string().describe('角色名称'),
-  dataScope: enumField(DataScopeEnumValues).describe('数据范围'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  remark: z.string().nullish().describe('备注'),
-}), { id: 'SysRoleEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysRole>))
+export class SysRoleEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysRoleEntity> {
+  @ApiProperty({ description: '角色键值' })
+  roleKey!: string
 
-export type SysRoleEntityExcludeRelationDto = z.infer<ReturnType<typeof sysRoleEntityExcludeRelationSchema>>
+  @ApiProperty({ description: '角色名称' })
+  roleName!: string
+
+  @ApiProperty({ description: '数据范围' })
+  dataScope!: IDataScopeEnum
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

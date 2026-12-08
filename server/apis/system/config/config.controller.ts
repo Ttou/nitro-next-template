@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, RemoveReqDto, UpdateSystemConfigReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Get, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -13,7 +12,7 @@ import { systemConfigCacheKey } from '~server/enums'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemConfigReqSchema, findSystemConfigByKeyReqSchema, findSystemConfigPageReqSchema, findSystemConfigPageResSchema, importTaskStartResSchema, removeReqSchema, sysConfigEntitySchema, updateSystemConfigReqSchema } from '~shared/dtos'
+import { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, FindSystemConfigPageResDto, ImportTaskStartResDto, RemoveReqDto, SysConfigEntityDto, UpdateSystemConfigReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemConfigExcel, importSystemConfigExcel } from './config.excel'
@@ -39,9 +38,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemConfigReqSchema(),
-  }) dto: CreateSystemConfigReqDto,
+  async create(@Body() dto: CreateSystemConfigReqDto,
   ) {
     return await this.systemConfigService.create(dto)
   }
@@ -49,16 +46,14 @@ export class SystemConfigController {
   @ApiOperation({ summary: '根据键名查询系统配置' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: sysConfigEntitySchema(),
+    type: SysConfigEntityDto,
   })
   @CacheKey(ctx => systemConfigCacheKey(ctx.switchToHttp().getRequest().query.configKey))
   @CacheTTL('1d')
   @UseInterceptors(CacheInterceptor)
   @Get('findByKey')
   /** 结果按 configKey 缓存 1 天，更新/删除配置时服务层会主动清除对应缓存 */
-  async findByKey(@Query({
-    schema: findSystemConfigByKeyReqSchema(),
-  }) dto: FindSystemConfigByKeyReqDto,
+  async findByKey(@Query() dto: FindSystemConfigByKeyReqDto,
   ) {
     return await this.systemConfigService.findByKey(dto)
   }
@@ -66,13 +61,11 @@ export class SystemConfigController {
   @ApiOperation({ summary: '查询系统配置分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemConfigPageResSchema(),
+    type: FindSystemConfigPageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemConfigPageReqSchema(),
-  }) dto: FindSystemConfigPageReqDto,
+  async findPage(@Body() dto: FindSystemConfigPageReqDto,
   ) {
     return await this.systemConfigService.findPage(dto)
   }
@@ -82,9 +75,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemConfigService.remove(dto)
   }
@@ -94,9 +85,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemConfigReqSchema(),
-  }) dto: UpdateSystemConfigReqDto,
+  async update(@Body() dto: UpdateSystemConfigReqDto,
   ) {
     return await this.systemConfigService.update(dto)
   }
@@ -113,9 +102,7 @@ export class SystemConfigController {
   @OperLog({ title: '配置管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_CONFIG_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemConfigPageReqSchema(),
-  }) dto: FindSystemConfigPageReqDto,
+  async export(@Body() dto: FindSystemConfigPageReqDto,
   ) {
     const { data } = await this.systemConfigService.findPage(dto)
     return this.excelService.exportFile(exportSystemConfigExcel(), data)
@@ -151,7 +138,7 @@ export class SystemConfigController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

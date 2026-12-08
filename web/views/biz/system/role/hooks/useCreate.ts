@@ -1,11 +1,10 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { CreateSystemRoleReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { createSystemRoleReqSchema } from '~shared/dtos'
+import { CreateSystemRoleReqDto } from '~shared/dtos'
 import { DataScopeEnum } from '~shared/enums'
-import { toPayload, zodFormRules } from '~web/utils'
+import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseCreateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -29,7 +28,9 @@ export function useCreate({ pageInstance, columns }: UseCreateParams) {
       labelWidth: '120px',
       labelPosition: 'right',
       columns: unref(columns),
-      rules: zodFormRules(createSystemRoleReqSchema()),
+      rules: validatorFormRules(CreateSystemRoleReqDto, {
+        model: () => createValues.value,
+      }),
     },
   }))
 

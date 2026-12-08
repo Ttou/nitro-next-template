@@ -6,12 +6,11 @@
  * 修改成功后提示并注销当前登录，强制用户用新密码重新登录。
  */
 import type { FieldValues, PlusDrawerFormProps } from 'plus-pro-components'
-import type { UpdateCurrentUserPasswordReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
+import { UpdateCurrentUserPasswordReqDto } from '~shared/dtos'
 import { useUserStore } from '~web/store'
-import { toPayload, zodFormRules } from '~web/utils'
+import { toPayload, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'UpdatePassword',
@@ -22,8 +21,8 @@ const formModel = ref<FieldValues>({})
 const confirmLoading = ref(false)
 const userStore = useUserStore()
 
-/** 直接复用服务端 DTO，包含 refine 的「两次密码不一致」校验 */
-const formRules = zodFormRules(updateCurrentUserPasswordReqSchema(), {
+/** 直接复用服务端 DTO，包含「两次密码不一致」的对象级校验 */
+const formRules = validatorFormRules(UpdateCurrentUserPasswordReqDto, {
   model: () => formModel.value,
 })
 

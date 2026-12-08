@@ -1,8 +1,9 @@
+import { MySqlDriver } from '@mikro-orm/mysql'
+import { MikroOrmModule } from '@mikro-orm/nestjs'
 import { getRedisConnectionToken, RedisModule } from '@nestjs-modules/ioredis'
-import { BadRequestException, Module, StandardSchemaValidationPipe } from '@nestjs/common'
+import { BadRequestException, Module, ValidationPipe } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
-import { DrizzleModule } from '@nestjs/drizzle'
 import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { XltTokenModule } from '@xlt-token/nestjs'
@@ -20,10 +21,10 @@ import {
   CaptchaModuleOptions,
   clsModuleAsyncOptions,
   configuration,
-  DrizzleModuleOptions,
   ExcelModuleOptions,
   HashModuleOptions,
   loggerModuleAsyncOptions,
+  MikroOrmModuleOptions,
   RedisModuleOptions,
   StorageModuleOptions,
   throttlerModuleAsyncOptions,
@@ -65,8 +66,9 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
       useClass: AlovaModuleOptions,
       inject: [ConfigService],
     }),
-    DrizzleModule.forRootAsync({
-      useClass: DrizzleModuleOptions,
+    MikroOrmModule.forRootAsync({
+      driver: MySqlDriver,
+      useClass: MikroOrmModuleOptions,
       inject: [ConfigService],
     }),
     StorageModule.forRootAsync({
@@ -121,9 +123,16 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
     },
     {
       provide: APP_PIPE,
-      // 只校验带 `schema` 选项的参数，其余参数原样透传
-      useFactory: () => new StandardSchemaValidationPipe({
-        exceptionFactory: issues => new BadRequestException(issues[0]?.message),
+      // 全局校验：class-transformer 负责类型转换，class-validator 负责字段校验
+      useFactory: () => new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        exceptionFactory: errors =>
+          new BadRequestException(
+            errors[0]?.constraints
+              ? Object.values(errors[0].constraints)[0]
+              : '请求参数格式不正确',
+          ),
       }),
     },
     {

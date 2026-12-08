@@ -1,14 +1,13 @@
-import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
-import type { Database } from '~db/database'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemUserSerDto } from './user.excel'
+import { wrap } from '@mikro-orm/core'
+import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable, Logger } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
 import { StpLogic } from '@xlt-token/core'
-import { and, count, eq, inArray, like, ne, or } from 'drizzle-orm'
-import { relUserDept, relUserPost, relUserRole, sysDept, sysDictData, sysPost, sysRole, sysUser } from '~db/schema'
+import { SysDeptEntity, SysDictDataEntity, SysPostEntity, SysRoleEntity, SysUserEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
@@ -16,10 +15,7 @@ import { ContextService } from '~server/modules/context'
 import { MailService } from '~server/modules/mail'
 import { PasswordPolicyService } from '~server/modules/password'
 import { YesOrNoEnum } from '~shared/enums'
-import { createImportFailure, generateId } from '~shared/utils'
-
-/** db.transaction 回调内的事务句柄类型 */
-type DbTransaction = Parameters<Parameters<Database['transaction']>[0]>[0]
+import { createImportFailure } from '~shared/utils'
 
 /** 逗号分隔的标识列表，兼容中文逗号 */
 function splitKeys(value?: string) {
@@ -38,13 +34,13 @@ export class SystemUserService {
   private readonly logger = new Logger(SystemUserService.name)
 
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private hashService: HashService,
     private contextService: ContextService,
     private stp: StpLogic,
     private mailService: MailService,
     private passwordPolicyService: PasswordPolicyService,
-    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /**
@@ -54,43 +50,49 @@ export class SystemUserService {
   async create(dto: CreateSystemUserReqDto) {
     const { userName, email, roleIds, deptIds, postIds, ...rest } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(or(
-        eq(sysUser.userName, userName),
-        email
-          ? eq(sysUser.email, email)
-          : undefined,
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(
+      SysUserEntity,
+      {
+        $or: [
+          {
+            userName: { $eq: userName },
+          },
+          ...(email
+            ? [
+                {
+                  email: { $eq: email },
+                },
+              ]
+            : []),
+        ],
+      },
+    )
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR))
     }
 
     const password = await this.hashService.bcryptCrypto(dto.password)
+    const newRecord = this.em.create(
+      SysUserEntity,
+      {
+        ...rest,
+        userName,
+        email,
+        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+        isDelete: YesOrNoEnum.NO,
+        password,
+        passwordUpdatedAt: new Date(),
+      },
+    )
+
     const { roles, depts, posts } = await this.resolveRelations({ roleIds, deptIds, postIds })
-    const id = generateId()
-    const createBy = this.contextService.getCurrentUser().userName
 
-    await this.db.transaction(async (tx) => {
-      await tx
-        .insert(sysUser)
-        .values({
-          ...rest,
-          id,
-          userName,
-          email,
-          isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-          isDelete: YesOrNoEnum.NO,
-          password,
-          passwordUpdatedAt: new Date(),
-          createBy,
-        })
-
-      await this.insertUserRelations(tx, id, roles, depts, posts)
-    })
+    newRecord.roles.set(roles)
+    newRecord.depts.set(depts)
+    newRecord.posts.set(posts)
+    this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+    await this.em.persist(newRecord).flush()
 
     // 通知邮件失败不影响账号创建，错误留给日志排查
     if (email) {
@@ -98,7 +100,7 @@ export class SystemUserService {
         mailType: 'userCreated',
         to: email,
         bizType: 'user',
-        bizId: id,
+        bizId: newRecord.id,
         data: {
           userName: dto.nickName || userName,
           loginUrl: `${this.mailService.getPublicUrl()}/login`,
@@ -112,153 +114,115 @@ export class SystemUserService {
     const { page, pageSize, deptId, ...rest } = dto
     const dataScopeFilter = await this.contextService.getUserDataScopeFilter()
 
-    const [data, [totalRow]] = await Promise.all([
-      this.db.query.sysUser.findMany({
-        where: {
-          AND: [
-            rest.userName
-              ? {
-                  userName: { like: `%${rest.userName}%` },
-                }
+    const [data, total] = await this.em.findAndCount(
+      SysUserEntity,
+      {
+        $and: [
+          {
+            userName: rest.userName
+              ? { $like: `%${rest.userName}%` }
               : {},
-            rest.nickName
-              ? {
-                  nickName: { like: `%${rest.nickName}%` },
-                }
+          },
+          {
+            nickName: rest.nickName
+              ? { $like: `%${rest.nickName}%` }
               : {},
-            rest.phone
-              ? {
-                  phone: { like: `%${rest.phone}%` },
-                }
+          },
+          {
+            phone: rest.phone
+              ? { $like: `%${rest.phone}%` }
               : {},
-            rest.email
-              ? {
-                  email: { like: `%${rest.email}%` },
-                }
+          },
+          {
+            email: rest.email
+              ? { $like: `%${rest.email}%` }
               : {},
-            rest.sex
-              ? {
-                  sex: { eq: rest.sex },
-                }
+          },
+          {
+            sex: rest.sex
+              ? { $eq: rest.sex }
               : {},
-            rest.isAvailable
-              ? {
-                  isAvailable: { eq: rest.isAvailable },
-                }
+          },
+          {
+            isAvailable: rest.isAvailable
+              ? { $eq: rest.isAvailable }
               : {},
-            { isDelete: YesOrNoEnum.NO },
-            ...(dataScopeFilter
-              ? [
-                  { RAW: dataScopeFilter },
-                ]
-              : []),
-            ...(deptId
-              ? [
-                  {
-                    depts: {
-                      id: { eq: deptId },
-                    },
+          },
+          { isDelete: YesOrNoEnum.NO },
+          ...(dataScopeFilter
+            ? [dataScopeFilter]
+            : []),
+          ...(deptId
+            ? [
+                {
+                  depts: {
+                    id: { $eq: deptId },
                   },
-                ]
-              : []),
-          ],
-        },
-        columns: { password: false },
-        with: { roles: true, depts: true, posts: true },
+                },
+              ]
+            : []),
+        ],
+      },
+      {
         limit: pageSize,
         offset: (page - 1) * pageSize,
-      }),
-      this.db
-        .select({
-          value: count(),
-        })
-        .from(sysUser)
-        .where(and(
-          rest.userName
-            ? like(sysUser.userName, `%${rest.userName}%`)
-            : undefined,
-          rest.nickName
-            ? like(sysUser.nickName, `%${rest.nickName}%`)
-            : undefined,
-          rest.phone
-            ? like(sysUser.phone, `%${rest.phone}%`)
-            : undefined,
-          rest.email
-            ? like(sysUser.email, `%${rest.email}%`)
-            : undefined,
-          rest.sex
-            ? eq(sysUser.sex, rest.sex)
-            : undefined,
-          rest.isAvailable
-            ? eq(sysUser.isAvailable, rest.isAvailable)
-            : undefined,
-          eq(sysUser.isDelete, YesOrNoEnum.NO),
-          dataScopeFilter ?? undefined,
-          deptId
-            ? inArray(sysUser.id, this.db
-                .select({ userId: relUserDept.userId })
-                .from(relUserDept)
-                .where(eq(relUserDept.deptId, deptId)))
-            : undefined,
-        )),
-    ])
+        exclude: ['password'],
+        populate: ['roles', 'depts', 'posts'],
+      },
+    )
 
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
+    return { page, pageSize, data, total }
   }
 
   /** 批量软删除用户（不做引用校验） */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(inArray(sysUser.id, ids))
+    const oldRecords = await this.em.find(
+      SysUserEntity,
+      {
+        id: { $in: ids },
+      },
+    )
 
-    if (oldRecords.length === 0) {
-      return
-    }
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
 
-    await this.db
-      .update(sysUser)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(inArray(sysUser.id, oldRecords.map(item => item.id)))
+    await this.em.persist(oldRecords).flush()
   }
 
   /** 更新用户基本信息；roleIds/deptIds/postIds 为全量覆盖，邮箱变更需保证唯一 */
   async update(dto: UpdateSystemUserReqDto) {
     const { id, userName, roleIds, deptIds, postIds, ...rest } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.userName, userName),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(
+      SysUserEntity,
+      {
+        $and: [
+          {
+            id: { $eq: id },
+          },
+          {
+            userName: { $eq: userName },
+          },
+        ],
+      },
+      {
+        populate: ['roles', 'depts', 'posts'],
+      },
+    )
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
     }
 
     if (rest.email) {
-      const [emailConflict] = await this.db
-        .select({ id: sysUser.id })
-        .from(sysUser)
-        .where(and(
-          ne(sysUser.id, id),
-          eq(sysUser.email, rest.email),
-        ))
-        .limit(1)
+      const emailConflict = await this.em.findOne(SysUserEntity, {
+        id: { $ne: id },
+        email: { $eq: rest.email },
+      })
 
       if (emailConflict) {
         throw new BadRequestException(ErrorEnum.label(ErrorEnum.ACCOUNT_OR_EMAIL_EXIST_ERROR))
@@ -266,73 +230,34 @@ export class SystemUserService {
     }
 
     const { roles, depts, posts } = await this.resolveRelations({ roleIds, deptIds, postIds })
-    const updateBy = this.contextService.getCurrentUser().userName
 
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(sysUser)
-        .set({
-          ...rest,
-          updateBy,
-        })
-        .where(eq(sysUser.id, id))
+    wrap(oldRecord).assign(rest)
+    oldRecord.roles.set(roles)
+    oldRecord.depts.set(depts)
+    oldRecord.posts.set(posts)
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
-      await tx.delete(relUserRole).where(eq(relUserRole.userId, id))
-      await tx.delete(relUserDept).where(eq(relUserDept.userId, id))
-      await tx.delete(relUserPost).where(eq(relUserPost.userId, id))
-
-      await this.insertUserRelations(tx, id, roles, depts, posts)
-    })
+    await this.em.persist(oldRecord).flush()
   }
 
   /** 批量解析角色/部门/岗位，自动过滤已软删除的数据 */
   private async resolveRelations(dto: { roleIds: string[], deptIds: string[], postIds: string[] }) {
     const [roles, depts, posts] = await Promise.all([
-      this.db
-        .select({ id: sysRole.id })
-        .from(sysRole)
-        .where(and(
-          inArray(sysRole.id, dto.roleIds),
-          eq(sysRole.isDelete, YesOrNoEnum.NO),
-        )),
-      this.db
-        .select({ id: sysDept.id })
-        .from(sysDept)
-        .where(and(
-          inArray(sysDept.id, dto.deptIds),
-          eq(sysDept.isDelete, YesOrNoEnum.NO),
-        )),
-      this.db
-        .select({ id: sysPost.id })
-        .from(sysPost)
-        .where(and(
-          inArray(sysPost.id, dto.postIds),
-          eq(sysPost.isDelete, YesOrNoEnum.NO),
-        )),
+      this.em.find(SysRoleEntity, {
+        id: { $in: dto.roleIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysDeptEntity, {
+        id: { $in: dto.deptIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysPostEntity, {
+        id: { $in: dto.postIds },
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
     ])
 
     return { roles, depts, posts }
-  }
-
-  /** 在同一事务内写入用户的三类关联关系 */
-  private async insertUserRelations(tx: DbTransaction, userId: string, roles: { id: string }[], depts: { id: string }[], posts: { id: string }[]) {
-    if (roles.length > 0) {
-      await tx
-        .insert(relUserRole)
-        .values(roles.map(role => ({ userId, roleId: role.id })))
-    }
-
-    if (depts.length > 0) {
-      await tx
-        .insert(relUserDept)
-        .values(depts.map(dept => ({ userId, deptId: dept.id })))
-    }
-
-    if (posts.length > 0) {
-      await tx
-        .insert(relUserPost)
-        .values(posts.map(post => ({ userId, postId: post.id })))
-    }
   }
 
   /**
@@ -343,14 +268,14 @@ export class SystemUserService {
   async resetPassword(dto: ResetSystemUserPasswordReqDto) {
     const { id, password } = dto
 
-    const [oldRecord] = await this.db
-      .select()
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        { isDelete: YesOrNoEnum.NO },
+      ],
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
@@ -360,25 +285,30 @@ export class SystemUserService {
 
     const oldPasswordHash = oldRecord.password
     const hashedPassword = await this.hashService.bcryptCrypto(password)
-    const updateBy = this.contextService.getCurrentUser().userName
 
     // 历史密码裁剪、新历史写入与密码更新必须原子完成，任一步失败整体回滚
     await this.transactionHost.withTransaction(async () => {
-      const tx = this.transactionHost.tx
+      const em = this.transactionHost.tx
+      const record = await em.findOne(SysUserEntity, {
+        $and: [
+          {
+            id: { $eq: id },
+          },
+          {
+            isDelete: { $eq: YesOrNoEnum.NO },
+          },
+        ],
+      })
 
-      await tx
-        .update(sysUser)
-        .set({
-          password: hashedPassword,
-          passwordUpdatedAt: new Date(),
-          updateBy,
-        })
-        .where(and(
-          eq(sysUser.id, id),
-          eq(sysUser.isDelete, YesOrNoEnum.NO),
-        ))
+      if (!record) {
+        throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
+      }
 
-      await this.passwordPolicyService.recordPasswordChange(tx, id, oldPasswordHash)
+      wrap(record).assign({ password: hashedPassword })
+      this.contextService.bindCurrentUserToEntity(record, 'update')
+      await this.passwordPolicyService.recordPasswordChange(em, record, oldPasswordHash)
+
+      await em.persist(record).flush()
     })
 
     if (this.contextService.getCurrentUser().id !== id) {
@@ -394,14 +324,14 @@ export class SystemUserService {
   async updateAvailable(dto: UpdateSystemUserAvailableReqDto) {
     const { id, isAvailable } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.id, id),
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysUserEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        { isDelete: YesOrNoEnum.NO },
+      ],
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_NOT_FOUND_ERROR))
@@ -411,13 +341,10 @@ export class SystemUserService {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.USER_CANNOT_DISABLE_SELF_ERROR))
     }
 
-    await this.db
-      .update(sysUser)
-      .set({
-        isAvailable,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(eq(sysUser.id, id))
+    wrap(oldRecord).assign({ isAvailable })
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+
+    await this.em.persist(oldRecord).flush()
 
     if (isAvailable === YesOrNoEnum.NO) {
       await this.stp.logoutByLoginId(id)
@@ -436,30 +363,27 @@ export class SystemUserService {
     const initPassword = await this.contextService.getInitPassword()
     const password = await this.hashService.bcryptCrypto(initPassword)
     const [roles, depts, posts] = await Promise.all([
-      this.db
-        .select()
-        .from(sysRole)
-        .where(eq(sysRole.isDelete, YesOrNoEnum.NO)),
-      this.db
-        .select()
-        .from(sysDept)
-        .where(eq(sysDept.isDelete, YesOrNoEnum.NO)),
-      this.db
-        .select()
-        .from(sysPost)
-        .where(eq(sysPost.isDelete, YesOrNoEnum.NO)),
+      this.em.find(SysRoleEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysDeptEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
+      this.em.find(SysPostEntity, {
+        isDelete: { $eq: YesOrNoEnum.NO },
+      }),
     ])
     const roleMap = new Map(roles.map(item => [item.roleKey, item]))
     const deptMap = new Map(depts.map(item => [item.deptKey, item]))
     const postMap = new Map(posts.map(item => [item.postKey, item]))
-    const createBy = this.contextService.getCurrentUser().userName
 
     for (const [index, item] of data.entries()) {
-      const [oldRecord] = await this.db
-        .select({ id: sysUser.id })
-        .from(sysUser)
-        .where(eq(sysUser.userName, item.userName))
-        .limit(1)
+      const oldRecord = await this.em.findOne(
+        SysUserEntity,
+        {
+          userName: { $eq: item.userName },
+        },
+      )
 
       if (oldRecord) {
         items.push(createImportFailure(index, '账号已存在', item))
@@ -482,25 +406,22 @@ export class SystemUserService {
         continue
       }
 
-      const [sexDict] = await this.db
-        .select({ dictValue: sysDictData.dictValue })
-        .from(sysDictData)
-        .where(and(
-          eq(sysDictData.dictType, 'sys.user.sex'),
-          eq(sysDictData.dictLabel, item.sex),
-          eq(sysDictData.isDelete, YesOrNoEnum.NO),
-        ))
-        .limit(1)
-
-      const id = generateId()
-
+      const sexDict = await this.em.findOne(
+        SysDictDataEntity,
+        {
+          dictType: { $eq: 'sys.user.sex' },
+          dictLabel: { $eq: item.sex },
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+        { cache: true },
+      )
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
-        await this.db.transaction(async (tx) => {
-          await tx
-            .insert(sysUser)
-            .values({
-              id,
+        await this.transactionHost.withTransaction(async () => {
+          const em = this.transactionHost.tx
+          const newRecord = em.create(
+            SysUserEntity,
+            {
               userName: item.userName,
               nickName: item.nickName,
               phone: item.phone,
@@ -511,16 +432,14 @@ export class SystemUserService {
               passwordUpdatedAt: new Date(),
               isDelete: YesOrNoEnum.NO,
               isAvailable: YesOrNoEnum.YES,
-              createBy,
-            })
-
-          await this.insertUserRelations(
-            tx,
-            id,
-            roleKeys.map(key => roleMap.get(key)!),
-            deptKeys.map(key => deptMap.get(key)!),
-            postKeys.map(key => postMap.get(key)!),
+              // 关联实体用事务内 EM 的引用，避免跨 EntityManager 挂载
+              roles: roleKeys.map(key => em.getReference(SysRoleEntity, roleMap.get(key)!.id)),
+              depts: deptKeys.map(key => em.getReference(SysDeptEntity, deptMap.get(key)!.id)),
+              posts: postKeys.map(key => em.getReference(SysPostEntity, postMap.get(key)!.id)),
+            },
           )
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
         })
       }
       catch (error) {

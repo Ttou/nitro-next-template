@@ -1,13 +1,12 @@
 /**
  * 操作日志接口：分页查询、查看详情、批量删除、清空与导出 Excel。
  */
-import type { FindMonitorOperLogDetailReqDto, FindMonitorOperLogPageReqDto, RemoveReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
 import { OperLog } from '~server/interceptors'
-import { findMonitorOperLogDetailReqSchema, findMonitorOperLogDetailResSchema, findMonitorOperLogPageReqSchema, findMonitorOperLogPageResSchema, removeReqSchema } from '~shared/dtos'
+import { FindMonitorOperLogDetailReqDto, FindMonitorOperLogDetailResDto, FindMonitorOperLogPageReqDto, FindMonitorOperLogPageResDto, RemoveReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { exportMonitorOperLogExcel } from './oper-log.excel'
 import { MonitorOperLogService } from './oper-log.service'
@@ -25,13 +24,11 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '分页查询操作日志' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findMonitorOperLogPageResSchema(),
+    type: FindMonitorOperLogPageResDto,
   })
   @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findMonitorOperLogPageReqSchema(),
-  }) dto: FindMonitorOperLogPageReqDto,
+  async findPage(@Body() dto: FindMonitorOperLogPageReqDto,
   ) {
     return this.monitorOperLogService.findPage(dto)
   }
@@ -39,13 +36,11 @@ export class MonitorOperLogController {
   @ApiOperation({ summary: '查询操作日志详情' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findMonitorOperLogDetailResSchema(),
+    type: FindMonitorOperLogDetailResDto,
   })
   @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_FIND_PAGE)
   @Post('findOne')
-  async findOne(@Body({
-    schema: findMonitorOperLogDetailReqSchema(),
-  }) dto: FindMonitorOperLogDetailReqDto,
+  async findOne(@Body() dto: FindMonitorOperLogDetailReqDto,
   ) {
     return this.monitorOperLogService.findOne(dto)
   }
@@ -55,9 +50,7 @@ export class MonitorOperLogController {
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.monitorOperLogService.remove(dto)
   }
@@ -83,9 +76,7 @@ export class MonitorOperLogController {
   @OperLog({ title: '操作日志', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.MONITOR_OPER_LOG_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findMonitorOperLogPageReqSchema(),
-  }) dto: FindMonitorOperLogPageReqDto,
+  async export(@Body() dto: FindMonitorOperLogPageReqDto,
   ) {
     const data = await this.monitorOperLogService.findList(dto)
     return this.excelService.exportFile(exportMonitorOperLogExcel(), data)

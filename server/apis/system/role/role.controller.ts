@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemRoleReqDto, FindSystemRolePageReqDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -11,7 +10,7 @@ import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemRoleReqSchema, findSystemRolePageReqSchema, findSystemRolePageResSchema, importTaskStartResSchema, removeReqSchema, updateSystemRoleReqSchema } from '~shared/dtos'
+import { CreateSystemRoleReqDto, FindSystemRolePageReqDto, FindSystemRolePageResDto, ImportTaskStartResDto, RemoveReqDto, UpdateSystemRoleReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemRoleExcel, importSystemRoleExcel } from './role.excel'
@@ -37,9 +36,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemRoleReqSchema(),
-  }) dto: CreateSystemRoleReqDto,
+  async create(@Body() dto: CreateSystemRoleReqDto,
   ) {
     return await this.systemRoleService.create(dto)
   }
@@ -47,13 +44,11 @@ export class SystemRoleController {
   @ApiOperation({ summary: '查询系统角色分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemRolePageResSchema(),
+    type: FindSystemRolePageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemRolePageReqSchema(),
-  }) dto: FindSystemRolePageReqDto,
+  async findPage(@Body() dto: FindSystemRolePageReqDto,
   ) {
     return await this.systemRoleService.findPage(dto)
   }
@@ -63,9 +58,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemRoleService.remove(dto)
   }
@@ -75,9 +68,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemRoleReqSchema(),
-  }) dto: UpdateSystemRoleReqDto,
+  async update(@Body() dto: UpdateSystemRoleReqDto,
   ) {
     return await this.systemRoleService.update(dto)
   }
@@ -94,9 +85,7 @@ export class SystemRoleController {
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemRolePageReqSchema(),
-  }) dto: FindSystemRolePageReqDto,
+  async export(@Body() dto: FindSystemRolePageReqDto,
   ) {
     const { data } = await this.systemRoleService.findPage(dto)
     return this.excelService.exportFile(exportSystemRoleExcel(), data)
@@ -132,7 +121,7 @@ export class SystemRoleController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

@@ -1,9 +1,8 @@
-import type { CreateSystemNoticeReqDto, FindSystemNoticePageReqDto, RemoveReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { createSystemNoticeReqSchema, findSystemNoticePageReqSchema, findSystemNoticePageResSchema, removeReqSchema, updateSystemNoticeReqSchema } from '~shared/dtos'
+import { CreateSystemNoticeReqDto, FindSystemNoticePageReqDto, FindSystemNoticePageResDto, RemoveReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemNoticeService } from './notice.service'
 
@@ -24,9 +23,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemNoticeReqSchema(),
-  }) dto: CreateSystemNoticeReqDto,
+  async create(@Body() dto: CreateSystemNoticeReqDto,
   ) {
     return await this.systemNoticeService.create(dto)
   }
@@ -34,13 +31,11 @@ export class SystemNoticeController {
   @ApiOperation({ summary: '查询通知公告分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemNoticePageResSchema(),
+    type: FindSystemNoticePageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemNoticePageReqSchema(),
-  }) dto: FindSystemNoticePageReqDto,
+  async findPage(@Body() dto: FindSystemNoticePageReqDto,
   ) {
     return await this.systemNoticeService.findPage(dto)
   }
@@ -50,9 +45,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemNoticeService.remove(dto)
   }
@@ -62,9 +55,7 @@ export class SystemNoticeController {
   @OperLog({ title: '通知公告', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_NOTICE_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemNoticeReqSchema(),
-  }) dto: UpdateSystemNoticeReqDto,
+  async update(@Body() dto: UpdateSystemNoticeReqDto,
   ) {
     return await this.systemNoticeService.update(dto)
   }

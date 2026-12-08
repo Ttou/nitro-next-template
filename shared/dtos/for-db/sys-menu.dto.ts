@@ -1,29 +1,71 @@
-import type { SysMenu } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { MenuTypeEnumValues, YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysMenuEntity } from '~db/entities/sys-menu.entity'
+import type { IMenuTypeEnum, IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { MenuTypeEnumMap, YesOrNoEnumMap } from '~shared/enums'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统菜单（不含关联）
  */
-export const sysMenuEntityExcludeRelationSchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  parentId: z.string().nullish().describe('父菜单ID'),
-  menuName: z.string().describe('菜单名称'),
-  menuKey: z.string().describe('菜单键值'),
-  menuType: enumField(MenuTypeEnumValues).describe('菜单类型'),
-  orderNum: z.number().describe('排序'),
-  path: z.string().nullish().describe('路径'),
-  component: z.string().nullish().describe('组件'),
-  redirect: z.string().nullish().describe('重定向'),
-  icon: z.string().nullish().describe('图标'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  isCache: enumField(YesOrNoEnumValues).nullish().describe('是否缓存'),
-  isFrame: enumField(YesOrNoEnumValues).nullish().describe('是否内嵌'),
-  isVisible: enumField(YesOrNoEnumValues).nullish().describe('是否显示'),
-  remark: z.string().nullish().describe('备注'),
-}), { id: 'SysMenuEntityExcludeRelationDto' })) satisfies EntityDtoSchema<SysMenu>))
+export class SysMenuEntityExcludeRelationDto extends BaseEntityDto implements EntityDtoInstance<SysMenuEntity> {
+  @ApiProperty({ description: '父菜单ID', type: String, nullable: true })
+  parentId!: string | null
 
-export type SysMenuEntityExcludeRelationDto = z.infer<ReturnType<typeof sysMenuEntityExcludeRelationSchema>>
+  @ApiProperty({ description: '菜单名称' })
+  menuName!: string
+
+  @ApiProperty({ description: '菜单键值' })
+  menuKey!: string
+
+  @ApiProperty({ description: '菜单类型', enum: MenuTypeEnumMap })
+  menuType!: IMenuTypeEnum
+
+  @ApiProperty({ description: '排序', type: Number })
+  orderNum!: number
+
+  @ApiProperty({ description: '路径', type: String, nullable: true })
+  path!: string | null
+
+  @ApiProperty({ description: '组件', type: String, nullable: true })
+  component!: string | null
+
+  @ApiProperty({ description: '重定向', type: String, nullable: true })
+  redirect!: string | null
+
+  @ApiProperty({ description: '图标', type: String, nullable: true })
+  icon!: string | null
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({
+    description: '是否缓存',
+    type: String,
+    nullable: true,
+    enum: YesOrNoEnumMap,
+  })
+  isCache!: IYesOrNoEnum | null
+
+  @ApiProperty({
+    description: '是否内嵌',
+    type: String,
+    nullable: true,
+    enum: YesOrNoEnumMap,
+  })
+  isFrame!: IYesOrNoEnum | null
+
+  @ApiProperty({
+    description: '是否显示',
+    type: String,
+    nullable: true,
+    enum: YesOrNoEnumMap,
+  })
+  isVisible!: IYesOrNoEnum | null
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

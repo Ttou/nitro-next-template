@@ -1,56 +1,101 @@
 /**
  * 系统参数接口的 DTO：按 key 查询、分页查询、新增、修改与导入结果。
  */
-import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
-import { sysConfigEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { SysConfigEntityDto } from '~shared/dtos/for-db'
+import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, PageResDto } from '../page.dto'
+import { IsEnumValues } from '../validators'
+import { ImportResultDto } from './import-result.dto'
 
-// 查询参数需要内联的 object schema 才能被展开成逐个 query 参数，因此不设 id
-export const findSystemConfigByKeyReqSchema = lazySchema(() => z.object({
-  configKey: requiredText('参数键名不能为空').describe('参数键名'),
-}))
+export class FindSystemConfigByKeyReqDto {
+  @ApiProperty({ description: '参数键名' })
+  @IsString()
+  @IsNotEmpty({ message: '参数键名不能为空' })
+  configKey!: string
+}
 
-export type FindSystemConfigByKeyReqDto = z.infer<ReturnType<typeof findSystemConfigByKeyReqSchema>>
+export class FindSystemConfigPageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '参数名称' })
+  @IsOptional()
+  @IsString()
+  configName?: string
 
-export const findSystemConfigPageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  configName: optionalText().describe('参数名称'),
-  configKey: optionalText().describe('参数标识'),
-  isBuiltin: optionalEnumOf(YesOrNoEnumValues, '内置参数枚举值不正确').describe('是否内置参数'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-  beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
-  endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemConfigPageReqDto' }))
+  @ApiPropertyOptional({ description: '参数标识' })
+  @IsOptional()
+  @IsString()
+  configKey?: string
 
-export type FindSystemConfigPageReqDto = z.infer<ReturnType<typeof findSystemConfigPageReqSchema>>
+  @ApiPropertyOptional({ description: '是否内置参数', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '内置参数枚举值不正确' })
+  isBuiltin?: IYesOrNoEnum
 
-export const findSystemConfigPageResSchema = lazySchema(() => pageResSchema('FindSystemConfigPageResDto', sysConfigEntitySchema()))
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
 
-export type FindSystemConfigPageResDto = z.infer<ReturnType<typeof findSystemConfigPageResSchema>>
+  @ApiPropertyOptional({ description: '开始时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '开始时间格式不正确' })
+  beginTime?: string
 
-export const createSystemConfigReqSchema = lazySchema(() => defineSchema(z.object({
-  configName: requiredText('参数名称不能为空').describe('参数名称'),
-  configKey: requiredText('参数标识不能为空').describe('参数标识'),
-  configValue: requiredText('参数键值不能为空').describe('参数键值'),
-  isBuiltin: optionalEnumOf(YesOrNoEnumValues, '内置参数枚举值不正确').describe('是否内置参数'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-  remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemConfigReqDto' }))
+  @ApiPropertyOptional({ description: '结束时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '结束时间格式不正确' })
+  endTime?: string
+}
 
-export type CreateSystemConfigReqDto = z.infer<ReturnType<typeof createSystemConfigReqSchema>>
+export class FindSystemConfigPageResDto extends PageResDto<SysConfigEntityDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [SysConfigEntityDto],
+  })
+  override data: SysConfigEntityDto[] = []
+}
 
-export const updateSystemConfigReqSchema = lazySchema(() => defineSchema(createSystemConfigReqSchema().extend({
-  id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemConfigReqDto' }))
+export class CreateSystemConfigReqDto {
+  @ApiProperty({ description: '参数名称' })
+  @IsString()
+  @IsNotEmpty({ message: '参数名称不能为空' })
+  configName!: string
 
-export type UpdateSystemConfigReqDto = z.infer<ReturnType<typeof updateSystemConfigReqSchema>>
+  @ApiProperty({ description: '参数标识' })
+  @IsString()
+  @IsNotEmpty({ message: '参数标识不能为空' })
+  configKey!: string
+
+  @ApiProperty({ description: '参数键值' })
+  @IsString()
+  @IsNotEmpty({ message: '参数键值不能为空' })
+  configValue!: string
+
+  @ApiPropertyOptional({ description: '是否内置参数', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '内置参数枚举值不正确' })
+  isBuiltin?: IYesOrNoEnum
+
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  remark?: string
+}
+
+export class UpdateSystemConfigReqDto extends CreateSystemConfigReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
 
 /**
  * 导入系统配置响应传输对象
  */
-export const importSystemConfigResSchema = importResultSchema('ImportSystemConfigResDto')
-
-export type ImportSystemConfigResDto = z.infer<ReturnType<typeof importSystemConfigResSchema>>
+export class ImportSystemConfigResDto extends ImportResultDto {}

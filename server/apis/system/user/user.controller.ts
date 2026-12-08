@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemUserReqDto, FindSystemUserPageReqDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -11,7 +10,7 @@ import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemUserReqSchema, findSystemUserPageReqSchema, findSystemUserPageResSchema, importTaskStartResSchema, removeReqSchema, resetSystemUserPasswordReqSchema, updateSystemUserAvailableReqSchema, updateSystemUserReqSchema } from '~shared/dtos'
+import { CreateSystemUserReqDto, FindSystemUserPageReqDto, FindSystemUserPageResDto, ImportTaskStartResDto, RemoveReqDto, ResetSystemUserPasswordReqDto, UpdateSystemUserAvailableReqDto, UpdateSystemUserReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemUserExcel, importSystemUserExcel } from './user.excel'
@@ -37,9 +36,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemUserReqSchema(),
-  }) dto: CreateSystemUserReqDto,
+  async create(@Body() dto: CreateSystemUserReqDto,
   ) {
     return await this.systemUserService.create(dto)
   }
@@ -47,13 +44,11 @@ export class SystemUserController {
   @ApiOperation({ summary: '查询系统用户分页列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findSystemUserPageResSchema(),
+    type: FindSystemUserPageResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findSystemUserPageReqSchema(),
-  }) dto: FindSystemUserPageReqDto,
+  async findPage(@Body() dto: FindSystemUserPageReqDto,
   ) {
     return await this.systemUserService.findPage(dto)
   }
@@ -63,9 +58,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemUserService.remove(dto)
   }
@@ -75,9 +68,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemUserReqSchema(),
-  }) dto: UpdateSystemUserReqDto,
+  async update(@Body() dto: UpdateSystemUserReqDto,
   ) {
     return await this.systemUserService.update(dto)
   }
@@ -87,9 +78,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_RESET_PASSWORD)
   @Post('resetPassword')
-  async resetPassword(@Body({
-    schema: resetSystemUserPasswordReqSchema(),
-  }) dto: ResetSystemUserPasswordReqDto,
+  async resetPassword(@Body() dto: ResetSystemUserPasswordReqDto,
   ) {
     return await this.systemUserService.resetPassword(dto)
   }
@@ -99,9 +88,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_TOGGLE_AVAILABLE)
   @Post('updateAvailable')
-  async updateAvailable(@Body({
-    schema: updateSystemUserAvailableReqSchema(),
-  }) dto: UpdateSystemUserAvailableReqDto,
+  async updateAvailable(@Body() dto: UpdateSystemUserAvailableReqDto,
   ) {
     return await this.systemUserService.updateAvailable(dto)
   }
@@ -118,9 +105,7 @@ export class SystemUserController {
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemUserPageReqSchema(),
-  }) dto: FindSystemUserPageReqDto,
+  async export(@Body() dto: FindSystemUserPageReqDto,
   ) {
     const { data } = await this.systemUserService.findPage(dto)
     return this.excelService.exportFile(exportSystemUserExcel(), data)
@@ -156,7 +141,7 @@ export class SystemUserController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     // busboy 默认按 latin1 解析文件名，会导致中文乱码

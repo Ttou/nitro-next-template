@@ -1,22 +1,34 @@
-import type { SysStorageFile } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysStorageFileEntity } from '~db/entities/sys-storage-file.entity'
+import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 存储文件
  */
-export const sysStorageFileEntitySchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  key: z.string().describe('存储路径'),
-  visibility: enumField(StorageVisibilityEnumValues).describe('可见性'),
-  biz: enumField(StorageBizEnumValues).describe('业务类型'),
-  originalName: z.string().describe('原始文件名'),
-  contentType: z.string().describe('文件类型'),
-  size: z.number().int().describe('文件大小（字节）'),
-  ownerId: z.string().describe('上传者 ID'),
-  hash: z.string().nullish().describe('文件内容 SHA-256，用于秒传'),
-}), { id: 'SysStorageFileEntityDto' })) satisfies EntityDtoSchema<SysStorageFile>))
+export class SysStorageFileEntityDto extends BaseEntityDto implements EntityDtoInstance<SysStorageFileEntity> {
+  @ApiProperty({ description: '存储路径' })
+  key!: string
 
-export type SysStorageFileEntityDto = z.infer<ReturnType<typeof sysStorageFileEntitySchema>>
+  @ApiProperty({ description: '可见性' })
+  visibility!: IStorageVisibilityEnum
+
+  @ApiProperty({ description: '业务类型' })
+  biz!: IStorageBizEnum
+
+  @ApiProperty({ description: '原始文件名' })
+  originalName!: string
+
+  @ApiProperty({ description: '文件类型' })
+  contentType!: string
+
+  @ApiProperty({ description: '文件大小（字节）', type: Number })
+  size!: number
+
+  @ApiProperty({ description: '上传者 ID' })
+  ownerId!: string
+
+  @ApiProperty({ description: '文件内容 SHA-256，用于秒传', type: String, nullable: true })
+  hash!: string | null
+}

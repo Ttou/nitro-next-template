@@ -1,21 +1,32 @@
-import type { SysConfig } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysConfigEntity } from '~db/entities/sys-config.entity'
+import type { IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { YesOrNoEnumMap } from '~shared/enums'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统配置
  */
-export const sysConfigEntitySchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  configKey: z.string().describe('配置键值'),
-  configName: z.string().describe('配置名称'),
-  configValue: z.string().describe('配置值'),
-  isBuiltin: enumField(YesOrNoEnumValues).describe('是否内置'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  remark: z.string().nullish().describe('备注'),
-}), { id: 'SysConfigEntityDto' })) satisfies EntityDtoSchema<SysConfig>))
+export class SysConfigEntityDto extends BaseEntityDto implements EntityDtoInstance<SysConfigEntity> {
+  @ApiProperty({ description: '配置键值' })
+  configKey!: string
 
-export type SysConfigEntityDto = z.infer<ReturnType<typeof sysConfigEntitySchema>>
+  @ApiProperty({ description: '配置名称' })
+  configName!: string
+
+  @ApiProperty({ description: '配置值' })
+  configValue!: string
+
+  @ApiProperty({ description: '是否内置', enum: YesOrNoEnumMap })
+  isBuiltin!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

@@ -1,39 +1,64 @@
 /**
  * 系统部门接口的 DTO：列表查询、增删改与导入结果。
  */
-import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
-import { optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { IsEnumValues } from '../validators'
+import { ImportResultDto } from './import-result.dto'
 
-export const findSystemDeptListReqSchema = lazySchema(() => defineSchema(z.object({
-  deptName: optionalText().describe('部门名称'),
-  deptKey: optionalText().describe('部门标识'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
-}), { id: 'FindSystemDeptListReqDto' }))
+export class FindSystemDeptListReqDto {
+  @ApiPropertyOptional({ description: '部门名称' })
+  @IsOptional()
+  @IsString()
+  deptName?: string
 
-export type FindSystemDeptListReqDto = z.infer<ReturnType<typeof findSystemDeptListReqSchema>>
+  @ApiPropertyOptional({ description: '部门标识' })
+  @IsOptional()
+  @IsString()
+  deptKey?: string
 
-export const createSystemDeptReqSchema = lazySchema(() => defineSchema(z.object({
-  parentId: uuid('父部门ID格式不正确').nullish().transform(value => value ?? undefined).describe('父部门ID'),
-  deptName: requiredText('部门名称不能为空').describe('部门名称'),
-  deptKey: requiredText('部门标识不能为空').describe('部门标识'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
-  remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemDeptReqDto' }))
+  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+}
 
-export type CreateSystemDeptReqDto = z.infer<ReturnType<typeof createSystemDeptReqSchema>>
+export class CreateSystemDeptReqDto {
+  @ApiPropertyOptional({ description: '父部门ID' })
+  @IsOptional()
+  @IsUUID('7', { message: '父部门ID格式不正确' })
+  parentId?: string
 
-export const updateSystemDeptReqSchema = lazySchema(() => defineSchema(createSystemDeptReqSchema().extend({
-  id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemDeptReqDto' }))
+  @ApiProperty({ description: '部门名称' })
+  @IsString()
+  @IsNotEmpty({ message: '部门名称不能为空' })
+  deptName!: string
 
-export type UpdateSystemDeptReqDto = z.infer<ReturnType<typeof updateSystemDeptReqSchema>>
+  @ApiProperty({ description: '部门标识' })
+  @IsString()
+  @IsNotEmpty({ message: '部门标识不能为空' })
+  deptKey!: string
+
+  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  remark?: string
+}
+
+export class UpdateSystemDeptReqDto extends CreateSystemDeptReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
 
 /**
  * 导入系统部门响应传输对象
  */
-export const importSystemDeptResSchema = importResultSchema('ImportSystemDeptResDto')
-
-export type ImportSystemDeptResDto = z.infer<ReturnType<typeof importSystemDeptResSchema>>
+export class ImportSystemDeptResDto extends ImportResultDto {}

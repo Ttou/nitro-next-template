@@ -1,9 +1,8 @@
-import type { AllocateUserForPostReqDto, FindAllocatedUserPageForPostReqDto, FindUnallocatedUserPageForPostReqDto, UnallocateUserForPostReqDto } from '~shared/dtos'
 import { Body, Controller, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { allocateUserForPostReqSchema, findAllocatedUserPageForPostReqSchema, findAllocatedUserPageForPostResSchema, findUnallocatedUserPageForPostReqSchema, findUnallocatedUserPageForPostResSchema, unallocateUserForPostReqSchema } from '~shared/dtos'
+import { AllocateUserForPostReqDto, FindAllocatedUserPageForPostReqDto, FindAllocatedUserPageForPostResDto, FindUnallocatedUserPageForPostReqDto, FindUnallocatedUserPageForPostResDto, UnallocateUserForPostReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemPostAuthService } from './auth.service'
 
@@ -24,9 +23,7 @@ export class SystemPostAuthController {
   @OperLog({ title: '岗位分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_AUTH_ALLOCATE_USER)
   @Post('allocateUser')
-  async allocateUser(@Body({
-    schema: allocateUserForPostReqSchema(),
-  }) dto: AllocateUserForPostReqDto,
+  async allocateUser(@Body() dto: AllocateUserForPostReqDto,
   ) {
     return await this.systemPostAuthService.allocateUser(dto)
   }
@@ -34,13 +31,11 @@ export class SystemPostAuthController {
   @ApiOperation({ summary: '查询岗位已分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findAllocatedUserPageForPostResSchema(),
+    type: FindAllocatedUserPageForPostResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_AUTH_FIND_ALLOCATED_USER_PAGE)
   @Post('findAllocatedUserPage')
-  async findAllocatedUserPage(@Body({
-    schema: findAllocatedUserPageForPostReqSchema(),
-  }) dto: FindAllocatedUserPageForPostReqDto,
+  async findAllocatedUserPage(@Body() dto: FindAllocatedUserPageForPostReqDto,
   ) {
     return await this.systemPostAuthService.findAllocatedUserPage(dto)
   }
@@ -48,13 +43,11 @@ export class SystemPostAuthController {
   @ApiOperation({ summary: '查询岗位未分配用户分页' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findUnallocatedUserPageForPostResSchema(),
+    type: FindUnallocatedUserPageForPostResDto,
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_AUTH_FIND_UNALLOCATED_USER_PAGE)
   @Post('findUnallocatedUserPage')
-  async findUnallocatedUserPage(@Body({
-    schema: findUnallocatedUserPageForPostReqSchema(),
-  }) dto: FindUnallocatedUserPageForPostReqDto,
+  async findUnallocatedUserPage(@Body() dto: FindUnallocatedUserPageForPostReqDto,
   ) {
     return await this.systemPostAuthService.findUnallocatedUserPage(dto)
   }
@@ -64,9 +57,7 @@ export class SystemPostAuthController {
   @OperLog({ title: '岗位分配用户', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_POST_AUTH_UNALLOCATE_USER)
   @Post('unallocateUser')
-  async unallocateUser(@Body({
-    schema: unallocateUserForPostReqSchema(),
-  }) dto: UnallocateUserForPostReqDto,
+  async unallocateUser(@Body() dto: UnallocateUserForPostReqDto,
   ) {
     return await this.systemPostAuthService.unallocateUser(dto)
   }

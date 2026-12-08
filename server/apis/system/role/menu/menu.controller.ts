@@ -1,9 +1,8 @@
-import type { AssignMenuForRoleReqDto, FindAssignedMenuForRoleReqDto } from '~shared/dtos'
 import { Body, Controller, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { assignMenuForRoleReqSchema, findAssignedMenuForRoleReqSchema } from '~shared/dtos'
+import { AssignMenuForRoleReqDto, FindAssignedMenuForRoleReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { SystemRoleMenuService } from './menu.service'
 
@@ -24,9 +23,7 @@ export class SystemRoleMenuController {
   @OperLog({ title: '角色分配菜单', businessType: OperLogBusinessTypeEnum.GRANT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGN)
   @Post('assign')
-  async assign(@Body({
-    schema: assignMenuForRoleReqSchema(),
-  }) dto: AssignMenuForRoleReqDto,
+  async assign(@Body() dto: AssignMenuForRoleReqDto,
   ) {
     await this.systemRoleMenuService.assign(dto)
   }
@@ -38,9 +35,7 @@ export class SystemRoleMenuController {
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_MENU_ASSIGNED)
   @Post('assigned')
-  async assigned(@Body({
-    schema: findAssignedMenuForRoleReqSchema(),
-  }) dto: FindAssignedMenuForRoleReqDto,
+  async assigned(@Body() dto: FindAssignedMenuForRoleReqDto,
   ) {
     return await this.systemRoleMenuService.assigned(dto)
   }

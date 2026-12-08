@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cwd, env, stdout } from 'node:process'
 import { ExpressAdapter } from '@bull-board/express'
+import { MySqlDriver } from '@mikro-orm/mysql'
 import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
 import { trace } from '@opentelemetry/api'
@@ -14,7 +15,9 @@ import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
 import pino from 'pino'
 import pinoPretty from 'pino-pretty'
 import { match, P } from 'ts-pattern'
+import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
+import { CustomOrmLogger } from '~server/customs'
 import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
@@ -489,27 +492,28 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
       .run(),
     'rate-limit': createRateLimitConfig(),
     'mail': createMailConfig(),
-    'drizzle': match(APP_ENV)
-      .returnType<IConfig['drizzle']>()
+    'mikro-orm': match(APP_ENV)
+      .returnType<IConfig['mikro-orm']>()
       .with(AppEnvEnum.DEV, () => ({
-        connection: {
-          host: '127.0.0.1',
-          port: 3306,
-          user: 'root',
-          password: 'root',
-          database: 'nitro_template',
-        },
+        driver: MySqlDriver,
+        host: '127.0.0.1',
+        port: 3306,
+        user: 'root',
+        password: 'root',
+        dbName: 'nitro_template',
         debug: true,
+        entities: Object.values(entities),
+        loggerFactory: options => new CustomOrmLogger(options),
       }))
       .with(AppEnvEnum.PROD, () => ({
-        connection: {
-          host: env.DB_HOST || '127.0.0.1',
-          port: Number(env.DB_PORT) || 3306,
-          user: env.DB_USER || 'root',
-          password: env.DB_PASSWORD ?? 'root',
-          database: env.DB_NAME || 'nitro_template',
-        },
-        debug: false,
+        driver: MySqlDriver,
+        host: env.DB_HOST || '127.0.0.1',
+        port: Number(env.DB_PORT) || 3306,
+        user: env.DB_USER || 'root',
+        password: env.DB_PASSWORD ?? 'root',
+        dbName: env.DB_NAME || 'nitro_template',
+        entities: Object.values(entities),
+        loggerFactory: options => new CustomOrmLogger(options),
       }))
       .run(),
     'storage': {

@@ -1,150 +1,178 @@
 /**
  * 认证接口的请求 / 响应 DTO：登录、注册、邮箱激活、公钥获取与找回 / 重置密码。
  */
-import { z } from 'zod'
-import { emailText, optionalText, passwordText, requiredText } from '~shared/dtos/zod'
-import { defineSchema, lazySchema } from '~shared/utils'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator'
+import { IsEqual, IsPasswordStrength } from '../validators'
 
 /**
  * 登录请求传输对象
  *
  * 验证码在配置关闭时可不传，是否校验由服务端决定
  */
-export const loginReqSchema = lazySchema(() => defineSchema(z.object({
-  userName: requiredText('账号不能为空').describe('账号'),
-  password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
-  captchaId: optionalText('验证码编号不能为空').describe('验证码编号'),
-  captchaValue: optionalText('验证码值不能为空').describe('验证码值'),
-}), { id: 'LoginReqDto' }))
+export class LoginReqDto {
+  @ApiProperty({ description: '账号' })
+  @IsString()
+  @IsNotEmpty({ message: '账号不能为空' })
+  userName!: string
 
-export type LoginReqDto = z.infer<ReturnType<typeof loginReqSchema>>
+  @ApiProperty({ description: '密码（RSA-OAEP 加密后的 Base64 密文）' })
+  @IsString()
+  @IsNotEmpty({ message: '密码不能为空' })
+  password!: string
+
+  @ApiPropertyOptional({ description: '验证码编号' })
+  @IsOptional()
+  @IsString()
+  captchaId?: string
+
+  @ApiPropertyOptional({ description: '验证码值' })
+  @IsOptional()
+  @IsString()
+  captchaValue?: string
+}
 
 /**
  * 注册选项响应传输对象
  */
-export const authRegisterOptionsResSchema = lazySchema(() => defineSchema(z.object({
-  enabled: z.boolean().describe('是否开启自助注册'),
-}), { id: 'AuthRegisterOptionsResDto' }))
-
-export type AuthRegisterOptionsResDto = z.infer<ReturnType<typeof authRegisterOptionsResSchema>>
+export class AuthRegisterOptionsResDto {
+  @ApiProperty({ description: '是否开启自助注册' })
+  enabled!: boolean
+}
 
 /**
  * 自助注册请求传输对象
  *
  * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度。
  */
-export const registerReqSchema = lazySchema(() => defineSchema(z.object({
-  userName: requiredText('账号不能为空').describe('账号'),
-  nickName: requiredText('昵称不能为空').describe('昵称'),
-  email: emailText('邮箱格式不正确').describe('邮箱'),
-  password: requiredText('密码不能为空').describe('密码（RSA-OAEP 加密后的 Base64 密文）'),
-}), { id: 'RegisterReqDto' }))
+export class RegisterReqDto {
+  @ApiProperty({ description: '账号' })
+  @IsString()
+  @IsNotEmpty({ message: '账号不能为空' })
+  userName!: string
 
-export type RegisterReqDto = z.infer<ReturnType<typeof registerReqSchema>>
+  @ApiProperty({ description: '昵称' })
+  @IsString()
+  @IsNotEmpty({ message: '昵称不能为空' })
+  nickName!: string
+
+  @ApiProperty({ description: '邮箱' })
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  email!: string
+
+  @ApiProperty({ description: '密码（RSA-OAEP 加密后的 Base64 密文）' })
+  @IsString()
+  @IsNotEmpty({ message: '密码不能为空' })
+  password!: string
+}
 
 /**
  * 自助注册响应传输对象
  */
-export const registerResSchema = lazySchema(() => defineSchema(z.object({
-  message: z.string().describe('提示信息'),
-}), { id: 'RegisterResDto' }))
-
-export type RegisterResDto = z.infer<ReturnType<typeof registerResSchema>>
+export class RegisterResDto {
+  @ApiProperty({ description: '提示信息' })
+  message!: string
+}
 
 /**
  * 邮箱激活请求传输对象
  */
-export const verifyEmailReqSchema = lazySchema(() => defineSchema(z.object({
-  token: requiredText('激活令牌不能为空').describe('激活令牌'),
-}), { id: 'VerifyEmailReqDto' }))
-
-export type VerifyEmailReqDto = z.infer<ReturnType<typeof verifyEmailReqSchema>>
+export class VerifyEmailReqDto {
+  @ApiProperty({ description: '激活令牌' })
+  @IsString()
+  @IsNotEmpty({ message: '激活令牌不能为空' })
+  token!: string
+}
 
 /**
  * 邮箱激活响应传输对象
  */
-export const verifyEmailResSchema = lazySchema(() => defineSchema(z.object({
-  message: z.string().describe('提示信息'),
-}), { id: 'VerifyEmailResDto' }))
-
-export type VerifyEmailResDto = z.infer<ReturnType<typeof verifyEmailResSchema>>
+export class VerifyEmailResDto {
+  @ApiProperty({ description: '提示信息' })
+  message!: string
+}
 
 /**
  * 重发激活邮件请求传输对象
  */
-export const resendVerificationReqSchema = lazySchema(() => defineSchema(z.object({
-  email: emailText('邮箱格式不正确').describe('注册邮箱'),
-}), { id: 'ResendVerificationReqDto' }))
-
-export type ResendVerificationReqDto = z.infer<ReturnType<typeof resendVerificationReqSchema>>
+export class ResendVerificationReqDto {
+  @ApiProperty({ description: '注册邮箱' })
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  email!: string
+}
 
 /**
  * 重发激活邮件响应传输对象
  */
-export const resendVerificationResSchema = lazySchema(() => defineSchema(z.object({
-  message: z.string().describe('提示信息'),
-}), { id: 'ResendVerificationResDto' }))
-
-export type ResendVerificationResDto = z.infer<ReturnType<typeof resendVerificationResSchema>>
+export class ResendVerificationResDto {
+  @ApiProperty({ description: '提示信息' })
+  message!: string
+}
 
 /**
  * 登录公钥响应传输对象
  */
-export const authPublicKeyResSchema = lazySchema(() => defineSchema(z.object({
-  algorithm: z.string().describe('加密算法').meta({ example: 'RSA-OAEP-256' }),
-  publicKey: z.string().describe('公钥（SPKI DER 的 Base64）').meta({ example: '' }),
-}), { id: 'AuthPublicKeyResDto' }))
+export class AuthPublicKeyResDto {
+  @ApiProperty({ description: '加密算法', example: 'RSA-OAEP-256' })
+  algorithm!: string
 
-export type AuthPublicKeyResDto = z.infer<ReturnType<typeof authPublicKeyResSchema>>
+  @ApiProperty({ description: '公钥（SPKI DER 的 Base64）', example: '' })
+  publicKey!: string
+}
 
 /**
  * 登录选项响应传输对象
  */
-export const authLoginOptionsResSchema = lazySchema(() => defineSchema(z.object({
-  captchaEnabled: z.boolean().describe('是否启用登录验证码'),
-}), { id: 'AuthLoginOptionsResDto' }))
-
-export type AuthLoginOptionsResDto = z.infer<ReturnType<typeof authLoginOptionsResSchema>>
+export class AuthLoginOptionsResDto {
+  @ApiProperty({ description: '是否启用登录验证码' })
+  captchaEnabled!: boolean
+}
 
 /**
  * 忘记密码请求传输对象
  */
-export const forgotPasswordReqSchema = lazySchema(() => defineSchema(z.object({
-  email: emailText('邮箱格式不正确').describe('注册邮箱'),
-}), { id: 'ForgotPasswordReqDto' }))
-
-export type ForgotPasswordReqDto = z.infer<ReturnType<typeof forgotPasswordReqSchema>>
+export class ForgotPasswordReqDto {
+  @ApiProperty({ description: '注册邮箱' })
+  @IsEmail({}, { message: '邮箱格式不正确' })
+  email!: string
+}
 
 /**
  * 忘记密码响应传输对象
  *
  * 无论邮箱是否存在都返回同一提示，避免被用来枚举账号。
  */
-export const forgotPasswordResSchema = lazySchema(() => defineSchema(z.object({
-  message: z.string().describe('提示信息'),
-}), { id: 'ForgotPasswordResDto' }))
-
-export type ForgotPasswordResDto = z.infer<ReturnType<typeof forgotPasswordResSchema>>
+export class ForgotPasswordResDto {
+  @ApiProperty({ description: '提示信息' })
+  message!: string
+}
 
 /**
  * 重置密码请求传输对象
  */
-export const resetPasswordReqSchema = lazySchema(() => defineSchema(z.object({
-  token: requiredText('重置令牌不能为空').describe('重置令牌'),
-  newPassword: passwordText('新密码不能为空').describe('新密码'),
-  confirmPassword: requiredText('确认密码不能为空').describe('确认密码'),
-}).refine(value => value.newPassword === value.confirmPassword, {
-  error: '两次输入的密码不一致',
-  path: ['confirmPassword'],
-}), { id: 'ResetPasswordReqDto' }))
+export class ResetPasswordReqDto {
+  @ApiProperty({ description: '重置令牌' })
+  @IsString()
+  @IsNotEmpty({ message: '重置令牌不能为空' })
+  token!: string
 
-export type ResetPasswordReqDto = z.infer<ReturnType<typeof resetPasswordReqSchema>>
+  @ApiProperty({ description: '新密码' })
+  @IsNotEmpty({ message: '新密码不能为空' })
+  @MinLength(8, { message: '密码长度不能少于8位' })
+  @MaxLength(32, { message: '密码长度不能超过32位' })
+  @Matches(/^\S*$/, { message: '密码不能包含空白字符' })
+  @IsPasswordStrength({ message: '密码需包含大写字母、小写字母、数字、特殊字符中的至少三类' })
+  newPassword!: string
+
+  @ApiProperty({ description: '确认密码' })
+  @IsEqual('newPassword', { message: '两次输入的密码不一致' })
+  confirmPassword!: string
+}
 
 /**
  * 重置密码响应传输对象
  */
-export const resetPasswordResSchema = lazySchema(() => defineSchema(z.object({
-  message: z.string().describe('提示信息'),
-}), { id: 'ResetPasswordResDto' }))
-
-export type ResetPasswordResDto = z.infer<ReturnType<typeof resetPasswordResSchema>>
+export class ResetPasswordResDto {
+  @ApiProperty({ description: '提示信息' })
+  message!: string
+}

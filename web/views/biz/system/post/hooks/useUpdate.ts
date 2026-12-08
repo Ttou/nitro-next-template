@@ -1,10 +1,9 @@
 import type { FieldValues, PlusColumn, PlusPageInstance } from 'plus-pro-components'
 import type { ComputedRef, Ref } from 'vue'
-import type { UpdateSystemPostReqDto } from '~web/apis/globals'
 import { ElNotification } from 'element-plus'
 import { computed, ref, unref } from 'vue'
-import { updateSystemPostReqSchema } from '~shared/dtos'
-import { toPayload, zodFormRules } from '~web/utils'
+import { UpdateSystemPostReqDto } from '~shared/dtos'
+import { toPayload, validatorFormRules } from '~web/utils'
 
 interface UseUpdateParams {
   pageInstance: Ref<PlusPageInstance>
@@ -28,7 +27,9 @@ export function useUpdate({ pageInstance, columns }: UseUpdateParams) {
       labelWidth: '120px',
       labelPosition: 'right',
       columns: unref(columns),
-      rules: zodFormRules(updateSystemPostReqSchema()),
+      rules: validatorFormRules(UpdateSystemPostReqDto, {
+        model: () => updateValues.value,
+      }),
     },
   }))
 

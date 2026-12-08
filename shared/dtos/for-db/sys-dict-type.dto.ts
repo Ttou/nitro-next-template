@@ -1,19 +1,26 @@
-import type { SysDictType } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, enumField, lazySchema } from '~shared/utils'
-import { baseEntitySchema } from './base.dto'
+import type { SysDictTypeEntity } from '~db/entities/sys-dict-type.entity'
+import type { IYesOrNoEnum } from '~shared/enums'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
+import { YesOrNoEnumMap } from '~shared/enums'
+import { BaseEntityDto } from './base.dto'
 
 /**
  * 系统字典类型
  */
-export const sysDictTypeEntitySchema = lazySchema(() => ((defineSchema(baseEntitySchema().extend({
-  dictName: z.string().describe('字典名称'),
-  dictType: z.string().describe('字典类型'),
-  isAvailable: enumField(YesOrNoEnumValues).describe('是否可用'),
-  isDelete: enumField(YesOrNoEnumValues).describe('是否删除'),
-  remark: z.string().nullish().describe('备注'),
-}), { id: 'SysDictTypeEntityDto' })) satisfies EntityDtoSchema<SysDictType>))
+export class SysDictTypeEntityDto extends BaseEntityDto implements EntityDtoInstance<SysDictTypeEntity> {
+  @ApiProperty({ description: '字典名称' })
+  dictName!: string
 
-export type SysDictTypeEntityDto = z.infer<ReturnType<typeof sysDictTypeEntitySchema>>
+  @ApiProperty({ description: '字典类型' })
+  dictType!: string
+
+  @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
+  isAvailable!: IYesOrNoEnum
+
+  @ApiProperty({ description: '是否删除', enum: YesOrNoEnumMap })
+  isDelete!: IYesOrNoEnum
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+}

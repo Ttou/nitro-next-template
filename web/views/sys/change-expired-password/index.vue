@@ -7,9 +7,9 @@ import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { updateCurrentUserPasswordReqSchema } from '~shared/dtos'
+import { UpdateCurrentUserPasswordReqDto } from '~shared/dtos'
 import { useUserStore } from '~web/store'
-import { zodFormRules } from '~web/utils'
+import { validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'ChangeExpiredPasswordView',
@@ -25,8 +25,8 @@ const form = ref({
   newPassword: '',
   confirmPassword: '',
 })
-// 传入 model 供 schema 校验新旧密码及两次输入是否一致
-const rules = zodFormRules(updateCurrentUserPasswordReqSchema(), {
+// 传入 model 供 DTO 校验新旧密码及两次输入是否一致
+const rules = validatorFormRules(UpdateCurrentUserPasswordReqDto, {
   model: () => form.value,
 })
 

@@ -1,5 +1,4 @@
 import type { StoredUpload } from '@nestjs/storage'
-import type { CreateSystemDeptReqDto, FindSystemDeptListReqDto, RemoveReqDto, UpdateSystemDeptReqDto } from '~shared/dtos'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-node'
@@ -11,7 +10,7 @@ import { s3Disk } from '~server/configs'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
-import { createSystemDeptReqSchema, findSystemDeptListReqSchema, importTaskStartResSchema, removeReqSchema, sysDeptEntityExcludeRelationSchema, updateSystemDeptReqSchema } from '~shared/dtos'
+import { CreateSystemDeptReqDto, FindSystemDeptListReqDto, ImportTaskStartResDto, RemoveReqDto, SysDeptEntityExcludeRelationDto, UpdateSystemDeptReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { generateId } from '~shared/utils'
 import { exportSystemDeptExcel, importSystemDeptExcel } from './dept.excel'
@@ -37,9 +36,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.INSERT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_CREATE)
   @Post('create')
-  async create(@Body({
-    schema: createSystemDeptReqSchema(),
-  }) dto: CreateSystemDeptReqDto,
+  async create(@Body() dto: CreateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.create(dto)
   }
@@ -47,14 +44,11 @@ export class SystemDeptController {
   @ApiOperation({ summary: '查询部门列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: sysDeptEntityExcludeRelationSchema(),
-    isArray: true,
+    type: [SysDeptEntityExcludeRelationDto],
   })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_FIND_LIST)
   @Post('findList')
-  async findList(@Body({
-    schema: findSystemDeptListReqSchema(),
-  }) dto: FindSystemDeptListReqDto,
+  async findList(@Body() dto: FindSystemDeptListReqDto,
   ) {
     return await this.systemDeptService.findList(dto)
   }
@@ -64,9 +58,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeReqSchema(),
-  }) dto: RemoveReqDto,
+  async remove(@Body() dto: RemoveReqDto,
   ) {
     return await this.systemDeptService.remove(dto)
   }
@@ -76,9 +68,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.UPDATE })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_UPDATE)
   @Post('update')
-  async update(@Body({
-    schema: updateSystemDeptReqSchema(),
-  }) dto: UpdateSystemDeptReqDto,
+  async update(@Body() dto: UpdateSystemDeptReqDto,
   ) {
     return await this.systemDeptService.update(dto)
   }
@@ -95,9 +85,7 @@ export class SystemDeptController {
   @OperLog({ title: '部门管理', businessType: OperLogBusinessTypeEnum.EXPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_DEPT_EXPORT)
   @Post('export')
-  async export(@Body({
-    schema: findSystemDeptListReqSchema(),
-  }) dto: FindSystemDeptListReqDto,
+  async export(@Body() dto: FindSystemDeptListReqDto,
   ) {
     const data = await this.systemDeptService.findExportList(dto)
     return this.excelService.exportFile(exportSystemDeptExcel(), data)
@@ -133,7 +121,7 @@ export class SystemDeptController {
   })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: importTaskStartResSchema(),
+    type: ImportTaskStartResDto,
   })
   @UseInterceptors(FileInterceptor('file', {
     defParamCharset: 'utf8',

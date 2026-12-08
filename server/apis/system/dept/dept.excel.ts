@@ -1,47 +1,89 @@
-import { z } from 'zod'
-import { defineExcel } from '~nestjs-modules/excel'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { Transform } from 'class-transformer'
+import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { YesOrNoEnum } from '~shared/enums'
-import { enumLabelField, lazySchema } from '~shared/utils'
 
 /**
  * 系统部门导出表
  */
-export const exportSystemDeptExcel = lazySchema(() => defineExcel({
+@ExcelFile({
   fileName: '系统部门.xlsx',
-  schema: z.object({
-    id: z.string().describe('ID'),
-    deptKey: z.string().describe('部门标识'),
-    deptName: z.string().describe('部门名称'),
-    parentKey: z.string().describe('上级部门标识'),
-    isAvailable: enumLabelField(YesOrNoEnum).describe('是否可用'),
-    remark: z.string().describe('备注'),
-    createBy: z.string().describe('创建人'),
-    createdAt: z.date().describe('创建时间'),
-    updateBy: z.string().describe('更新人'),
-    updatedAt: z.date().describe('更新时间'),
-  }),
-}))
+})
+export class ExportSystemDeptSerDto {
+  @ExcelColumn({ header: 'ID' })
+  id: string
+
+  @ExcelColumn({ header: '部门标识' })
+  deptKey: string
+
+  @ExcelColumn({ header: '部门名称' })
+  deptName: string
+
+  @ExcelColumn({ header: '上级部门标识' })
+  parentKey: string
+
+  @ExcelColumn({ header: '是否可用' })
+  @Transform(({ value }) => YesOrNoEnum.label(value))
+  isAvailable: IYesOrNoEnum
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  @ExcelColumn({ header: '创建人' })
+  createBy: string
+
+  @ExcelColumn({ header: '创建时间' })
+  createdAt: Date
+
+  @ExcelColumn({ header: '更新人' })
+  updateBy: string
+
+  @ExcelColumn({ header: '更新时间' })
+  updatedAt: Date
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
 
 /**
  * 系统部门导入列
  *
  * 上级部门用「部门标识」关联，同一文件内可先建父级再建子级
  */
-export const importSystemDeptSchema = lazySchema(() => z.object({
-  deptKey: z.string().describe('部门标识'),
-  deptName: z.string().describe('部门名称'),
-  parentKey: z.string().describe('上级部门标识'),
-  isAvailable: z.string().describe('是否可用'),
-  remark: z.string().describe('备注'),
-}))
+@ExcelFile({
+  fileName: '系统部门导入模板.xlsx',
+  sheetName: '系统部门',
+})
+export class ImportSystemDeptSerDto {
+  [key: string]: unknown
 
-export type ImportSystemDeptSerDto = z.infer<ReturnType<typeof importSystemDeptSchema>>
+  @ExcelColumn({ header: '部门标识' })
+  deptKey: string
+
+  @ExcelColumn({ header: '部门名称' })
+  deptName: string
+
+  @ExcelColumn({ header: '上级部门标识' })
+  parentKey: string
+
+  @ExcelColumn({ header: '是否可用' })
+  isAvailable: string
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
+
+/**
+ * 系统部门导出表
+ */
+export const exportSystemDeptExcel = () => ExportSystemDeptSerDto
 
 /**
  * 系统部门导入模板
  */
-export const importSystemDeptExcel = lazySchema(() => defineExcel({
-  fileName: '系统部门导入模板.xlsx',
-  sheetName: '系统部门',
-  schema: importSystemDeptSchema(),
-}))
+export const importSystemDeptExcel = () => ImportSystemDeptSerDto

@@ -1,13 +1,12 @@
-import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
-import type { Database } from '~db/database'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemPostReqDto, FindSystemPostPageReqDto, RemoveReqDto, UpdateSystemPostReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemPostSerDto } from './post.excel'
+import { wrap } from '@mikro-orm/core'
+import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
-import { and, count, eq, gte, inArray, like, lte } from 'drizzle-orm'
-import { relUserPost, sysPost, sysUser } from '~db/schema'
+import { SysPostEntity, SysUserEntity } from '~db/entities'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum } from '~server/enums'
 import { ContextService } from '~server/modules/context'
@@ -20,143 +19,125 @@ import { createImportFailure, enumValueByLabel } from '~shared/utils'
 @Injectable()
 export class SystemPostService {
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private contextService: ContextService,
-    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建岗位；postKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemPostReqDto) {
     const { postKey } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysPost.id })
-      .from(sysPost)
-      .where(eq(sysPost.postKey, postKey))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysPostEntity, {
+      postKey: { $eq: postKey },
+    })
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.POST_EXIST_ERROR))
     }
 
-    await this.db
-      .insert(sysPost)
-      .values({
-        ...dto,
-        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-        createBy: this.contextService.getCurrentUser().userName,
-      })
+    const newRecord = this.em.create(SysPostEntity, {
+      ...dto,
+      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+    })
+    this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+
+    await this.em.persist(newRecord).flush()
   }
 
   async findPage(dto: FindSystemPostPageReqDto) {
     const { page, pageSize, ...rest } = dto
-    const where = and(
-      rest.postName
-        ? like(sysPost.postName, `%${rest.postName}%`)
-        : undefined,
-      rest.postKey
-        ? like(sysPost.postKey, `%${rest.postKey}%`)
-        : undefined,
-      rest.isAvailable
-        ? eq(sysPost.isAvailable, rest.isAvailable)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysPost.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysPost.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysPost.isDelete, YesOrNoEnum.NO),
-    )
 
-    const [data, [totalRow]] = await Promise.all([
-      this.db
-        .select()
-        .from(sysPost)
-        .where(where)
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
-      this.db
-        .select({
-          value: count(),
-        })
-        .from(sysPost)
-        .where(where),
-    ])
+    const [data, total] = await this.em.findAndCount(SysPostEntity, {
+      $and: [
+        {
+          postName: rest.postName
+            ? { $like: `%${rest.postName}%` }
+            : {},
+        },
+        {
+          postKey: rest.postKey
+            ? { $like: `%${rest.postKey}%` }
+            : {},
+        },
+        {
+          isAvailable: rest.isAvailable
+            ? { $eq: rest.isAvailable }
+            : {},
+        },
+        {
+          createdAt: rest.beginTime
+            ? { $gte: rest.beginTime, $lte: rest.endTime }
+            : {},
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+      ],
+    }, { limit: pageSize, offset: (page - 1) * pageSize })
 
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
+    return { page, pageSize, data, total }
   }
 
   /** 软删除岗位，仍被用户引用时拒绝 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.db
-      .select({ id: sysPost.id })
-      .from(sysPost)
-      .where(and(
-        inArray(sysPost.id, ids),
-        eq(sysPost.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await this.em.find(SysPostEntity, {
+      id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (oldRecords.length === 0) {
       return
     }
 
-    const [userRow] = await this.db
-      .select({
-        value: count(),
-      })
-      .from(sysUser)
-      .where(and(
-        eq(sysUser.isDelete, YesOrNoEnum.NO),
-        inArray(sysUser.id, this.db
-          .select({ userId: relUserPost.userId })
-          .from(relUserPost)
-          .where(inArray(relUserPost.postId, oldRecords.map(item => item.id)))),
-      ))
+    const userCount = await this.em.count(SysUserEntity, {
+      posts: {
+        id: {
+          $in: oldRecords.map(item => item.id),
+        },
+      },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
-    if ((userRow?.value ?? 0) > 0) {
+    if (userCount > 0) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.POST_IN_USE_ERROR))
     }
 
-    await this.db
-      .update(sysPost)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(inArray(sysPost.id, oldRecords.map(item => item.id)))
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
   }
 
   async update(dto: UpdateSystemPostReqDto) {
     const { id, postKey, ...rest } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysPost.id })
-      .from(sysPost)
-      .where(and(
-        eq(sysPost.id, id),
-        eq(sysPost.postKey, postKey),
-        eq(sysPost.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysPostEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        {
+          postKey: { $eq: postKey },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+      ],
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.POST_NOT_FOUND_ERROR))
     }
 
-    await this.db
-      .update(sysPost)
-      .set({
-        ...rest,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(eq(sysPost.id, id))
+    wrap(oldRecord).assign(rest)
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
+
+    await this.em.persist(oldRecord).flush()
   }
 
   /**
@@ -169,11 +150,9 @@ export class SystemPostService {
     const items: ImportFailureRow[] = []
 
     for (const [index, item] of data.entries()) {
-      const [oldRecord] = await this.db
-        .select({ id: sysPost.id })
-        .from(sysPost)
-        .where(eq(sysPost.postKey, item.postKey))
-        .limit(1)
+      const oldRecord = await this.em.findOne(SysPostEntity, {
+        postKey: { $eq: item.postKey },
+      })
 
       if (oldRecord) {
         items.push(createImportFailure(index, '岗位标识已存在', item))
@@ -184,15 +163,15 @@ export class SystemPostService {
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
         await this.transactionHost.withTransaction(async () => {
-          await this.transactionHost.tx
-            .insert(sysPost)
-            .values({
-              postKey: item.postKey,
-              postName: item.postName,
-              isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-              remark: item.remark,
-              createBy: this.contextService.getCurrentUser().userName,
-            })
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysPostEntity, {
+            postKey: item.postKey,
+            postName: item.postName,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
         })
       }
       catch (error) {

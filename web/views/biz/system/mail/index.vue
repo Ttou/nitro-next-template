@@ -8,11 +8,11 @@ import { Icon } from '@iconify/vue'
 import { ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
-import { sendTestMailReqSchema } from '~shared/dtos'
+import { SendTestMailReqDto } from '~shared/dtos'
 import { MailStatusEnum, MailTypeEnum, PermissionEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
-import { toPayload, zodFormRules } from '~web/utils'
+import { toPayload, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'SystemMail',
@@ -174,7 +174,7 @@ const testVisible = ref(false)
 const testLoading = ref(false)
 const testFormRef = ref<FormInstance>()
 const testForm = ref({ to: '' })
-const testRules = zodFormRules(sendTestMailReqSchema())
+const testRules = validatorFormRules(SendTestMailReqDto)
 
 /** 打开测试弹窗时清空收件人，避免上次输入残留 */
 function showTest() {

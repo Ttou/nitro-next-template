@@ -1,12 +1,11 @@
 /**
  * 缓存监控接口：浏览缓存键、查看键值并删除或清空缓存。
  */
-import type { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, RemoveMonitorCacheReqDto } from '~shared/dtos'
 import { Body, Controller, Delete, Get, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { findMonitorCacheByKeyReqSchema, findMonitorCachePageReqSchema, findMonitorCachePageResSchema, removeMonitorCacheReqSchema } from '~shared/dtos'
+import { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, FindMonitorCachePageResDto, RemoveMonitorCacheReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { MonitorCacheService } from './cache.service'
 
@@ -22,13 +21,11 @@ export class MonitorCacheController {
   @ApiOperation({ summary: '查询缓存列表' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: findMonitorCachePageResSchema(),
+    type: FindMonitorCachePageResDto,
   })
   @XltCheckPermission(PermissionEnum.MONITOR_CACHE_FIND_PAGE)
   @Post('findPage')
-  async findPage(@Body({
-    schema: findMonitorCachePageReqSchema(),
-  }) dto: FindMonitorCachePageReqDto,
+  async findPage(@Body() dto: FindMonitorCachePageReqDto,
   ) {
     return await this.monitorCacheService.findPage(dto)
   }
@@ -37,9 +34,7 @@ export class MonitorCacheController {
   @ApiOkResponse({ description: '请求成功', type: Object })
   @XltCheckPermission(PermissionEnum.MONITOR_CACHE_FIND_BY_KEY)
   @Get('findByKey')
-  async findByKey(@Query({
-    schema: findMonitorCacheByKeyReqSchema(),
-  }) dto: FindMonitorCacheByKeyReqDto,
+  async findByKey(@Query() dto: FindMonitorCacheByKeyReqDto,
   ) {
     return await this.monitorCacheService.findByKey(dto)
   }
@@ -49,9 +44,7 @@ export class MonitorCacheController {
   @OperLog({ title: '缓存监控', businessType: OperLogBusinessTypeEnum.DELETE })
   @XltCheckPermission(PermissionEnum.MONITOR_CACHE_REMOVE)
   @Delete('remove')
-  async remove(@Body({
-    schema: removeMonitorCacheReqSchema(),
-  }) dto: RemoveMonitorCacheReqDto,
+  async remove(@Body() dto: RemoveMonitorCacheReqDto,
   ) {
     return await this.monitorCacheService.remove(dto)
   }

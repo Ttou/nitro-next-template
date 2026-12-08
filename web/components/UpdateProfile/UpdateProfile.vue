@@ -11,10 +11,10 @@ import { Icon } from '@iconify/vue'
 import { ElAvatar, ElMessage, ElNotification, ElUpload } from 'element-plus'
 import { pick } from 'es-toolkit/compat'
 import { computed, h, ref, unref, useTemplateRef } from 'vue'
-import { updateCurrentUserProfileReqSchema } from '~shared/dtos'
+import { UpdateCurrentUserProfileReqDto } from '~shared/dtos'
 import { StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
 import { useDict } from '~web/hooks'
-import { dictToOptions, uploadDirect, zodFormRules } from '~web/utils'
+import { dictToOptions, uploadDirect, validatorFormRules } from '~web/utils'
 import { AvatarCropper } from '../AvatarCropper'
 
 defineOptions({
@@ -35,7 +35,7 @@ let avatarChangeHandler: ((value: unknown) => void) | undefined
 const dict = useDict(['sys.user.sex'])
 
 /** 直接复用服务端 DTO，头像、昵称、性别等字段的规则与接口契约同源 */
-const formRules = zodFormRules(updateCurrentUserProfileReqSchema())
+const formRules = validatorFormRules(UpdateCurrentUserProfileReqDto)
 
 const sexDictOptions = computed(() => dictToOptions(dict.value.get('sys.user.sex')))
 

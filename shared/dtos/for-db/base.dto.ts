@@ -1,17 +1,23 @@
-import type { BaseEntity } from '~db/schema'
-import type { EntityDtoSchema } from './entity-constraint'
-import { z } from 'zod'
-import { dateTimeField, lazySchema } from '~shared/utils'
+import type { BaseEntity } from '~db/entities/base.entity'
+import type { EntityDtoInstance } from './entity-constraint'
+import { ApiProperty } from '@nestjs/swagger'
 
 /**
  * 实体公共字段
  */
-export const baseEntitySchema = lazySchema(() => ((z.object({
-  id: z.string().describe('主键'),
-  createBy: z.string().nullish().describe('创建人'),
-  createdAt: dateTimeField('创建时间'),
-  updateBy: z.string().nullish().describe('更新人'),
-  updatedAt: dateTimeField('更新时间'),
-})) satisfies EntityDtoSchema<BaseEntity>))
+export class BaseEntityDto implements EntityDtoInstance<BaseEntity> {
+  @ApiProperty({ description: '主键' })
+  id!: string
 
-export type BaseEntityDto = z.infer<ReturnType<typeof baseEntitySchema>>
+  @ApiProperty({ description: '创建人', type: String, nullable: true })
+  createBy!: string | null
+
+  @ApiProperty({ description: '创建时间' })
+  createdAt!: Date
+
+  @ApiProperty({ description: '更新人', type: String, nullable: true })
+  updateBy!: string | null
+
+  @ApiProperty({ description: '更新时间' })
+  updatedAt!: Date
+}

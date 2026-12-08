@@ -1,13 +1,12 @@
 /**
  * 鉴权接口：登录、自助注册、邮箱激活、密码找回与重置，以及令牌刷新和退出。
  */
-import type { ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Body, Controller, Get, Post, UseInterceptors } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { LoginLogInterceptor } from '~server/interceptors'
-import { authLoginOptionsResSchema, authPublicKeyResSchema, authRegisterOptionsResSchema, forgotPasswordReqSchema, forgotPasswordResSchema, loginReqSchema, registerReqSchema, registerResSchema, resendVerificationReqSchema, resendVerificationResSchema, resetPasswordReqSchema, resetPasswordResSchema, verifyEmailReqSchema, verifyEmailResSchema } from '~shared/dtos'
+import { AuthLoginOptionsResDto, AuthPublicKeyResDto, AuthRegisterOptionsResDto, ForgotPasswordReqDto, ForgotPasswordResDto, LoginReqDto, RegisterReqDto, RegisterResDto, ResendVerificationReqDto, ResendVerificationResDto, ResetPasswordReqDto, ResetPasswordResDto, VerifyEmailReqDto, VerifyEmailResDto } from '~shared/dtos'
 import { AuthService } from './auth.service'
 
 @ApiTags('鉴权接口')
@@ -23,9 +22,7 @@ export class AuthController {
   @XltIgnore()
   @UseInterceptors(LoginLogInterceptor)
   @Post('login')
-  async login(@Body({
-    schema: loginReqSchema(),
-  }) dto: LoginReqDto,
+  async login(@Body() dto: LoginReqDto,
   ) {
     return await this.authService.login(dto)
   }
@@ -33,7 +30,7 @@ export class AuthController {
   @ApiOperation({ summary: '获取注册选项' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: authRegisterOptionsResSchema(),
+    type: AuthRegisterOptionsResDto,
   })
   @XltIgnore()
   @Get('register-options')
@@ -44,16 +41,14 @@ export class AuthController {
   @ApiOperation({ summary: '自助注册' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: registerResSchema(),
+    type: RegisterResDto,
   })
   @XltIgnore()
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
   @Post('register')
-  async register(@Body({
-    schema: registerReqSchema(),
-  }) dto: RegisterReqDto,
+  async register(@Body() dto: RegisterReqDto,
   ) {
     return await this.authService.register(dto)
   }
@@ -61,16 +56,14 @@ export class AuthController {
   @ApiOperation({ summary: '激活邮箱' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: verifyEmailResSchema(),
+    type: VerifyEmailResDto,
   })
   @XltIgnore()
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
   @Post('verify-email')
-  async verifyEmail(@Body({
-    schema: verifyEmailReqSchema(),
-  }) dto: VerifyEmailReqDto,
+  async verifyEmail(@Body() dto: VerifyEmailReqDto,
   ) {
     return await this.authService.verifyEmail(dto)
   }
@@ -78,16 +71,14 @@ export class AuthController {
   @ApiOperation({ summary: '重发激活邮件' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: resendVerificationResSchema(),
+    type: ResendVerificationResDto,
   })
   @XltIgnore()
   @Throttle({
     default: { limit: 3, ttl: 60_000 },
   })
   @Post('resend-verification')
-  async resendVerification(@Body({
-    schema: resendVerificationReqSchema(),
-  }) dto: ResendVerificationReqDto,
+  async resendVerification(@Body() dto: ResendVerificationReqDto,
   ) {
     return await this.authService.resendVerification(dto)
   }
@@ -95,16 +86,14 @@ export class AuthController {
   @ApiOperation({ summary: '忘记密码' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: forgotPasswordResSchema(),
+    type: ForgotPasswordResDto,
   })
   @XltIgnore()
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
   @Post('forgot-password')
-  async forgotPassword(@Body({
-    schema: forgotPasswordReqSchema(),
-  }) dto: ForgotPasswordReqDto,
+  async forgotPassword(@Body() dto: ForgotPasswordReqDto,
   ) {
     return await this.authService.forgotPassword(dto)
   }
@@ -112,16 +101,14 @@ export class AuthController {
   @ApiOperation({ summary: '重置密码' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: resetPasswordResSchema(),
+    type: ResetPasswordResDto,
   })
   @XltIgnore()
   @Throttle({
     default: { limit: 10, ttl: 60_000 },
   })
   @Post('reset-password')
-  async resetPassword(@Body({
-    schema: resetPasswordReqSchema(),
-  }) dto: ResetPasswordReqDto,
+  async resetPassword(@Body() dto: ResetPasswordReqDto,
   ) {
     return await this.authService.resetPassword(dto)
   }
@@ -129,7 +116,7 @@ export class AuthController {
   @ApiOperation({ summary: '获取登录选项' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: authLoginOptionsResSchema(),
+    type: AuthLoginOptionsResDto,
   })
   @XltIgnore()
   @Get('login-options')
@@ -148,7 +135,7 @@ export class AuthController {
   @ApiOperation({ summary: '获取登录公钥' })
   @ApiOkResponse({
     description: '请求成功',
-    standardSchema: authPublicKeyResSchema(),
+    type: AuthPublicKeyResDto,
   })
   @XltIgnore()
   @Get('public-key')

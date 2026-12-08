@@ -1,10 +1,7 @@
-import type { Database } from '~db/database'
 import type { AllocateUserForRoleReqDto, FindAllocatedUserPageForRoleReqDto, FindUnallocatedUserPageForRoleReqDto, UnallocateUserForRoleReqDto } from '~shared/dtos'
-import { BadRequestException, Injectable } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
-import { and, count, eq, inArray, like, notInArray } from 'drizzle-orm'
-import { relUserRole, sysRole, sysUser } from '~db/schema'
-import { ErrorEnum } from '~server/enums'
+import { EntityManager } from '@mikro-orm/mysql'
+import { Injectable } from '@nestjs/common'
+import { SysRoleEntity, SysUserEntity } from '~db/entities'
 
 /**
  * 系统角色权限服务：维护用户与角色的关联，
@@ -13,166 +10,113 @@ import { ErrorEnum } from '~server/enums'
 @Injectable()
 export class SystemRoleAuthService {
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
   ) {}
 
   /** id 为角色 ID，ids 为要加入该角色的用户 ID 集合（重复分配会去重） */
   async allocateUser(dto: AllocateUserForRoleReqDto) {
     const { id, ids } = dto
 
-    const [role] = await this.db
-      .select({ id: sysRole.id })
-      .from(sysRole)
-      .where(eq(sysRole.id, id))
-      .limit(1)
+    const role = await this.em.findOne(SysRoleEntity, {
+      id: { $eq: id },
+    })
+    const users = await this.em.find(SysUserEntity, {
+      id: { $in: ids },
+    }, {
+      populate: ['roles'],
+    })
 
-    if (!role) {
-      throw new BadRequestException(ErrorEnum.label(ErrorEnum.ROLE_NOT_FOUND_ERROR))
+    for (const user of users) {
+      user.roles.add(role!)
     }
 
-    const users = await this.db
-      .select({ id: sysUser.id })
-      .from(sysUser)
-      .where(inArray(sysUser.id, ids))
-
-    if (users.length === 0) {
-      return
-    }
-
-    await this.db
-      .insert(relUserRole)
-      .ignore()
-      .values(users.map(user => ({ userId: user.id, roleId: id })))
+    await this.em.persist(users).flush()
   }
 
   /** id 为角色 ID，返回已关联该角色的用户 */
   async findAllocatedUserPage(dto: FindAllocatedUserPageForRoleReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const [data, [totalRow]] = await Promise.all([
-      this.db.query.sysUser.findMany({
-        where: {
-          AND: [
-            rest.userName
-              ? {
-                  userName: { like: `%${rest.userName}%` },
-                }
-              : {},
-            rest.nickName
-              ? {
-                  nickName: { like: `%${rest.nickName}%` },
-                }
-              : {},
-            {
-              roles: {
-                id: { eq: rest.id },
-              },
-            },
-          ],
+    const [data, total] = await this.em.findAndCount(SysUserEntity, {
+      $and: [
+        {
+          userName: rest.userName
+            ? { $like: `%${rest.userName}%` }
+            : {},
         },
-        columns: { password: false },
-        with: { roles: true },
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-      }),
-      this.db
-        .select({
-          value: count(),
-        })
-        .from(sysUser)
-        .where(and(
-          rest.userName
-            ? like(sysUser.userName, `%${rest.userName}%`)
-            : undefined,
-          rest.nickName
-            ? like(sysUser.nickName, `%${rest.nickName}%`)
-            : undefined,
-          inArray(sysUser.id, this.db
-            .select({ userId: relUserRole.userId })
-            .from(relUserRole)
-            .where(eq(relUserRole.roleId, rest.id))),
-        )),
-    ])
+        {
+          nickName: rest.nickName
+            ? { $like: `%${rest.nickName}%` }
+            : {},
+        },
+        {
+          roles: {
+            id: { $eq: rest.id },
+          },
+        },
+      ],
+    }, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      populate: ['roles'],
+      exclude: ['password'],
+    })
 
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
+    return { page, pageSize, data, total }
   }
 
   /** 先查出已关联该角色的用户 ID 再从候选中排除 */
   async findUnallocatedUserPage(dto: FindUnallocatedUserPageForRoleReqDto) {
     const { page, pageSize, ...rest } = dto
 
-    const allocatedUsers = await this.db
-      .select({ userId: relUserRole.userId })
-      .from(relUserRole)
-      .where(eq(relUserRole.roleId, rest.id))
-    const allocatedIds = allocatedUsers.map(item => item.userId)
+    const allocatedUsers = await this.em.find(SysUserEntity, {
+      roles: {
+        id: { $eq: rest.id },
+      },
+    })
 
-    const [data, [totalRow]] = await Promise.all([
-      this.db.query.sysUser.findMany({
-        where: {
-          AND: [
-            allocatedIds.length > 0
-              ? {
-                  id: { notIn: allocatedIds },
-                }
-              : {},
-            rest.userName
-              ? {
-                  userName: { like: `%${rest.userName}%` },
-                }
-              : {},
-            rest.nickName
-              ? {
-                  nickName: { like: `%${rest.nickName}%` },
-                }
-              : {},
-          ],
+    const [data, total] = await this.em.findAndCount(SysUserEntity, {
+      $and: [
+        {
+          id: {
+            $nin: allocatedUsers.map(item => item.id),
+          },
         },
-        columns: { password: false },
-        with: { roles: true },
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-      }),
-      this.db
-        .select({
-          value: count(),
-        })
-        .from(sysUser)
-        .where(and(
-          allocatedIds.length > 0
-            ? notInArray(sysUser.id, allocatedIds)
-            : undefined,
-          rest.userName
-            ? like(sysUser.userName, `%${rest.userName}%`)
-            : undefined,
-          rest.nickName
-            ? like(sysUser.nickName, `%${rest.nickName}%`)
-            : undefined,
-        )),
-    ])
+        {
+          userName: rest.userName
+            ? { $like: `%${rest.userName}%` }
+            : {},
+        },
+        {
+          nickName: rest.nickName
+            ? { $like: `%${rest.nickName}%` }
+            : {},
+        },
+      ],
+    }, {
+      limit: pageSize,
+      offset: (page - 1) * pageSize,
+      populate: ['roles'],
+      exclude: ['password'],
+    })
 
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
+    return { page, pageSize, data, total }
   }
 
   /** id 为要移除的角色 ID，ids 为对应用户 ID 集合 */
   async unallocateUser(dto: UnallocateUserForRoleReqDto) {
     const { id, ids } = dto
 
-    await this.db
-      .delete(relUserRole)
-      .where(and(
-        eq(relUserRole.roleId, id),
-        inArray(relUserRole.userId, ids),
-      ))
+    const users = await this.em.find(SysUserEntity, {
+      id: { $in: ids },
+    }, {
+      populate: ['roles'],
+    })
+
+    for (const user of users) {
+      user.roles.remove(item => item.id === id)
+    }
+
+    await this.em.persist(users).flush()
   }
 }

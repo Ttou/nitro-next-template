@@ -6,15 +6,14 @@
 import type { FormInstance } from 'element-plus'
 import type { PlusColumn } from 'plus-pro-components'
 
-import type { LoginReqDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { forgotPasswordReqSchema, loginReqSchema, resendVerificationReqSchema } from '~shared/dtos'
+import { ForgotPasswordReqDto, LoginReqDto, ResendVerificationReqDto } from '~shared/dtos'
 import { ImageCaptcha } from '~web/components'
 import { useUserStore } from '~web/store'
-import { zodFormRules } from '~web/utils'
+import { validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'LoginView',
@@ -55,10 +54,10 @@ onMounted(async () => {
 /**
  * 登录表单校验
  *
- * 直接复用服务端 `loginReqSchema`（已含 trim），保证两端规则一致；
+ * 直接复用服务端 `LoginReqDto`，保证两端规则一致；
  * 验证码开启时额外要求填写，关闭时不渲染且不校验
  */
-const formRules = computed(() => zodFormRules(loginReqSchema(), {
+const formRules = computed(() => validatorFormRules(LoginReqDto, {
   extra: captchaEnabled.value
     ? {
         captchaId: {
@@ -110,7 +109,7 @@ const forgotVisible = ref(false)
 const forgotLoading = ref(false)
 const forgotFormRef = ref<FormInstance>()
 const forgotForm = ref({ email: '' })
-const forgotRules = zodFormRules(forgotPasswordReqSchema())
+const forgotRules = validatorFormRules(ForgotPasswordReqDto)
 
 /** 打开找回密码弹窗并清空邮箱，防止残留上次输入 */
 function showForgot() {
@@ -148,7 +147,7 @@ const resendVisible = ref(false)
 const resendLoading = ref(false)
 const resendFormRef = ref<FormInstance>()
 const resendForm = ref({ email: '' })
-const resendRules = zodFormRules(resendVerificationReqSchema())
+const resendRules = validatorFormRules(ResendVerificationReqDto)
 
 /** 打开重发激活邮件弹窗并清空邮箱 */
 function showResend() {

@@ -1,22 +1,18 @@
-import type { SQL } from 'drizzle-orm'
 /**
  * 仪表盘统计服务，汇总各业务实体数量与最近登录记录。
  */
-import type { MySqlTable } from 'drizzle-orm/mysql-core'
-import type { Database } from '~db/database'
+import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
 import { StpLogic } from '@xlt-token/core'
 import dayjs from 'dayjs'
-import { count, desc, eq, gte } from 'drizzle-orm'
-import { sysDept, sysLoginLog, sysOperLog, sysPost, sysRole, sysStorageFile, sysUser } from '~db/schema'
+import { SysDeptEntity, SysLoginLogEntity, SysOperLogEntity, SysPostEntity, SysRoleEntity, SysStorageFileEntity, SysUserEntity } from '~db/entities'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 汇总运营概览数据 */
 @Injectable()
 export class DashboardService {
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private stp: StpLogic,
   ) {}
 
@@ -28,26 +24,22 @@ export class DashboardService {
     const startOfToday = dayjs().startOf('day').toDate()
 
     const [users, roles, depts, posts, storageFiles, onlineUsers, todayLogins, todayOpers, recentLogins] = await Promise.all([
-      this.countRows(sysUser, eq(sysUser.isDelete, YesOrNoEnum.NO)),
-      this.countRows(sysRole),
-      this.countRows(sysDept),
-      this.countRows(sysPost),
-      this.countRows(sysStorageFile),
+      this.em.count(SysUserEntity, { isDelete: YesOrNoEnum.NO }),
+      this.em.count(SysRoleEntity),
+      this.em.count(SysDeptEntity),
+      this.em.count(SysPostEntity),
+      this.em.count(SysStorageFileEntity),
       this.stp.getOnlineCount(),
-      this.countRows(sysLoginLog, gte(sysLoginLog.operateTime, startOfToday)),
-      this.countRows(sysOperLog, gte(sysOperLog.operateTime, startOfToday)),
-      this.db
-        .select({
-          id: sysLoginLog.id,
-          userName: sysLoginLog.userName,
-          ip: sysLoginLog.ip,
-          location: sysLoginLog.location,
-          status: sysLoginLog.status,
-          operateTime: sysLoginLog.operateTime,
-        })
-        .from(sysLoginLog)
-        .orderBy(desc(sysLoginLog.operateTime))
-        .limit(8),
+      this.em.count(SysLoginLogEntity, {
+        operateTime: { $gte: startOfToday },
+      }),
+      this.em.count(SysOperLogEntity, {
+        operateTime: { $gte: startOfToday },
+      }),
+      this.em.find(SysLoginLogEntity, {}, {
+        orderBy: { operateTime: 'desc' },
+        limit: 8,
+      }),
     ])
 
     return {
@@ -61,18 +53,14 @@ export class DashboardService {
         todayLogins,
         todayOpers,
       },
-      recentLogins,
+      recentLogins: recentLogins.map(({ id, userName, ip, location, status, operateTime }) => ({
+        id,
+        userName,
+        ip,
+        location,
+        status,
+        operateTime,
+      })),
     }
-  }
-
-  private async countRows(table: MySqlTable, where?: SQL) {
-    const [row] = await this.db
-      .select({
-        value: count(),
-      })
-      .from(table)
-      .where(where)
-
-    return row?.value ?? 0
   }
 }

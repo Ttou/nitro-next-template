@@ -1,13 +1,12 @@
-import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
-import type { Database } from '~db/database'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemConfigReqDto, FindSystemConfigByKeyReqDto, FindSystemConfigPageReqDto, RemoveReqDto, UpdateSystemConfigReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemConfigSerDto } from './config.excel'
+import { wrap } from '@mikro-orm/core'
+import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
-import { and, count, eq, gte, inArray, like, lte } from 'drizzle-orm'
-import { sysConfig } from '~db/schema'
+import { SysConfigEntity } from '~db/entities'
 import { CacheService } from '~nestjs-modules/cache'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum, systemConfigCacheKey } from '~server/enums'
@@ -22,47 +21,41 @@ import { createImportFailure, enumValueByLabel } from '~shared/utils'
 @Injectable()
 export class SystemConfigService {
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private contextService: ContextService,
     private cacheService: CacheService,
-    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建配置；configKey 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemConfigReqDto) {
     const { configKey } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysConfig.id })
-      .from(sysConfig)
-      .where(eq(sysConfig.configKey, configKey))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysConfigEntity, {
+      configKey: { $eq: configKey },
+    })
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.CONFIG_EXIST_ERROR))
     }
 
-    await this.db
-      .insert(sysConfig)
-      .values({
-        ...dto,
-        isBuiltin: dto.isBuiltin ?? YesOrNoEnum.NO,
-        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-        createBy: this.contextService.getCurrentUser().userName,
-      })
+    const config = this.em.create(SysConfigEntity, {
+      ...dto,
+      isBuiltin: dto.isBuiltin ?? YesOrNoEnum.NO,
+      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+    })
+    this.contextService.bindCurrentUserToEntity(config, 'create')
+
+    await this.em.persist(config).flush()
   }
 
   async findByKey(dto: FindSystemConfigByKeyReqDto) {
     const { configKey } = dto
 
-    const [oldRecord] = await this.db
-      .select()
-      .from(sysConfig)
-      .where(and(
-        eq(sysConfig.configKey, configKey),
-        eq(sysConfig.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysConfigEntity, {
+      configKey: { $eq: configKey },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.CONFIG_NOT_FOUND_ERROR))
@@ -73,101 +66,89 @@ export class SystemConfigService {
 
   async findPage(dto: FindSystemConfigPageReqDto) {
     const { page, pageSize, ...rest } = dto
-    const where = and(
-      rest.configName
-        ? like(sysConfig.configName, `%${rest.configName}%`)
-        : undefined,
-      rest.configKey
-        ? like(sysConfig.configKey, `%${rest.configKey}%`)
-        : undefined,
-      rest.isBuiltin
-        ? eq(sysConfig.isBuiltin, rest.isBuiltin)
-        : undefined,
-      rest.beginTime
-        ? and(gte(sysConfig.createdAt, new Date(rest.beginTime)), rest.endTime
-            ? lte(sysConfig.createdAt, new Date(rest.endTime))
-            : undefined)
-        : undefined,
-      eq(sysConfig.isDelete, YesOrNoEnum.NO),
-    )
 
-    const [data, [totalRow]] = await Promise.all([
-      this.db
-        .select()
-        .from(sysConfig)
-        .where(where)
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
-      this.db
-        .select({
-          value: count(),
-        })
-        .from(sysConfig)
-        .where(where),
-    ])
+    const [data, total] = await this.em.findAndCount(SysConfigEntity, {
+      $and: [
+        {
+          configName: rest.configName
+            ? { $like: `%${rest.configName}%` }
+            : {},
+        },
+        {
+          configKey: rest.configKey
+            ? { $like: `%${rest.configKey}%` }
+            : {},
+        },
+        {
+          isBuiltin: rest.isBuiltin
+            ? { $eq: rest.isBuiltin }
+            : {},
+        },
+        {
+          createdAt: rest.beginTime
+            ? { $gte: rest.beginTime, $lte: rest.endTime }
+            : {},
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+      ],
+    }, { limit: pageSize, offset: (page - 1) * pageSize })
 
-    return {
-      page,
-      pageSize,
-      data,
-      total: totalRow?.value ?? 0,
-    }
+    return { page, pageSize, data, total }
   }
 
   /** 批量软删除非内置配置，并清除这些 configKey 的缓存 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.db
-      .select({ id: sysConfig.id, configKey: sysConfig.configKey })
-      .from(sysConfig)
-      .where(and(
-        inArray(sysConfig.id, ids),
-        eq(sysConfig.isBuiltin, YesOrNoEnum.NO),
-        eq(sysConfig.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await this.em.find(SysConfigEntity, {
+      id: { $in: ids },
+      isBuiltin: { $eq: YesOrNoEnum.NO },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await this.db
-      .update(sysConfig)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(inArray(sysConfig.id, oldRecords.map(item => item.id)))
+    const configKeys = oldRecords.map(item => item.configKey)
 
-    await this.cacheService.deleteMany(oldRecords.map(item => systemConfigCacheKey(item.configKey)))
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
+    await this.cacheService.deleteMany(configKeys.map(systemConfigCacheKey))
   }
 
   /** 按 id + configKey 定位记录后局部更新，并清除该键的缓存 */
   async update(dto: UpdateSystemConfigReqDto) {
     const { id, configKey, ...rest } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysConfig.id })
-      .from(sysConfig)
-      .where(and(
-        eq(sysConfig.id, id),
-        eq(sysConfig.configKey, configKey),
-        eq(sysConfig.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysConfigEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        {
+          configKey: { $eq: configKey },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+      ],
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.CONFIG_NOT_FOUND_ERROR))
     }
 
-    await this.db
-      .update(sysConfig)
-      .set({
-        ...rest,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(eq(sysConfig.id, id))
+    wrap(oldRecord).assign(rest)
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
+    await this.em.persist(oldRecord).flush()
     await this.cacheService.delete(systemConfigCacheKey(configKey))
   }
 
@@ -181,11 +162,9 @@ export class SystemConfigService {
     const items: ImportFailureRow[] = []
 
     for (const [index, item] of data.entries()) {
-      const [oldRecord] = await this.db
-        .select({ id: sysConfig.id })
-        .from(sysConfig)
-        .where(eq(sysConfig.configKey, item.configKey))
-        .limit(1)
+      const oldRecord = await this.em.findOne(SysConfigEntity, {
+        configKey: { $eq: item.configKey },
+      })
 
       if (oldRecord) {
         items.push(createImportFailure(index, '参数标识已存在', item))
@@ -196,17 +175,17 @@ export class SystemConfigService {
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
         await this.transactionHost.withTransaction(async () => {
-          await this.transactionHost.tx
-            .insert(sysConfig)
-            .values({
-              configName: item.configName,
-              configKey: item.configKey,
-              configValue: item.configValue,
-              isBuiltin: YesOrNoEnum.NO,
-              isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-              remark: item.remark,
-              createBy: this.contextService.getCurrentUser().userName,
-            })
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysConfigEntity, {
+            configName: item.configName,
+            configKey: item.configKey,
+            configValue: item.configValue,
+            isBuiltin: YesOrNoEnum.NO,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
         })
       }
       catch (error) {

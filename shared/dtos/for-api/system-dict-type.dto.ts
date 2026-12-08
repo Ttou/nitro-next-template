@@ -1,57 +1,88 @@
 /**
  * 字典类型接口的 DTO：分页查询、增删改、按类型查字典项与导入结果。
  */
-import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
-import { sysDictDataEntitySchema, sysDictTypeEntitySchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import type { IYesOrNoEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { SysDictDataEntityDto, SysDictTypeEntityDto } from '~shared/dtos/for-db'
+import { YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, PageResDto } from '../page.dto'
+import { IsEnumValues } from '../validators'
+import { ImportResultDto } from './import-result.dto'
 
-export const findSystemDictTypePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  dictName: optionalText().describe('字典名称'),
-  dictType: optionalText().describe('字典类型'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
-  beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
-  endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemDictTypePageReqDto' }))
+export class FindSystemDictTypePageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '字典名称' })
+  @IsOptional()
+  @IsString()
+  dictName?: string
 
-export type FindSystemDictTypePageReqDto = z.infer<ReturnType<typeof findSystemDictTypePageReqSchema>>
+  @ApiPropertyOptional({ description: '字典类型' })
+  @IsOptional()
+  @IsString()
+  dictType?: string
 
-export const findSystemDictTypePageResSchema = lazySchema(() => pageResSchema('FindSystemDictTypePageResDto', sysDictTypeEntitySchema()))
+  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
 
-export type FindSystemDictTypePageResDto = z.infer<ReturnType<typeof findSystemDictTypePageResSchema>>
+  @ApiPropertyOptional({ description: '开始时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '开始时间格式不正确' })
+  beginTime?: string
 
-export const createSystemDictTypeReqSchema = lazySchema(() => defineSchema(z.object({
-  dictName: requiredText('字典名称不能为空').describe('字典名称'),
-  dictType: requiredText('字典类型不能为空').describe('字典类型'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('可用状态'),
-  remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemDictTypeReqDto' }))
+  @ApiPropertyOptional({ description: '结束时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '结束时间格式不正确' })
+  endTime?: string
+}
 
-export type CreateSystemDictTypeReqDto = z.infer<ReturnType<typeof createSystemDictTypeReqSchema>>
+export class FindSystemDictTypePageResDto extends PageResDto<SysDictTypeEntityDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [SysDictTypeEntityDto],
+  })
+  override data: SysDictTypeEntityDto[] = []
+}
 
-export const updateSystemDictTypeReqSchema = lazySchema(() => defineSchema(createSystemDictTypeReqSchema().extend({
-  id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemDictTypeReqDto' }))
+export class CreateSystemDictTypeReqDto {
+  @ApiProperty({ description: '字典名称' })
+  @IsString()
+  @IsNotEmpty({ message: '字典名称不能为空' })
+  dictName!: string
 
-export type UpdateSystemDictTypeReqDto = z.infer<ReturnType<typeof updateSystemDictTypeReqSchema>>
+  @ApiProperty({ description: '字典类型' })
+  @IsString()
+  @IsNotEmpty({ message: '字典类型不能为空' })
+  dictType!: string
 
-// 查询参数需要内联的 object schema 才能被展开成逐个 query 参数，因此不设 id
-export const findSystemDictDetailByKeyReqSchema = lazySchema(() => z.object({
-  dictType: requiredText('字典类型不能为空').describe('字典类型'),
-}))
+  @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
 
-export type FindSystemDictDetailByKeyReqDto = z.infer<ReturnType<typeof findSystemDictDetailByKeyReqSchema>>
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  remark?: string
+}
 
-export const findSystemDictDetailByKeyResSchema = lazySchema(() => defineSchema(sysDictDataEntitySchema(), { id: 'FindSystemDictDetailByKeyResDto' }))
+export class UpdateSystemDictTypeReqDto extends CreateSystemDictTypeReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
 
-export type FindSystemDictDetailByKeyResDto = z.infer<ReturnType<typeof findSystemDictDetailByKeyResSchema>>
+export class FindSystemDictDetailByKeyReqDto {
+  @ApiProperty({ description: '字典类型' })
+  @IsString()
+  @IsNotEmpty({ message: '字典类型不能为空' })
+  dictType!: string
+}
+
+export class FindSystemDictDetailByKeyResDto extends SysDictDataEntityDto {}
 
 /**
  * 导入系统字典类型响应传输对象
  */
-export const importSystemDictTypeResSchema = importResultSchema('ImportSystemDictTypeResDto')
-
-export type ImportSystemDictTypeResDto = z.infer<ReturnType<typeof importSystemDictTypeResSchema>>
+export class ImportSystemDictTypeResDto extends ImportResultDto {}

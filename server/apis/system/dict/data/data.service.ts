@@ -1,13 +1,12 @@
-import type { TransactionalAdapterDrizzleOrm } from '@nestjs-cls/transactional-adapter-drizzle-orm'
-import type { Database } from '~db/database'
+import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { CreateSystemDictDataReqDto, FindSystemDictDataListReqDto, RemoveReqDto, UpdateSystemDictDataReqDto } from '~shared/dtos'
 import type { ImportFailureRow } from '~shared/utils'
 import type { ImportSystemDictDataSerDto } from './data.excel'
+import { wrap } from '@mikro-orm/core'
+import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, Injectable } from '@nestjs/common'
-import { InjectDrizzle } from '@nestjs/drizzle'
-import { and, eq, inArray, like } from 'drizzle-orm'
-import { sysDictData } from '~db/schema'
+import { SysDictDataEntity } from '~db/entities'
 import { CacheService } from '~nestjs-modules/cache'
 import { getUniqueConstraintMessage } from '~server/customs/database-error'
 import { ErrorEnum, systemDictCacheKey } from '~server/enums'
@@ -22,99 +21,100 @@ import { createImportFailure, enumValueByLabel } from '~shared/utils'
 @Injectable()
 export class SystemDictDataService {
   constructor(
-    @InjectDrizzle() private db: Database,
+    private em: EntityManager,
     private contextService: ContextService,
     private cacheService: CacheService,
-    private transactionHost: TransactionHost<TransactionalAdapterDrizzleOrm<Database>>,
+    private transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
   ) {}
 
   /** 新建字典项；同类型下 dictValue 已存在（含软删除记录）时抛错 */
   async create(dto: CreateSystemDictDataReqDto) {
     const { dictType, dictValue } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysDictData.id })
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, dictType),
-        eq(sysDictData.dictValue, dictValue),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysDictDataEntity, {
+      $and: [
+        {
+          dictType: { $eq: dictType },
+        },
+        {
+          dictValue: { $eq: dictValue },
+        },
+      ],
+    })
 
     if (oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DICT_VALUE_EXIST_ERROR))
     }
 
-    await this.db
-      .insert(sysDictData)
-      .values({
-        ...dto,
-        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-        createBy: this.contextService.getCurrentUser().userName,
-      })
+    const config = this.em.create(SysDictDataEntity, {
+      ...dto,
+      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+    })
+    this.contextService.bindCurrentUserToEntity(config, 'create')
 
+    await this.em.persist(config).flush()
     await this.cacheService.delete(systemDictCacheKey(dictType))
   }
 
   async findList(dto: FindSystemDictDataListReqDto) {
     const { dictType, dictLabel, isAvailable } = dto
 
-    return await this.db
-      .select()
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.dictType, dictType),
-        dictLabel
-          ? like(sysDictData.dictLabel, `%${dictLabel}%`)
-          : undefined,
-        isAvailable
-          ? eq(sysDictData.isAvailable, isAvailable)
-          : undefined,
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
+    const result = await this.em.findAll(SysDictDataEntity, {
+      where: {
+        dictType: { $eq: dictType },
+        dictLabel: dictLabel
+          ? { $like: `%${dictLabel}%` }
+          : {},
+        isAvailable: isAvailable
+          ? { $eq: isAvailable }
+          : {},
+        isDelete: { $eq: YesOrNoEnum.NO },
+      },
+    })
+
+    return result
   }
 
   /** 软删除字典项，并清除这些记录所属字典类型的缓存 */
   async remove(dto: RemoveReqDto) {
     const { ids } = dto
 
-    const oldRecords = await this.db
-      .select({ id: sysDictData.id, dictType: sysDictData.dictType })
-      .from(sysDictData)
-      .where(and(
-        inArray(sysDictData.id, ids),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
+    const oldRecords = await this.em.find(SysDictDataEntity, {
+      id: { $in: ids },
+      isDelete: { $eq: YesOrNoEnum.NO },
+    })
 
     if (oldRecords.length === 0) {
       return
     }
 
-    await this.db
-      .update(sysDictData)
-      .set({
-        isDelete: YesOrNoEnum.YES,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(inArray(sysDictData.id, oldRecords.map(item => item.id)))
+    const dictTypes = new Set(oldRecords.map(item => item.dictType))
 
-    await this.cacheService.deleteMany([
-      ...new Set(oldRecords.map(item => item.dictType)),
-    ].map(systemDictCacheKey))
+    oldRecords.forEach((item) => {
+      item.isDelete = YesOrNoEnum.YES
+      this.contextService.bindCurrentUserToEntity(item, 'update')
+    })
+
+    await this.em.persist(oldRecords).flush()
+    await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
   }
 
   async update(dto: UpdateSystemDictDataReqDto) {
     const { id, dictValue, ...rest } = dto
 
-    const [oldRecord] = await this.db
-      .select({ id: sysDictData.id, dictType: sysDictData.dictType })
-      .from(sysDictData)
-      .where(and(
-        eq(sysDictData.id, id),
-        eq(sysDictData.dictValue, dictValue),
-        eq(sysDictData.isDelete, YesOrNoEnum.NO),
-      ))
-      .limit(1)
+    const oldRecord = await this.em.findOne(SysDictDataEntity, {
+      $and: [
+        {
+          id: { $eq: id },
+        },
+        {
+          dictValue: { $eq: dictValue },
+        },
+        {
+          isDelete: { $eq: YesOrNoEnum.NO },
+        },
+      ],
+    })
 
     if (!oldRecord) {
       throw new BadRequestException(ErrorEnum.label(ErrorEnum.DICT_VALUE_NOT_FOUND_ERROR))
@@ -123,14 +123,10 @@ export class SystemDictDataService {
     // 更新可能把字典数据改挂到其他字典类型，旧、新类型的缓存都要失效
     const dictTypes = new Set([oldRecord.dictType, rest.dictType])
 
-    await this.db
-      .update(sysDictData)
-      .set({
-        ...rest,
-        updateBy: this.contextService.getCurrentUser().userName,
-      })
-      .where(eq(sysDictData.id, id))
+    wrap(oldRecord).assign(rest)
+    this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
+    await this.em.persist(oldRecord).flush()
     await this.cacheService.deleteMany([...dictTypes].map(systemDictCacheKey))
   }
 
@@ -146,14 +142,10 @@ export class SystemDictDataService {
     const dictTypes = new Set<string>()
 
     for (const [index, item] of data.entries()) {
-      const [oldRecord] = await this.db
-        .select({ id: sysDictData.id })
-        .from(sysDictData)
-        .where(and(
-          eq(sysDictData.dictType, item.dictType),
-          eq(sysDictData.dictValue, item.dictValue),
-        ))
-        .limit(1)
+      const oldRecord = await this.em.findOne(SysDictDataEntity, {
+        dictType: { $eq: item.dictType },
+        dictValue: { $eq: item.dictValue },
+      })
 
       if (oldRecord) {
         items.push(createImportFailure(index, '字典类型与字典值已存在', item))
@@ -164,16 +156,16 @@ export class SystemDictDataService {
       try {
         // 每行独立事务：单行约束冲突只回滚该行，不影响同批次其他行
         await this.transactionHost.withTransaction(async () => {
-          await this.transactionHost.tx
-            .insert(sysDictData)
-            .values({
-              dictLabel: item.dictLabel,
-              dictValue: item.dictValue,
-              dictType: item.dictType,
-              isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
-              remark: item.remark,
-              createBy: this.contextService.getCurrentUser().userName,
-            })
+          const em = this.transactionHost.tx
+          const newRecord = em.create(SysDictDataEntity, {
+            dictLabel: item.dictLabel,
+            dictValue: item.dictValue,
+            dictType: item.dictType,
+            isAvailable: enumValueByLabel(YesOrNoEnum, item.isAvailable) ?? YesOrNoEnum.YES,
+            remark: item.remark,
+          })
+          this.contextService.bindCurrentUserToEntity(newRecord, 'create')
+          await em.persist(newRecord).flush()
         })
         dictTypes.add(item.dictType)
       }

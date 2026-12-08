@@ -8,12 +8,12 @@ import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
-import { createSystemNoticeReqSchema, updateSystemNoticeReqSchema } from '~shared/dtos'
+import { CreateSystemNoticeReqDto, UpdateSystemNoticeReqDto } from '~shared/dtos'
 import { NoticeStatusEnum, NoticeTypeEnum, PermissionEnum } from '~shared/enums'
 import { RichEditor } from '~web/components'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
-import { emptyPayload, sanitizeHtml, toPayload, zodFormRules } from '~web/utils'
+import { emptyPayload, sanitizeHtml, toPayload, validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'SystemNotice',
@@ -208,7 +208,9 @@ const createDrawerProps = computed(() => ({
     labelWidth: '100px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: zodFormRules(createSystemNoticeReqSchema()),
+    rules: validatorFormRules(CreateSystemNoticeReqDto, {
+      model: () => createValues.value,
+    }),
   },
 }))
 
@@ -265,7 +267,9 @@ const updateDrawerProps = computed(() => ({
     labelWidth: '100px',
     labelPosition: 'right',
     columns: unref(columns),
-    rules: zodFormRules(updateSystemNoticeReqSchema()),
+    rules: validatorFormRules(UpdateSystemNoticeReqDto, {
+      model: () => updateValues.value,
+    }),
   },
 }))
 

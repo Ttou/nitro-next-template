@@ -1,4 +1,6 @@
 /* eslint-disable perfectionist/sort-imports */
+// 共享 DTO 使用旧版装饰器，需先加载 Reflect metadata
+import 'reflect-metadata'
 import 'element-plus/dist/index.css'
 import 'plus-pro-components/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'

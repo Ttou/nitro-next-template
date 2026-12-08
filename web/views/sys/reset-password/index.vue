@@ -7,8 +7,8 @@ import { Icon } from '@iconify/vue'
 import { ElMessage } from 'element-plus'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { resetPasswordReqSchema } from '~shared/dtos'
-import { zodFormRules } from '~web/utils'
+import { ResetPasswordReqDto } from '~shared/dtos'
+import { validatorFormRules } from '~web/utils'
 
 defineOptions({
   name: 'ResetPasswordView',
@@ -27,7 +27,7 @@ const form = ref({
   newPassword: '',
   confirmPassword: '',
 })
-const rules = zodFormRules(resetPasswordReqSchema(), {
+const rules = validatorFormRules(ResetPasswordReqDto, {
   model: () => ({
     ...form.value,
     token: token.value,

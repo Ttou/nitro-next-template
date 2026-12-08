@@ -1,48 +1,64 @@
 /**
  * 岗位授权用户的 DTO：已分配 / 未分配用户分页，以及批量分配与取消分配。
  */
-import { z } from 'zod'
-import { sysPostEntityExcludeRelationSchema, sysUserEntityNoPasswordSchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { optionalText, uuid, uuidArray } from '~shared/dtos/zod'
-import { defineSchema, lazySchema } from '~shared/utils'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { ArrayNotEmpty, IsArray, IsOptional, IsString, IsUUID } from 'class-validator'
+import { SysPostEntityExcludeRelationDto, SysUserEntityNoPasswordDto } from '~shared/dtos/for-db'
+import { PageReqDto, PageResDto } from '../page.dto'
 
-export const findAllocatedUserPageForPostReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  id: uuid('ID格式不正确').describe('岗位ID'),
-  userName: optionalText().describe('用户名'),
-  nickName: optionalText().describe('昵称'),
-}), { id: 'FindAllocatedUserPageForPostReqDto' }))
+export class FindAllocatedUserPageForPostReqDto extends PageReqDto {
+  @ApiProperty({ description: '岗位ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
 
-export type FindAllocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostReqSchema>>
+  @ApiPropertyOptional({ description: '用户名' })
+  @IsOptional()
+  @IsString()
+  userName?: string
 
-export const findUnallocatedUserPageForPostReqSchema = lazySchema(() => defineSchema(findAllocatedUserPageForPostReqSchema(), { id: 'FindUnallocatedUserPageForPostReqDto' }))
+  @ApiPropertyOptional({ description: '昵称' })
+  @IsOptional()
+  @IsString()
+  nickName?: string
+}
 
-export type FindUnallocatedUserPageForPostReqDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostReqSchema>>
+export class FindUnallocatedUserPageForPostReqDto extends FindAllocatedUserPageForPostReqDto {}
 
-export const allocateUserForPostReqSchema = lazySchema(() => defineSchema(z.object({
-  id: uuid('ID格式不正确').describe('岗位ID'),
-  ids: uuidArray('ID格式不正确', 'ID数组不能为空').describe('用户ID数组'),
-}), { id: 'AllocateUserForPostReqDto' }))
+export class AllocateUserForPostReqDto {
+  @ApiProperty({ description: '岗位ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
 
-export type AllocateUserForPostReqDto = z.infer<ReturnType<typeof allocateUserForPostReqSchema>>
+  @ApiProperty({
+    description: '用户ID数组',
+    type: 'array',
+    items: { type: 'string' },
+  })
+  @IsArray()
+  @ArrayNotEmpty({ message: 'ID数组不能为空' })
+  @IsUUID('7', { each: true, message: 'ID格式不正确' })
+  ids!: string[]
+}
 
-export const unallocateUserForPostReqSchema = lazySchema(() => defineSchema(allocateUserForPostReqSchema(), { id: 'UnallocateUserForPostReqDto' }))
-
-export type UnallocateUserForPostReqDto = z.infer<ReturnType<typeof unallocateUserForPostReqSchema>>
+export class UnallocateUserForPostReqDto extends AllocateUserForPostReqDto {}
 
 /**
  * 带岗位的用户分页项
  */
-export const sysUserEntityWithPostsResSchema = lazySchema(() => defineSchema(sysUserEntityNoPasswordSchema().extend({
-  posts: z.array(sysPostEntityExcludeRelationSchema()).describe('岗位列表'),
-}), { id: 'SysUserEntityWithPostsDto' }))
+export class SysUserEntityWithPostsDto extends SysUserEntityNoPasswordDto {
+  @ApiProperty({
+    description: '岗位列表',
+    type: () => [SysPostEntityExcludeRelationDto],
+  })
+  posts!: SysPostEntityExcludeRelationDto[]
+}
 
-export type SysUserEntityWithPostsDto = z.infer<ReturnType<typeof sysUserEntityWithPostsResSchema>>
+export class FindAllocatedUserPageForPostResDto extends PageResDto<SysUserEntityWithPostsDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [SysUserEntityWithPostsDto],
+  })
+  override data: SysUserEntityWithPostsDto[] = []
+}
 
-export const findAllocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('FindAllocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
-
-export type FindAllocatedUserPageForPostResDto = z.infer<ReturnType<typeof findAllocatedUserPageForPostResSchema>>
-
-export const findUnallocatedUserPageForPostResSchema = lazySchema(() => pageResSchema('FindUnallocatedUserPageForPostResDto', sysUserEntityWithPostsResSchema()))
-
-export type FindUnallocatedUserPageForPostResDto = z.infer<ReturnType<typeof findUnallocatedUserPageForPostResSchema>>
+export class FindUnallocatedUserPageForPostResDto extends FindAllocatedUserPageForPostResDto {}

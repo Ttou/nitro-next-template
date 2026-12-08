@@ -1,47 +1,90 @@
-import { z } from 'zod'
-import { defineExcel } from '~nestjs-modules/excel'
+import type { IDataScopeEnum, IYesOrNoEnum } from '~shared/enums'
+import { Transform } from 'class-transformer'
+import { ExcelColumn, ExcelFile } from '~nestjs-modules/excel'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
-import { enumLabelField, lazySchema } from '~shared/utils'
 
 /**
  * 系统角色导入列
  *
  * 枚举列填写标签（如「全部数据」「是」），导入时按标签反查枚举值
  */
-export const importSystemRoleSchema = lazySchema(() => z.object({
-  roleKey: z.string().describe('角色标识'),
-  roleName: z.string().describe('角色名称'),
-  dataScope: z.string().describe('数据范围'),
-  isAvailable: z.string().describe('是否可用'),
-  remark: z.string().describe('备注'),
-}))
-
-export type ImportSystemRoleSerDto = z.infer<ReturnType<typeof importSystemRoleSchema>>
-
-/**
- * 系统角色导入模板
- */
-export const importSystemRoleExcel = lazySchema(() => defineExcel({
+@ExcelFile({
   fileName: '系统角色导入模板.xlsx',
   sheetName: '系统角色',
-  schema: importSystemRoleSchema(),
-}))
+})
+export class ImportSystemRoleSerDto {
+  [key: string]: unknown
+
+  @ExcelColumn({ header: '角色标识' })
+  roleKey: string
+
+  @ExcelColumn({ header: '角色名称' })
+  roleName: string
+
+  @ExcelColumn({ header: '数据范围' })
+  dataScope: string
+
+  @ExcelColumn({ header: '是否可用' })
+  isAvailable: string
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
 
 /**
  * 系统角色导出表
  */
-export const exportSystemRoleExcel = lazySchema(() => defineExcel({
+@ExcelFile({
   fileName: '系统角色.xlsx',
-  schema: z.object({
-    id: z.string().describe('ID'),
-    roleKey: z.string().describe('角色键值'),
-    roleName: z.string().describe('角色名称'),
-    dataScope: enumLabelField(DataScopeEnum).describe('数据范围'),
-    isAvailable: enumLabelField(YesOrNoEnum).describe('是否可用'),
-    remark: z.string().describe('备注'),
-    createBy: z.string().describe('创建人'),
-    createdAt: z.date().describe('创建时间'),
-    updateBy: z.string().describe('更新人'),
-    updatedAt: z.date().describe('更新时间'),
-  }),
-}))
+})
+export class ExportSystemRoleSerDto {
+  @ExcelColumn({ header: 'ID' })
+  id: string
+
+  @ExcelColumn({ header: '角色键值' })
+  roleKey: string
+
+  @ExcelColumn({ header: '角色名称' })
+  roleName: string
+
+  @ExcelColumn({ header: '数据范围' })
+  @Transform(({ value }) => DataScopeEnum.label(value))
+  dataScope: IDataScopeEnum
+
+  @ExcelColumn({ header: '是否可用' })
+  @Transform(({ value }) => YesOrNoEnum.label(value))
+  isAvailable: IYesOrNoEnum
+
+  @ExcelColumn({ header: '备注' })
+  remark: string
+
+  @ExcelColumn({ header: '创建人' })
+  createBy: string
+
+  @ExcelColumn({ header: '创建时间' })
+  createdAt: Date
+
+  @ExcelColumn({ header: '更新人' })
+  updateBy: string
+
+  @ExcelColumn({ header: '更新时间' })
+  updatedAt: Date
+
+  constructor(partial: any) {
+    Object.assign(this, partial)
+  }
+}
+
+/**
+ * 系统角色导入模板
+ */
+export const importSystemRoleExcel = () => ImportSystemRoleSerDto
+
+/**
+ * 系统角色导出表
+ */
+export const exportSystemRoleExcel = () => ExportSystemRoleSerDto

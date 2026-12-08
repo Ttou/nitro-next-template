@@ -1,57 +1,105 @@
 /**
  * 系统角色接口的 DTO：分页查询、增删改与导入结果。
  */
-import { z } from 'zod'
-import { importResultSchema } from '~shared/dtos/for-api/import-result.dto'
-import { sysDeptEntityExcludeRelationSchema, sysRoleEntityExcludeRelationSchema } from '~shared/dtos/for-db'
-import { pageReqSchema, pageResSchema } from '~shared/dtos/page.dto'
-import { dateText, optionalEnumOf, optionalText, requiredText, uuid } from '~shared/dtos/zod'
-import { DataScopeEnum, DataScopeEnumValues, YesOrNoEnumValues } from '~shared/enums'
-import { defineSchema, lazySchema } from '~shared/utils'
+import type { IDataScopeEnum, IYesOrNoEnum } from '~shared/enums'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsArray, IsDateString, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator'
+import { SysDeptEntityExcludeRelationDto, SysRoleEntityExcludeRelationDto } from '~shared/dtos/for-db'
+import { DataScopeEnum, DataScopeEnumValues, YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, PageResDto } from '../page.dto'
+import { IsEnumValues } from '../validators'
+import { ImportResultDto } from './import-result.dto'
 
-export const findSystemRolePageReqSchema = lazySchema(() => defineSchema(pageReqSchema().extend({
-  roleName: optionalText().describe('角色名称'),
-  roleKey: optionalText().describe('角色标识'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-  beginTime: dateText('开始时间格式不正确').nullish().transform(value => value ?? undefined).describe('开始时间'),
-  endTime: dateText('结束时间格式不正确').nullish().transform(value => value ?? undefined).describe('结束时间'),
-}), { id: 'FindSystemRolePageReqDto' }))
+export class FindSystemRolePageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '角色名称' })
+  @IsOptional()
+  @IsString()
+  roleName?: string
 
-export type FindSystemRolePageReqDto = z.infer<ReturnType<typeof findSystemRolePageReqSchema>>
+  @ApiPropertyOptional({ description: '角色标识' })
+  @IsOptional()
+  @IsString()
+  roleKey?: string
+
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
+
+  @ApiPropertyOptional({ description: '开始时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '开始时间格式不正确' })
+  beginTime?: string
+
+  @ApiPropertyOptional({ description: '结束时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '结束时间格式不正确' })
+  endTime?: string
+}
 
 /**
  * 系统角色（含自定义数据范围部门）
  */
-export const sysRoleEntityWithDeptsRelationSchema = lazySchema(() => defineSchema(sysRoleEntityExcludeRelationSchema().extend({
-  depts: z.array(sysDeptEntityExcludeRelationSchema()).describe('自定义数据范围部门列表'),
-}), { id: 'SysRoleEntityWithDeptsRelationDto' }))
+export class SysRoleEntityWithDeptsRelationDto extends SysRoleEntityExcludeRelationDto {
+  @ApiProperty({
+    description: '自定义数据范围部门列表',
+    type: () => [SysDeptEntityExcludeRelationDto],
+  })
+  depts!: SysDeptEntityExcludeRelationDto[]
+}
 
-export type SysRoleEntityWithDeptsRelationDto = z.infer<ReturnType<typeof sysRoleEntityWithDeptsRelationSchema>>
+export class FindSystemRolePageResDto extends PageResDto<SysRoleEntityWithDeptsRelationDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [SysRoleEntityWithDeptsRelationDto],
+  })
+  override data: SysRoleEntityWithDeptsRelationDto[] = []
+}
 
-export const findSystemRolePageResSchema = lazySchema(() => pageResSchema('FindSystemRolePageResDto', sysRoleEntityWithDeptsRelationSchema()))
+export class CreateSystemRoleReqDto {
+  @ApiProperty({ description: '角色名称' })
+  @IsString()
+  @IsNotEmpty({ message: '角色名称不能为空' })
+  roleName!: string
 
-export type FindSystemRolePageResDto = z.infer<ReturnType<typeof findSystemRolePageResSchema>>
+  @ApiProperty({ description: '角色标识' })
+  @IsString()
+  @IsNotEmpty({ message: '角色标识不能为空' })
+  roleKey!: string
 
-export const createSystemRoleReqSchema = lazySchema(() => defineSchema(z.object({
-  roleName: requiredText('角色名称不能为空').describe('角色名称'),
-  roleKey: requiredText('角色标识不能为空').describe('角色标识'),
-  dataScope: optionalEnumOf(DataScopeEnumValues, '数据范围枚举值不正确').default(DataScopeEnum.ALL).describe('数据范围'),
-  deptIds: z.array(uuid('部门ID格式不正确')).default([]).describe('自定义数据范围部门ID列表'),
-  isAvailable: optionalEnumOf(YesOrNoEnumValues, '可用状态枚举值不正确').describe('是否可用'),
-  remark: optionalText().describe('备注'),
-}), { id: 'CreateSystemRoleReqDto' }))
+  @ApiPropertyOptional({ description: '数据范围', default: DataScopeEnum.ALL })
+  @IsOptional()
+  @IsEnumValues(DataScopeEnumValues, { message: '数据范围枚举值不正确' })
+  dataScope: IDataScopeEnum = DataScopeEnum.ALL
 
-export type CreateSystemRoleReqDto = z.infer<ReturnType<typeof createSystemRoleReqSchema>>
+  @ApiPropertyOptional({
+    description: '自定义数据范围部门ID列表',
+    type: 'array',
+    items: { type: 'string' },
+    default: [],
+  })
+  @IsArray()
+  @IsUUID('7', { each: true, message: '部门ID格式不正确' })
+  deptIds: string[] = []
 
-export const updateSystemRoleReqSchema = lazySchema(() => defineSchema(createSystemRoleReqSchema().extend({
-  id: uuid('ID格式不正确').describe('ID'),
-}), { id: 'UpdateSystemRoleReqDto' }))
+  @ApiPropertyOptional({ description: '是否可用', enum: YesOrNoEnumMap })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })
+  isAvailable?: IYesOrNoEnum
 
-export type UpdateSystemRoleReqDto = z.infer<ReturnType<typeof updateSystemRoleReqSchema>>
+  @ApiPropertyOptional({ description: '备注' })
+  @IsOptional()
+  @IsString()
+  remark?: string
+}
+
+export class UpdateSystemRoleReqDto extends CreateSystemRoleReqDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID格式不正确' })
+  id!: string
+}
 
 /**
  * 导入系统角色响应传输对象
  */
-export const importSystemRoleResSchema = importResultSchema('ImportSystemRoleResDto')
-
-export type ImportSystemRoleResDto = z.infer<ReturnType<typeof importSystemRoleResSchema>>
+export class ImportSystemRoleResDto extends ImportResultDto {}
