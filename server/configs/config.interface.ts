@@ -17,7 +17,7 @@ import type { HashModuleOptions } from '~nestjs-modules/hash'
 /**
  * 应用配置的类型定义集合。
  *
- * 这里只描述各配置块的结构，具体取值在 `configuration.ts` 中按环境生成。
+ * 这里只描述各配置块的结构，具体取值在 `configuration.ts` 中结合 Nacos 配置生成。
  */
 export interface ISharedConfig {
   appName: string
@@ -32,6 +32,8 @@ export interface ISharedConfig {
     db: number
     /** 生产环境 Redis 密码，未设置时不鉴权 */
     password?: string
+    /** 建立连接超时（毫秒），避免 Redis 不可达时启动干等 */
+    connectTimeout?: number
   }
 }
 

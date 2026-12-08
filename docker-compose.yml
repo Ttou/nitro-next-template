@@ -37,6 +37,33 @@ services:
       timeout: 3s
       retries: 20
 
+  # 轻量 Nacos 实现（Rust）：应用配置中心，启动前需执行 `pnpm nacos:seed` 写入配置
+  rnacos:
+    image: qingpan/rnacos:latest
+    container_name: nitro-rnacos
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # 控制台与 OpenAPI 均开启鉴权；初始账号只在首次初始化时写入
+      RNACOS_ENABLE_OPEN_API_AUTH: 'true'
+      RNACOS_ENABLE_NO_AUTH_CONSOLE: 'false'
+      RNACOS_INIT_ADMIN_USERNAME: ${RNACOS_USERNAME:-nacos}
+      RNACOS_INIT_ADMIN_PASSWORD: ${RNACOS_PASSWORD:-nacos}
+    ports:
+      # 仅绑定回环：应用容器走 config 内网，宿主机调试/控制台走 127.0.0.1
+      - '127.0.0.1:8848:8848'
+      - '127.0.0.1:10848:10848'
+    volumes:
+      - rnacos-data:/io
+    networks:
+      - config
+    healthcheck:
+      # 镜像不含 curl/wget，这里用 bash 的 /dev/tcp 探测 HTTP 端口
+      test: [CMD, bash, -c, exec 3<>/dev/tcp/127.0.0.1/8848]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # 自建 OpenObserve：日志/指标/链路统一存储，保留 7 天
   openobserve:
     image: openobserve/openobserve:latest
@@ -87,21 +114,12 @@ services:
     container_name: nitro-server
     restart: unless-stopped
     environment:
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: root
-      DB_NAME: nitro_template
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      # 预签名地址由该 endpoint 生成，浏览器与容器都必须能访问；本地默认经 host-gateway 回到宿主机
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://host.docker.internal:9000}
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://localhost:9000/nitro-template}
-      S3_BUCKET: nitro-template
-      S3_ACCESS_KEY: rustfsadmin
-      S3_SECRET_KEY: rustfsadmin
-      # 未配置 SMTP 时用日志传输，避免生产配置校验直接启动失败
-      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
+      TZ: Asia/Shanghai
+      # 应用配置（数据库 / Redis / 邮件 / 存储）全部从 rnacos 读取；dataId 默认 nitro-next-template-prod.yaml
+      NACOS_URL: http://rnacos:8848
+      # 与 rnacos 初始账号保持一致；生产必须通过 RNACOS_USERNAME / RNACOS_PASSWORD 覆盖
+      NACOS_USERNAME: ${RNACOS_USERNAME:-nacos}
+      NACOS_PASSWORD: ${RNACOS_PASSWORD:-nacos}
       BASIC_AUTH_USER: admin
       BASIC_AUTH_PASS: '123456'
       # 遥测：容器内直连 OpenObserve，凭证与上方服务保持一致
@@ -112,6 +130,9 @@ services:
       OPENOBSERVE_PASSWORD: ${OPENOBSERVE_ROOT_PASSWORD:-Complexpass#123}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    networks:
+      - default
+      - config
     volumes:
       # 密钥随产物分发但不进镜像，运行时只读挂载到运行目录下的 secrets/
       - ./resource/secrets:/app/secrets:ro
@@ -121,6 +142,8 @@ services:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      rnacos:
         condition: service_healthy
       rustfs:
         condition: service_started
@@ -143,6 +166,10 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  rnacos-data:
   rustfs-data:
   rustfs-logs:
   openobserve-data:
+
+networks:
+  config:

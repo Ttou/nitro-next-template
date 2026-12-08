@@ -1,0 +1,43 @@
+# 开发环境配置种子：`pnpm nacos:seed` 发布到 rnacos，运行时由 Nacos 读取。
+# 本文件仅作为版本化备份，应用启动不再读取本地 YAML。
+# 敏感信息（SMTP 密码、S3 凭证等）生产环境必须替换；这里的 storage.s3 凭据是本地 RustFS 容器的固定账号。
+appName: nitro_template
+# /bull-ui 的 Basic Auth；也可用 BASIC_AUTH_USER / BASIC_AUTH_PASS 环境变量覆盖
+basicAuth:
+  user: admin
+  pass: '123456'
+redis:
+  host: 127.0.0.1
+  port: 6379
+  db: 0
+  # 单次建连与启动自检预算；本地默认 5s，避免 Redis 未启动时启动干等 30s
+  connectTimeout: 5000
+mikro-orm:
+  host: 127.0.0.1
+  port: 3306
+  user: root
+  password: root
+  dbName: nitro_template
+  debug: true
+mail:
+  transport: log
+  from: Nitro Template <no-reply@example.com>
+  publicUrl: http://localhost:3000
+  templateDir: resource/mail/templates
+storage:
+  s3:
+    endpoint: http://127.0.0.1:9000
+    publicUrl: http://127.0.0.1:9000/nitro-template
+    bucket: nitro-template
+    region: us-east-1
+    # 本地 RustFS 容器固定凭据，与 docker-compose.yml 保持一致
+    accessKeyId: rustfsadmin
+    secretAccessKey: rustfsadmin
+storage-cleanup:
+  enabled: false
+  every: 1d
+  retentionDays: 7
+  dryRun: true
+rate-limit:
+  limit: 120
+  windowSeconds: 60

@@ -1,0 +1,48 @@
+# 生产环境配置种子：`pnpm nacos:seed prod` 发布到 rnacos，运行时由 Nacos 读取。
+# 本文件仅作为版本化备份，应用启动不再读取本地 YAML。
+# 所有应用配置（含数据库密码、SMTP、S3 密钥）均由 Nacos 托管；
+# 种子中的 change-me 必须在控制台替换为真实值，生产建议开启 rnacos 鉴权并限制网络访问。
+appName: nitro_template
+redis:
+  host: redis
+  port: 6379
+  db: 0
+mikro-orm:
+  host: mysql
+  port: 3306
+  user: root
+  # 与 docker-compose.yml 的 MYSQL_ROOT_PASSWORD 默认值一致，部署前替换
+  password: change-me
+  dbName: nitro_template
+  debug: false
+# 生产邮件走 SMTP；连接信息与站点地址均在此配置，缺失会直接启动失败。
+mail:
+  transport: smtp
+  from: Nitro Template <no-reply@example.com>
+  publicUrl: https://example.com
+  templateDir: mail/templates
+  smtp:
+    host: smtp.example.com
+    port: 465
+    secure: true
+    user: no-reply@example.com
+    # 部署前替换
+    pass: change-me
+# 桶名与公开地址非敏感；访问密钥同样由 Nacos 托管，部署前替换。
+# endpoint 需要浏览器可达（预签名地址按它生成），容器部署时用 host.docker.internal 回到宿主机。
+storage:
+  s3:
+    endpoint: http://host.docker.internal:9000
+    publicUrl: http://localhost:9000/nitro-template
+    bucket: nitro-template
+    region: us-east-1
+    accessKeyId: change-me
+    secretAccessKey: change-me
+storage-cleanup:
+  enabled: false
+  every: 1d
+  retentionDays: 7
+  dryRun: true
+rate-limit:
+  limit: 120
+  windowSeconds: 60

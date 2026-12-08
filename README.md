@@ -142,7 +142,7 @@ flowchart LR
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova）
 ├── scripts/                    # dev / gen-secrets / db-init / db-seed
-├── resource/                   # 部署资源（.env.deploy、package.json、secrets/、mail/templates）
+├── resource/                   # 部署资源（.env.deploy、nacos/、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
 ├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS / OpenObserve
 ├── nitro.config.ts             # 服务端构建与部署文件复制
@@ -212,7 +212,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
 - `LoginLogProcessor` 消费任务：写入 `sys_login_log`（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
-- `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需显式开启（`STORAGE_CLEANUP_ENABLED`），默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
+- `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需在 Nacos 的 `storage-cleanup.enabled` 显式开启，默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
 - Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
@@ -309,7 +309,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 - Node.js **24**（见 `.node-version`）
 - pnpm
-- Docker（用于本地 MySQL / Redis / RustFS / OpenObserve）
+- Docker（用于本地 MySQL / Redis / rnacos / RustFS / OpenObserve）
 
 ### 启动步骤
 
@@ -317,19 +317,24 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 # 1. 安装依赖
 pnpm install
 
-# 2. 启动基础设施（MySQL 3306 / Redis 6379 / RustFS 9000、9001 / OpenObserve 5080）
+# 2. 启动基础设施（MySQL 3306 / Redis 6379 / rnacos 8848 / RustFS 9000、9001 / OpenObserve 5080）
 docker compose up -d
 
-# 3. 生成登录加密与 JWT 密钥（写入 resource/secrets/）
+# 3. 发布开发环境配置到 rnacos（resource/nacos/nitro-next-template-dev.yaml）
+pnpm nacos:seed
+
+# 4. 生成登录加密与 JWT 密钥（写入 resource/secrets/）
 pnpm gen:secrets
 
-# 4. 建表 + 灌入种子数据
+# 5. 建表 + 灌入种子数据
 pnpm db:init
 pnpm db:seed
 
-# 5. 启动开发环境（前端 + API 同端口）
+# 6. 启动开发环境（前端 + API 同端口）
 pnpm dev
 ```
+
+> 应用配置（MySQL / Redis / 邮件 / 存储）全部从 rnacos 读取，`pnpm dev` 前需确保 rnacos 已启动且已执行过 `pnpm nacos:seed`。
 
 默认账号：`admin / 123456`（初始密码来自 `db/seeders/sys-config.seeder.ts` 的 `sys.user.initPassword`）。
 
@@ -349,6 +354,7 @@ pnpm dev
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm dev` | 以 `APP_ENV=dev` 启动 Vite + Nest |
+| `pnpm nacos:seed` | 把 `resource/nacos/` 的 dev 配置发布到 rnacos（`pnpm nacos:seed prod` 发布生产配置） |
 | `pnpm lint` | ESLint 检查全仓 + Stylelint 检查 `web/` 样式 |
 | `pnpm lint:fix` | ESLint 与 Stylelint 自动修复 |
 | `pnpm typecheck` | 按项目引用执行 TypeScript 类型检查（前端 + 服务端） |
@@ -417,8 +423,8 @@ cd .server && node --env-file .env.deploy index.mjs
 
 1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`、`/bull-ui`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
 2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `.server/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
-3. 生产配置来自 `resource/.env.deploy`（`APP_ENV=prod`、`NITRO_PORT` 等），`ConfigModule` 显式忽略 `.env` 文件，因此不要在 `.env` 里期待服务端配置生效。
-4. 换存储只需改 `S3_*` 环境变量（endpoint / bucket / 凭证 / publicUrl），代码无需改动。
+3. 生产配置来自 Nacos（dataId 默认 `nitro-next-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`NITRO_PORT`、`NACOS_*` 等引导变量。
+4. 换存储只需改 Nacos 的 `storage.s3` 段（endpoint / bucket / 凭证 / publicUrl）并重启，代码无需改动。
 
 ### 容器镜像
 
@@ -433,8 +439,9 @@ cd .server && node --env-file .env.deploy index.mjs
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）
 pnpm gen:secrets
 
-# 2. 启动基础设施并初始化数据库
-docker compose up -d mysql redis rustfs openobserve
+# 2. 启动基础设施并初始化数据库与配置中心
+docker compose up -d mysql redis rnacos rustfs openobserve
+pnpm nacos:seed
 pnpm db:migrate
 pnpm db:seed
 
@@ -443,32 +450,25 @@ docker compose --profile app up -d --build
 ```
 
 - 首次使用前需在 RustFS 控制台（`http://localhost:9001`）创建 `nitro-template` 桶，并为直传配置 CORS。
-- 预签名上传地址由 `S3_ENDPOINT` 生成，浏览器与容器都必须能访问；本地默认 `http://host.docker.internal:9000` 仅容器可达，需要直传时请把 `S3_ENDPOINT` / `S3_PUBLIC_URL` 都改成宿主机局域网地址（如 `http://192.168.1.10:9000`）。
-- 数据库 / Redis / SMTP 通过 `DB_*`、`REDIS_*`、`MAIL_*` 环境变量注入；未配置 SMTP 时 Compose 默认 `MAIL_TRANSPORT=log`，生产请改为 `smtp` 并补齐凭证。
+- 配置中心 rnacos 控制台在 `http://localhost:8848`（默认账号 `nacos / nacos`），`pnpm nacos:seed` 会把 `resource/nacos/` 下的 YAML 发布上去；开发环境的 storage.s3 凭据与本地 RustFS 容器一致。
+- 预签名上传地址由 Nacos 的 `storage.s3.endpoint` 生成，浏览器与容器都必须能访问；本地默认 `http://host.docker.internal:9000` 仅容器可达，需要直传时请把 endpoint / publicUrl 都改成宿主机局域网地址（如 `http://192.168.1.10:9000`）。
+- 数据库 / Redis / SMTP / 存储由 Nacos 中的 `mikro-orm`、`redis`、`mail`、`storage` 段配置；生产 SMTP 缺失时服务直接启动失败。
 - `docker-compose.override.yml` 固定使用本机已有镜像且 `pull_policy: never`，在新机器上首次启动前请先删除该文件。
 
 ### 环境变量
 
 | 变量 | 说明 |
 | --- | --- |
-| `APP_ENV` | `dev` / `prod`，决定配置分支与是否输出 OpenAPI 文档 |
+| `APP_ENV` | `dev` / `prod`，决定 Nacos dataId 后缀与是否输出 OpenAPI 文档 |
 | `NITRO_PORT` | 服务监听端口（默认 3000） |
 | `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
+| `NACOS_URL` | 配置中心地址，默认 `http://127.0.0.1:8848` |
+| `NACOS_DATA_ID` | 配置 ID，默认 `nitro-next-template-{dev,prod}.yaml` |
+| `NACOS_GROUP` / `NACOS_NAMESPACE` | 分组（默认 `DEFAULT_GROUP`）与命名空间（默认 public） |
+| `NACOS_USERNAME` / `NACOS_PASSWORD` | 配置中心账号；开发默认 `nacos / nacos`，生产必须显式注入 |
 | `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/bull-ui` 的 Basic Auth 凭证；未配置时拒绝所有访问 |
-| `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | 生产环境 MySQL 连接，缺省 `127.0.0.1:3306` / `root` / `nitro_template` |
-| `REDIS_HOST` / `REDIS_PORT` / `REDIS_DB` / `REDIS_PASSWORD` | 生产环境 Redis 连接，缺省 `127.0.0.1:6379` / `0` / 无密码 |
-| `APP_NAME` | 缓存、验证码、队列的键前缀，默认 `nitro_template` |
 | `AUTH_RSA_PUBLIC_KEY` / `AUTH_RSA_PRIVATE_KEY` | 可选，PEM **文件路径**；不配则读 `resource/secrets/`（prod 为 `secrets/`） |
-| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | S3 兼容存储地址与桶 |
-| `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 存储凭证 |
-| `S3_PUBLIC_URL` | 公开读地址（建议指向 CDN 或反向代理） |
 | `RUSTFS_CORS_ALLOWED_ORIGINS` | 本地 RustFS 允许直传的前端来源（逗号分隔）；生产需在对象存储侧配置等价 CORS |
-| `STORAGE_CLEANUP_ENABLED` | 是否注册孤儿文件清理定时任务，默认 `false` |
-| `RATE_LIMIT_MAX` | 全局接口限流的单窗口请求上限，默认 `120` |
-| `RATE_LIMIT_WINDOW_SECONDS` | 限流固定窗口时长（秒），默认 `60` |
-| `STORAGE_CLEANUP_EVERY` | 执行间隔，`vercel/ms` 格式，默认 `1d` |
-| `STORAGE_CLEANUP_RETENTION_DAYS` | 只处理早于该天数的孤儿，默认 `7` |
-| `STORAGE_CLEANUP_DRY_RUN` | 默认 `true`（只统计不删除）；确认日志无误后设为 `false` |
 | `TELEMETRY_ENABLED` | 是否上报遥测，默认 `true`；设为 `false` 时不创建 tracer / meter 与日志流 |
 | `OPENOBSERVE_ENDPOINT` / `OPENOBSERVE_ORG` / `OPENOBSERVE_USER` / `OPENOBSERVE_PASSWORD` | OpenObserve 地址、组织与 Basic Auth 凭证，默认本机 `5080` / `default` / `admin@example.com`；容器内地址改为 `http://openobserve:5080` |
 | `OTEL_SERVICE_NAME` / `OTEL_TRACES_SAMPLE_RATIO` | 服务名与根 span 采样比例（0~1，默认 `1`） |
@@ -505,7 +505,7 @@ docker compose --profile app up -d --build
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
-- 配置按环境用 `ts-pattern` 的 `match(APP_ENV)` 分支声明，避免散落的 `process.env` 判断。
+- 应用配置统一从 Nacos 读取（`server/configs/runtime-config.ts`）：启动时拉取 YAML、校验必填项并订阅变更；连接级配置（MySQL / Redis / S3）变更后需重启生效。只有 `NACOS_*` 与密钥路径等引导信息来自环境变量。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

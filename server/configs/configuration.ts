@@ -2,6 +2,7 @@ import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
 import type { IAuthConfig, IConfig, ISharedConfig } from './config.interface'
+import type { IRuntimeConfig, IRuntimeMailConfig, IRuntimeStorageS3Config } from './runtime-config'
 import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -22,6 +23,7 @@ import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
+import { getRuntimeConfig } from './runtime-config'
 
 /**
  * 按 `APP_ENV` 生成全部运行时配置（Nest `registerAs` 命名空间为空字符串，即平铺到根）。
@@ -30,34 +32,21 @@ import { telemetryConfig } from '~server/telemetry/telemetry.config'
  * 密钥缺失等安全相关配置在生产会直接启动失败。
  */
 
-/** 各环境共用配置 */
-export const sharedConfig: ISharedConfig = match(APP_ENV)
-  .returnType<ISharedConfig>()
-  .with(AppEnvEnum.DEV, () => ({
-    appName: 'nitro_template',
-    basicAuth: {
-      user: env.BASIC_AUTH_USER || 'admin',
-      pass: env.BASIC_AUTH_PASS || '123456',
-    },
-    redis: {
-      host: '127.0.0.1',
-      port: 6379,
-      db: 0,
-    },
-  }))
-  .with(AppEnvEnum.PROD, () => ({
-    appName: env.APP_NAME || 'nitro_template',
-    basicAuth: env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
-      ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
-      : undefined,
-    redis: {
-      host: env.REDIS_HOST || '127.0.0.1',
-      port: Number(env.REDIS_PORT) || 6379,
-      db: Number(env.REDIS_DB) || 0,
-      password: env.REDIS_PASSWORD || undefined,
-    },
-  } as ISharedConfig))
-  .run()
+/**
+ * 各环境共用配置
+ *
+ * `appName` 与 `redis` 来自 Nacos；Basic Auth 属于部署期凭证，仍由环境变量注入。
+ * 使用可变对象而不是重新赋值，保证已经 import 的调用方在配置加载后读到最新值。
+ */
+export const sharedConfig: ISharedConfig = {
+  appName: 'nitro_template',
+  basicAuth: undefined,
+  redis: {
+    host: '127.0.0.1',
+    port: 6379,
+    db: 0,
+  },
+}
 
 /**
  * 未配置路径时的默认密钥目录（相对进程工作目录）。
@@ -139,46 +128,89 @@ function createAuthKeys(): IAuthConfig {
   }
 }
 
+/** 本地开发容器（RustFS）的固定 S3 配置，仅在 Nacos 未提供时兜底 */
+const DEFAULT_S3_OPTIONS = {
+  bucket: 'nitro-template',
+  region: 'us-east-1',
+  endpoint: 'http://127.0.0.1:9000',
+  publicUrl: 'http://127.0.0.1:9000/nitro-template',
+  accessKeyId: 'rustfsadmin',
+  secretAccessKey: 'rustfsadmin',
+} as const
+
 /**
  * 默认 S3 磁盘实例（RustFS 等 S3 兼容存储）。uploadToDisk 按磁盘名解析时依赖按 HTTP server
  * 实例建立的注册表，而 dev 环境应用只 app.init() 不 listen、请求由 nitro 服务器处理，
  * 注册表无法命中，因此上传处需直接传入该实例
  */
-export const s3DiskOptions: S3DiskOptions = {
-  bucket: env.S3_BUCKET || 'nitro-template',
-  region: env.S3_REGION || 'us-east-1',
-  endpoint: env.S3_ENDPOINT || 'http://127.0.0.1:9000',
-  // 公开读地址，只有 public/ 前缀的对象匿名可读；生产应指向 CDN 或反向代理
-  publicUrl: env.S3_PUBLIC_URL || 'http://127.0.0.1:9000/nitro-template',
-  // RustFS/MinIO 等自建服务需要 path-style 访问
-  forcePathStyle: true,
-  credentials: {
-    accessKeyId: env.S3_ACCESS_KEY || 'rustfsadmin',
-    secretAccessKey: env.S3_SECRET_KEY || 'rustfsadmin',
-  },
+function createS3DiskOptions(raw?: IRuntimeStorageS3Config): S3DiskOptions {
+  return {
+    bucket: raw?.bucket ?? DEFAULT_S3_OPTIONS.bucket,
+    region: raw?.region ?? DEFAULT_S3_OPTIONS.region,
+    endpoint: raw?.endpoint ?? DEFAULT_S3_OPTIONS.endpoint,
+    // 公开读地址，只有 public/ 前缀的对象匿名可读；生产应指向 CDN 或反向代理
+    publicUrl: raw?.publicUrl ?? DEFAULT_S3_OPTIONS.publicUrl,
+    // RustFS/MinIO 等自建服务需要 path-style 访问
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: raw?.accessKeyId ?? DEFAULT_S3_OPTIONS.accessKeyId,
+      secretAccessKey: raw?.secretAccessKey ?? DEFAULT_S3_OPTIONS.secretAccessKey,
+    },
+  }
 }
 
-/** 基于 `s3DiskOptions` 构建的默认磁盘实例，供直接上传场景复用 */
-export const s3Disk = new S3Disk(s3DiskOptions)
+/** 基于 Nacos 配置的默认磁盘实例，供直接上传场景复用；配置加载后整体替换 */
+// eslint-disable-next-line import/no-mutable-exports
+export let s3DiskOptions: S3DiskOptions = createS3DiskOptions()
+// eslint-disable-next-line import/no-mutable-exports
+export let s3Disk = new S3Disk(s3DiskOptions)
+
+/**
+ * 把 Nacos 配置同步到模块级的共享状态。
+ *
+ * 必须在创建 Nest 应用之前调用；导出的是 `let` 绑定，
+ * 调用方在配置加载后能读到新的取值。
+ */
+export function refreshRuntimeState(): void {
+  const runtime = getRuntimeConfig()
+
+  if (runtime.appName) {
+    sharedConfig.appName = runtime.appName
+  }
+  if (runtime.redis) {
+    sharedConfig.redis = { ...runtime.redis }
+  }
+
+  sharedConfig.basicAuth = env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
+    ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
+    : runtime.basicAuth
+
+  s3DiskOptions = createS3DiskOptions(runtime.storage?.s3)
+  s3Disk = new S3Disk(s3DiskOptions)
+}
 
 /**
  * 孤儿文件清理任务配置
  *
- * 默认关闭；开启后默认 dryRun（只统计不删除），确认日志无误再把 STORAGE_CLEANUP_DRY_RUN 设为 false。
+ * 默认关闭；开启后默认 dryRun（只统计不删除），确认日志无误后再关闭 dryRun。
  */
-function createStorageCleanupConfig(): IConfig['storage-cleanup'] {
+function createStorageCleanupConfig(raw?: IRuntimeConfig['storage-cleanup']): IConfig['storage-cleanup'] {
+  const retentionDays = Number(raw?.retentionDays)
+
   return {
-    enabled: env.STORAGE_CLEANUP_ENABLED === 'true',
-    every: (env.STORAGE_CLEANUP_EVERY || '1d') as StringValue,
-    retentionDays: Number(env.STORAGE_CLEANUP_RETENTION_DAYS ?? 7),
-    dryRun: env.STORAGE_CLEANUP_DRY_RUN !== 'false',
+    enabled: raw?.enabled === true,
+    every: (raw?.every || '1d') as StringValue,
+    retentionDays: Number.isFinite(retentionDays)
+      ? retentionDays
+      : 7,
+    dryRun: raw?.dryRun !== false,
   }
 }
 
 /** 全局限流配置，非法值回退默认（120 次 / 60 秒） */
-function createRateLimitConfig(): IConfig['rate-limit'] {
-  const limit = Number(env.RATE_LIMIT_MAX)
-  const windowSeconds = Number(env.RATE_LIMIT_WINDOW_SECONDS)
+function createRateLimitConfig(raw?: IRuntimeConfig['rate-limit']): IConfig['rate-limit'] {
+  const limit = Number(raw?.limit)
+  const windowSeconds = Number(raw?.windowSeconds)
 
   return {
     limit: Number.isInteger(limit) && limit > 0
@@ -193,63 +225,37 @@ function createRateLimitConfig(): IConfig['rate-limit'] {
 /**
  * 邮件服务配置
  *
- * 开发环境默认把邮件写到日志，生产必须配置 SMTP 与站点地址，缺失时启动即失败。
+ * 连接信息与站点地址由 Nacos 托管；开发环境默认把邮件写到日志。
  */
-function createMailConfig(): IConfig['mail'] {
-  const transport = match(env.MAIL_TRANSPORT)
-    .returnType<IConfig['mail']['transport']>()
-    .with('log', () => 'log')
-    .with('smtp', () => 'smtp')
-    .otherwise(() => (APP_ENV === AppEnvEnum.DEV
-      ? 'log'
-      : 'smtp'))
-  const parsedPort = Number(env.MAIL_PORT)
+function createMailConfig(raw?: IRuntimeMailConfig): IConfig['mail'] {
+  const transport = raw?.transport === 'smtp'
+    ? 'smtp'
+    : 'log'
+  const parsedPort = Number(raw?.smtp?.port)
   const port = Number.isInteger(parsedPort) && parsedPort > 0
     ? parsedPort
     : 465
-  const secure = env.MAIL_SECURE
-    ? env.MAIL_SECURE === 'true'
-    : port === 465
-  const publicUrl = env.APP_PUBLIC_URL
-    || (APP_ENV === AppEnvEnum.DEV
-      ? 'http://localhost:3000'
-      : '')
-  const templateDir = env.MAIL_TEMPLATE_DIR
+  const secure = raw?.smtp?.secure ?? port === 465
+  const templateDir = raw?.templateDir
     ?? (APP_ENV === AppEnvEnum.DEV
       ? join(cwd(), 'resource/mail/templates')
       : join(cwd(), 'mail/templates'))
 
-  if (transport === 'smtp') {
-    const missing = [
-      ['MAIL_HOST', env.MAIL_HOST],
-      ['MAIL_FROM', env.MAIL_FROM],
-      ['MAIL_USER', env.MAIL_USER],
-      ['MAIL_PASS', env.MAIL_PASS],
-      ['APP_PUBLIC_URL', publicUrl],
-    ]
-      .filter(([, value]) => !value)
-      .map(([name]) => name)
-
-    if (missing.length > 0) {
-      throw new Error(`缺少邮件服务配置：${missing.join(', ')}`)
-    }
-  }
-
   return {
     transport,
-    from: env.MAIL_FROM || 'Nitro Template <no-reply@example.com>',
-    replyTo: env.MAIL_REPLY_TO,
-    publicUrl,
+    from: raw?.from || 'Nitro Template <no-reply@example.com>',
+    replyTo: raw?.replyTo,
+    publicUrl: raw?.publicUrl ?? '',
     templateDir,
     retry: false,
     smtp: transport === 'smtp'
       ? {
-          host: env.MAIL_HOST,
+          host: raw!.smtp!.host!,
           port,
           secure,
           auth: {
-            user: env.MAIL_USER!,
-            pass: env.MAIL_PASS!,
+            user: raw!.smtp!.user!,
+            pass: raw!.smtp!.pass!,
           },
         }
       : undefined,
@@ -436,6 +442,9 @@ function createLogStream(pretty: boolean) {
 }
 
 export const configuration = registerAs<IConfig>('', (): IConfig => {
+  // Nacos 加载完成后同步共享状态；工厂可能在测试中被直接调用，这里幂等刷新一次
+  refreshRuntimeState()
+  const runtime = getRuntimeConfig()
   const { appName, redis } = sharedConfig
 
   return {
@@ -490,39 +499,26 @@ export const configuration = registerAs<IConfig>('', (): IConfig => {
         },
       }))
       .run(),
-    'rate-limit': createRateLimitConfig(),
-    'mail': createMailConfig(),
-    'mikro-orm': match(APP_ENV)
-      .returnType<IConfig['mikro-orm']>()
-      .with(AppEnvEnum.DEV, () => ({
-        driver: MySqlDriver,
-        host: '127.0.0.1',
-        port: 3306,
-        user: 'root',
-        password: 'root',
-        dbName: 'nitro_template',
-        debug: true,
-        entities: Object.values(entities),
-        loggerFactory: options => new CustomOrmLogger(options),
-      }))
-      .with(AppEnvEnum.PROD, () => ({
-        driver: MySqlDriver,
-        host: env.DB_HOST || '127.0.0.1',
-        port: Number(env.DB_PORT) || 3306,
-        user: env.DB_USER || 'root',
-        password: env.DB_PASSWORD ?? 'root',
-        dbName: env.DB_NAME || 'nitro_template',
-        entities: Object.values(entities),
-        loggerFactory: options => new CustomOrmLogger(options),
-      }))
-      .run(),
+    'rate-limit': createRateLimitConfig(runtime['rate-limit']),
+    'mail': createMailConfig(runtime.mail),
+    'mikro-orm': {
+      driver: MySqlDriver,
+      host: runtime['mikro-orm'].host,
+      port: runtime['mikro-orm'].port,
+      user: runtime['mikro-orm'].user,
+      password: runtime['mikro-orm'].password,
+      dbName: runtime['mikro-orm'].dbName,
+      debug: runtime['mikro-orm'].debug ?? APP_ENV === AppEnvEnum.DEV,
+      entities: Object.values(entities),
+      loggerFactory: options => new CustomOrmLogger(options),
+    },
     'storage': {
       default: 's3',
       disks: {
         s3: s3Disk,
       },
     },
-    'storage-cleanup': createStorageCleanupConfig(),
+    'storage-cleanup': createStorageCleanupConfig(runtime['storage-cleanup']),
     'alova': match(APP_ENV)
       .returnType<IConfig['alova']>()
       .with(AppEnvEnum.DEV, () => ({}))
