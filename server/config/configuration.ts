@@ -1,14 +1,13 @@
 import type { S3DiskOptions } from '@nestjs/storage'
 import type { StringValue } from 'ms'
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from 'node:http'
-import type { IRuntimeConfig, IRuntimeMailConfig, IRuntimeStorageS3Config } from '~nestjs-modules/nacos'
 import type { IAuthConfig, IConfig, ISharedConfig } from './config.interface'
+import type { IRuntimeConfig, IRuntimeMailConfig, IRuntimeStorageS3Config } from './runtime-config'
 import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { cwd, env, stdout } from 'node:process'
+import { env, stdout } from 'node:process'
 import { MySqlDriver } from '@mikro-orm/mysql'
-import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
 import { trace } from '@opentelemetry/api'
 import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
@@ -17,34 +16,25 @@ import pinoPretty from 'pino-pretty'
 import { match } from 'ts-pattern'
 import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
-import { loadNacosRuntimeConfig } from '~nestjs-modules/nacos'
+import { APP_ENV, AppEnvEnum } from '~server/constants'
 import { CustomOrmLogger } from '~server/customs'
-import { APP_ENV, AppEnvEnum } from '~server/enums'
 import { createOpenObserveLogStream } from '~server/telemetry/openobserve-log.stream'
 import { getRequestTraceContext } from '~server/telemetry/request-trace-context'
 import { telemetryConfig } from '~server/telemetry/telemetry.config'
 
 /**
- * 按 `APP_ENV` 生成全部运行时配置（Nest `registerAs` 命名空间为空字符串，即平铺到根）。
+ * 把 Nacos 运行时配置转换为各模块所需的完整配置。
  *
- * 开发环境带默认值便于本地启动；生产环境仅返回空对象，依赖外部注入/环境变量补齐，
- * 密钥缺失等安全相关配置在生产会直接启动失败。
+ * 所有环境相关的取值都来自 Nacos，本地不做任何兜底；缺失项由 `assertRuntimeConfig` 在启动阶段拦截。
  */
 
 /**
  * 各环境共用配置
  *
- * `appName` 与 `redis` 来自 Nacos。
+ * `appName` 与 `redis` 在 Nacos 配置加载后写入，业务代码在请求阶段读取。
  * 使用可变对象而不是重新赋值，保证已经 import 的调用方在配置加载后读到最新值。
  */
-export const sharedConfig: ISharedConfig = {
-  appName: 'nitro_template',
-  redis: {
-    host: '127.0.0.1',
-    port: 6379,
-    db: 0,
-  },
-}
+export const sharedConfig = {} as ISharedConfig
 
 /**
  * 未配置路径时的默认密钥目录（相对进程工作目录）。
@@ -126,128 +116,85 @@ function createAuthKeys(): IAuthConfig {
   }
 }
 
-/** 本地开发容器（RustFS）的固定 S3 配置，仅在 Nacos 未提供时兜底 */
-const DEFAULT_S3_OPTIONS = {
-  bucket: 'nitro-template',
-  region: 'us-east-1',
-  endpoint: 'http://127.0.0.1:9000',
-  publicUrl: 'http://127.0.0.1:9000/nitro-template',
-  accessKeyId: 'rustfsadmin',
-  secretAccessKey: 'rustfsadmin',
-} as const
-
 /**
- * 默认 S3 磁盘实例（RustFS 等 S3 兼容存储）。uploadToDisk 按磁盘名解析时依赖按 HTTP server
- * 实例建立的注册表，而 dev 环境应用只 app.init() 不 listen、请求由 Vite 中间件转交，
- * 注册表无法命中，因此上传处需直接传入该实例
+ * S3 磁盘配置（RustFS 等 S3 兼容存储）。上传处按 HTTP server 实例建立的注册表在
+ * dev 下无法命中，因此直接复用该实例，配置全部取自 Nacos。
  */
-function createS3DiskOptions(raw?: IRuntimeStorageS3Config): S3DiskOptions {
+function createS3DiskOptions(raw: IRuntimeStorageS3Config): S3DiskOptions {
   return {
-    bucket: raw?.bucket ?? DEFAULT_S3_OPTIONS.bucket,
-    region: raw?.region ?? DEFAULT_S3_OPTIONS.region,
-    endpoint: raw?.endpoint ?? DEFAULT_S3_OPTIONS.endpoint,
+    bucket: raw.bucket,
+    region: raw.region,
+    endpoint: raw.endpoint,
     // 公开读地址，只有 public/ 前缀的对象匿名可读；生产应指向 CDN 或反向代理
-    publicUrl: raw?.publicUrl ?? DEFAULT_S3_OPTIONS.publicUrl,
+    publicUrl: raw.publicUrl,
     // RustFS/MinIO 等自建服务需要 path-style 访问
     forcePathStyle: true,
     credentials: {
-      accessKeyId: raw?.accessKeyId ?? DEFAULT_S3_OPTIONS.accessKeyId,
-      secretAccessKey: raw?.secretAccessKey ?? DEFAULT_S3_OPTIONS.secretAccessKey,
+      accessKeyId: raw.accessKeyId,
+      secretAccessKey: raw.secretAccessKey,
     },
   }
 }
 
-/** 基于 Nacos 配置的默认磁盘实例，供直接上传场景复用；配置加载后整体替换 */
+/** 基于 Nacos 配置的磁盘实例，供直接上传场景复用；在配置加载阶段赋值 */
 // eslint-disable-next-line import/no-mutable-exports
-export let s3DiskOptions: S3DiskOptions = createS3DiskOptions()
+export let s3DiskOptions!: S3DiskOptions
 // eslint-disable-next-line import/no-mutable-exports
-export let s3Disk = new S3Disk(s3DiskOptions)
+export let s3Disk!: S3Disk
 
 /**
  * 把 Nacos 配置同步到模块级的共享状态。
  *
- * 在 `configuration` 工厂内调用（Nacos 配置已加载完成）；
+ * 在 `createConfiguration` 中调用（Nacos 配置已加载完成）；
  * 导出的是 `let` 绑定，调用方在配置加载后能读到新的取值。
  */
 export function refreshRuntimeState(runtime: IRuntimeConfig): void {
-  if (runtime.appName) {
-    sharedConfig.appName = runtime.appName
-  }
-  if (runtime.redis) {
-    sharedConfig.redis = { ...runtime.redis }
-  }
+  sharedConfig.appName = runtime.appName
+  sharedConfig.redis = { ...runtime.redis }
 
-  s3DiskOptions = createS3DiskOptions(runtime.storage?.s3)
+  s3DiskOptions = createS3DiskOptions(runtime.storage.s3)
   s3Disk = new S3Disk(s3DiskOptions)
 }
 
-/**
- * 孤儿文件清理任务配置
- *
- * 默认关闭；开启后默认 dryRun（只统计不删除），确认日志无误后再关闭 dryRun。
- */
-function createStorageCleanupConfig(raw?: IRuntimeConfig['storage-cleanup']): IConfig['storage-cleanup'] {
-  const retentionDays = Number(raw?.retentionDays)
-
+/** 孤儿文件清理任务配置 */
+function createStorageCleanupConfig(raw: IRuntimeConfig['storage-cleanup']): IConfig['storage-cleanup'] {
   return {
-    enabled: raw?.enabled === true,
-    every: (raw?.every || '1d') as StringValue,
-    retentionDays: Number.isFinite(retentionDays)
-      ? retentionDays
-      : 7,
-    dryRun: raw?.dryRun !== false,
+    enabled: raw.enabled,
+    every: raw.every as StringValue,
+    retentionDays: raw.retentionDays,
+    dryRun: raw.dryRun,
   }
 }
 
-/** 全局限流配置，非法值回退默认（120 次 / 60 秒） */
-function createRateLimitConfig(raw?: IRuntimeConfig['rate-limit']): IConfig['rate-limit'] {
-  const limit = Number(raw?.limit)
-  const windowSeconds = Number(raw?.windowSeconds)
-
+/** 全局限流配置 */
+function createRateLimitConfig(raw: IRuntimeConfig['rate-limit']): IConfig['rate-limit'] {
   return {
-    limit: Number.isInteger(limit) && limit > 0
-      ? limit
-      : 120,
-    windowSeconds: Number.isInteger(windowSeconds) && windowSeconds > 0
-      ? windowSeconds
-      : 60,
+    limit: raw.limit,
+    windowSeconds: raw.windowSeconds,
   }
 }
 
 /**
  * 邮件服务配置
  *
- * 连接信息与站点地址由 Nacos 托管；开发环境默认把邮件写到日志。
+ * 连接信息与站点地址全部由 Nacos 托管，代码不提供默认发件人或传输方式。
  */
-function createMailConfig(raw?: IRuntimeMailConfig): IConfig['mail'] {
-  const transport = raw?.transport === 'smtp'
-    ? 'smtp'
-    : 'log'
-  const parsedPort = Number(raw?.smtp?.port)
-  const port = Number.isInteger(parsedPort) && parsedPort > 0
-    ? parsedPort
-    : 465
-  const secure = raw?.smtp?.secure ?? port === 465
-  const templateDir = raw?.templateDir
-    ?? (APP_ENV === AppEnvEnum.DEV
-      ? join(cwd(), 'resource/mail/templates')
-      : join(cwd(), 'mail/templates'))
-
+function createMailConfig(raw: IRuntimeMailConfig): IConfig['mail'] {
   return {
-    transport,
-    from: raw?.from || 'Nitro Template <no-reply@example.com>',
-    replyTo: raw?.replyTo,
-    publicUrl: raw?.publicUrl ?? '',
-    templateDir,
+    transport: raw.transport,
+    from: raw.from,
+    replyTo: raw.replyTo,
+    publicUrl: raw.publicUrl,
+    templateDir: raw.templateDir,
     retry: false,
-    smtp: transport === 'smtp'
+    smtp: raw.transport === 'smtp'
       ? {
-          host: raw!.smtp!.host!,
-          port,
-          secure,
+          host: raw.smtp.host,
+          port: raw.smtp.port,
+          secure: raw.smtp.secure,
           auth: {
-            user: raw!.smtp!.user!,
-            pass: raw!.smtp!.pass!,
+            user: raw.smtp.user,
+            pass: raw.smtp.pass,
           },
         }
       : undefined,
@@ -432,9 +379,13 @@ function createLogStream(pretty: boolean) {
   return pino.multistream(streams)
 }
 
-export const configuration = registerAs<IConfig>('', async (): Promise<IConfig> => {
-  // 配置在 Nest 初始化阶段从 Nacos 一次性拉取；加载结果同步到共享状态
-  const runtime = await loadNacosRuntimeConfig()
+/**
+ * 把 Nacos 运行时配置转换为各模块所需的完整配置。
+ *
+ * 由 `ConfigModule` 在启动阶段调用（Nacos 配置已加载完成），
+ * 同时把 `appName` / `redis` / `s3Disk` 等共享状态同步给模块级调用方。
+ */
+export function createConfiguration(runtime: IRuntimeConfig): IConfig {
   refreshRuntimeState(runtime)
   const { appName, redis } = sharedConfig
 
@@ -493,7 +444,7 @@ export const configuration = registerAs<IConfig>('', async (): Promise<IConfig> 
       user: runtime['mikro-orm'].user,
       password: runtime['mikro-orm'].password,
       dbName: runtime['mikro-orm'].dbName,
-      debug: runtime['mikro-orm'].debug ?? APP_ENV === AppEnvEnum.DEV,
+      debug: runtime['mikro-orm'].debug,
       entities: Object.values(entities),
       loggerFactory: options => new CustomOrmLogger(options),
     },
@@ -618,4 +569,4 @@ export const configuration = registerAs<IConfig>('', async (): Promise<IConfig> 
       }))
       .run(),
   }
-})
+}

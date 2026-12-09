@@ -3,14 +3,12 @@
  */
 import type { StoredUpload } from '@nestjs/storage'
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common'
-import { FileInterceptor } from '@nestjs/platform-node'
-import { uploadToDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { plainToInstance } from 'class-transformer'
 import { validateSync } from 'class-validator'
-import { s3Disk } from '~server/configs'
+import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { ALLOWED_UPLOAD_CONTENT_TYPES, buildStorageKey } from '~server/constants'
 import { OperLog } from '~server/interceptors'
 import { FindStorageFilePageReqDto, FindStorageFilePageResDto, RemoveReqDto, StorageChunkIdReqDto, StorageChunkInitReqDto, StorageChunkPartQueryDto, StorageChunkPartUrlResDto, StorageChunkSessionResDto, StorageDirectInitReqDto, StorageDirectSessionResDto, StorageFileUrlQueryDto, StorageFileUrlReqDto, StorageFileUrlResDto, StorageImageCropReqDto, StorageUploadQueryDto, StorageUploadResDto } from '~shared/dtos'
@@ -83,12 +81,10 @@ export class StorageController {
     description: '请求成功',
     type: StorageUploadResDto,
   })
-  @UseInterceptors(FileInterceptor('file', {
+  @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',
     limits: { fileSize: MAX_FILE_SIZE, files: 1 },
-    storage: uploadToDisk({
-      // dev 下应用只 app.init() 不 listen，无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
-      disk: s3Disk,
+    upload: {
       contentTypes: [...ALLOWED_UPLOAD_CONTENT_TYPES],
       // PK 头用于识别 zip 容器，其余类型由内置的文件头识别处理
       detectContentType: bytes => bytes[0] === 0x50 && bytes[1] === 0x4B
@@ -100,7 +96,7 @@ export class StorageController {
 
         return buildStorageKey(visibility, biz, generateId(), extension)
       },
-    }),
+    },
   }))
   @OperLog({ title: '文件存储', businessType: OperLogBusinessTypeEnum.UPLOAD })
   @Post('upload')

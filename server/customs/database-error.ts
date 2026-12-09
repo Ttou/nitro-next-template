@@ -1,5 +1,5 @@
 import { UniqueConstraintViolationException } from '@mikro-orm/core'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 
 /**
  * 唯一索引冲突 → 业务提示的映射。

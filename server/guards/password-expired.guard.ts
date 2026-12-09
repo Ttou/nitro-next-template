@@ -1,7 +1,7 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common'
 import type { IRequest } from '../interfaces'
 import { ForbiddenException, Injectable } from '@nestjs/common'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 
 /** 密码过期后仍允许访问的接口：获取身份、资料、修改密码、刷新令牌与退出 */

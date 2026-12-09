@@ -5,7 +5,7 @@ import type { FindMonitorCacheByKeyReqDto, FindMonitorCachePageReqDto, RemoveMon
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { CacheService } from '~nestjs-modules/cache'
 import { RedisService } from '~nestjs-modules/redis'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 
 /** 缓存键浏览与清理 */
 @Injectable()

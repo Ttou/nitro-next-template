@@ -1,7 +1,6 @@
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { MikroOrmModule } from '@mikro-orm/nestjs'
 import { BadRequestException, Module, ValidationPipe } from '@nestjs/common'
-import { ConfigModule, ConfigService } from '@nestjs/config'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core'
 import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
@@ -13,7 +12,6 @@ import { CacheModule } from '~nestjs-modules/cache'
 import { CaptchaModule } from '~nestjs-modules/captcha'
 import { ExcelModule } from '~nestjs-modules/excel'
 import { HashModule } from '~nestjs-modules/hash'
-import { NacosModule } from '~nestjs-modules/nacos'
 import { REDIS_CLIENT, RedisModule } from '~nestjs-modules/redis'
 import { ApisModule } from './apis'
 import {
@@ -21,7 +19,8 @@ import {
   CacheModuleOptions,
   CaptchaModuleOptions,
   clsModuleAsyncOptions,
-  configuration,
+  ConfigModule,
+  ConfigService,
   ExcelModuleOptions,
   HashModuleOptions,
   loggerModuleAsyncOptions,
@@ -30,7 +29,7 @@ import {
   StorageModuleOptions,
   throttlerModuleAsyncOptions,
   xltTokenModuleAsyncOptions,
-} from './configs'
+} from './config'
 import { DefaultFilter } from './filters'
 import { AppThrottlerGuard, PasswordExpiredGuard, XltTokenGuard } from './guards'
 import { OperLogInterceptor } from './interceptors'
@@ -49,13 +48,7 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
  */
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      ignoreEnvFile: true,
-      skipProcessEnv: true,
-      load: [configuration],
-    }),
-    NacosModule,
+    ConfigModule,
     ClsModule.forRootAsync(clsModuleAsyncOptions),
     LoggerModule.forRootAsync(loggerModuleAsyncOptions),
     RedisModule.registerAsync({

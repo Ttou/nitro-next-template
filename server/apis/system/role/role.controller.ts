@@ -1,12 +1,11 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
-import { FileInterceptor } from '@nestjs/platform-node'
-import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
-import { s3Disk } from '~server/configs'
+import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
@@ -123,16 +122,15 @@ export class SystemRoleController {
     description: '请求成功',
     type: ImportTaskStartResDto,
   })
-  @UseInterceptors(FileInterceptor('file', {
+  @UseInterceptors(s3FileInterceptor('file', {
     defParamCharset: 'utf8',
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
-    storage: uploadToDisk({
-      disk: s3Disk,
+    upload: {
       contentTypes: [XLSX_CONTENT_TYPE],
       contentTypeSampleBytes: 64 * 1024,
       detectContentType: composeContentTypeDetectors(detectXlsxContentType),
       key: file => `${generateId()}${extname(file.originalname)}`,
-    }),
+    },
   }))
   @OperLog({ title: '角色管理', businessType: OperLogBusinessTypeEnum.IMPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_ROLE_IMPORT)

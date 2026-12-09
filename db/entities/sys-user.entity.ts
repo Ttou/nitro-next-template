@@ -1,4 +1,7 @@
-import { defineEntity, p } from '@mikro-orm/core'
+import type { Opt } from '@mikro-orm/core'
+import type { IYesOrNoEnum } from '../../shared/enums/index.ts'
+import { Collection } from '@mikro-orm/core'
+import { Entity, Enum, ManyToMany, Property } from '@mikro-orm/decorators/legacy'
 import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 import { SysDeptEntity } from './sys-dept.entity.ts'
@@ -10,55 +13,86 @@ import { SysRoleEntity } from './sys-role.entity.ts'
  *
  * 删除为软删除；用户与部门、岗位、角色均为多对多关联。
  */
-const SysUserEntitySchema = defineEntity({
-  name: 'SysUserEntity',
-  tableName: 'sys_user',
-  extends: BaseEntity,
-  properties: {
-    /** 账号，全局唯一 */
-    userName: p.string().unique(),
-    nickName: p.string(),
-    /** 密码哈希，禁止存明文 */
-    password: p.string(),
-    /** 最近一次修改密码的时间，为空时按创建时间计算有效期 */
-    passwordUpdatedAt: p.datetime().nullable(),
-    email: p.string().nullable().unique(),
-    phone: p.string().nullable(),
-    sex: p.string().nullable(),
-    avatar: p.string().nullable(),
-    isAvailable: p.enum(YesOrNoEnumValues),
-    /** 自助注册用户需通过邮箱激活；管理员创建的用户默认已激活 */
-    isEmailVerified: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.YES),
-    /** 软删除标记 */
-    isDelete: p.enum(YesOrNoEnumValues),
-    remark: p.string().nullable(),
-    /** 用户归属的部门 */
-    depts: () => p.manyToMany(SysDeptEntity)
-      .inversedBy('users')
-      .owner()
-      .ref()
-      .pivotTable('rel_user_dept')
-      .joinColumn('user_id')
-      .inverseJoinColumn('dept_id'),
-    /** 用户被授予的岗位 */
-    posts: () => p.manyToMany(SysPostEntity)
-      .inversedBy('users')
-      .owner()
-      .ref()
-      .pivotTable('rel_user_post')
-      .joinColumn('user_id')
-      .inverseJoinColumn('post_id'),
-    /** 用户拥有的角色 */
-    roles: () => p.manyToMany(SysRoleEntity)
-      .inversedBy('users')
-      .owner()
-      .ref()
-      .pivotTable('rel_user_role')
-      .joinColumn('user_id')
-      .inverseJoinColumn('role_id'),
-  },
-})
+@Entity({ tableName: 'sys_user' })
+export class SysUserEntity extends BaseEntity {
+  /** 账号，全局唯一 */
+  @Property({ type: 'string', unique: true })
+  userName!: string
 
-export class SysUserEntity extends SysUserEntitySchema.class {}
+  @Property({ type: 'string' })
+  nickName!: string
 
-SysUserEntitySchema.setClass(SysUserEntity)
+  /** 密码哈希，禁止存明文 */
+  @Property({ type: 'string' })
+  password!: string
+
+  /** 最近一次修改密码的时间，为空时按创建时间计算有效期 */
+  @Property({ type: 'datetime', nullable: true })
+  passwordUpdatedAt?: Date | null
+
+  @Property({ type: 'string', nullable: true, unique: true })
+  email?: string | null
+
+  @Property({ type: 'string', nullable: true })
+  phone?: string | null
+
+  @Property({ type: 'string', nullable: true })
+  sex?: string | null
+
+  @Property({ type: 'string', nullable: true })
+  avatar?: string | null
+
+  @Enum({
+    items: () => YesOrNoEnumValues,
+  })
+  isAvailable!: IYesOrNoEnum
+
+  /** 自助注册用户需通过邮箱激活；管理员创建的用户默认已激活 */
+  @Enum({
+    items: () => YesOrNoEnumValues,
+    default: YesOrNoEnum.YES,
+  })
+  isEmailVerified!: Opt<IYesOrNoEnum>
+
+  /** 软删除标记 */
+  @Enum({
+    items: () => YesOrNoEnumValues,
+  })
+  isDelete!: IYesOrNoEnum
+
+  @Property({ type: 'string', nullable: true })
+  remark?: string | null
+
+  /** 用户归属的部门 */
+  @ManyToMany({
+    entity: () => SysDeptEntity,
+    inversedBy: 'users',
+    owner: true,
+    pivotTable: 'rel_user_dept',
+    joinColumn: 'user_id',
+    inverseJoinColumn: 'dept_id',
+  })
+  depts = new Collection<SysDeptEntity>(this)
+
+  /** 用户被授予的岗位 */
+  @ManyToMany({
+    entity: () => SysPostEntity,
+    inversedBy: 'users',
+    owner: true,
+    pivotTable: 'rel_user_post',
+    joinColumn: 'user_id',
+    inverseJoinColumn: 'post_id',
+  })
+  posts = new Collection<SysPostEntity>(this)
+
+  /** 用户拥有的角色 */
+  @ManyToMany({
+    entity: () => SysRoleEntity,
+    inversedBy: 'users',
+    owner: true,
+    pivotTable: 'rel_user_role',
+    joinColumn: 'user_id',
+    inverseJoinColumn: 'role_id',
+  })
+  roles = new Collection<SysRoleEntity>(this)
+}

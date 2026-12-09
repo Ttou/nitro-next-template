@@ -1,6 +1,6 @@
 import type { ThrottlerStorage } from '@nestjs/throttler'
 import type { RedisClient } from '~server/interfaces'
-import { sharedConfig } from '~server/configs'
+import { sharedConfig } from '~server/config'
 
 type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>
 
@@ -49,7 +49,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     blockDuration: number,
     _throttlerName: string,
   ): Promise<ThrottlerStorageRecord> {
-    const keyPrefix = [sharedConfig.appName ?? 'app', 'throttle', key].join(':')
+    const keyPrefix = [sharedConfig.appName, 'throttle', key].join(':')
     const hitsKey = `${keyPrefix}:hits`
     const blockKey = `${keyPrefix}:block`
     const result = await this.redis.eval(

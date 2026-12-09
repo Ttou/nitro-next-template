@@ -1,6 +1,6 @@
 import type { LoggerModuleAsyncParams } from 'nestjs-pino'
 import type { IConfig } from '../config.interface'
-import { ConfigService } from '@nestjs/config'
+import { ConfigService } from '../config.service'
 
 /**
  * Pino 日志模块的异步注册参数，按环境切换输出格式与脱敏策略

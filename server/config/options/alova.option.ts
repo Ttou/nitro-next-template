@@ -1,7 +1,7 @@
 import type { AlovaModuleOptionsFactory } from '~nestjs-modules/alova'
 import type { IConfig } from '../config.interface'
 import { Injectable } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
+import { ConfigService } from '../config.service'
 
 /**
  * Alova 模块配置工厂，从全局配置读取 `alova` 命名空间

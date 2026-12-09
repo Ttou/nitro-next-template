@@ -8,7 +8,7 @@ import { NodeAdapter } from '@nestjs/platform-node'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { NativeLogger } from 'nestjs-pino'
 import { AppModule } from './app.module'
-import { APP_ENV, AppEnvEnum } from './enums'
+import { APP_ENV, AppEnvEnum } from './constants'
 
 /**
  * 初始化应用：装配适配器、日志与开发环境接口文档

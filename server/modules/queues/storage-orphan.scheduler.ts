@@ -1,9 +1,9 @@
 import type { OnApplicationBootstrap } from '@nestjs/common'
 import type { Queue } from 'bullmq'
-import type { IConfig } from '~server/configs'
+import type { IConfig } from '~server/config'
 import { InjectQueue } from '@nestjs/bullmq'
 import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
+import { ConfigService } from '~server/config'
 import { parseMs } from '~shared/utils'
 import { QueueNameEnum } from './queues.constant'
 

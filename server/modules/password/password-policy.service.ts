@@ -3,7 +3,7 @@ import { EntityManager } from '@mikro-orm/core'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysConfigEntity, SysPasswordHistoryEntity } from '~db/entities'
 import { HashService } from '~nestjs-modules/hash'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 import { YesOrNoEnum } from '~shared/enums'
 
 /** 密码策略 */

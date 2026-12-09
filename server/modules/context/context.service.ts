@@ -8,7 +8,7 @@ import { CLS_REQ, CLS_RES, ClsService } from 'nestjs-cls'
 import { match } from 'ts-pattern'
 import { BaseEntity, SysConfigEntity, SysDeptEntity, SysUserEntity } from '~db/entities'
 
-import { ClsKeyEnum, ErrorEnum } from '~server/enums'
+import { ClsKeyEnum, ErrorEnum } from '~server/constants'
 import { PasswordPolicyService } from '~server/modules/password'
 import { DataScopeEnum, YesOrNoEnum } from '~shared/enums'
 

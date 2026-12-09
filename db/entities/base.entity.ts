@@ -1,4 +1,5 @@
-import { defineEntity, p } from '@mikro-orm/core'
+import { OptionalProps } from '@mikro-orm/core'
+import { Entity, PrimaryKey, Property } from '@mikro-orm/decorators/legacy'
 import { generateId } from '../../shared/utils/index.ts'
 
 /**
@@ -6,20 +7,34 @@ import { generateId } from '../../shared/utils/index.ts'
  *
  * 所有子表复用同一套主键生成规则（UUID v7）与时间戳维护逻辑。
  */
-const BaseEntitySchema = defineEntity({
-  name: 'BaseEntity',
-  abstract: true,
-  properties: {
-    // 与原来 `type: 'uuid'` 一致：MySQL 里是 varchar(36)
-    id: p.string().primary().length(36).onCreate(() => generateId()),
-    createBy: p.string().nullable(),
-    createdAt: p.datetime().onCreate(() => new Date()),
-    updateBy: p.string().nullable(),
-    updatedAt: p.datetime().onCreate(() => new Date()).onUpdate(() => new Date()),
-  },
-})
+@Entity({ abstract: true })
+export abstract class BaseEntity {
+  /** 创建 / 更新时间由生命周期钩子维护，创建实体时无需传入 */
+  [OptionalProps]?: 'createdAt' | 'updatedAt'
 
-/** 公共字段基类，抽象实体，不单独映射数据表 */
-export class BaseEntity extends BaseEntitySchema.class {}
+  @PrimaryKey({
+    type: 'string',
+    length: 36,
+    onCreate: () => generateId(),
+  })
+  id!: string
 
-BaseEntitySchema.setClass(BaseEntity)
+  @Property({ type: 'string', nullable: true })
+  createBy?: string | null
+
+  @Property({
+    type: 'datetime',
+    onCreate: () => new Date(),
+  })
+  createdAt!: Date
+
+  @Property({ type: 'string', nullable: true })
+  updateBy?: string | null
+
+  @Property({
+    type: 'datetime',
+    onCreate: () => new Date(),
+    onUpdate: () => new Date(),
+  })
+  updatedAt!: Date
+}

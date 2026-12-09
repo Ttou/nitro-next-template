@@ -6,7 +6,7 @@ import { serialize } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysOperLogEntity } from '~db/entities'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 
 /** 操作日志查询与清理 */
 @Injectable()

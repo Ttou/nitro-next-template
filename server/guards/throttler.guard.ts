@@ -3,7 +3,7 @@ import type { ThrottlerLimitDetail, ThrottlerModuleOptions, ThrottlerStorage } f
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 import { InjectThrottlerOptions, InjectThrottlerStorage, ThrottlerGuard } from '@nestjs/throttler'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 
 /**

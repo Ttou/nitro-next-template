@@ -2,7 +2,7 @@ import type { AssignMenuForRoleReqDto, FindAssignedMenuForRoleReqDto } from '~sh
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysMenuEntity, SysRoleEntity } from '~db/entities'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 import { YesOrNoEnum } from '~shared/enums'
 
 /**

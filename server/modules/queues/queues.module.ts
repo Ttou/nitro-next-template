@@ -1,7 +1,6 @@
 import type { DynamicModule } from '@nestjs/common'
 import { BullModule } from '@nestjs/bullmq'
-import { ConfigService } from '@nestjs/config'
-import { BullModuleOptions } from '~server/configs'
+import { BullModuleOptions, ConfigService } from '~server/config'
 import { JobRunLogService } from './job-log.service'
 import { JobProcessor } from './job.processor'
 import { JobSchedulerService } from './job.scheduler'

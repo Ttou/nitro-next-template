@@ -2,7 +2,7 @@ import type { CreateMonitorJobReqDto, FindMonitorJobPageReqDto, RemoveReqDto, Ru
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { SysJobEntity } from '~db/entities'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 import { assertValidCron, JobSchedulerService, JobTaskService, nextRunAt } from '~server/modules/queues'
 import { YesOrNoEnum } from '~shared/enums'

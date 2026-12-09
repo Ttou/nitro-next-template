@@ -2,7 +2,7 @@
  * 鉴权核心服务：登录风控、令牌签发与刷新、注册与邮箱激活、密码找回与重置。
  */
 import type { Redis } from 'ioredis'
-import type { IConfig } from '~server/configs'
+import type { IConfig } from '~server/config'
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
@@ -10,55 +10,19 @@ import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
 import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, HttpException, HttpStatus, Injectable, InternalServerErrorException, Logger, UnauthorizedException } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
 import { StpLogic } from '@xlt-token/core'
 import { SysRoleEntity, SysUserEntity } from '~db/entities'
 import { CaptchaService } from '~nestjs-modules/captcha'
 import { HashService } from '~nestjs-modules/hash'
 import { InjectRedis } from '~nestjs-modules/redis'
-import { sharedConfig } from '~server/configs'
-import { ErrorEnum } from '~server/enums'
+import { ConfigService, sharedConfig } from '~server/config'
+import { ErrorEnum } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 import { MailService } from '~server/modules/mail'
 import { PasswordPolicyService } from '~server/modules/password'
 import { getPasswordStrengthMessage } from '~shared/dtos/validators'
 import { YesOrNoEnum } from '~shared/enums'
-
-/** 同账号连续失败次数上限，达到后锁定 */
-const MAX_LOGIN_FAILURES = 5
-
-/** 账号锁定时长（秒） */
-const LOGIN_LOCK_SECONDS = 10 * 60
-
-/** 同 IP 在窗口期内的失败次数上限 */
-const MAX_IP_FAILURES = 20
-
-/** IP 失败计数窗口（秒） */
-const IP_WINDOW_SECONDS = 10 * 60
-
-/** 密码重置临时令牌有效期 */
-const RESET_PASSWORD_TTL = '15m'
-
-/** 重置链接有效期（分钟），与令牌保持一致 */
-const RESET_PASSWORD_EXPIRES_MINUTES = 15
-
-/** 同一邮箱两次找回密码的最小间隔（秒） */
-const FORGOT_COOLDOWN_SECONDS = 5 * 60
-
-/** 同一邮箱每日找回密码次数上限 */
-const FORGOT_DAILY_MAX = 10
-
-/** 找回密码每日计数窗口（秒） */
-const FORGOT_DAILY_WINDOW_SECONDS = 24 * 60 * 60
-
-/** 邮箱激活临时令牌有效期 */
-const EMAIL_VERIFY_TTL = '24h'
-
-/** 激活链接有效期（小时） */
-const EMAIL_VERIFY_EXPIRES_HOURS = 24
-
-/** 自助注册用户的默认角色标识 */
-const DEFAULT_USER_ROLE_KEY = 'sys.role.user'
+import { DEFAULT_USER_ROLE_KEY, EMAIL_VERIFY_EXPIRES_HOURS, EMAIL_VERIFY_TTL, FORGOT_COOLDOWN_SECONDS, FORGOT_DAILY_MAX, FORGOT_DAILY_WINDOW_SECONDS, IP_WINDOW_SECONDS, LOGIN_LOCK_SECONDS, MAX_IP_FAILURES, MAX_LOGIN_FAILURES, RESET_PASSWORD_EXPIRES_MINUTES, RESET_PASSWORD_TTL } from './auth.constant'
 
 /** 承载账号登录风控与令牌生命周期管理 */
 @Injectable()

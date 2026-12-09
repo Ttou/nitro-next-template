@@ -5,7 +5,7 @@
  * 否则启动期日志与首个请求拿不到可用的 trace 上下文。
  */
 import type { NestNodeApplication } from '@nestjs/platform-node'
-import { APP_ENV, AppEnvEnum } from './enums'
+import { APP_ENV, AppEnvEnum } from './constants'
 import { bootstrap } from './main'
 import './telemetry/telemetry'
 

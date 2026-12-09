@@ -1,15 +1,29 @@
-import { Global, Module } from '@nestjs/common'
-import { NacosService } from './nacos.service'
+import type { DynamicModule } from '@nestjs/common'
+import type { NacosModuleOptions } from './nacos.interface'
+import { Module } from '@nestjs/common'
+import { NacosConfigService } from './nacos.config.service'
+import { NACOS_OPTIONS } from './nacos.constant'
 
 /**
- * Nacos 模块：全局提供 NacosService。
+ * Nacos 配置中心模块（仅配置，不包含服务注册发现）。
  *
- * 连接参数来自环境变量（`NACOS_*`），应用配置在启动阶段一次性读取，
- * 因此这里不需要 `registerAsync` 注入 ConfigService。
+ * 参照 cl-nestjs-nacos 的 forRoot 模式：连接参数在注册时传入，
+ * 配置由 `NacosConfigService` 一次性加载后供全局注入。
  */
-@Global()
-@Module({
-  providers: [NacosService],
-  exports: [NacosService],
-})
-export class NacosModule {}
+@Module({})
+export class NacosModule {
+  static forRoot(options: NacosModuleOptions, global = true): DynamicModule {
+    return {
+      global,
+      module: NacosModule,
+      providers: [
+        {
+          provide: NACOS_OPTIONS,
+          useValue: options,
+        },
+        NacosConfigService,
+      ],
+      exports: [NacosConfigService],
+    }
+  }
+}

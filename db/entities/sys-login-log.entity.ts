@@ -1,4 +1,4 @@
-import { defineEntity, p } from '@mikro-orm/core'
+import { Entity, PrimaryKey, Property } from '@mikro-orm/decorators/legacy'
 import { generateId } from '../../shared/utils/index.ts'
 
 /**
@@ -6,26 +6,41 @@ import { generateId } from '../../shared/utils/index.ts'
  *
  * 只追加不改写，不继承 BaseEntity，因此没有创建 / 更新人字段。
  */
-const SysLoginLogEntitySchema = defineEntity({
-  name: 'SysLoginLogEntity',
-  tableName: 'sys_login_log',
-  properties: {
-    // 与原来 `type: 'uuid'` 一致：MySQL 里是 varchar(36)
-    id: p.string().primary().length(36).onCreate(() => generateId()),
-    ip: p.string(),
-    location: p.string(),
-    userName: p.string(),
-    /** 原始 User-Agent 字符串，解析后的结构化结果由 DTO 生成 */
-    userAgent: p.text(),
-    token: p.string().nullable(),
-    status: p.integer(),
-    errorMsg: p.text().nullable(),
-    operateTime: p.datetime(),
-    /** 请求耗时，单位毫秒 */
-    costTime: p.integer(),
-  },
-})
+@Entity({ tableName: 'sys_login_log' })
+export class SysLoginLogEntity {
+  @PrimaryKey({
+    type: 'string',
+    length: 36,
+    onCreate: () => generateId(),
+  })
+  id!: string
 
-export class SysLoginLogEntity extends SysLoginLogEntitySchema.class {}
+  @Property({ type: 'string' })
+  ip!: string
 
-SysLoginLogEntitySchema.setClass(SysLoginLogEntity)
+  @Property({ type: 'string' })
+  location!: string
+
+  @Property({ type: 'string' })
+  userName!: string
+
+  /** 原始 User-Agent 字符串，解析后的结构化结果由 DTO 生成 */
+  @Property({ type: 'text' })
+  userAgent!: string
+
+  @Property({ type: 'string', nullable: true })
+  token?: string | null
+
+  @Property({ type: 'integer' })
+  status!: number
+
+  @Property({ type: 'text', nullable: true })
+  errorMsg?: string | null
+
+  @Property({ type: 'datetime' })
+  operateTime!: Date
+
+  /** 请求耗时，单位毫秒 */
+  @Property({ type: 'integer' })
+  costTime!: number
+}

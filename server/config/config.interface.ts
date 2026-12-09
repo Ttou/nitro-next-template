@@ -16,7 +16,7 @@ import type { RedisModuleOptions } from '~nestjs-modules/redis'
 /**
  * 应用配置的类型定义集合。
  *
- * 这里只描述各配置块的结构，具体取值在 `configuration.ts` 中结合 Nacos 配置生成。
+ * 这里只描述各配置块的结构，具体取值在 `configuration.ts` 的 `createConfiguration` 中结合 Nacos 配置生成。
  */
 export interface ISharedConfig {
   appName: string
@@ -44,13 +44,13 @@ export interface IAuthConfig {
  * 「孤儿」包含两类：存储里存在但库里没有记录的对象，以及库里有记录但存储里已不存在的行。
  */
 export interface IStorageCleanupConfig {
-  /** 是否注册定时任务，默认 false（需显式开启） */
+  /** 是否注册定时任务 */
   enabled: boolean
   /** 执行间隔，vercel/ms 格式，如 `1d`、`6h` */
   every: StringValue
   /** 保留天数：早于该时间的孤儿才会被处理，给晚到的业务引用留缓冲 */
   retentionDays: number
-  /** 只统计不删除，默认 true */
+  /** 只统计不删除 */
   dryRun: boolean
 }
 
@@ -67,10 +67,10 @@ export interface IRateLimitConfig {
 /**
  * 邮件服务配置
  *
- * 开发环境默认用日志传输，不真实发信；生产必须提供完整 SMTP 与站点地址。
+ * 传输方式、发件人、站点地址与模板目录全部由 Nacos 提供。
  */
 export interface IMailConfig {
-  /** 传输方式：开发用 log，生产用 smtp */
+  /** 传输方式：log 只打印到日志，smtp 真实发信 */
   transport: 'log' | 'smtp'
   /** 默认发件人，如 `Nitro Template <no-reply@example.com>` */
   from: string

@@ -1,9 +1,9 @@
 import type { MailModuleOptions, MailOptionsFactory } from '@nestjs/mail'
 import type { IConfig } from '../config.interface'
 import { Injectable } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
 import { FileTemplateEngine, LogMailTransport, SmtpTransport } from '@nestjs/mail'
-import { APP_ENV, AppEnvEnum } from '~server/enums'
+import { APP_ENV, AppEnvEnum } from '~server/constants'
+import { ConfigService } from '../config.service'
 
 /**
  * 邮件模块配置工厂：按环境选择 log/smtp 传输，组装模板引擎与发件人信息

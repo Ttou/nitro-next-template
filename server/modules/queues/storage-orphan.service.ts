@@ -1,10 +1,9 @@
-import type { IConfig } from '~server/configs'
+import type { IConfig } from '~server/config'
 import { EntityManager } from '@mikro-orm/mysql'
 import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
 import { chunk } from 'es-toolkit'
 import { SysStorageFileEntity } from '~db/entities'
-import { s3Disk } from '~server/configs'
+import { ConfigService, s3Disk } from '~server/config'
 import { CHUNK_TEMP_PREFIX, isManagedStorageKey } from '~server/constants'
 
 /** 单次 DeleteObjects 上限，S3 协议限制 */

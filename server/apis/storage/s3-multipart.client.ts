@@ -5,9 +5,8 @@ import type { S3Credentials } from '@nestjs/storage'
 import { Buffer } from 'node:buffer'
 import { createHash, createHmac } from 'node:crypto'
 import { isIP } from 'node:net'
-import { env } from 'node:process'
 import { Injectable } from '@nestjs/common'
-import { s3DiskOptions } from '~server/configs'
+import { s3DiskOptions } from '~server/config'
 
 /** SigV4 固定算法标识 */
 const ALGORITHM = 'AWS4-HMAC-SHA256'
@@ -254,42 +253,83 @@ function xmlText(xml: string, tag: string) {
  */
 @Injectable()
 export class S3MultipartClient {
-  private readonly bucket: string
-  private readonly region: string
-  private readonly endpoint: URL
-  private readonly pathStyle: boolean
-  private readonly prefix: string
-  private readonly credentials: S3Credentials | (() => S3Credentials | Promise<S3Credentials>)
-  private readonly encryptionHeaders: Record<string, string>
+  private settings?: {
+    bucket: string
+    region: string
+    endpoint: URL
+    pathStyle: boolean
+    prefix: string
+    credentials: S3Credentials | (() => S3Credentials | Promise<S3Credentials>)
+    encryptionHeaders: Record<string, string>
+  }
 
-  constructor() {
+  /**
+   * 首次调用时才读取 Nacos 配置，避免本模块的初始化顺序早于配置模块。
+   * 这些 getter 只做字段转发，实际解析集中在 `resolveSettings`。
+   */
+  private get bucket() {
+    return this.resolveSettings().bucket
+  }
+
+  private get region() {
+    return this.resolveSettings().region
+  }
+
+  private get endpoint() {
+    return this.resolveSettings().endpoint
+  }
+
+  private get pathStyle() {
+    return this.resolveSettings().pathStyle
+  }
+
+  private get prefix() {
+    return this.resolveSettings().prefix
+  }
+
+  private get credentials() {
+    return this.resolveSettings().credentials
+  }
+
+  private get encryptionHeaders() {
+    return this.resolveSettings().encryptionHeaders
+  }
+
+  private resolveSettings() {
+    return this.settings ??= this.createSettings()
+  }
+
+  private createSettings() {
     const storage = s3DiskOptions
 
-    this.bucket = storage.bucket
-    this.region = storage.region ?? 'us-east-1'
-    this.endpoint = new URL(storage.endpoint ?? `https://s3.${this.region}.amazonaws.com`)
-    this.prefix = storage.prefix ?? ''
-    this.encryptionHeaders = {}
+    const bucket = storage.bucket
+    const region = storage.region!
+    const endpoint = new URL(storage.endpoint!)
+    const prefix = storage.prefix ?? ''
+    const encryptionHeaders: Record<string, string> = {}
 
     if (storage.serverSideEncryption) {
-      this.encryptionHeaders['x-amz-server-side-encryption'] = storage.serverSideEncryption
+      encryptionHeaders['x-amz-server-side-encryption'] = storage.serverSideEncryption
     }
 
     if (storage.kmsKeyId) {
-      this.encryptionHeaders['x-amz-server-side-encryption-aws-kms-key-id'] = storage.kmsKeyId
+      encryptionHeaders['x-amz-server-side-encryption-aws-kms-key-id'] = storage.kmsKeyId
     }
 
-    const hostIsIp = isIP(this.endpoint.hostname.replace(/^\[|\]$/g, '')) !== 0
-    const dnsCompatible = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(this.bucket)
-      || (this.endpoint.protocol === 'http:'
-        && /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(this.bucket)
-        && !this.bucket.includes('..'))
+    const hostIsIp = isIP(endpoint.hostname.replace(/^\[|\]$/g, '')) !== 0
+    const dnsCompatible = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)
+      || (endpoint.protocol === 'http:'
+        && /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)
+        && !bucket.includes('..'))
 
-    this.pathStyle = storage.forcePathStyle === true || hostIsIp || !dnsCompatible
-    this.credentials = storage.credentials ?? {
-      accessKeyId: env.AWS_ACCESS_KEY_ID ?? '',
-      secretAccessKey: env.AWS_SECRET_ACCESS_KEY ?? '',
-      sessionToken: env.AWS_SESSION_TOKEN,
+    return {
+      bucket,
+      region,
+      endpoint,
+      prefix,
+      encryptionHeaders,
+      pathStyle: storage.forcePathStyle === true || hostIsIp || !dnsCompatible,
+      credentials: storage.credentials!,
     }
   }
 

@@ -1,4 +1,6 @@
-import { defineEntity, p } from '@mikro-orm/core'
+import type { Opt } from '@mikro-orm/core'
+import type { INoticeStatusEnum, INoticeTypeEnum, IYesOrNoEnum } from '../../shared/enums/index.ts'
+import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy'
 import { NoticeStatusEnum, NoticeStatusEnumValues, NoticeTypeEnumValues, YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 
@@ -7,21 +9,32 @@ import { BaseEntity } from './base.entity.ts'
  *
  * 仅正常状态的公告计入用户未读数。
  */
-const SysNoticeEntitySchema = defineEntity({
-  name: 'SysNoticeEntity',
-  tableName: 'sys_notice',
-  extends: BaseEntity,
-  properties: {
-    noticeTitle: p.string(),
-    noticeType: p.enum(NoticeTypeEnumValues),
-    noticeContent: p.text(),
-    /** 发布状态，默认正常 */
-    status: p.enum(NoticeStatusEnumValues).default(NoticeStatusEnum.NORMAL),
-    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
-    remark: p.string().nullable(),
-  },
-})
+@Entity({ tableName: 'sys_notice' })
+export class SysNoticeEntity extends BaseEntity {
+  @Property({ type: 'string' })
+  noticeTitle!: string
 
-export class SysNoticeEntity extends SysNoticeEntitySchema.class {}
+  @Enum({
+    items: () => NoticeTypeEnumValues,
+  })
+  noticeType!: INoticeTypeEnum
 
-SysNoticeEntitySchema.setClass(SysNoticeEntity)
+  @Property({ type: 'text' })
+  noticeContent!: string
+
+  /** 发布状态，默认正常 */
+  @Enum({
+    items: () => NoticeStatusEnumValues,
+    default: NoticeStatusEnum.NORMAL,
+  })
+  status!: Opt<INoticeStatusEnum>
+
+  @Enum({
+    items: () => YesOrNoEnumValues,
+    default: YesOrNoEnum.NO,
+  })
+  isDelete!: Opt<IYesOrNoEnum>
+
+  @Property({ type: 'string', nullable: true })
+  remark?: string | null
+}

@@ -1,4 +1,6 @@
-import { defineEntity, p } from '@mikro-orm/core'
+import type { Opt } from '@mikro-orm/core'
+import type { IYesOrNoEnum } from '../../shared/enums/index.ts'
+import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy'
 import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 
@@ -7,23 +9,35 @@ import { BaseEntity } from './base.entity.ts'
  *
  * configKey 全局唯一，代码按 key 读取；内置配置（isBuiltin）不允许在界面上删除。
  */
-const SysConfigEntitySchema = defineEntity({
-  name: 'SysConfigEntity',
-  tableName: 'sys_config',
-  extends: BaseEntity,
-  properties: {
-    /** 配置键，全局唯一，代码中按它读取配置 */
-    configKey: p.string().unique(),
-    configName: p.string(),
-    configValue: p.string(),
-    /** 系统预置的内置配置，界面不允许删除 */
-    isBuiltin: p.enum(YesOrNoEnumValues),
-    isAvailable: p.enum(YesOrNoEnumValues),
-    isDelete: p.enum(YesOrNoEnumValues).default(YesOrNoEnum.NO),
-    remark: p.string().nullable(),
-  },
-})
+@Entity({ tableName: 'sys_config' })
+export class SysConfigEntity extends BaseEntity {
+  /** 配置键，全局唯一，代码中按它读取配置 */
+  @Property({ type: 'string', unique: true })
+  configKey!: string
 
-export class SysConfigEntity extends SysConfigEntitySchema.class {}
+  @Property({ type: 'string' })
+  configName!: string
 
-SysConfigEntitySchema.setClass(SysConfigEntity)
+  @Property({ type: 'string' })
+  configValue!: string
+
+  /** 系统预置的内置配置，界面不允许删除 */
+  @Enum({
+    items: () => YesOrNoEnumValues,
+  })
+  isBuiltin!: IYesOrNoEnum
+
+  @Enum({
+    items: () => YesOrNoEnumValues,
+  })
+  isAvailable!: IYesOrNoEnum
+
+  @Enum({
+    items: () => YesOrNoEnumValues,
+    default: YesOrNoEnum.NO,
+  })
+  isDelete!: Opt<IYesOrNoEnum>
+
+  @Property({ type: 'string', nullable: true })
+  remark?: string | null
+}

@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common'
 import { CronExpressionParser } from 'cron-parser'
-import { ErrorEnum } from '~server/enums'
+import { ErrorEnum } from '~server/constants'
 
 /** 校验 Cron 表达式，不合法时抛出 400 业务错误 */
 export function assertValidCron(expression: string) {

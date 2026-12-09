@@ -10,7 +10,7 @@ const PUBLIC_KEY_FILE = 'resource/secrets/auth-rsa-public.pem'
 const PRIVATE_KEY_FILE = 'resource/secrets/auth-rsa-private.pem'
 const JWT_KEYS_FILE = 'resource/secrets/jwt-keys.json'
 
-// kid 需与 server/configs/configuration.ts 中 createJwtStrategyConfig 的 activeKid 一致
+// kid 需与 server/config/configuration.ts 中 createJwtStrategyConfig 的 activeKid 一致
 const JWT_KIDS = ['2026-08']
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')

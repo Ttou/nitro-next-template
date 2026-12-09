@@ -25,7 +25,7 @@
 | --- | --- |
 | 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
 | 运行时 / 构建 | Vite 8 + vite-plugin-node（依赖内联，服务端打包为 `dist-ssr/index.mjs`） |
-| ORM | MikroORM 7（`defineEntity` schema 风格）、MySQL 8 |
+| ORM | MikroORM 7（装饰器风格实体）、MySQL 8 |
 | 数据校验 | class-validator + class-transformer + 全局 ValidationPipe，`@ApiProperty` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 |
@@ -81,8 +81,8 @@ flowchart LR
 - **`web/`** — 纯前端 SPA。路由由后端返回的菜单树动态生成，登录态与按钮权限存 Pinia。
 - **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、DTO 类与工具函数。DTO 使用 class-validator / class-transformer 装饰器，同一份类既用于服务端校验与 OpenAPI 文档，也用于前端表单规则；`for-db` 的响应 DTO 通过 `EntityDtoInstance` 约束与 `~db` 实体字段保持一致。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
-- **`db/`** — MikroORM 实体（`defineEntity`）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
-- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心后全局提供 `NacosService`。
+- **`db/`** — MikroORM 实体（装饰器风格）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
+- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心后由 `ConfigService` 提供全局配置访问。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
 ### 一次请求的完整链路
@@ -121,9 +121,8 @@ flowchart LR
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
-│   ├── configs/                # 配置聚合 + 各模块 options
-│   ├── constants/              # 对象键规则（storage.constant）
-│   ├── enums/                  # 错误码、缓存键、CLS 键、运行环境
+│   ├── config/                 # 配置聚合 + 各模块 options
+│   ├── constants/              # 对象键规则、错误码、缓存键、CLS 键、运行环境
 │   ├── customs/                # ORM 日志、Redis/Token 定制
 │   ├── filters/                # 全局异常过滤器
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
@@ -496,7 +495,7 @@ docker compose --profile app up -d --build
 ### 其他约定
 
 - 数据库主键统一 UUID v7（`BaseEntity.id`），审计字段 `createBy/createdAt/updateBy/updatedAt` 由实体钩子与 `ContextService` 填充。
-- 单次 `flush()` 由 MikroORM 隐式事务保证原子性；跨多次写入或混用 `nativeDelete` 的场景使用 `@nestjs-cls/transactional`：注入 `TransactionHost<TransactionalAdapterMikroOrm>`，用 `txHost.withTransaction()` 开启事务、在回调内通过 `txHost.tx` 取事务内 EntityManager。适配器位于 `server/customs/transactional-adapter-mikro-orm.ts`，在 `configs/options/cls.option.ts` 注册。
+- 单次 `flush()` 由 MikroORM 隐式事务保证原子性；跨多次写入或混用 `nativeDelete` 的场景使用 `@nestjs-cls/transactional`：注入 `TransactionHost<TransactionalAdapterMikroOrm>`，用 `txHost.withTransaction()` 开启事务、在回调内通过 `txHost.tx` 取事务内 EntityManager。适配器位于 `server/customs/transactional-adapter-mikro-orm.ts`，在 `config/options/cls.option.ts` 注册。
 - 业务唯一键（账号、邮箱、角色/岗位/部门/配置/菜单标识、字典类型、同类型下的字典值）同时依赖预检与数据库唯一索引：预检负责给出友好提示，并发写入由唯一索引兜底，`DefaultFilter` 会把唯一冲突转换成 400 业务错误。新增唯一键时需在实体声明 `unique()` / `uniques` 并生成迁移。
 - 软删除统一使用 `isDelete` 枚举字段（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数），查询需显式带上条件；删除前会校验引用关系（用户、角色、下级节点）。
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。

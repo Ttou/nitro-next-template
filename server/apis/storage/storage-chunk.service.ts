@@ -6,7 +6,7 @@ import type { StorageChunkInitReqDto, StorageChunkSessionResDto } from '~shared/
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { InjectRedis } from '~nestjs-modules/redis'
-import { s3Disk, sharedConfig } from '~server/configs'
+import { s3Disk, sharedConfig } from '~server/config'
 import { buildStorageKey } from '~server/constants'
 import { ContextService } from '~server/modules/context'
 import { generateId } from '~shared/utils'
@@ -46,7 +46,10 @@ interface ChunkSession {
  */
 @Injectable()
 export class StorageChunkService {
-  private readonly keyPrefix = [sharedConfig.appName ?? 'app', 'upload'].join(':')
+  /** 首次访问时才读取 Nacos 配置，避免字段初始化早于配置模块加载 */
+  private get keyPrefix() {
+    return [sharedConfig.appName, 'upload'].join(':')
+  }
 
   constructor(
     @InjectRedis() private redis: Redis,

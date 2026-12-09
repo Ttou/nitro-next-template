@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Header, NotFoundException, Param, Post }
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { XltCheckPermission } from '@xlt-token/nestjs'
-import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/enums'
+import { APP_ENV, AppEnvEnum, ErrorEnum } from '~server/constants'
 import { OperLog } from '~server/interceptors'
 import { MailLogService, MailService } from '~server/modules/mail'
 import { FindSystemMailLogPageReqDto, FindSystemMailLogPageResDto, RemoveReqDto, SendTestMailReqDto, SendTestMailResDto } from '~shared/dtos'

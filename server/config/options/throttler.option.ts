@@ -1,9 +1,9 @@
 import type { ThrottlerAsyncOptions } from '@nestjs/throttler'
 import type { RedisClient } from '~server/interfaces'
 import type { IConfig } from '../config.interface'
-import { ConfigService } from '@nestjs/config'
 import { REDIS_CLIENT } from '~nestjs-modules/redis'
 import { RedisThrottlerStorage } from '~server/customs'
+import { ConfigService } from '../config.service'
 
 /**
  * 限流模块异步注册参数：把配置中的秒级窗口换算为毫秒，并以 Redis 作为计数存储（多实例共享）

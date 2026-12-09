@@ -3,7 +3,7 @@
  */
 import { Buffer } from 'node:buffer'
 import { detectContentType } from '@nestjs/storage'
-import { s3Disk } from '~server/configs'
+import { s3Disk } from '~server/config'
 import { ALLOWED_UPLOAD_CONTENT_TYPES } from '~server/constants'
 
 /** 内容类型对应的对象后缀 */

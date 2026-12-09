@@ -1,7 +1,7 @@
 import type { ClsStore, Terminal } from 'nestjs-cls'
 import type { SysUserEntityExcludeRelationDto } from '~shared/dtos'
 import type { IDataScopeEnum } from '~shared/enums'
-import { ClsKeyEnum } from '~server/enums'
+import { ClsKeyEnum } from '~server/constants'
 
 /**
  * 请求上下文中缓存的当前用户快照，避免重复查库

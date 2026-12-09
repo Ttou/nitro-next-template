@@ -1,12 +1,11 @@
 import type { StoredUpload } from '@nestjs/storage'
 import { extname } from 'node:path'
 import { Body, Controller, Delete, Post, UploadedFile, UseInterceptors } from '@nestjs/common'
-import { FileInterceptor } from '@nestjs/platform-node'
-import { StorageDisk, uploadToDisk } from '@nestjs/storage'
+import { StorageDisk } from '@nestjs/storage'
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { ExcelService } from '~nestjs-modules/excel'
-import { s3Disk } from '~server/configs'
+import { s3FileInterceptor } from '~server/apis/storage/s3-file.interceptor'
 import { OperLog } from '~server/interceptors'
 import { ImportTaskStoreService } from '~server/modules/import-task'
 import { composeContentTypeDetectors, detectXlsxContentType, XLSX_CONTENT_TYPE } from '~server/validators'
@@ -143,21 +142,19 @@ export class SystemUserController {
     description: '请求成功',
     type: ImportTaskStartResDto,
   })
-  @UseInterceptors(FileInterceptor('file', {
+  @UseInterceptors(s3FileInterceptor('file', {
     // busboy 默认按 latin1 解析文件名，会导致中文乱码
     defParamCharset: 'utf8',
     // 限制上传文件大小为 10MB，最多上传 1 个文件
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
-    storage: uploadToDisk({
-      // dev 下应用只 app.init() 不 listen，无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
-      disk: s3Disk,
+    upload: {
       // 仅允许上传 xlsx，检测逻辑见 validators/upload-content-type
       contentTypes: [XLSX_CONTENT_TYPE],
       contentTypeSampleBytes: 64 * 1024,
       detectContentType: composeContentTypeDetectors(detectXlsxContentType),
       // 保留原文件后缀
       key: file => `${generateId()}${extname(file.originalname)}`,
-    }),
+    },
   }))
   @OperLog({ title: '用户管理', businessType: OperLogBusinessTypeEnum.IMPORT })
   @XltCheckPermission(PermissionEnum.SYSTEM_USER_IMPORT)
