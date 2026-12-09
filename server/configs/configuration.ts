@@ -49,7 +49,7 @@ export const sharedConfig: ISharedConfig = {
 /**
  * 未配置路径时的默认密钥目录（相对进程工作目录）。
  * 密钥由 pnpm gen:secrets 生成到 resource/secrets/；dev 直接读源码目录，
- * prod 读构建产物下的 secrets/（build:server 时已把 resource/secrets/ 整个目录复制到 .server/secrets/）。
+ * prod 读构建产物下的 secrets/（build:server 时已把 resource/secrets/ 整个目录复制到 dist-ssr/secrets/）。
  */
 const defaultKeyDir = APP_ENV === AppEnvEnum.DEV
   ? 'resource/secrets'

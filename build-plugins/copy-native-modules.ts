@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 const rootDir = resolve(import.meta.dirname, '..')
 
 /**
- * 原生模块无法内联进单文件产物：把 @napi-rs/canvas 及其平台二进制复制到 .server/node_modules。
+ * 原生模块无法内联进单文件产物：把 @napi-rs/canvas 及其平台二进制复制到 dist-ssr/node_modules。
  *
  * pnpm 把平台包链接在 .pnpm 目录下，这里按目录名匹配后解引用复制；
  * 非 pnpm 安装（顶层 node_modules）时回退为复制整个 @napi-rs 目录。
@@ -14,7 +14,7 @@ export function copyNativeModules(): Plugin {
   return {
     name: 'copy-native-modules',
     async closeBundle() {
-      const targetDir = resolve(rootDir, '.server/node_modules/@napi-rs')
+      const targetDir = resolve(rootDir, 'dist-ssr/node_modules/@napi-rs')
       const pnpmDir = resolve(rootDir, 'node_modules/.pnpm')
 
       const copyPackage = async (sourceDir: string) => {

@@ -24,7 +24,7 @@
 | 领域 | 选型 |
 | --- | --- |
 | 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
-| 运行时 / 构建 | Vite 8 + vite-plugin-node（依赖内联，服务端打包为 `.server/index.mjs`） |
+| 运行时 / 构建 | Vite 8 + vite-plugin-node（依赖内联，服务端打包为 `dist-ssr/index.mjs`） |
 | ORM | MikroORM 7（`defineEntity` schema 风格）、MySQL 8 |
 | 数据校验 | class-validator + class-transformer + 全局 ValidationPipe，`@ApiProperty` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
@@ -53,8 +53,8 @@ flowchart LR
   end
 
   subgraph Prod["生产期"]
-    WEB[".web 静态产物"] --> GW["网关 / Nginx"]
-    GW -->|"/api"| SRV[".server/index.mjs<br/>NestJS（Vite 打包）"]
+    WEB["dist 静态产物"] --> GW["网关 / Nginx"]
+    GW -->|"/api"| SRV["dist-ssr/index.mjs<br/>NestJS（Vite 打包）"]
   end
 
   subgraph Infra["基础设施"]
@@ -116,8 +116,8 @@ flowchart LR
 │       ├── biz/dashboard/      # 仪表盘（统计概览 / 最近登录）
 │       ├── biz/profile/        # 个人中心（资料展示 / 编辑资料 / 修改密码）
 │       ├── biz/inbox/          # 消息中心（全部 / 未读 / 已读、详情与全部已读）
-│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理 / 邮件日志
-│       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控
+│       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理
+│       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控 / 定时任务 / 调度日志 / 邮件日志
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
 │   ├── apis/                   # 业务接口（Controller + Service + Module）
@@ -145,7 +145,7 @@ flowchart LR
 ├── public/                     # 静态资源
 ├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS / OpenObserve
 ├── vite.config.ts              # 前端构建与 dev 期 NestJS 挂载
-├── vite.server.config.ts       # 服务端打包与部署文件复制
+├── vitedist-ssr.config.ts       # 服务端打包与部署文件复制
 └── alova.config.ts             # OpenAPI → 前端接口代码生成
 ```
 
@@ -156,7 +156,7 @@ flowchart LR
 ### 1. 前后端一体开发，构建期分离
 
 - **开发**：`pnpm dev` 启动 Vite，`vite-plugin-node` 把 NestJS 挂到同一端口；只有 `/api|/openapi-json/**` 进入 Nest，其余请求交给 Vite。因此开发期无跨域、无反向代理。
-- **生产**：`build:web` 输出 `.web/`（前端独立部署）；`build:server` 用 Vite 把服务端依赖内联为 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录；原生模块 `@napi-rs/canvas` 例外，单独复制到 `.server/node_modules`。
+- **生产**：`build:web` 输出 `dist/`（前端独立部署）；`build:server` 用 Vite 把服务端依赖内联为 `dist-ssr/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录；原生模块 `@napi-rs/canvas` 例外，单独复制到 `dist-ssr/node_modules`。
 
 > 服务端打包使用 Oxc 的 legacy 装饰器 + `emitDecoratorMetadata`，保证 Nest 依赖注入元数据。产物启动由 Nest 自身监听端口，不再依赖 Nitro。
 
@@ -357,8 +357,8 @@ pnpm dev
 | `pnpm lint` | ESLint 检查全仓 + Stylelint 检查 `web/` 样式 |
 | `pnpm lint:fix` | ESLint 与 Stylelint 自动修复 |
 | `pnpm typecheck` | 按项目引用执行 TypeScript 类型检查（前端 + 服务端） |
-| `pnpm build:web` | 构建前端到 `.web/` |
-| `pnpm build:server` | 构建服务端到 `.server/` |
+| `pnpm build:web` | 构建前端到 `dist/` |
+| `pnpm build:server` | 构建服务端到 `dist-ssr/` |
 | `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
 | `pnpm gen:secrets` | 生成 RSA 密钥对与 JWT keys（已存在则跳过） |
 | `pnpm db:init` | 删除数据库后按迁移文件重建全部表（会清数据） |
@@ -396,14 +396,14 @@ pnpm db:migrate:down
 ## 构建与部署
 
 ```bash
-pnpm build:web      # → .web/
-pnpm build:server   # → .server/
+pnpm build:web      # → dist/
+pnpm build:server   # → dist-ssr/
 ```
 
-`.server/` 内容：
+`dist-ssr/` 内容：
 
 ```
-.server/
+dist-ssr/
 ├── index.mjs        # Vite 打包后的服务入口（依赖已内联）
 ├── node_modules/    # 仅原生模块 @napi-rs/canvas 及其平台二进制
 ├── secrets/         # 由 resource/secrets/ 复制而来
@@ -415,13 +415,13 @@ pnpm build:server   # → .server/
 启动方式：
 
 ```bash
-cd .server && node --env-file .env.deploy index.mjs
+cd dist-ssr && node --env-file .env.deploy index.mjs
 ```
 
 部署要点：
 
-1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
-2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `.server/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
+1. `dist/` 是纯静态资源，交给 Nginx / CDN 托管；`dist-ssr/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
+2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `dist-ssr/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
 3. 生产配置来自 Nacos（dataId 默认 `nitro-next-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`PORT`、`NACOS_*` 等引导变量。
 4. 换存储只需改 Nacos 的 `storage.s3` 段（endpoint / bucket / 凭证 / publicUrl）并重启，代码无需改动。
 
@@ -431,8 +431,8 @@ cd .server && node --env-file .env.deploy index.mjs
 
 | 目标 | 内容 | 说明 |
 | --- | --- | --- |
-| `server` | `.server/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
-| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
+| `server` | `dist-ssr/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
+| `web` | `dist/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
 
 ```bash
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）

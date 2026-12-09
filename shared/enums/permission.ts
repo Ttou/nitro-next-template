@@ -27,6 +27,7 @@ export const PermissionEnum = Enum({
   MONITOR_SERVER: { label: '服务监控', value: 'sys.menu.monitor.server' },
   MONITOR_JOB: { label: '定时任务', value: 'sys.menu.monitor.job' },
   MONITOR_JOB_LOG: { label: '调度日志', value: 'sys.menu.monitor.jobLog' },
+  MONITOR_MAIL: { label: '邮件日志', value: 'sys.menu.monitor.mail' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
   SYSTEM_USER_CREATE: { label: '用户新增', value: 'sys.menu.system.user.create' },
@@ -79,10 +80,6 @@ export const PermissionEnum = Enum({
   SYSTEM_STORAGE: { label: '文件管理', value: 'sys.menu.system.storage' },
   SYSTEM_STORAGE_FIND_PAGE: { label: '文件分页', value: 'sys.menu.system.storage.findPage' },
   SYSTEM_STORAGE_REMOVE: { label: '文件删除', value: 'sys.menu.system.storage.remove' },
-  SYSTEM_MAIL: { label: '邮件日志', value: 'sys.menu.system.mail' },
-  SYSTEM_MAIL_FIND_PAGE: { label: '邮件日志分页', value: 'sys.menu.system.mail.findPage' },
-  SYSTEM_MAIL_REMOVE: { label: '邮件日志删除', value: 'sys.menu.system.mail.remove' },
-  SYSTEM_MAIL_TEST: { label: '发送测试邮件', value: 'sys.menu.system.mail.test' },
   SYSTEM_NOTICE: { label: '通知公告', value: 'sys.menu.system.notice' },
   SYSTEM_NOTICE_FIND_PAGE: { label: '通知公告分页', value: 'sys.menu.system.notice.findPage' },
   SYSTEM_NOTICE_CREATE: { label: '通知公告新增', value: 'sys.menu.system.notice.create' },
@@ -133,6 +130,9 @@ export const PermissionEnum = Enum({
   MONITOR_JOB_LOG_FIND_PAGE: { label: '调度日志分页', value: 'sys.menu.monitor.jobLog.findPage' },
   MONITOR_JOB_LOG_REMOVE: { label: '调度日志删除', value: 'sys.menu.monitor.jobLog.remove' },
   MONITOR_JOB_LOG_CLEAR: { label: '调度日志清空', value: 'sys.menu.monitor.jobLog.clear' },
+  MONITOR_MAIL_FIND_PAGE: { label: '邮件日志分页', value: 'sys.menu.monitor.mail.findPage' },
+  MONITOR_MAIL_REMOVE: { label: '邮件日志删除', value: 'sys.menu.monitor.mail.remove' },
+  MONITOR_MAIL_TEST: { label: '发送测试邮件', value: 'sys.menu.monitor.mail.test' },
 } as const)
 
 export const PermissionEnumMap = PermissionEnum.toMap({ keySelector: 'key', valueSelector: 'value' })

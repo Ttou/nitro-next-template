@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHMAC, createSHA256 } from 'hash-wasm'
 
-// 与 resource/.env.deploy、package.json 一起作为部署产物源；build:server 会把整个 secrets/ 目录复制到 .server/
+// 与 resource/.env.deploy、package.json 一起作为部署产物源；build:server 会把整个 secrets/ 目录复制到 dist-ssr/
 const PUBLIC_KEY_FILE = 'resource/secrets/auth-rsa-public.pem'
 const PRIVATE_KEY_FILE = 'resource/secrets/auth-rsa-private.pem'
 const JWT_KEYS_FILE = 'resource/secrets/jwt-keys.json'
@@ -70,7 +70,7 @@ async function run() {
     console.log(`  ${JWT_KEYS_FILE}`)
   }
 
-  console.log('dev 直接读取 resource/secrets/；build:server 会把整个目录复制到 .server/secrets/ 供 prod 使用')
+  console.log('dev 直接读取 resource/secrets/；build:server 会把整个目录复制到 dist-ssr/secrets/ 供 prod 使用')
   console.log('resource/secrets/ 下的文件包含私钥，请勿提交到公开仓库')
   console.log('如需重新生成，请先手动删除对应文件')
 }

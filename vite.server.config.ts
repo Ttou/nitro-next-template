@@ -40,12 +40,13 @@ export default defineConfig({
     external: ['@napi-rs/canvas', 'msgpackr-extract'],
   },
   build: {
-    outDir: './.server',
+    outDir: './dist-ssr',
     emptyOutDir: true,
     minify: false,
     rolldownOptions: {
       output: {
         entryFileNames: 'index.mjs',
+        codeSplitting: false,
       },
     },
   },
@@ -60,9 +61,9 @@ export default defineConfig({
     copyDeployFiles([
       'resource/.env.deploy',
       'resource/package.json',
-      // 邮件模板按目录整体复制到 .server/mail
+      // 邮件模板按目录整体复制到 dist-ssr/mail
       'resource/mail',
-      // 密钥按目录整体复制到 .server/secrets
+      // 密钥按目录整体复制到 dist-ssr/secrets
       'resource/secrets',
     ]),
     copyNativeModules(),

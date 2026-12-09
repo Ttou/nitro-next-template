@@ -27,7 +27,7 @@ export class SystemMailController {
     type: SendTestMailResDto,
   })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.OTHER })
-  @XltCheckPermission(PermissionEnum.SYSTEM_MAIL_TEST)
+  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_TEST)
   @Throttle({
     default: { limit: 5, ttl: 60_000 },
   })
@@ -43,7 +43,7 @@ export class SystemMailController {
     description: '请求成功',
     type: FindSystemMailLogPageResDto,
   })
-  @XltCheckPermission(PermissionEnum.SYSTEM_MAIL_FIND_PAGE)
+  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_FIND_PAGE)
   @Post('log/findPage')
   async findPage(@Body() dto: FindSystemMailLogPageReqDto,
   ) {
@@ -53,7 +53,7 @@ export class SystemMailController {
   @ApiOperation({ summary: '删除邮件日志' })
   @ApiOkResponse({ description: '请求成功' })
   @OperLog({ title: '邮件服务', businessType: OperLogBusinessTypeEnum.DELETE })
-  @XltCheckPermission(PermissionEnum.SYSTEM_MAIL_REMOVE)
+  @XltCheckPermission(PermissionEnum.MONITOR_MAIL_REMOVE)
   @Delete('log/remove')
   async remove(@Body() dto: RemoveReqDto,
   ) {

@@ -215,19 +215,6 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.NO,
       parentId: systemMenu.id,
     })
-    context.systemMailMenu = em.create(SysMenuEntity, {
-      menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL),
-      menuKey: PermissionEnum.SYSTEM_MAIL,
-      menuType: MenuTypeEnum.MENU,
-      orderNum: 12,
-      path: 'mail',
-      component: 'system/mail',
-      isAvailable: YesOrNoEnum.YES,
-      isCache: YesOrNoEnum.NO,
-      isFrame: YesOrNoEnum.NO,
-      isVisible: YesOrNoEnum.YES,
-      parentId: systemMenu.id,
-    })
     context.systemRoleMenuMenu = em.create(SysMenuEntity, {
       menuName: PermissionEnum.label(PermissionEnum.SYSTEM_ROLE_MENU),
       menuKey: PermissionEnum.SYSTEM_ROLE_MENU,
@@ -330,6 +317,19 @@ class SecondLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: monitorMenu.id,
     })
+    context.monitorMailMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL),
+      menuKey: PermissionEnum.MONITOR_MAIL,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 8,
+      path: 'mail',
+      component: 'monitor/mail',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: monitorMenu.id,
+    })
 
     context.menus.push(
       context.systemUserMenu,
@@ -344,7 +344,6 @@ class SecondLevelSeeder extends Seeder {
       context.systemNoticeMenu,
       context.systemRoleAuthMenu,
       context.systemPostAuthMenu,
-      context.systemMailMenu,
       context.systemRoleMenuMenu,
       context.monitorOnlineMenu,
       context.monitorLoginLogMenu,
@@ -353,6 +352,7 @@ class SecondLevelSeeder extends Seeder {
       context.monitorServerMenu,
       context.monitorJobMenu,
       context.monitorJobLogMenu,
+      context.monitorMailMenu,
     )
   }
 }
@@ -373,7 +373,6 @@ class ThirdLevelSeeder extends Seeder {
       systemNoticeMenu,
       systemRoleAuthMenu,
       systemPostAuthMenu,
-      systemMailMenu,
       systemRoleMenuMenu,
       monitorOnlineMenu,
       monitorLoginLogMenu,
@@ -381,6 +380,7 @@ class ThirdLevelSeeder extends Seeder {
       monitorCacheMenu,
       monitorJobMenu,
       monitorJobLogMenu,
+      monitorMailMenu,
     } = context
 
     context.menus.push(
@@ -897,28 +897,28 @@ class ThirdLevelSeeder extends Seeder {
         parentId: systemNoticeMenu.id,
       }),
       em.create(SysMenuEntity, {
-        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL_FIND_PAGE),
-        menuKey: PermissionEnum.SYSTEM_MAIL_FIND_PAGE,
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_FIND_PAGE),
+        menuKey: PermissionEnum.MONITOR_MAIL_FIND_PAGE,
         menuType: MenuTypeEnum.BUTTON,
         orderNum: 1,
         isAvailable: YesOrNoEnum.YES,
-        parentId: systemMailMenu.id,
+        parentId: monitorMailMenu.id,
       }),
       em.create(SysMenuEntity, {
-        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL_REMOVE),
-        menuKey: PermissionEnum.SYSTEM_MAIL_REMOVE,
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_REMOVE),
+        menuKey: PermissionEnum.MONITOR_MAIL_REMOVE,
         menuType: MenuTypeEnum.BUTTON,
         orderNum: 2,
         isAvailable: YesOrNoEnum.YES,
-        parentId: systemMailMenu.id,
+        parentId: monitorMailMenu.id,
       }),
       em.create(SysMenuEntity, {
-        menuName: PermissionEnum.label(PermissionEnum.SYSTEM_MAIL_TEST),
-        menuKey: PermissionEnum.SYSTEM_MAIL_TEST,
+        menuName: PermissionEnum.label(PermissionEnum.MONITOR_MAIL_TEST),
+        menuKey: PermissionEnum.MONITOR_MAIL_TEST,
         menuType: MenuTypeEnum.BUTTON,
         orderNum: 3,
         isAvailable: YesOrNoEnum.YES,
-        parentId: systemMailMenu.id,
+        parentId: monitorMailMenu.id,
       }),
       em.create(SysMenuEntity, {
         menuName: PermissionEnum.label(PermissionEnum.MONITOR_ONLINE_FIND_PAGE),
