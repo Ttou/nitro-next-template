@@ -120,8 +120,6 @@ services:
       # 与 rnacos 初始账号保持一致；生产必须通过 RNACOS_USERNAME / RNACOS_PASSWORD 覆盖
       NACOS_USERNAME: ${RNACOS_USERNAME:-nacos}
       NACOS_PASSWORD: ${RNACOS_PASSWORD:-nacos}
-      BASIC_AUTH_USER: admin
-      BASIC_AUTH_PASS: '123456'
       # 遥测：容器内直连 OpenObserve，凭证与上方服务保持一致
       TELEMETRY_ENABLED: 'true'
       OPENOBSERVE_ENDPOINT: http://openobserve:5080

@@ -8,7 +8,7 @@
     "lint:fix": "eslint . --fix && stylelint \"web/**/*.{css,vue}\" --fix --allow-empty-input",
     "typecheck": "tsc -b",
     "build:web": "cross-env APP_ENV=prod vite build",
-    "build:server": "cross-env APP_ENV=prod nitro build",
+    "build:server": "cross-env APP_ENV=prod vite build --config vite.server.config.ts",
     "gen:apis": "alova gen -f",
     "gen:secrets": "jiti scripts/gen-secrets",
     "db:init": "jiti scripts/db-init.ts",
@@ -20,10 +20,6 @@
     "nacos:seed": "jiti scripts/nacos-seed.ts"
   },
   "dependencies": {
-    "@bull-board/api": "9.14.0",
-    "@bull-board/express": "9.14.0",
-    "@bull-board/nestjs": "9.14.0",
-    "@bull-board/ui": "9.14.0",
     "@cj-tech-master/excelts": "10.2.0",
     "@iconify-json/ep": "1.2.4",
     "@iconify/vue": "5.0.5",
@@ -102,7 +98,6 @@
     "@antfu/eslint-config": "^10.0.0",
     "@mikro-orm/migrations": "7.2.13",
     "@mikro-orm/seeder": "^7.2.13",
-    "@oxc-project/runtime": "^0.160.0",
     "@types/ejs": "^3.1.5",
     "@types/ms": "^2.1.0",
     "@types/multer": "^2.3.0",
@@ -113,7 +108,6 @@
     "ejs": "^7.0.2",
     "eslint": "^10.16.0",
     "jiti": "^2.7.0",
-    "nitro": "^3.0.261103-rc",
     "postcss-html": "^2.0.1",
     "rolldown": "^1.3.4",
     "stylelint": "^18.1.0",
@@ -121,6 +115,7 @@
     "stylelint-config-standard": "^41.1.0",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
-    "vite-plugin-ejs": "^2.0.0"
+    "vite-plugin-ejs": "^2.0.0",
+    "vite-plugin-node": "8.0.0"
   }
 }

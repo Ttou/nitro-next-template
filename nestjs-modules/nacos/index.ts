@@ -11,7 +11,6 @@ export {
 export type {
   INacosClientHandle,
   INacosConfigOptions,
-  IRuntimeBasicAuthConfig,
   IRuntimeConfig,
   IRuntimeMailConfig,
   IRuntimeMikroOrmConfig,

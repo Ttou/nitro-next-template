@@ -149,7 +149,7 @@ export class SystemUserController {
     // 限制上传文件大小为 10MB，最多上传 1 个文件
     limits: { fileSize: 10 * 1024 * 1024, files: 1 },
     storage: uploadToDisk({
-      // nitro 托管请求无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
+      // dev 下应用只 app.init() 不 listen，无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
       disk: s3Disk,
       // 仅允许上传 xlsx，检测逻辑见 validators/upload-content-type
       contentTypes: [XLSX_CONTENT_TYPE],

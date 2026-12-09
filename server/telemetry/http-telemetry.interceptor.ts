@@ -8,9 +8,8 @@ import { ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROU
 import { defer, finalize, tap } from 'rxjs'
 import { setRequestTraceContext } from './request-trace-context'
 
-/** 与日志类似，面板/文档/遥测上报请求不计入 RED 指标，避免稀释真实流量 */
+/** 与日志类似，文档/遥测上报请求不计入 RED 指标，避免稀释真实流量 */
 const EXCLUDED_PATH_PREFIXES = [
-  '/bull-ui',
   '/openapi',
   '/api/telemetry',
 ]

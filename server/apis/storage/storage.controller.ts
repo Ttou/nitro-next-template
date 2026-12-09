@@ -87,7 +87,7 @@ export class StorageController {
     defParamCharset: 'utf8',
     limits: { fileSize: MAX_FILE_SIZE, files: 1 },
     storage: uploadToDisk({
-      // nitro 托管请求无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
+      // dev 下应用只 app.init() 不 listen，无法命中按 server 实例建立的磁盘注册表，直接传入磁盘实例
       disk: s3Disk,
       contentTypes: [...ALLOWED_UPLOAD_CONTENT_TYPES],
       // PK 头用于识别 zip 容器，其余类型由内置的文件头识别处理

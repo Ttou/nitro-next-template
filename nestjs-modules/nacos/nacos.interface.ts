@@ -29,12 +29,6 @@ export interface IRuntimeRedisConfig {
   connectTimeout?: number
 }
 
-/** Nacos 中的 Basic Auth 配置，可被环境变量覆盖 */
-export interface IRuntimeBasicAuthConfig {
-  user: string
-  pass: string
-}
-
 /** Nacos 中的邮件配置：smtp 的连接信息也由配置中心托管 */
 export interface IRuntimeMailConfig {
   transport?: 'log' | 'smtp'
@@ -89,7 +83,6 @@ export interface IRuntimeRateLimitConfig {
 /** Nacos 中的应用配置 */
 export interface IRuntimeConfig {
   'appName'?: string
-  'basicAuth'?: IRuntimeBasicAuthConfig
   'redis': IRuntimeRedisConfig
   'mikro-orm': IRuntimeMikroOrmConfig
   'mail'?: IRuntimeMailConfig

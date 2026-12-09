@@ -21,7 +21,7 @@ FROM node:24-alpine AS server
 WORKDIR /app
 ENV NODE_ENV=production
 
-# .server 已包含产物代码、追踪出的运行时依赖、.env.deploy、mail 与 @bull-board/ui
+# .server 已包含产物代码、内联依赖、.env.deploy、mail 与 secrets
 COPY --from=build /app/.server ./
 
 # 密钥不打进镜像，运行时挂载到 /app/secrets（配置默认读取运行目录下的 secrets/）

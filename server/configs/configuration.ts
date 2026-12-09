@@ -7,7 +7,6 @@ import { generateKeyPairSync } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { cwd, env, stdout } from 'node:process'
-import { ExpressAdapter } from '@bull-board/express'
 import { MySqlDriver } from '@mikro-orm/mysql'
 import { registerAs } from '@nestjs/config'
 import { S3Disk } from '@nestjs/storage'
@@ -15,7 +14,7 @@ import { trace } from '@opentelemetry/api'
 import { createJwtStrategyConfig, JwtStrategy } from '@xlt-token/jwt'
 import pino from 'pino'
 import pinoPretty from 'pino-pretty'
-import { match, P } from 'ts-pattern'
+import { match } from 'ts-pattern'
 import * as entities from '~db/entities'
 import { genSalt } from '~nestjs-modules/hash'
 import { loadNacosRuntimeConfig } from '~nestjs-modules/nacos'
@@ -35,12 +34,11 @@ import { telemetryConfig } from '~server/telemetry/telemetry.config'
 /**
  * 各环境共用配置
  *
- * `appName` 与 `redis` 来自 Nacos；Basic Auth 属于部署期凭证，仍由环境变量注入。
+ * `appName` 与 `redis` 来自 Nacos。
  * 使用可变对象而不是重新赋值，保证已经 import 的调用方在配置加载后读到最新值。
  */
 export const sharedConfig: ISharedConfig = {
   appName: 'nitro_template',
-  basicAuth: undefined,
   redis: {
     host: '127.0.0.1',
     port: 6379,
@@ -51,7 +49,7 @@ export const sharedConfig: ISharedConfig = {
 /**
  * 未配置路径时的默认密钥目录（相对进程工作目录）。
  * 密钥由 pnpm gen:secrets 生成到 resource/secrets/；dev 直接读源码目录，
- * prod 读构建产物下的 secrets/（nitro 构建时已把 resource/secrets/ 整个目录复制到 .server/secrets/）。
+ * prod 读构建产物下的 secrets/（build:server 时已把 resource/secrets/ 整个目录复制到 .server/secrets/）。
  */
 const defaultKeyDir = APP_ENV === AppEnvEnum.DEV
   ? 'resource/secrets'
@@ -140,7 +138,7 @@ const DEFAULT_S3_OPTIONS = {
 
 /**
  * 默认 S3 磁盘实例（RustFS 等 S3 兼容存储）。uploadToDisk 按磁盘名解析时依赖按 HTTP server
- * 实例建立的注册表，而 dev 环境应用只 app.init() 不 listen、请求由 nitro 服务器处理，
+ * 实例建立的注册表，而 dev 环境应用只 app.init() 不 listen、请求由 Vite 中间件转交，
  * 注册表无法命中，因此上传处需直接传入该实例
  */
 function createS3DiskOptions(raw?: IRuntimeStorageS3Config): S3DiskOptions {
@@ -178,10 +176,6 @@ export function refreshRuntimeState(runtime: IRuntimeConfig): void {
   if (runtime.redis) {
     sharedConfig.redis = { ...runtime.redis }
   }
-
-  sharedConfig.basicAuth = env.BASIC_AUTH_USER && env.BASIC_AUTH_PASS
-    ? { user: env.BASIC_AUTH_USER, pass: env.BASIC_AUTH_PASS }
-    : runtime.basicAuth
 
   s3DiskOptions = createS3DiskOptions(runtime.storage?.s3)
   s3Disk = new S3Disk(s3DiskOptions)
@@ -354,9 +348,8 @@ function sharedPinoHttpOptions() {
   }
 }
 
-/** 不写访问日志的路径：面板、接口文档与前端遥测上报 */
+/** 不写访问日志的路径：接口文档与前端遥测上报 */
 const LOGGER_EXCLUDE = [
-  '/bull-*splat',
   '/openapi-*splat',
   '/api/telemetry/*splat',
 ]
@@ -621,17 +614,6 @@ export const configuration = registerAs<IConfig>('', async (): Promise<IConfig> 
         prefix: [appName, 'bull'].join(':'),
         connection: {
           ...redis,
-        },
-      }))
-      .run(),
-    'bull-board': match(APP_ENV)
-      .returnType<IConfig['bull-board']>()
-      .with(P.union(AppEnvEnum.DEV, AppEnvEnum.PROD), () => ({
-        route: '/bull-ui',
-        adapter: ExpressAdapter,
-        boardOptions: {
-          // 以启动命令的 cwd 为基准，避免打包后 __dirname 指向构建产物目录导致路径失效
-          uiBasePath: join(cwd(), 'node_modules/@bull-board/ui'),
         },
       }))
       .run(),

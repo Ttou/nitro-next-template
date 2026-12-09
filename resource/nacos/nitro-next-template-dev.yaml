@@ -2,10 +2,6 @@
 # 本文件仅作为版本化备份，应用启动不再读取本地 YAML。
 # 敏感信息（SMTP 密码、S3 凭证等）生产环境必须替换；这里的 storage.s3 凭据是本地 RustFS 容器的固定账号。
 appName: nitro_template
-# /bull-ui 的 Basic Auth；也可用 BASIC_AUTH_USER / BASIC_AUTH_PASS 环境变量覆盖
-basicAuth:
-  user: admin
-  pass: '123456'
 redis:
   host: 127.0.0.1
   port: 6379

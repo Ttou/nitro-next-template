@@ -1,4 +1,3 @@
-import type { BullBoardModuleOptions } from '@bull-board/nestjs'
 import type { MikroOrmModuleOptions } from '@mikro-orm/nestjs'
 import type { BullRootModuleOptions } from '@nestjs/bullmq'
 import type { MailRetryOptions, SmtpTransportOptions } from '@nestjs/mail'
@@ -21,11 +20,6 @@ import type { RedisModuleOptions } from '~nestjs-modules/redis'
  */
 export interface ISharedConfig {
   appName: string
-  /** /bull-ui 的 Basic Auth 凭证；未配置时 /bull-ui 拒绝所有访问 */
-  basicAuth?: {
-    user: string
-    pass: string
-  }
   redis: {
     host: string
     port: number
@@ -98,7 +92,6 @@ export interface IConfig {
   'auth': IAuthConfig
   'alova': AlovaModuleOptions
   'bull': BullRootModuleOptions
-  'bull-board': BullBoardModuleOptions
   'cache': CacheModuleOptions
   'captcha': CaptchaModuleOptions
   'cls': ClsModuleFactoryOptions

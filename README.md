@@ -1,6 +1,6 @@
 # Nitro Next Template
 
-一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Nitro** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 单文件 Node 服务。
+一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Vite** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 内联依赖的服务端入口。
 
 模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置 / 通知公告）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、三种布局与偏好设置（暗色主题 / 多标签页 / 菜单搜索 / 锁屏 / 全屏）、系统监控（在线用户 / 登录与操作日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
 
@@ -24,11 +24,11 @@
 | 领域 | 选型 |
 | --- | --- |
 | 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
-| 运行时 / 构建 | Nitro 3 + Rolldown（服务端打包为 `index.mjs`） |
+| 运行时 / 构建 | Vite 8 + vite-plugin-node（依赖内联，服务端打包为 `.server/index.mjs`） |
 | ORM | MikroORM 7（`defineEntity` schema 风格）、MySQL 8 |
 | 数据校验 | class-validator + class-transformer + 全局 ValidationPipe，`@ApiProperty` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
-| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 + Bull Board |
+| 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
 | 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
@@ -49,12 +49,12 @@ flowchart LR
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
-    VD["Vite Dev Server"] -->|"/api /bull-ui /openapi-json"| NE["NestJS App<br/>(nitro/vite 插件挂载)"]
+    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["NestJS App<br/>(vite-plugin-node 挂载)"]
   end
 
   subgraph Prod["生产期"]
     WEB[".web 静态产物"] --> GW["网关 / Nginx"]
-    GW -->|"/api"| SRV[".server/index.mjs<br/>Nitro + NestJS"]
+    GW -->|"/api"| SRV[".server/index.mjs<br/>NestJS（Vite 打包）"]
   end
 
   subgraph Infra["基础设施"]
@@ -128,7 +128,6 @@ flowchart LR
 │   ├── filters/                # 全局异常过滤器
 │   ├── guards/                 # XltTokenGuard（登录 + 权限 + 角色）
 │   ├── interceptors/           # 登录日志拦截器
-│   ├── middlewares/            # Basic Auth（保护 /bull-ui）
 │   ├── modules/                # 自定义模块，index.ts 统一导出
 │   │   ├── context/            # 基于 CLS 的请求上下文服务
 │   │   ├── import-task/        # 导入任务暂存（Redis，上传与进度消费解耦）
@@ -137,7 +136,7 @@ flowchart LR
 │   │   └── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
-│   └── main.ts                 # 启动入口、OpenAPI 文档生成、Basic Auth
+│   └── main.ts                 # 启动入口与 OpenAPI 文档生成
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova/redis/nacos）
@@ -145,8 +144,8 @@ flowchart LR
 ├── resource/                   # 部署资源（.env.deploy、nacos/、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
 ├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS / OpenObserve
-├── nitro.config.ts             # 服务端构建与部署文件复制
-├── vite.config.ts              # 前端构建与 dev 期 nitro 挂载
+├── vite.config.ts              # 前端构建与 dev 期 NestJS 挂载
+├── vite.server.config.ts       # 服务端打包与部署文件复制
 └── alova.config.ts             # OpenAPI → 前端接口代码生成
 ```
 
@@ -156,8 +155,10 @@ flowchart LR
 
 ### 1. 前后端一体开发，构建期分离
 
-- **开发**：`pnpm dev` 启动 Vite，`nitro()` 插件把 NestJS 挂到同一端口；`nitro.config.ts` 的 `$development.routes` 将 `/api|/bull-ui|/openapi-json/**` 交给 `server/main.ts`，其余走 Vite。因此开发期无跨域、无反向代理。
-- **生产**：`build:web` 输出 `.web/`（`noPublicDir` 关闭，前端独立部署）；`build:server` 用 Nitro 打包出 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/`、`@bull-board/ui` 一并复制进产物目录，产物可脱离源码独立运行。
+- **开发**：`pnpm dev` 启动 Vite，`vite-plugin-node` 把 NestJS 挂到同一端口；只有 `/api|/openapi-json/**` 进入 Nest，其余请求交给 Vite。因此开发期无跨域、无反向代理。
+- **生产**：`build:web` 输出 `.web/`（前端独立部署）；`build:server` 用 Vite 把服务端依赖内联为 `.server/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录；原生模块 `@napi-rs/canvas` 例外，单独复制到 `.server/node_modules`。
+
+> 服务端打包使用 Oxc 的 legacy 装饰器 + `emitDecoratorMetadata`，保证 Nest 依赖注入元数据。产物启动由 Nest 自身监听端口，不再依赖 Nitro。
 
 ### 2. DTO 单一数据源：校验 → 文档 → 前端类型 → 表单规则
 
@@ -213,7 +214,6 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 登录成功/失败由 `LoginLogInterceptor` 投入 `login_log` 队列，不阻塞登录响应。
 - `LoginLogProcessor` 消费任务：写入 `sys_login_log`（归属地暂固定为「内网IP」，待接入第三方服务）；失败重试 3 次、指数退避。
 - `StorageOrphanProcessor` 定时对账存储与 `sys_storage_file`：删除「有对象无记录」的孤儿对象和「有记录无对象」的悬挂记录。需在 Nacos 的 `storage-cleanup.enabled` 显式开启，默认只统计不删除；只处理 `{visibility}/{biz}/` 前缀下、且早于保留期的数据。
-- Bull Board 面板挂载在 `/bull-ui`，始终由 Basic Auth 保护：凭证来自 `BASIC_AUTH_USER` / `BASIC_AUTH_PASS`（开发默认 `admin / 123456`），生产未配置时拒绝所有访问。
 - 服务端日志、traces、metrics 统一写入自建 OpenObserve（本地 `http://localhost:5080`），浏览器遥测经 `/api/telemetry` 同源代理上报；访问日志不再包含请求 ID，按 `trace_id` 关联链路。
 
 ### 6. 文件存储
@@ -266,7 +266,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 邮件服务 | 开发环境日志传输、生产 SMTP；`FileTemplateEngine` 文件模板；BullMQ 异步发送与重试；发送日志（收件人 / 模板 / 状态 / 尝试次数 / Message-ID / 失败原因）；管理端测试发送与模板预览 |
 | 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话、接口限流 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
-| 系统运维 | 队列面板（Basic Auth 保护）、全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
+| 系统运维 | 全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
 ---
 
@@ -345,7 +345,6 @@ pnpm dev
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
 | `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
-| `http://localhost:3000/bull-ui` | 队列面板（Basic Auth，默认 `admin / 123456`） |
 | `http://localhost:9001` | RustFS 控制台 |
 | `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |
 
@@ -369,7 +368,7 @@ pnpm dev
 | `pnpm db:migrate:down` | 回滚最近一批迁移（初始迁移没有 down，不可回滚） |
 | `pnpm db:seed` | 写入种子数据 |
 
-> 开发服务默认监听 `3000`（`NITRO_PORT`），与 `alova.config.ts` 里的地址一致；改过端口时需同步修改该配置。
+> 开发服务默认监听 `3000`（`vite.config.ts` 的 `server.port`），与 `alova.config.ts` 里的地址一致；改过端口时需同步修改该配置。
 
 ### 数据库迁移
 
@@ -405,10 +404,10 @@ pnpm build:server   # → .server/
 
 ```
 .server/
-├── index.mjs        # Nitro 打包后的服务入口
-├── _chunks/ _libs/  # 拆分的代码与追踪到的依赖
-├── node_modules/    # traceDeps 追踪出的运行时依赖
+├── index.mjs        # Vite 打包后的服务入口（依赖已内联）
+├── node_modules/    # 仅原生模块 @napi-rs/canvas 及其平台二进制
 ├── secrets/         # 由 resource/secrets/ 复制而来
+├── mail/            # 邮件模板
 ├── .env.deploy      # 部署环境变量
 └── package.json     # start: node --env-file .env.deploy index.mjs
 ```
@@ -421,9 +420,9 @@ cd .server && node --env-file .env.deploy index.mjs
 
 部署要点：
 
-1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`、`/bull-ui`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
+1. `.web/` 是纯静态资源，交给 Nginx / CDN 托管；`.server/` 只提供 `/api`，需由网关把 `/api` 转发到 Node 服务（同域部署最省事，前端 Alova `baseURL` 为空）。
 2. **密钥必须随产物分发**：`resource/secrets/` 会在构建时整体复制到 `.server/secrets/`，不要提交到公开仓库，也不要让多实例各自生成。
-3. 生产配置来自 Nacos（dataId 默认 `nitro-next-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`NITRO_PORT`、`NACOS_*` 等引导变量。
+3. 生产配置来自 Nacos（dataId 默认 `nitro-next-template-prod.yaml`）：数据库 / Redis / 邮件 / 存储（含敏感项）全部由配置中心托管；`.env.deploy` 只保留 `APP_ENV`、`PORT`、`NACOS_*` 等引导变量。
 4. 换存储只需改 Nacos 的 `storage.s3` 段（endpoint / bucket / 凭证 / publicUrl）并重启，代码无需改动。
 
 ### 容器镜像
@@ -432,8 +431,8 @@ cd .server && node --env-file .env.deploy index.mjs
 
 | 目标 | 内容 | 说明 |
 | --- | --- | --- |
-| `server` | `.server/` 产物 + Node 24 | 提供 `/api`、`/bull-ui`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
-| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json`、`/bull-ui` 反代到 `server`（SSE 已关闭缓冲） |
+| `server` | `.server/` 产物 + Node 24 | 提供 `/api`；密钥运行时挂载到 `/app/secrets`，不打进镜像 |
+| `web` | `.web/` 产物 + Nginx | 托管静态资源，SPA 回退，并把 `/api`、`/openapi-json` 反代到 `server`（SSE 已关闭缓冲） |
 
 ```bash
 # 1. 生成密钥（构建时跳过，运行时挂载进容器）
@@ -460,13 +459,11 @@ docker compose --profile app up -d --build
 | 变量 | 说明 |
 | --- | --- |
 | `APP_ENV` | `dev` / `prod`，决定 Nacos dataId 后缀与是否输出 OpenAPI 文档 |
-| `NITRO_PORT` | 服务监听端口（默认 3000） |
-| `NITRO_SHUTDOWN_DISABLED` | 部署环境关闭 Nitro 自带优雅退出钩子 |
+| `PORT` | 服务监听端口（默认 3000） |
 | `NACOS_URL` | 配置中心地址，默认 `http://127.0.0.1:8848` |
 | `NACOS_DATA_ID` | 配置 ID，默认 `nitro-next-template-{dev,prod}.yaml` |
 | `NACOS_GROUP` / `NACOS_NAMESPACE` | 分组（默认 `DEFAULT_GROUP`）与命名空间（默认 public） |
 | `NACOS_USERNAME` / `NACOS_PASSWORD` | 配置中心账号；开发默认 `nacos / nacos`，生产必须显式注入 |
-| `BASIC_AUTH_USER` / `BASIC_AUTH_PASS` | `/bull-ui` 的 Basic Auth 凭证；未配置时拒绝所有访问 |
 | `AUTH_RSA_PUBLIC_KEY` / `AUTH_RSA_PRIVATE_KEY` | 可选，PEM **文件路径**；不配则读 `resource/secrets/`（prod 为 `secrets/`） |
 | `RUSTFS_CORS_ALLOWED_ORIGINS` | 本地 RustFS 允许直传的前端来源（逗号分隔）；生产需在对象存储侧配置等价 CORS |
 | `TELEMETRY_ENABLED` | 是否上报遥测，默认 `true`；设为 `false` 时不创建 tracer / meter 与日志流 |
@@ -507,5 +504,5 @@ docker compose --profile app up -d --build
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
 - 应用配置统一从 Nacos 读取（`nestjs-modules/nacos`）：启动阶段一次性拉取 YAML 并校验必填项，不订阅变更；连接级配置（MySQL / Redis / S3）变更后需重启生效。只有 `NACOS_*` 与密钥路径等引导信息来自环境变量。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
-- `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 nitro 插件会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
+- `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 vite 配置会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。
 - 提交前跑 `pnpm lint` 与 `pnpm typecheck`。

@@ -14,7 +14,7 @@ export default antfu(
     },
   },
   {
-    // 前端禁止引用服务端模块：dev 下 nitro 插件会注入 ~db / ~server / ~nestjs-modules 别名，
+    // 前端禁止引用服务端模块：dev 下 vite 配置会注入 ~db / ~server / ~nestjs-modules 别名，
     // 代码能解析甚至被打进浏览器包；但 build:web 只用 vite.config 的 ~web / ~shared，必然失败。
     files: ['web/**/*.{ts,tsx,vue}'],
     rules: {

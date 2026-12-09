@@ -1,10 +1,8 @@
-import type { BullBoardQueueOptions } from '@bull-board/nestjs'
 import type { RegisterQueueOptions } from '@nestjs/bullmq'
-import { BullMQAdapter } from '@bull-board/api/bullMQAdapter'
 import { Enum } from 'enum-plus'
 
 /**
- * 队列名称与默认任务选项：统一在此声明，供消费者、面板与投递方共享
+ * 队列名称与默认任务选项：统一在此声明，供消费者与投递方共享
  */
 export const QueueNameEnum = Enum({
   /** 登录日志 */
@@ -53,10 +51,4 @@ export const QueueForRegister: RegisterQueueOptions[] = QueueNameEnum.toList().m
           count: 100,
         },
       },
-}))
-
-/** Bull Board 面板要展示的队列列表 */
-export const QueueForFeature: BullBoardQueueOptions[] = QueueNameEnum.toList().map(item => ({
-  name: item.value,
-  adapter: BullMQAdapter,
 }))
