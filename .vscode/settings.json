@@ -3,11 +3,13 @@
     "alova",
     "bullmq",
     "destr",
+    "documonster",
     "iconify",
     "mikro",
     "napi",
     "persistedstate",
     "unref",
-    "vueuse"
+    "vueuse",
+    "wangeditor"
   ]
 }

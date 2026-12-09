@@ -1353,17 +1353,15 @@ export interface UpdateSystemUserAvailableReqDto {
    */
   isAvailable: '0' | '1';
 }
-export interface AuthRegisterOptionsResDto {
-  /**
-   * 是否开启自助注册
-   */
-  enabled: boolean;
-}
-export interface AuthLoginOptionsResDto {
+export interface AuthOptionsResDto {
   /**
    * 是否启用登录验证码
    */
   captchaEnabled: boolean;
+  /**
+   * 是否开启自助注册
+   */
+  registerEnabled: boolean;
 }
 export interface AuthPublicKeyResDto {
   /**
@@ -3778,23 +3776,25 @@ declare global {
       /**
        * ---
        *
-       * [GET] 获取注册选项
+       * [GET] 获取登录页选项
        *
-       * **path:** /api/auth/register-options
+       * **path:** /api/auth/options
        *
        * ---
        *
        * **Response**
        * ```ts
        * type Response = {
+       *   // 是否启用登录验证码
+       *   captchaEnabled: boolean
        *   // 是否开启自助注册
-       *   enabled: boolean
+       *   registerEnabled: boolean
        * }
        * ```
        */
-      getRegisterOptions<Config extends Alova2MethodConfig<AuthRegisterOptionsResDto>>(
+      getOptions<Config extends Alova2MethodConfig<AuthOptionsResDto>>(
         config?: Config
-      ): Alova2Method<AuthRegisterOptionsResDto, 'Auth.getRegisterOptions', Config>;
+      ): Alova2Method<AuthOptionsResDto, 'Auth.getOptions', Config>;
       /**
        * ---
        *
@@ -3975,26 +3975,6 @@ declare global {
       >(
         config: Config
       ): Alova2Method<ResetPasswordResDto, 'Auth.resetPassword', Config>;
-      /**
-       * ---
-       *
-       * [GET] 获取登录选项
-       *
-       * **path:** /api/auth/login-options
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 是否启用登录验证码
-       *   captchaEnabled: boolean
-       * }
-       * ```
-       */
-      getLoginOptions<Config extends Alova2MethodConfig<AuthLoginOptionsResDto>>(
-        config?: Config
-      ): Alova2Method<AuthLoginOptionsResDto, 'Auth.getLoginOptions', Config>;
       /**
        * ---
        *

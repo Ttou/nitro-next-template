@@ -34,19 +34,13 @@ const formModel = ref<LoginReqDto>({
   captchaValue: '',
 })
 
-// 登录选项与注册开关由服务端下发，任一接口失败都不影响另一种登录方式
+// 登录页开关由服务端统一下发，任一失败都保持默认值
 onMounted(async () => {
   try {
-    const options = await Apis.Auth.getLoginOptions()
+    const options = await Apis.Auth.getOptions()
 
     captchaEnabled.value = options.captchaEnabled
-  }
-  catch {}
-
-  try {
-    const options = await Apis.Auth.getRegisterOptions()
-
-    registerEnabled.value = options.enabled
+    registerEnabled.value = options.registerEnabled
   }
   catch {}
 })

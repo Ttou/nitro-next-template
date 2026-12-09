@@ -33,14 +33,6 @@ export class LoginReqDto {
 }
 
 /**
- * 注册选项响应传输对象
- */
-export class AuthRegisterOptionsResDto {
-  @ApiProperty({ description: '是否开启自助注册' })
-  enabled!: boolean
-}
-
-/**
  * 自助注册请求传输对象
  *
  * 密码沿用登录的 RSA 加密方式，服务端解密后再校验强度。
@@ -121,11 +113,14 @@ export class AuthPublicKeyResDto {
 }
 
 /**
- * 登录选项响应传输对象
+ * 登录页选项响应传输对象
  */
-export class AuthLoginOptionsResDto {
+export class AuthOptionsResDto {
   @ApiProperty({ description: '是否启用登录验证码' })
   captchaEnabled!: boolean
+
+  @ApiProperty({ description: '是否开启自助注册' })
+  registerEnabled!: boolean
 }
 
 /**

@@ -179,7 +179,7 @@ shared/dtos/for-api/*.dto.ts (class-validator + @ApiProperty)
 ### 3. 登录与鉴权
 
 ```
-GET  /api/auth/login-options → { captchaEnabled }，登录页据此决定是否渲染验证码
+GET  /api/auth/options      → { captchaEnabled, registerEnabled }，登录页据此决定是否渲染验证码与注册入口
 GET  /api/auth/public-key   → 返回 RSA 公钥（SPKI/Base64）
 POST /api/auth/login        → { userName, password(密文), captchaId?, captchaValue? }
                               ↓ 锁定 / IP 限频检查 → 验证码校验（可关闭，Redis）→ RSA-OAEP-256 解密 → bcrypt 校验

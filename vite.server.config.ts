@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { VitePluginNode } from 'vite-plugin-node'
-import { copyDeployFiles, copyNativeModules } from './build-plugins'
+import { copyDeployFiles, copyNativeModules } from './build-plugins/index.ts'
 
 const dirname = import.meta.dirname
 

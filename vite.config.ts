@@ -6,7 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 import { ViteEjsPlugin } from 'vite-plugin-ejs'
 import { VitePluginNode } from 'vite-plugin-node'
-import { restoreViteDev, swaggerBrowserShim } from './build-plugins'
+import { restoreViteDev, swaggerBrowserShim } from './build-plugins/index.ts'
 
 /** 开发期交给 Nest 的路径，其余请求继续走 Vite 前端 */
 const SERVER_PATH = /^\/(?:api|openapi-json)(?:\/|$)/

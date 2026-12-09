@@ -4,7 +4,7 @@
 import type { Redis } from 'ioredis'
 import type { IConfig } from '~server/configs'
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
-import type { AuthLoginOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
+import type { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, LoginReqDto, RegisterReqDto, ResendVerificationReqDto, ResetPasswordReqDto, VerifyEmailReqDto } from '~shared/dtos'
 import { Buffer } from 'node:buffer'
 import { constants, createPublicKey, privateDecrypt } from 'node:crypto'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -149,10 +149,16 @@ export class AuthService {
     return result.accessToken
   }
 
-  /** 返回是否启用图形验证码，供前端决定是否渲染验证码输入框 */
-  async getLoginOptions(): Promise<AuthLoginOptionsResDto> {
+  /** 返回登录页所需的开关：是否启用图形验证码、是否开放自助注册 */
+  async getOptions(): Promise<AuthOptionsResDto> {
+    const [captchaEnabled, registerEnabled] = await Promise.all([
+      this.contextService.isCaptchaEnabled(),
+      this.contextService.isRegisterEnabled(),
+    ])
+
     return {
-      captchaEnabled: await this.contextService.isCaptchaEnabled(),
+      captchaEnabled,
+      registerEnabled,
     }
   }
 
@@ -174,13 +180,6 @@ export class AuthService {
     const ctx = this.contextService.createHttpContext()
     const token = await this.stp.getTokenValue(ctx)
     await this.stp.logout(token!)
-  }
-
-  /** 返回自助注册开关，前端据此决定是否展示注册入口 */
-  async getRegisterOptions() {
-    return {
-      enabled: await this.contextService.isRegisterEnabled(),
-    }
   }
 
   /**

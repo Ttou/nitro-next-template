@@ -6,7 +6,7 @@ import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swa
 import { Throttle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
 import { LoginLogInterceptor } from '~server/interceptors'
-import { AuthLoginOptionsResDto, AuthPublicKeyResDto, AuthRegisterOptionsResDto, ForgotPasswordReqDto, ForgotPasswordResDto, LoginReqDto, RegisterReqDto, RegisterResDto, ResendVerificationReqDto, ResendVerificationResDto, ResetPasswordReqDto, ResetPasswordResDto, VerifyEmailReqDto, VerifyEmailResDto } from '~shared/dtos'
+import { AuthOptionsResDto, AuthPublicKeyResDto, ForgotPasswordReqDto, ForgotPasswordResDto, LoginReqDto, RegisterReqDto, RegisterResDto, ResendVerificationReqDto, ResendVerificationResDto, ResetPasswordReqDto, ResetPasswordResDto, VerifyEmailReqDto, VerifyEmailResDto } from '~shared/dtos'
 import { AuthService } from './auth.service'
 
 @ApiTags('鉴权接口')
@@ -25,17 +25,6 @@ export class AuthController {
   async login(@Body() dto: LoginReqDto,
   ) {
     return await this.authService.login(dto)
-  }
-
-  @ApiOperation({ summary: '获取注册选项' })
-  @ApiOkResponse({
-    description: '请求成功',
-    type: AuthRegisterOptionsResDto,
-  })
-  @XltIgnore()
-  @Get('register-options')
-  async getRegisterOptions() {
-    return await this.authService.getRegisterOptions()
   }
 
   @ApiOperation({ summary: '自助注册' })
@@ -113,15 +102,15 @@ export class AuthController {
     return await this.authService.resetPassword(dto)
   }
 
-  @ApiOperation({ summary: '获取登录选项' })
+  @ApiOperation({ summary: '获取登录页选项' })
   @ApiOkResponse({
     description: '请求成功',
-    type: AuthLoginOptionsResDto,
+    type: AuthOptionsResDto,
   })
   @XltIgnore()
-  @Get('login-options')
-  async getLoginOptions() {
-    return await this.authService.getLoginOptions()
+  @Get('options')
+  async getOptions() {
+    return await this.authService.getOptions()
   }
 
   @ApiOperation({ summary: '刷新登录令牌' })

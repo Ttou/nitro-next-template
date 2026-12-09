@@ -57,9 +57,9 @@ const rules: FormRules = {
 // 查询注册开关；失败时按关闭处理，避免暴露注册表单
 onMounted(async () => {
   try {
-    const result = await Apis.Auth.getRegisterOptions()
+    const result = await Apis.Auth.getOptions()
 
-    enabled.value = result.enabled
+    enabled.value = result.registerEnabled
   }
   catch {
     enabled.value = false
