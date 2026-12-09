@@ -3410,8 +3410,333 @@ export interface StorageFileUrlResDto {
    */
   expiresIn: number | null;
 }
+export interface FindMonitorJobTaskOptionResDto {
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+}
+export interface SysJobEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy?: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy?: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+  /**
+   * 下次执行时间
+   */
+  nextRunAt?: string | null;
+}
+export interface SysJobLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 任务ID
+   */
+  jobId: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * 执行方式
+   */
+  triggerType: 'auto' | 'manual';
+  /**
+   * 执行状态
+   */
+  status: 'success' | 'fail';
+  /**
+   * 执行结果
+   */
+  message?: string | null;
+  /**
+   * 失败信息
+   */
+  errorMsg?: string | null;
+  /**
+   * 触发人
+   */
+  triggerBy?: string | null;
+  /**
+   * 开始时间
+   */
+  startedAt: string;
+  /**
+   * 结束时间
+   */
+  endedAt?: string | null;
+  /**
+   * 耗时（毫秒）
+   */
+  costTime: number;
+}
+export interface FindMonitorJobPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string | null;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string | null;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface FindMonitorJobPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobEntityDto[];
+}
+export interface CreateMonitorJobReqDto {
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string | null;
+}
+export interface UpdateMonitorJobReqDto extends CreateMonitorJobReqDto {
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface UpdateMonitorJobAvailableReqDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+}
+export interface RunMonitorJobReqDto {
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface FindMonitorJobLogPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string | null;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string | null;
+  /**
+   * 执行方式
+   */
+  triggerType?: 'auto' | 'manual';
+  /**
+   * 执行状态
+   */
+  status?: 'success' | 'fail';
+  /**
+   * 开始时间
+   */
+  beginTime?: string | null;
+  /**
+   * 结束时间
+   */
+  endTime?: string | null;
+}
+export interface FindMonitorJobLogPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobLogEntityDto[];
+}
 declare global {
   interface Apis {
+    MonitorJob: {
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobPageResDto> & {
+          data: FindMonitorJobPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
+      findTaskOptions<
+        Config extends Alova2MethodConfig<FindMonitorJobTaskOptionResDto[]>
+      >(
+        config?: Config
+      ): Alova2Method<FindMonitorJobTaskOptionResDto[], 'MonitorJob.findTaskOptions', Config>;
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.create', Config>;
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.update', Config>;
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobAvailableReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.toggleAvailable', Config>;
+      run<
+        Config extends Alova2MethodConfig<null> & {
+          data: RunMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.run', Config>;
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.remove', Config>;
+    };
+    MonitorJobLog: {
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobLogPageResDto> & {
+          data: FindMonitorJobLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJobLog.remove', Config>;
+      clear<
+        Config extends Alova2MethodConfig<null>
+      >(
+        config?: Config
+      ): Alova2Method<null, 'MonitorJobLog.clear', Config>;
+    };
+
     Auth: {
       /**
        * ---

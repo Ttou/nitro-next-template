@@ -5,6 +5,8 @@ import { Enum } from 'enum-plus'
  * 队列名称与默认任务选项：统一在此声明，供消费者与投递方共享
  */
 export const QueueNameEnum = Enum({
+  /** 定时任务 */
+  JOB: 'job',
   /** 登录日志 */
   LOGIN_LOG: 'login_log',
   /** 邮件发送 */

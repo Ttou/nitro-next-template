@@ -2,7 +2,7 @@
 
 一套开箱即用的后台管理系统模板：**Vue 3 + NestJS + Vite** 同仓开发，前后端共享类型与校验规则，构建产物为独立的前端静态资源 + 内联依赖的服务端入口。
 
-模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置 / 通知公告）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、三种布局与偏好设置（暗色主题 / 多标签页 / 菜单搜索 / 锁屏 / 全屏）、系统监控（在线用户 / 登录与操作日志 / 缓存监控 / 服务监控）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
+模板内置了仪表盘首页（统计概览 / 最近登录）、完整的 RBAC 权限体系（用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 参数配置 / 通知公告）、登录安全链路（可开关图形验证码 + RSA 加密密码 + 失败锁定 / IP 限频 + 令牌续期）、三种布局与偏好设置（暗色主题 / 多标签页 / 菜单搜索 / 锁屏 / 全屏）、系统监控（在线用户 / 登录与操作日志 / 缓存监控 / 服务监控 / 定时任务 / 调度日志）、文件上传与 Excel 导入导出，可直接作为中后台项目的起点。
 
 ---
 
@@ -32,7 +32,7 @@
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
 | 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
-| 其他 | nestjs-cls（请求上下文）、nestjs-pino、@nestjs/throttler、excelts、hash-wasm、@napi-rs/canvas |
+| 其他 | nestjs-cls（请求上下文）、nestjs-pino、@nestjs/throttler、documonster、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
 
@@ -232,7 +232,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 ### 7. 表格与导出
 
-`nestjs-modules/excel` 基于 excelts + class-transformer：DTO 类用 `@ExcelFile` / `@ExcelColumn` 声明文件与列，导出按字段顺序流式写出（`@Transform` 处理枚举标签），导入按列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
+`nestjs-modules/excel` 基于 documonster + class-transformer：DTO 类用 `@ExcelFile` / `@ExcelColumn` 声明文件与列，导出按字段顺序流式写出（`@Transform` 处理枚举标签），导入按列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
 ---
 

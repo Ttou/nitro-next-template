@@ -6,6 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 import { ViteEjsPlugin } from 'vite-plugin-ejs'
 import { VitePluginNode } from 'vite-plugin-node'
+import { restoreViteDev, swaggerBrowserShim } from './build-plugins'
 
 /** 开发期交给 Nest 的路径，其余请求继续走 Vite 前端 */
 const SERVER_PATH = /^\/(?:api|openapi-json)(?:\/|$)/
@@ -49,18 +50,7 @@ function createNodePlugins(): PluginOption[] {
       exportName: 'viteNodeApp',
       tsCompiler: 'vite',
     }),
-    {
-      // 插件默认关闭 HMR 与依赖预构建，且把 build input 设为服务端入口；
-      // 这里恢复前端开发：只从 index.html 预构建依赖，避免扫描到服务端模块。
-      name: 'restore-vite-dev',
-      config: () => ({
-        server: { hmr: true },
-        optimizeDeps: {
-          noDiscovery: false,
-          entries: ['index.html'],
-        },
-      }),
-    },
+    restoreViteDev(),
   ]
 }
 
@@ -68,18 +58,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.')
   const dirname = import.meta.dirname
   const plugins: PluginOption[] = [
-    {
-      // 浏览器端只需 ApiProperty 的字段元数据，替换成轻量实现，避免把 Nest 打进前端包
-      name: 'swagger-browser-shim',
-      enforce: 'pre',
-      applyToEnvironment: environment => environment.name === 'client',
-      resolveId(id) {
-        if (id === '@nestjs/swagger') {
-          return resolve(dirname, 'web/shims/swagger.ts')
-        }
-        return undefined
-      },
-    },
+    // 浏览器端只需 ApiProperty 的字段元数据，替换成轻量实现，避免把 Nest 打进前端包
+    swaggerBrowserShim(),
     vue(),
     ViteEjsPlugin({
       title: env.VITE_APP_TITLE,

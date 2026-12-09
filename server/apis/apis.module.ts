@@ -7,7 +7,7 @@ import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
-import { MonitorCacheModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
+import { MonitorCacheModule, MonitorJobLogModule, MonitorJobModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
   SystemConfigModule,
@@ -38,6 +38,8 @@ import { TelemetryModule } from './telemetry'
     MonitorLoginLogModule,
     MonitorOperLogModule,
     MonitorServerModule,
+    MonitorJobModule,
+    MonitorJobLogModule,
     StorageModule,
     TelemetryModule,
     SystemConfigModule,
@@ -97,6 +99,14 @@ import { TelemetryModule } from './telemetry'
               {
                 path: 'server',
                 module: MonitorServerModule,
+              },
+              {
+                path: 'job',
+                module: MonitorJobModule,
+              },
+              {
+                path: 'job-log',
+                module: MonitorJobLogModule,
               },
             ],
           },

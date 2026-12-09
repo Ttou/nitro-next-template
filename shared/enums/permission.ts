@@ -25,6 +25,8 @@ export const PermissionEnum = Enum({
   MONITOR_OPER_LOG: { label: '操作日志', value: 'sys.menu.monitor.operLog' },
   MONITOR_CACHE: { label: '缓存监控', value: 'sys.menu.monitor.cache' },
   MONITOR_SERVER: { label: '服务监控', value: 'sys.menu.monitor.server' },
+  MONITOR_JOB: { label: '定时任务', value: 'sys.menu.monitor.job' },
+  MONITOR_JOB_LOG: { label: '调度日志', value: 'sys.menu.monitor.jobLog' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
   SYSTEM_USER_CREATE: { label: '用户新增', value: 'sys.menu.system.user.create' },
@@ -122,6 +124,15 @@ export const PermissionEnum = Enum({
   MONITOR_CACHE_FIND_BY_KEY: { label: '缓存监控详情', value: 'sys.menu.monitor.cache.findByKey' },
   MONITOR_CACHE_REMOVE: { label: '删除缓存', value: 'sys.menu.monitor.cache.remove' },
   MONITOR_CACHE_CLEAR: { label: '清空缓存', value: 'sys.menu.monitor.cache.clear' },
+  MONITOR_JOB_FIND_PAGE: { label: '定时任务分页', value: 'sys.menu.monitor.job.findPage' },
+  MONITOR_JOB_CREATE: { label: '定时任务新增', value: 'sys.menu.monitor.job.create' },
+  MONITOR_JOB_UPDATE: { label: '定时任务编辑', value: 'sys.menu.monitor.job.update' },
+  MONITOR_JOB_REMOVE: { label: '定时任务删除', value: 'sys.menu.monitor.job.remove' },
+  MONITOR_JOB_TOGGLE_AVAILABLE: { label: '定时任务启停', value: 'sys.menu.monitor.job.toggleAvailable' },
+  MONITOR_JOB_RUN: { label: '定时任务执行', value: 'sys.menu.monitor.job.run' },
+  MONITOR_JOB_LOG_FIND_PAGE: { label: '调度日志分页', value: 'sys.menu.monitor.jobLog.findPage' },
+  MONITOR_JOB_LOG_REMOVE: { label: '调度日志删除', value: 'sys.menu.monitor.jobLog.remove' },
+  MONITOR_JOB_LOG_CLEAR: { label: '调度日志清空', value: 'sys.menu.monitor.jobLog.clear' },
 } as const)
 
 export const PermissionEnumMap = PermissionEnum.toMap({ keySelector: 'key', valueSelector: 'value' })

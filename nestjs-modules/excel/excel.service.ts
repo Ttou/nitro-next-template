@@ -3,16 +3,16 @@ import type { ClassConstructor } from 'class-transformer'
 import type { Readable } from 'node:stream'
 import type { ExcelModuleOptions, IExcelFileOptions } from './excel.interface'
 import { PassThrough } from 'node:stream'
-import { WorkbookReader, WorkbookWriter } from '@cj-tech-master/excelts'
 import { Inject, Injectable, Logger, StreamableFile } from '@nestjs/common'
 import { instanceToPlain } from 'class-transformer'
+import { Stream, Workbook } from 'documonster/excel'
 import { isFunction } from 'es-toolkit'
 import { defaultOptions } from './excel.constant'
 import { EXCEL_COLUMN_EXPOSE, EXCEL_COLUMN_METADATA, EXCEL_FILE_METADATA } from './excel.decorator'
 import { MODULE_OPTIONS_TOKEN } from './excel.module-define'
 
 /**
- * 表格服务：基于 excelts 流式读写 xlsx。
+ * 表格服务：基于 documonster 流式读写 xlsx。
  *
  * 列顺序与表头由 DTO 类上的 `@ExcelColumn` 决定，
  * 导出时通过 class-transformer 的 `excel:column:expose` 分组只序列化表格列。
@@ -35,7 +35,7 @@ export class ExcelService {
    * 空单元格同样要能落到对象上，缺失值与业务规则交由调用方判断
    */
   async importFile<T>(cls: ClassConstructor<T>, fileStream: Readable): Promise<T[]> {
-    const workbookReader = new WorkbookReader(fileStream, {
+    const workbookReader = new Stream.WorkbookReader(fileStream, {
       sharedStrings: 'cache',
       hyperlinks: 'ignore',
       styles: 'ignore',
@@ -56,7 +56,7 @@ export class ExcelService {
         const obj: Record<string, any> = {}
 
         keys.forEach((key, index) => {
-          obj[key] = row.getCell(index + 1).value
+          obj[key] = Stream.getCellValue(Stream.getRowCell(row, index + 1))
         })
 
         // instanceToPlain 只返回普通对象，构造出来的实例已由 cls 保证形状
@@ -89,13 +89,13 @@ export class ExcelService {
   }
 
   private async createWorkbook(stream: PassThrough, cls: ClassConstructor<any>, data: any[]) {
-    const wb = new WorkbookWriter({
+    const wb = new Stream.WorkbookWriter({
       stream,
       useSharedStrings: true,
       useStyles: false,
     })
     const { fileName, sheetName, sheetOptions } = this.getFileOptions(cls)
-    const ws = wb.addWorksheet(sheetName || this.defaultSheetName!, sheetOptions)
+    const ws = Workbook.addWorksheet(wb, sheetName || this.defaultSheetName!, sheetOptions)
     const columns = this.getColumns(cls)
     const rows = this.getRows(cls, data)
 
@@ -108,7 +108,7 @@ export class ExcelService {
     this.logger.debug(`${fileName} 开始写入大文件流`)
 
     for (let i = 0; i < TOTAL_ROWS; i++) {
-      ws.addRow(rows[i]).commit() // 立即提交该行
+      Stream.commitRow(ws.addRow(rows[i])) // 立即提交该行
 
       // 每批数据处理后让出事件循环
       if (i % BATCH_SIZE === 0) {

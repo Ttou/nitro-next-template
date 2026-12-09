@@ -1,4 +1,6 @@
 export * from './cache'
+export * from './job'
+export * from './job-log'
 export * from './login-log'
 export * from './online'
 export * from './oper-log'

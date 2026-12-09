@@ -1,5 +1,5 @@
-import type { AddWorksheetOptions, Column } from '@cj-tech-master/excelts'
 import type { ConfigurableModuleOptionsFactory } from '@nestjs/common'
+import type { AddWorksheetOptions, ColumnDefn } from 'documonster/excel'
 
 /**
  * 表格模块的配置、文件与列定义类型。
@@ -26,7 +26,7 @@ export interface IExcelFileOptions {
 /**
  * 表格列配置
  */
-export type IExcelColumnOptions = Column['defn']
+export type IExcelColumnOptions = ColumnDefn
 
 export interface ExcelModuleOptions {
   /**
