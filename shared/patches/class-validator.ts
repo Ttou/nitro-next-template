@@ -2,7 +2,7 @@ import type { MetadataStorage } from 'class-validator'
 import { getMetadataStorage } from 'class-validator'
 
 /**
- * class-validator 性能补丁（导入即生效）。
+ * class-validator 性能补丁（调用后生效）。
  *
  * 每次 `validate` 都会调用 `getTargetValidationMetadatas` 遍历全部注册元数据并扫描继承链，
  * 再由 `groupByPropertyName` 重复分组；这两步结果在装饰器注册完成后不再变化。
@@ -15,9 +15,14 @@ type GroupedMetadatas = ReturnType<MetadataStorage['groupByPropertyName']>
 /** Symbol.for 保证开发期模块热重载后不会重复包裹同一个元数据仓库 */
 const PATCHED = Symbol.for('nitro-next:class-validator-patched')
 
-const storage = getMetadataStorage() as MetadataStorage & Record<symbol, unknown>
-
-if (!storage[PATCHED]) {
+/**
+ * 包裹 class-validator 的元数据仓库；重复调用不会重复包裹。
+ */
+export function patchClassValidator() {
+  const storage = getMetadataStorage() as MetadataStorage & Record<symbol, unknown>
+  if (storage[PATCHED]) {
+    return
+  }
   storage[PATCHED] = true
 
   let targetMetadatasCache = new Map<unknown, Map<string, ValidationMetadata[]>>()
