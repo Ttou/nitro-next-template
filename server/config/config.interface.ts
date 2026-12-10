@@ -65,6 +65,20 @@ export interface IRateLimitConfig {
 }
 
 /**
+ * 日志自动清理配置
+ *
+ * 按保留天数清理登录日志与操作日志，避免日志表无限增长。
+ */
+export interface ILogRetentionConfig {
+  /** 是否注册定时任务 */
+  enabled: boolean
+  /** 执行间隔，vercel/ms 格式，如 `1d`、`12h` */
+  every: StringValue
+  /** 保留天数：早于该时间的日志会被删除 */
+  retentionDays: number
+}
+
+/**
  * 邮件服务配置
  *
  * 传输方式、发件人、站点地址与模板目录全部由 Nacos 提供。
@@ -102,6 +116,7 @@ export interface IConfig {
   'mikro-orm': MikroOrmModuleOptions
   'redis': RedisModuleOptions
   'rate-limit': IRateLimitConfig
+  'log-retention': ILogRetentionConfig
   'storage': StorageModuleOptions
   'storage-cleanup': IStorageCleanupConfig
   'xlt-token': XltTokenModuleOptions

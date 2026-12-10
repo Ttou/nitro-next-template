@@ -13,6 +13,8 @@ export const QueueNameEnum = Enum({
   MAIL: 'mail',
   /** 操作日志 */
   OPER_LOG: 'oper_log',
+  /** 日志自动清理 */
+  LOG_RETENTION: 'log_retention',
   /** 存储孤儿文件清理 */
   STORAGE_ORPHAN: 'storage_orphan',
 } as const)

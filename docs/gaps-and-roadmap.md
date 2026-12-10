@@ -9,7 +9,7 @@
 
 剩余缺口按优先级分为三档：
 
-- **P0（上生产前必须补齐）**：自动化测试、CI、提交守卫、健康检查、日志保留策略
+- **P0（上生产前必须补齐）**：自动化测试、CI、提交守卫、健康检查
 - **P1（能力补强）**：短信通道、Nacos 配置热更新、数据备份与恢复
 - **P2（按需扩展）**：代码生成器、文件在线预览、MFA / SSO、第三方消息渠道、WebSocket、多租户、i18n、工作流、K8s 清单、第三方错误上报
 
@@ -20,6 +20,14 @@
 - 接口：`server/apis/monitor/job/job.controller.ts`（分页、创建、更新、启停、手动执行、处理器选项）
 - 调度：`server/modules/queues/job.scheduler.ts`（BullMQ + cron，数据库为准、重启对齐）
 - 日志：`server/apis/monitor/job-log/` 与前端 `web/views/biz/monitor/job`、`web/views/biz/monitor/job-log`
+
+## 已补齐：日志自动清理
+
+登录日志与操作日志已支持按保留天数自动清理，不再列为缺口：
+
+- 配置：Nacos `log-retention`（`enabled` / `every` / `retentionDays`）
+- 调度：`server/modules/queues/log-retention.scheduler.ts`（BullMQ Job Scheduler，多实例不叠加）
+- 执行：`server/modules/queues/log-retention.service.ts` 按 `operateTime` 删除过期日志
 
 ## 缺口明细
 
@@ -36,7 +44,6 @@
 | 缺口 | 现状与依据 | 建议 |
 | --- | --- | --- |
 | 健康检查 | `server/apis/health` 为空目录，全仓无 `/health`、`healthz`、readiness / liveness 实现 | 增加健康检查接口，覆盖进程、MySQL、Redis、S3 依赖，供容器与负载均衡探活 |
-| 日志保留策略 | 登录日志、操作日志仅支持手动删除 / 清空 | 增加按保留天数清理的定时任务（复用现有 BullMQ 调度能力） |
 
 ### P1：能力补强
 
@@ -64,7 +71,7 @@
 ## 建议实施顺序
 
 1. **测试 + CI + 提交守卫**：`lint` / `typecheck` / `build` 已就绪，接入成本最低、收益最大。
-2. **健康检查 + 日志保留策略**：部署生产环境前的必备项。
+2. **健康检查**：部署生产环境前的必备项。
 3. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
 4. **Nacos 配置监听**：让配置中心支持不重启生效。
 5. **代码生成器**：减少后续业务模块的重复四层代码。
@@ -73,7 +80,6 @@
 
 - 健康检查目录为空：`server/apis/health/`
 - Nacos 仅启动加载：`nestjs-modules/nacos/nacos.config.service.ts`
-- 日志清理仅手动：`server/apis/monitor/login-log/`、`server/apis/monitor/oper-log/`
 - 文件预览：`web/views/biz/system/storage/index.vue`
 - 定时任务实现：`server/apis/monitor/job/`、`server/modules/queues/job.scheduler.ts`
 - 定时任务前端：`web/views/biz/monitor/job/`、`web/views/biz/monitor/job-log/`

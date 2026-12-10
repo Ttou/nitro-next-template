@@ -174,6 +174,15 @@ function createRateLimitConfig(raw: IRuntimeConfig['rate-limit']): IConfig['rate
   }
 }
 
+/** 日志自动清理配置 */
+function createLogRetentionConfig(raw: IRuntimeConfig['log-retention']): IConfig['log-retention'] {
+  return {
+    enabled: raw.enabled,
+    every: raw.every as StringValue,
+    retentionDays: raw.retentionDays,
+  }
+}
+
 /**
  * 邮件服务配置
  *
@@ -436,6 +445,7 @@ export function createConfiguration(runtime: IRuntimeConfig): IConfig {
       }))
       .run(),
     'rate-limit': createRateLimitConfig(runtime['rate-limit']),
+    'log-retention': createLogRetentionConfig(runtime['log-retention']),
     'mail': createMailConfig(runtime.mail),
     'mikro-orm': {
       driver: MySqlDriver,

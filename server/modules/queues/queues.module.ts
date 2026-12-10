@@ -5,6 +5,9 @@ import { JobRunLogService } from './job-log.service'
 import { JobProcessor } from './job.processor'
 import { JobSchedulerService } from './job.scheduler'
 import { JobTaskService } from './job.tasks'
+import { LogRetentionProcessor } from './log-retention.processor'
+import { LogRetentionScheduler } from './log-retention.scheduler'
+import { LogRetentionService } from './log-retention.service'
 import { LoginLogProcessor } from './login-log.processor'
 import { MailProcessor } from './mail.processor'
 import { OperLogProcessor } from './oper-log.processor'
@@ -31,6 +34,9 @@ export const QueuesModule: DynamicModule = {
     JobSchedulerService,
     JobTaskService,
     LoginLogProcessor,
+    LogRetentionProcessor,
+    LogRetentionScheduler,
+    LogRetentionService,
     MailProcessor,
     OperLogProcessor,
     StorageOrphanProcessor,

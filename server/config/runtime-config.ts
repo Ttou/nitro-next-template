@@ -79,6 +79,14 @@ export interface IRuntimeRateLimitConfig {
   windowSeconds: number
 }
 
+/** 日志自动清理配置：按保留天数清理登录日志与操作日志 */
+export interface IRuntimeLogRetentionConfig {
+  enabled: boolean
+  /** 执行间隔，vercel/ms 格式，如 `1d`、`12h` */
+  every: string
+  retentionDays: number
+}
+
 /** 配置中心托管的应用运行时配置 */
 export interface IRuntimeConfig {
   'appName': string
@@ -90,6 +98,7 @@ export interface IRuntimeConfig {
   }
   'storage-cleanup': IRuntimeStorageCleanupConfig
   'rate-limit': IRuntimeRateLimitConfig
+  'log-retention': IRuntimeLogRetentionConfig
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -106,6 +115,7 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
   const s3 = value.storage?.s3
   const cleanup = value['storage-cleanup']
   const rateLimit = value['rate-limit']
+  const logRetention = value['log-retention']
 
   if (!isNonEmptyString(value.appName)) {
     missing.push('appName')
@@ -190,6 +200,19 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
   }
   if (!Number.isInteger(rateLimit?.windowSeconds) || (rateLimit?.windowSeconds ?? 0) <= 0) {
     missing.push('rate-limit.windowSeconds')
+  }
+
+  if (typeof logRetention?.enabled !== 'boolean') {
+    missing.push('log-retention.enabled')
+  }
+  if (!isNonEmptyString(logRetention?.every)) {
+    missing.push('log-retention.every')
+  }
+  if (
+    !Number.isInteger(logRetention?.retentionDays)
+    || (logRetention?.retentionDays ?? 0) <= 0
+  ) {
+    missing.push('log-retention.retentionDays')
   }
 
   if (missing.length > 0) {

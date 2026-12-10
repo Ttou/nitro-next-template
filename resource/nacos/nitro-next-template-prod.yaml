@@ -46,3 +46,8 @@ storage-cleanup:
 rate-limit:
   limit: 120
   windowSeconds: 60
+# 登录日志 / 操作日志按保留天数自动清理
+log-retention:
+  enabled: true
+  every: 1d
+  retentionDays: 90
