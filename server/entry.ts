@@ -5,9 +5,14 @@
  * 否则启动期日志与首个请求拿不到可用的 trace 上下文。
  */
 import type { NestNodeApplication } from '@nestjs/platform-node'
+// 性能补丁：包裹校验/转换的元数据仓库（导入即生效）
+import { patchClassTransformer } from '~shared/patches/class-transformer'
 import { APP_ENV, AppEnvEnum } from './constants'
 import { bootstrap } from './main'
+import '~shared/patches/class-validator'
 import './telemetry/telemetry'
+
+await patchClassTransformer()
 
 let appPromise: Promise<NestNodeApplication> | undefined
 
