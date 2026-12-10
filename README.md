@@ -16,6 +16,7 @@
 | UI | Element Plus、PlusProComponents（`plus-page` / `plus-form` / `plus-dialog` 驱动 CRUD） |
 | 请求 | Alova 3 + `alova/fetch`，接口类型由 OpenAPI 自动生成 |
 | 图标 | Iconify（`@iconify-json/ep`） |
+| 文件预览 | `@file-viewer/vue3` + `preset-office` / `preset-lite`（浏览器端渲染 PDF / Office / 文本 / 图片 / 音视频） |
 | 工具 | VueUse、vue-advanced-cropper、es-toolkit、dayjs、ufo、class-validator |
 | 构建 | Vite 8 + Rolldown、EJS 模板注入、View Transition、暗色主题 |
 
@@ -32,6 +33,7 @@
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
 | 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
+| 健康检查 | `@nestjs/terminus`（liveness / readiness 探针，自带逐项耗时与 503 语义） |
 | 其他 | nestjs-cls（请求上下文）、nestjs-pino、@nestjs/throttler、documonster、hash-wasm、@napi-rs/canvas |
 
 ### 工程化
@@ -82,7 +84,7 @@ flowchart LR
 - **`server/`** — NestJS 应用，按「控制器 → 服务 → ORM」组织，统一挂在 `/api` 前缀下。
 - **`shared/`** — 前后端共享层：枚举（`enum-plus`）、DTO 类与工具函数。DTO 使用 class-validator / class-transformer 装饰器，同一份类既用于服务端校验与 OpenAPI 文档，也用于前端表单规则；`for-db` 的响应 DTO 通过 `EntityDtoInstance` 约束与 `~db` 实体字段保持一致。导入导出表不在这一层，见 `server/apis/**/*.excel.ts`。
 - **`db/`** — MikroORM 实体（装饰器风格）、版本化迁移（`migrations/`）与 Seeder，供服务端和 `scripts/*` 共用。
-- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心后由 `ConfigService` 提供全局配置访问。
+- **`nestjs-modules/`** — 自研可复用模块：`cache`、`captcha`、`excel`、`hash`、`alova`、`redis`、`nacos`；除 `nacos` 外均通过 `registerAsync` 注入配置，`redis` 基于 ioredis 提供统一连接，`nacos` 在启动阶段读取配置中心并提供变更订阅，由 `ConfigService` 提供全局配置访问。
 - **`scripts/`** — 开发脚本：带环境的 dev 启动、密钥生成、数据库迁移、初始化与种子数据。
 
 ### 一次请求的完整链路
@@ -260,19 +262,20 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 服务监控 | 服务器（主机 / 系统 / CPU / 负载 / 内存）、进程（内存 / 运行时长）、Redis（客户端 / 内存 / 命中率）、MySQL（连接 / 查询 / 缓冲池 / 数据量）实时指标，手动刷新 |
 | 定时任务 | 任务分页、增改、启停、手动执行与处理器选项，cron 表达式校验与下次执行时间；BullMQ 调度（数据库为准、重启对齐），执行日志分页与详情 |
 | 文件存储 | 小文件单文件直传与分片直传 / 断点续传（预签名地址直写 S3，最大 1 GB）、内容哈希秒传、图片压缩（JPEG / PNG / WebP / AVIF / HEIC）、服务端裁剪、头像裁剪、公开/私有访问、私有文件签名地址；业务分类（头像 / 图片 / 文档 / 附件） |
-| 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、图片缩略图、在线预览、强制下载、分片直传、删除（记录与存储对象一并清理） |
+| 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、图片缩略图、弹窗内在线预览（`@file-viewer/vue3`，PDF / Office / 文本 / 图片 / 音视频，含缩放与搜索）、强制下载、分片直传、删除（记录与存储对象一并清理） |
 | 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛展示未读数并支持单条 / 全部已读，消息中心按全部 / 未读 / 已读筛选，SSE 实时刷新 |
 | 消息中心 | 面向所有用户的收件箱：公告分页、未读角标、点击自动已读、全部已读、详情预览 |
 | 邮件服务 | 开发环境日志传输、生产 SMTP；`FileTemplateEngine` 文件模板；BullMQ 异步发送与重试；发送日志（收件人 / 模板 / 状态 / 尝试次数 / Message-ID / 失败原因）；管理端测试发送与模板预览 |
 | 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话、接口限流 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
+| 健康检查 | 基于 `@nestjs/terminus` 的存活 `/api/health/live` 与就绪 `/api/health` 探针：就绪检查并行探测 MySQL / Redis / 对象存储，逐项返回 status 与耗时，任一项 down 时返回 503；免登录、免限流 |
 | 系统运维 | 全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
 ---
 
 ## 已知缺口与规划
 
-以下能力尚未实现或实现不完整，每条标注判定依据，便于二次开发时快速定位。定时任务管理与日志自动清理已实现（见功能清单），不再列为缺口。完整清单与优先级见 [功能缺口与规划](docs/gaps-and-roadmap.md)。
+以下能力尚未实现或实现不完整，每条标注判定依据，便于二次开发时快速定位。定时任务管理、日志自动清理、配置热更新（部分配置）、健康检查与文件在线预览已实现（见功能清单），不再列为缺口。完整清单与优先级见 [功能缺口与规划](docs/gaps-and-roadmap.md)。
 
 ### 功能缺口
 
@@ -280,10 +283,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | --- | --- |
 | 短信通道 | 已接入邮件通道（含忘记密码），短信验证码 / 通知尚未接入，验证码仅支持图形一种 |
 | 代码生成器 | 新增业务模块需手写 entity → DTO → API → 页面四层，无脚本化生成 |
-| 健康检查 | `server/apis/health` 为空目录，全仓无 `/health`、readiness / liveness 实现，容器与负载均衡无法探活 |
 | 数据备份与恢复 | 无数据库备份 / 恢复脚本或调度任务 |
-| 配置热更新 | Nacos 模块仅在启动时 `load()` 一次，没有 `addListener` 等变更监听，修改配置需重启 |
-| 文件在线预览 | 文件管理页的“预览”是换取签名地址后在新标签页打开，没有 PDF / Office 内置预览 |
 
 ### 架构与按需能力
 
@@ -293,7 +293,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 工作流 / 审批引擎未实现；是否需要纳入模板范围取决于业务目标。
 - 部署形态只有 `Dockerfile` 与仅含基础设施的 `docker-compose.yml`，没有 Kubernetes / Helm 清单。
 - 未接入 Sentry 等第三方错误上报：服务端与前端错误统一写入自建 OpenObserve，暂无外部告警通道。
-- 文件能力：小文件单文件直传与分片直传均走预签名地址，应用只负责创建 / 合并 / 中止任务与登记；秒传按同用户内容哈希复用，跨用户不共享对象。AVIF / HEIC 压缩取决于运行时解码支持，失败时保留原文件；图片裁剪同时提供浏览器端（头像）与服务端接口。
+- 文件能力：小文件单文件直传与分片直传均走预签名地址，应用只负责创建 / 合并 / 中止任务与登记；秒传按同用户内容哈希复用，跨用户不共享对象。AVIF / HEIC 压缩取决于运行时解码支持，失败时保留原文件；图片裁剪同时提供浏览器端（头像）与服务端接口。预览在浏览器内完成：`@file-viewer/vue3` 装配 `preset-office`（PDF / Word / Excel / PPT / OFD）与 `preset-lite`（文本 / Markdown / 代码 / 图片 / 音视频），不做服务端转码，因此不支持格式会直接提示。
 
 ### 工程化缺口
 
@@ -306,10 +306,8 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 ### 建议补齐顺序
 
 1. **测试 + CI + 提交守卫**：`lint` / `typecheck` / `build` 已就绪，接入成本最低、收益最大。
-2. **健康检查**：部署生产环境前的必备项。
-3. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
-4. **Nacos 配置监听**：让配置中心支持不重启生效。
-5. **代码生成器**：减少后续业务模块的重复四层代码。
+2. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
+3. **代码生成器**：减少后续业务模块的重复四层代码。
 
 ---
 
@@ -345,6 +343,8 @@ pnpm dev
 ```
 
 > 应用配置（MySQL / Redis / 邮件 / 存储）全部从 rnacos 读取，`pnpm dev` 前需确保 rnacos 已启动且已执行过 `pnpm nacos:seed`。
+>
+> 配置中心已支持变更监听：`log-retention`、`storage-cleanup` 修改后即时生效（对应 BullMQ 调度器会自动重新对齐）；数据库、Redis、存储、邮件、限流等配置在模块初始化时消费，变更后需重启。
 
 默认账号：`admin / 123456`（初始密码来自 `db/seeders/sys-config.seeder.ts` 的 `sys.user.initPassword`）。
 
@@ -354,6 +354,7 @@ pnpm dev
 | --- | --- |
 | `http://localhost:3000` | 前端页面 |
 | `http://localhost:3000/api/*` | 业务接口 |
+| `http://localhost:3000/api/health` | 就绪检查（MySQL / Redis / 对象存储，异常返回 503）；`/api/health/live` 为存活检查 |
 | `http://localhost:3000/openapi-json` | OpenAPI JSON（仅输出 JSON，不挂载 Swagger UI；接口生成源） |
 | `http://localhost:9001` | RustFS 控制台 |
 | `http://localhost:5080` | OpenObserve 控制台（默认 `admin@example.com` / `Complexpass#123`） |

@@ -7,17 +7,21 @@ import { NACOS_OPTIONS } from './nacos.constant'
 import { NacosConfigError } from './nacos.error'
 import { parseNacosConfig } from './nacos.parser'
 
+/** 配置变更监听：回调收到解析后的完整配置 */
+export type NacosConfigChangeListener = (config: Record<string, unknown>) => void
+
 /**
  * Nacos 配置服务。
  *
- * 启动阶段一次性拉取 YAML 配置并保存原始对象快照，不订阅变更；
- * `load()` 幂等，已加载时复用同一个 Promise，退出时关闭 Nacos 客户端。
+ * 启动阶段一次性拉取 YAML 配置并保存原始对象快照；`load()` 幂等，已加载时复用同一个 Promise。
+ * 需要热更新的调用方通过 `watch()` 订阅变更，退出时统一退订并关闭 Nacos 客户端。
  */
 @Injectable()
 export class NacosConfigService implements OnModuleDestroy {
   private config?: Record<string, unknown>
   private handle?: INacosClientHandle
   private loading?: Promise<Record<string, unknown>>
+  private readonly listeners = new Map<NacosConfigChangeListener, (content: string) => void>()
 
   constructor(
     @Inject(NACOS_OPTIONS) private readonly options: NacosModuleOptions,
@@ -48,8 +52,48 @@ export class NacosConfigService implements OnModuleDestroy {
     return this.getConfig()[key]
   }
 
+  /**
+   * 订阅配置变更：长轮询由 SDK 负责，回调收到解析后的完整配置。
+   *
+   * 解析失败时保留旧快照并记录错误，避免一次错误发布导致应用崩溃；
+   * 同一监听函数重复注册会被忽略。
+   */
+  watch(listener: NacosConfigChangeListener): void {
+    if (!this.handle) {
+      throw new NacosConfigError('Nacos 客户端尚未初始化')
+    }
+
+    if (this.listeners.has(listener)) {
+      return
+    }
+
+    const wrapped = (content: string) => {
+      try {
+        const config = parseNacosConfig(content)
+
+        this.config = config
+        listener(config)
+      }
+      catch (error) {
+        console.error('[config] 配置变更解析失败，保留旧配置', error)
+      }
+    }
+
+    this.handle.client.subscribe({ dataId: this.options.dataId, group: this.options.group }, wrapped)
+    this.listeners.set(listener, wrapped)
+  }
+
   onModuleDestroy(): void {
-    this.handle?.client.close()
+    const handle = this.handle
+
+    if (handle) {
+      for (const wrapped of this.listeners.values()) {
+        handle.client.unSubscribe({ dataId: this.options.dataId, group: this.options.group }, wrapped)
+      }
+      handle.client.close()
+    }
+
+    this.listeners.clear()
     this.handle = undefined
     this.config = undefined
     this.loading = undefined

@@ -1,8 +1,10 @@
 import type { IConfig } from './config.interface'
 import { Global, Module } from '@nestjs/common'
+import { Subject } from 'rxjs'
 import { NacosConfigService, NacosModule, resolveNacosConfigOptions } from '~nestjs-modules/nacos'
 import { APP_ENV } from '~server/constants'
-import { CONFIG } from './config.constant'
+import { ConfigReloader } from './config-reloader'
+import { CONFIG, CONFIG_CHANGES } from './config.constant'
 import { ConfigService } from './config.service'
 import { createConfiguration } from './configuration'
 import { assertRuntimeConfig } from './runtime-config'
@@ -27,8 +29,13 @@ import { assertRuntimeConfig } from './runtime-config'
       },
       inject: [NacosConfigService],
     },
+    {
+      provide: CONFIG_CHANGES,
+      useFactory: () => new Subject<IConfig>(),
+    },
     ConfigService,
+    ConfigReloader,
   ],
-  exports: [CONFIG, ConfigService],
+  exports: [CONFIG, CONFIG_CHANGES, ConfigService],
 })
 export class ConfigModule {}

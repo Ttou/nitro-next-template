@@ -7,6 +7,7 @@ import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
 import { DashboardModule } from './dashboard'
+import { HealthModule } from './health'
 import { MonitorCacheModule, MonitorJobLogModule, MonitorJobModule, MonitorLoginLogModule, MonitorOnlineModule, MonitorOperLogModule, MonitorServerModule } from './monitor'
 import { StorageModule } from './storage'
 import {
@@ -33,6 +34,7 @@ import { TelemetryModule } from './telemetry'
     CaptchaModule,
     CurrentUserModule,
     DashboardModule,
+    HealthModule,
     MonitorCacheModule,
     MonitorOnlineModule,
     MonitorLoginLogModule,
@@ -73,6 +75,10 @@ import { TelemetryModule } from './telemetry'
       {
         path: 'dashboard',
         module: DashboardModule,
+      },
+      {
+        path: 'health',
+        module: HealthModule,
       },
       {
         path: 'monitor',

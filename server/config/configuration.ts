@@ -184,6 +184,22 @@ function createLogRetentionConfig(raw: IRuntimeConfig['log-retention']): IConfig
 }
 
 /**
+ * 支持热更新的配置块。
+ *
+ * 这些配置由业务代码按次读取（每次执行时取最新值），因此可以在 Nacos 变更后直接替换；
+ * 数据库、Redis、存储、邮件、限流等配置在模块初始化时消费，变更后需重启生效。
+ */
+export const HOT_RELOADABLE_CONFIG_KEYS = ['log-retention', 'storage-cleanup'] as const
+
+export type HotReloadableConfigKey = typeof HOT_RELOADABLE_CONFIG_KEYS[number]
+
+/** 把可热更配置写入现有 CONFIG 对象（保留引用），按次读取的调用方立即生效 */
+export function applyHotReloadableConfig(target: IConfig, runtime: IRuntimeConfig): void {
+  target['log-retention'] = createLogRetentionConfig(runtime['log-retention'])
+  target['storage-cleanup'] = createStorageCleanupConfig(runtime['storage-cleanup'])
+}
+
+/**
  * 邮件服务配置
  *
  * 连接信息与站点地址全部由 Nacos 托管，代码不提供默认发件人或传输方式。

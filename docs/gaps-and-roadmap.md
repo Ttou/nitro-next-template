@@ -9,8 +9,8 @@
 
 剩余缺口按优先级分为三档：
 
-- **P0（上生产前必须补齐）**：自动化测试、CI、提交守卫、健康检查
-- **P1（能力补强）**：短信通道、Nacos 配置热更新、数据备份与恢复
+- **P0（上生产前必须补齐）**：自动化测试、CI、提交守卫
+- **P1（能力补强）**：短信通道、数据备份与恢复
 - **P2（按需扩展）**：代码生成器、文件在线预览、MFA / SSO、第三方消息渠道、WebSocket、多租户、i18n、工作流、K8s 清单、第三方错误上报
 
 ## 现状校正：定时任务已实现
@@ -29,6 +29,32 @@
 - 调度：`server/modules/queues/log-retention.scheduler.ts`（BullMQ Job Scheduler，多实例不叠加）
 - 执行：`server/modules/queues/log-retention.service.ts` 按 `operateTime` 删除过期日志
 
+## 已补齐：Nacos 配置热更新
+
+配置中心已支持变更监听，不再列为缺口：
+
+- 监听：`nestjs-modules/nacos/nacos.config.service.ts` 提供 `watch()`，SDK 负责长轮询与断线重连
+- 校验与应用：`server/config/config-reloader.ts` 校验失败时保留旧配置；只热更 `log-retention`、`storage-cleanup`
+- 调度器：两个 BullMQ 调度器订阅 `CONFIG_CHANGES`，配置变更后自动重新对齐排期
+- 需重启的配置：`appName`、`redis`、`mikro-orm`、`mail`、`storage`、`rate-limit`，变更时记录告警
+
+## 已补齐：健康检查
+
+进程存活与依赖可用性已可探活，不再列为缺口：
+
+- 接口：`server/apis/health/`，基于 `@nestjs/terminus`；`GET /api/health/live` 只反映进程可响应（liveness），`GET /api/health` 探测 MySQL / Redis / 对象存储（readiness）
+- 语义：任一项 down 时就绪接口返回 503，响应体按 terminus 约定分 `info` / `error` / `details`，附逐项 `responseTime` 与失败原因
+- 保护：标记 `@XltIgnore` / `@SkipThrottle`，探针不受鉴权与限流影响；内置指示器探 MySQL，Redis 与对象存储为自定义指示器，单项 3 秒超时
+
+## 已补齐：文件在线预览
+
+文件管理页已支持弹窗内在线预览，不再列为缺口：
+
+- 组件：`web/components/FilePreview/`，基于 `@file-viewer/vue3`，通过 `open({ url, name })` 打开
+- 渲染器：`@file-viewer/preset-office`（PDF / Word / Excel / PPT / OFD / OpenDocument）+ `@file-viewer/preset-lite`（文本 / Markdown / 代码 / 图片 / 音视频），`rendererMode: 'replace'`
+- 接入：`web/views/biz/system/storage/index.vue` 的「预览」改为先换取公开 / 签名地址再在弹窗渲染；主题跟随偏好设置的暗色开关，弹窗 `destroy-on-close` 保证卸载时释放 Worker
+- 边界：纯浏览器端渲染，不做服务端转码；装配之外的格式（如压缩包、CAD）会提示缺少对应 preset
+
 ## 缺口明细
 
 ### P0：工程化
@@ -39,18 +65,11 @@
 | CI | 无 `.github` / `.gitlab-ci.yml` | 提交后自动执行 `lint`、`typecheck`、`build:server`、`build:web`、测试 |
 | 提交守卫 | 无 `.husky`、lint-staged、commitlint | 提交前 lint-staged，commit-msg 校验 emoji 提交规范 |
 
-### P0：运维
-
-| 缺口 | 现状与依据 | 建议 |
-| --- | --- | --- |
-| 健康检查 | `server/apis/health` 为空目录，全仓无 `/health`、`healthz`、readiness / liveness 实现 | 增加健康检查接口，覆盖进程、MySQL、Redis、S3 依赖，供容器与负载均衡探活 |
-
 ### P1：能力补强
 
 | 缺口 | 现状与依据 | 建议 |
 | --- | --- | --- |
 | 短信通道 | 全仓无短信实现，验证码仅图形一种，忘记密码只有邮件 | 抽象通知通道接口，先接短信服务商，再复用验证码 / 忘记密码流程 |
-| 配置热更新 | Nacos 模块仅在启动时 `load()` 一次，无 `addListener` 等变更监听 | 增加配置监听与运行时刷新；明确哪些配置支持热更新 |
 | 数据备份与恢复 | 无数据库备份 / 恢复脚本或调度任务 | 提供备份脚本与定时任务，恢复流程写入部署文档 |
 
 ### P2：按需扩展
@@ -58,7 +77,6 @@
 | 缺口 | 现状与依据 | 建议 |
 | --- | --- | --- |
 | 代码生成器 | 新增模块需手写 entity → DTO → API → 页面四层 | 基于现有 DTO 单一数据源约定生成四层骨架 |
-| 文件在线预览 | 文件管理页“预览”为签名地址新标签页打开，无 PDF / Office 内置预览 | 前端引入预览组件，或后端增加转换服务 |
 | 安全增强 | 无 MFA / TOTP、OAuth2 / SSO；在线用户可强制下线，但无登录设备 / IP 白名单 | 按合规要求选择接入，优先 MFA 与异常登录提醒 |
 | 消息渠道 | 仅邮件与站内信，无短信、企业微信、钉钉、飞书通道 | 与短信通道共用通知抽象 |
 | 实时通信 | 无 `@nestjs/websockets` / Gateway，通知公告仅 SSE 推变更信号 | 需要双向通信时再引入 WebSocket |
@@ -71,15 +89,13 @@
 ## 建议实施顺序
 
 1. **测试 + CI + 提交守卫**：`lint` / `typecheck` / `build` 已就绪，接入成本最低、收益最大。
-2. **健康检查**：部署生产环境前的必备项。
-3. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
-4. **Nacos 配置监听**：让配置中心支持不重启生效。
-5. **代码生成器**：减少后续业务模块的重复四层代码。
+2. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
+3. **代码生成器**：减少后续业务模块的重复四层代码。
 
 ## 证据索引
 
-- 健康检查目录为空：`server/apis/health/`
-- Nacos 仅启动加载：`nestjs-modules/nacos/nacos.config.service.ts`
-- 文件预览：`web/views/biz/system/storage/index.vue`
+- 健康检查：`server/apis/health/`
+- 配置变更监听：`nestjs-modules/nacos/nacos.config.service.ts`、`server/config/config-reloader.ts`
+- 文件预览：`web/components/FilePreview/`、`web/views/biz/system/storage/index.vue`
 - 定时任务实现：`server/apis/monitor/job/`、`server/modules/queues/job.scheduler.ts`
 - 定时任务前端：`web/views/biz/monitor/job/`、`web/views/biz/monitor/job-log/`

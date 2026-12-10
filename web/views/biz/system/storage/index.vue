@@ -9,11 +9,13 @@ import { ElImage, ElMessage, ElMessageBox, ElNotification, ElTag } from 'element
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
+import { FilePreview } from '~web/components'
 import { hasPermission } from '~web/directives'
 import { useChunkUpload, usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
 
 const pageInstance = usePageInstance()
+const previewInstance = ref<InstanceType<typeof FilePreview>>()
 const selectedIds = ref<string[]>([])
 const fileInputRef = ref<HTMLInputElement>()
 const chunkDialogVisible = ref(false)
@@ -184,7 +186,7 @@ const pageProps = computed<PlusPageProps>(() => {
               type: 'primary',
             }),
             onClick({ row }) {
-              previewFile(row.id)
+              previewFile(row.id, row.originalName)
             },
           },
           {
@@ -244,14 +246,14 @@ const pageProps = computed<PlusPageProps>(() => {
   }
 })
 
-/** 预览文件：向后端换取短期可访问地址后在新标签页打开 */
-async function previewFile(id: string) {
+/** 预览文件：向后端换取可访问地址后在弹窗内直接渲染，不再跳转新标签页 */
+async function previewFile(id: string, name: string) {
   const { url } = await Apis.Storage.getFileUrl({
     pathParams: { id },
     params: { download: 'false' },
   })
 
-  window.open(url, '_blank', 'noopener')
+  previewInstance.value?.open({ url, name })
 }
 
 /** 下载文件：后端返回附件响应，交给浏览器直接落盘 */
@@ -368,6 +370,8 @@ async function cancelUpload() {
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.pdf,.zip,.docx,.xlsx"
       @change="handleFileChange"
     >
+
+    <FilePreview ref="previewInstance" />
 
     <el-dialog
       v-model="chunkDialogVisible"

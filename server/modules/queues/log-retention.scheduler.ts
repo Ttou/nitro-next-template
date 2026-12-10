@@ -1,9 +1,10 @@
-import type { OnApplicationBootstrap } from '@nestjs/common'
+import type { OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common'
 import type { Queue } from 'bullmq'
+import type { Subject, Subscription } from 'rxjs'
 import type { IConfig } from '~server/config'
 import { InjectQueue } from '@nestjs/bullmq'
-import { Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '~server/config'
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import { CONFIG_CHANGES, ConfigService } from '~server/config'
 import { parseMs } from '~shared/utils'
 import { QueueNameEnum } from './queues.constant'
 
@@ -18,17 +19,30 @@ const SCHEDULER_ID = 'log-retention-sweep'
  * 注册日志自动清理的定时任务
  *
  * 只在 log-retention.enabled=true 时注册；间隔取 log-retention.every。
+ * 订阅配置热更新后按新值重新对齐排期，无需重启。
  */
 @Injectable()
-export class LogRetentionScheduler implements OnApplicationBootstrap {
+export class LogRetentionScheduler implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(LogRetentionScheduler.name)
+  private subscription?: Subscription
 
   constructor(
     @InjectQueue(QueueNameEnum.LOG_RETENTION) private readonly queue: Queue,
     private readonly configService: ConfigService,
+    @Inject(CONFIG_CHANGES) private readonly changes: Subject<IConfig>,
   ) {}
 
   async onApplicationBootstrap() {
+    await this.sync()
+
+    this.subscription = this.changes.subscribe(() => void this.sync())
+  }
+
+  onModuleDestroy(): void {
+    this.subscription?.unsubscribe()
+  }
+
+  private async sync() {
     const { enabled, every, retentionDays } = this.configService
       .getOrThrow<IConfig['log-retention']>('log-retention')
 
