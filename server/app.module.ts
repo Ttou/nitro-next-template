@@ -6,6 +6,7 @@ import { StorageModule } from '@nestjs/storage'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { XltTokenModule } from '@xlt-token/nestjs'
 import { ClsModule } from 'nestjs-cls'
+import { OpenTelemetryModule } from 'nestjs-otel'
 import { LoggerModule } from 'nestjs-pino'
 import { AlovaModule } from '~nestjs-modules/alova'
 import { CacheModule } from '~nestjs-modules/cache'
@@ -41,6 +42,7 @@ import {
   QueuesModule,
 } from './modules'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
+import { telemetryConfig } from './telemetry/telemetry.config'
 
 /**
  * 应用根模块：装配配置、日志、Redis、ORM、存储等基础设施，
@@ -49,6 +51,12 @@ import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor
 @Module({
   imports: [
     ConfigModule,
+    // 主机指标与 Trace/Metric 服务由 nestjs-otel 统一提供，SDK provider 在入口处初始化
+    OpenTelemetryModule.forRoot({
+      metrics: {
+        hostMetrics: telemetryConfig.enabled,
+      },
+    }),
     ClsModule.forRootAsync(clsModuleAsyncOptions),
     LoggerModule.forRootAsync(loggerModuleAsyncOptions),
     RedisModule.registerAsync({

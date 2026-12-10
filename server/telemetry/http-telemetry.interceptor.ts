@@ -2,9 +2,10 @@ import type { CallHandler, ExecutionContext, NestInterceptor } from '@nestjs/com
 import type { Counter, Histogram } from '@opentelemetry/api'
 import type { Observable } from 'rxjs'
 import { Injectable } from '@nestjs/common'
-import { context, metrics, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
+import { context, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import { ATTR_HTTP_REQUEST_METHOD, ATTR_HTTP_RESPONSE_STATUS_CODE, ATTR_HTTP_ROUTE, ATTR_URL_PATH, ATTR_URL_SCHEME } from '@opentelemetry/semantic-conventions'
+import { MetricService, TraceService } from 'nestjs-otel'
 import { defer, finalize, tap } from 'rxjs'
 import { setRequestTraceContext } from './request-trace-context'
 
@@ -34,24 +35,6 @@ interface HttpResponseLike {
 interface HttpInstruments {
   duration: Histogram
   requests: Counter
-}
-
-let instruments: HttpInstruments | undefined
-
-function getInstruments(): HttpInstruments {
-  if (!instruments) {
-    const meter = metrics.getMeter('nitro-template-http')
-    instruments = {
-      duration: meter.createHistogram('http.server.request.duration', {
-        unit: 's',
-        description: 'HTTP 服务端请求耗时',
-      }),
-      requests: meter.createCounter('http.server.requests', {
-        description: 'HTTP 服务端请求总量，按状态码区分',
-      }),
-    }
-  }
-  return instruments
 }
 
 /** Express 在路由匹配后才挂载 req.route，取不到时用 unknown 控制维度基数 */
@@ -86,6 +69,27 @@ function resolveStatus(error: unknown, response: HttpResponseLike): number {
  */
 @Injectable()
 export class HttpTelemetryInterceptor implements NestInterceptor {
+  private instruments?: HttpInstruments
+
+  constructor(
+    private readonly traceService: TraceService,
+    private readonly metricService: MetricService,
+  ) {}
+
+  /** 首次请求时创建指标句柄，避免模块初始化早于全局 MeterProvider 注册 */
+  private getInstruments(): HttpInstruments {
+    this.instruments ??= {
+      duration: this.metricService.getHistogram('http.server.request.duration', {
+        unit: 's',
+        description: 'HTTP 服务端请求耗时',
+      }),
+      requests: this.metricService.getCounter('http.server.requests', {
+        description: 'HTTP 服务端请求总量，按状态码区分',
+      }),
+    }
+    return this.instruments
+  }
+
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (ctx.getType() !== 'http') {
       return next.handle()
@@ -114,7 +118,7 @@ export class HttpTelemetryInterceptor implements NestInterceptor {
       },
       keys: carrier => Object.keys(carrier),
     })
-    const span = trace.getTracer('nitro-template-http').startSpan(`${method} ${route}`, {
+    const span = this.traceService.getTracer().startSpan(`${method} ${route}`, {
       kind: SpanKind.SERVER,
       attributes: {
         [ATTR_HTTP_REQUEST_METHOD]: method,
@@ -157,7 +161,7 @@ export class HttpTelemetryInterceptor implements NestInterceptor {
         }
         span.end()
 
-        const { duration, requests } = getInstruments()
+        const { duration, requests } = this.getInstruments()
         requests.add(1, attributes)
         duration.record((performance.now() - start) / 1000, attributes)
       }),

@@ -3,7 +3,6 @@ import { context, metrics, trace } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
-import { HostMetrics } from '@opentelemetry/host-metrics'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
 import { BatchSpanProcessor, ParentBasedSampler, TraceIdRatioBasedSampler, TracerProvider } from '@opentelemetry/sdk-trace'
@@ -76,12 +75,6 @@ if (telemetryConfig.enabled && !state.tracerProvider) {
     ],
   })
   metrics.setGlobalMeterProvider(meterProvider)
-
-  // CPU/内存/网络等主机指标，挂在同一 MeterProvider 上随指标周期性导出
-  new HostMetrics({
-    meterProvider,
-    name: 'nitro-host-metrics',
-  }).start()
 
   state.tracerProvider = tracerProvider
   state.meterProvider = meterProvider
