@@ -1,7 +1,7 @@
 /**
  * 应用入口：创建 Nest 实例、挂载日志、按环境生成 OpenAPI 文档并启动。
  *
- * 同时导出 vite-plugin-node 约定的 `viteNodeApp`：开发期由 Vite 中间件按需启动，
+ * 同时导出 vite-plugin-node 约定的 `viteNodeApp`：开发期由 Vite 中间件在首个请求时初始化，
  * 生产产物则在模块加载后直接启动并监听端口。
  */
 import type { NestNodeApplication } from '@nestjs/platform-node'
@@ -36,6 +36,9 @@ export async function bootstrap(): Promise<NestNodeApplication> {
 
   // 关闭钩子会触发各模块的 onModuleDestroy（含 Nacos、Redis 客户端释放）
   app.enableShutdownHooks()
+
+  // 接口统一挂在 /api 下：Nest 只接管该前缀，其余请求在开发期回落到 Vite
+  app.setGlobalPrefix('api')
 
   // #region 日志配置
   const logger = app.get(NativeLogger)
@@ -74,7 +77,7 @@ let appPromise: Promise<NestNodeApplication> | undefined
 
 /**
  * vite-plugin-node 约定的导出：按需创建 Nest 应用。
- * 开发期只有 /api、/openapi-json 请求才会触发，避免首屏静态请求初始化整个服务端。
+ * 开发期由 Vite 中间件在首个请求时调用，生产产物由模块底部直接启动。
  */
 export const viteNodeApp = () => (appPromise ??= bootstrap())
 

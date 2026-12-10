@@ -8,21 +8,14 @@ import { ViteEjsPlugin } from 'vite-plugin-ejs'
 import { VitePluginNode } from 'vite-plugin-node'
 import { restoreViteDev, swaggerBrowserShim } from './build-plugins/index.ts'
 
-/** 开发期交给 Nest 的路径，其余请求继续走 Vite 前端 */
-const SERVER_PATH = /^\/(?:api|openapi-json)(?:\/|$)/
-
 /**
- * 开发期 Nest 适配器：只有 /api、/openapi-json 进入 Nest，
- * 静态资源与页面请求交回 Vite；文件变更后模块重新执行，旧应用在下次请求时关闭。
+ * 开发期 Nest 适配器：所有请求先交给 Nest 路由器，
+ * 未命中路由时 NodeAdapter 会调用 next()，页面与静态资源继续由 Vite 处理。
  */
 function createNestAdapter(): RequestAdapter {
   let previous: INestApplication | undefined
 
   return async ({ app, req, res, next }) => {
-    if (!SERVER_PATH.test(req.url ?? '')) {
-      return next()
-    }
-
     try {
       const nestApp = await (app as () => Promise<INestApplication>)()
       if (previous && previous !== nestApp) {
@@ -30,8 +23,8 @@ function createNestAdapter(): RequestAdapter {
       }
       previous = nestApp
       await nestApp.init()
-      // NodeAdapter 的请求入口，内部会把 req/res 转成自己的请求类型
-      nestApp.getHttpAdapter().getInstance().handle(req, res)
+      // NodeAdapter 的请求入口：未命中路由时回调 next，交给后续中间件
+      nestApp.getHttpAdapter().getInstance()(req, res, next)
     }
     catch (error) {
       // 服务端初始化失败不拖垮 Vite，只让接口返回 500，前端页面仍可调试

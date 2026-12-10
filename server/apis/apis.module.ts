@@ -1,5 +1,5 @@
 /**
- * 接口层聚合模块：注册全部业务模块，并通过 RouterModule 统一挂载 `/api` 路由前缀。
+ * 接口层聚合模块：注册全部业务模块，`/api` 前缀由 main.ts 的 setGlobalPrefix 统一添加。
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
@@ -59,134 +59,129 @@ import { TelemetryModule } from './telemetry'
     SystemImportTaskModule,
     RouterModule.register([
       {
-        path: 'api',
+        path: 'auth',
+        module: AuthModule,
+      },
+      {
+        path: 'captcha',
+        module: CaptchaModule,
+      },
+      {
+        path: 'current-user',
+        module: CurrentUserModule,
+      },
+      {
+        path: 'dashboard',
+        module: DashboardModule,
+      },
+      {
+        path: 'monitor',
         children: [
           {
-            path: 'auth',
-            module: AuthModule,
+            path: 'online',
+            module: MonitorOnlineModule,
           },
           {
-            path: 'captcha',
-            module: CaptchaModule,
+            path: 'login-log',
+            module: MonitorLoginLogModule,
           },
           {
-            path: 'current-user',
-            module: CurrentUserModule,
+            path: 'oper-log',
+            module: MonitorOperLogModule,
           },
           {
-            path: 'dashboard',
-            module: DashboardModule,
+            path: 'cache',
+            module: MonitorCacheModule,
           },
           {
-            path: 'monitor',
+            path: 'server',
+            module: MonitorServerModule,
+          },
+          {
+            path: 'job',
+            module: MonitorJobModule,
+          },
+          {
+            path: 'job-log',
+            module: MonitorJobLogModule,
+          },
+        ],
+      },
+      {
+        path: 'storage',
+        module: StorageModule,
+      },
+      {
+        path: 'telemetry',
+        module: TelemetryModule,
+      },
+      {
+        path: 'system',
+        children: [
+          {
+            path: 'config',
+            module: SystemConfigModule,
+          },
+          {
+            path: 'dept',
+            module: SystemDeptModule,
+          },
+          {
+            path: 'dict',
             children: [
               {
-                path: 'online',
-                module: MonitorOnlineModule,
+                path: 'type',
+                module: SystemDictTypeModule,
               },
               {
-                path: 'login-log',
-                module: MonitorLoginLogModule,
-              },
-              {
-                path: 'oper-log',
-                module: MonitorOperLogModule,
-              },
-              {
-                path: 'cache',
-                module: MonitorCacheModule,
-              },
-              {
-                path: 'server',
-                module: MonitorServerModule,
-              },
-              {
-                path: 'job',
-                module: MonitorJobModule,
-              },
-              {
-                path: 'job-log',
-                module: MonitorJobLogModule,
+                path: 'data',
+                module: SystemDictDataModule,
               },
             ],
           },
           {
-            path: 'storage',
-            module: StorageModule,
+            path: 'import-task',
+            module: SystemImportTaskModule,
           },
           {
-            path: 'telemetry',
-            module: TelemetryModule,
+            path: 'mail',
+            module: SystemMailModule,
           },
           {
-            path: 'system',
+            path: 'menu',
+            module: SystemMenuModule,
+          },
+          {
+            path: 'notice',
+            module: SystemNoticeModule,
+          },
+          {
+            path: 'post',
+            module: SystemPostModule,
             children: [
               {
-                path: 'config',
-                module: SystemConfigModule,
+                path: 'auth',
+                module: SystemPostAuthModule,
               },
+            ],
+          },
+          {
+            path: 'role',
+            module: SystemRoleModule,
+            children: [
               {
-                path: 'dept',
-                module: SystemDeptModule,
-              },
-              {
-                path: 'dict',
-                children: [
-                  {
-                    path: 'type',
-                    module: SystemDictTypeModule,
-                  },
-                  {
-                    path: 'data',
-                    module: SystemDictDataModule,
-                  },
-                ],
-              },
-              {
-                path: 'import-task',
-                module: SystemImportTaskModule,
-              },
-              {
-                path: 'mail',
-                module: SystemMailModule,
+                path: 'auth',
+                module: SystemRoleAuthModule,
               },
               {
                 path: 'menu',
-                module: SystemMenuModule,
-              },
-              {
-                path: 'notice',
-                module: SystemNoticeModule,
-              },
-              {
-                path: 'post',
-                module: SystemPostModule,
-                children: [
-                  {
-                    path: 'auth',
-                    module: SystemPostAuthModule,
-                  },
-                ],
-              },
-              {
-                path: 'role',
-                module: SystemRoleModule,
-                children: [
-                  {
-                    path: 'auth',
-                    module: SystemRoleAuthModule,
-                  },
-                  {
-                    path: 'menu',
-                    module: SystemRoleMenuModule,
-                  },
-                ],
-              },
-              {
-                path: 'user',
-                module: SystemUserModule,
+                module: SystemRoleMenuModule,
               },
             ],
+          },
+          {
+            path: 'user',
+            module: SystemUserModule,
           },
         ],
       },

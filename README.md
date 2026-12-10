@@ -49,7 +49,7 @@ flowchart LR
   end
 
   subgraph Dev["开发期 (pnpm dev)"]
-    VD["Vite Dev Server"] -->|"/api /openapi-json"| NE["NestJS App<br/>(vite-plugin-node 挂载)"]
+    VD["Vite Dev Server"] -->|"请求先进入 Nest，未命中回落"| NE["NestJS App<br/>(vite-plugin-node 挂载)"]
   end
 
   subgraph Prod["生产期"]
@@ -154,7 +154,7 @@ flowchart LR
 
 ### 1. 前后端一体开发，构建期分离
 
-- **开发**：`pnpm dev` 启动 Vite，`vite-plugin-node` 把 NestJS 挂到同一端口；只有 `/api|/openapi-json/**` 进入 Nest，其余请求交给 Vite。因此开发期无跨域、无反向代理。
+- **开发**：`pnpm dev` 启动 Vite，`vite-plugin-node` 把 NestJS 挂到同一端口；请求先进入 Nest 路由器，`/api` 前缀的接口由 Nest 处理，未命中（页面、静态资源等）通过 `next()` 回落到 Vite。因此开发期无跨域、无反向代理。
 - **生产**：`build:web` 输出 `dist/`（前端独立部署）；`build:server` 用 Vite 把服务端依赖内联为 `dist-ssr/index.mjs`，并把 `resource/.env.deploy`、`resource/package.json`、`resource/secrets/`、`resource/mail/` 一并复制进产物目录；原生模块 `@napi-rs/canvas` 例外，单独复制到 `dist-ssr/node_modules`。
 
 > 服务端打包使用 Oxc 的 legacy 装饰器 + `emitDecoratorMetadata`，保证 Nest 依赖注入元数据。产物启动由 Nest 自身监听端口，不再依赖 Nitro。
