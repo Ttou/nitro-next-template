@@ -1,5 +1,8 @@
 /**
  * 应用入口：创建 Nest 实例、挂载日志、按环境生成 OpenAPI 文档并启动。
+ *
+ * 同时导出 vite-plugin-node 约定的 `viteNodeApp`：开发期由 Vite 中间件按需启动，
+ * 生产产物则在模块加载后直接启动并监听端口。
  */
 import type { NestNodeApplication } from '@nestjs/platform-node'
 import { env } from 'node:process'
@@ -7,6 +10,9 @@ import { NestFactory } from '@nestjs/core'
 import { NodeAdapter } from '@nestjs/platform-node'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { NativeLogger } from 'nestjs-pino'
+// 性能补丁：包裹校验/转换的元数据仓库
+import { patchClassTransformer } from '~shared/patches/class-transformer'
+import { patchClassValidator } from '~shared/patches/class-validator'
 import { AppModule } from './app.module'
 import { APP_ENV, AppEnvEnum } from './constants'
 import { startTelemetry } from './telemetry/telemetry'
@@ -58,4 +64,21 @@ export async function bootstrap(): Promise<NestNodeApplication> {
   }
 
   return app
+}
+
+// 性能补丁必须在创建 Nest 实例前装好
+patchClassValidator()
+await patchClassTransformer()
+
+let appPromise: Promise<NestNodeApplication> | undefined
+
+/**
+ * vite-plugin-node 约定的导出：按需创建 Nest 应用。
+ * 开发期只有 /api、/openapi-json 请求才会触发，避免首屏静态请求初始化整个服务端。
+ */
+export const viteNodeApp = () => (appPromise ??= bootstrap())
+
+// 生产产物作为独立服务启动；开发期由 Vite 中间件按需调用
+if (APP_ENV === AppEnvEnum.PROD) {
+  await viteNodeApp()
 }

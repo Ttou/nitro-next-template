@@ -53,7 +53,7 @@ export default defineConfig({
   plugins: [
     ...VitePluginNode({
       adapter: 'nest',
-      appPath: './server/entry.ts',
+      appPath: './server/main.ts',
       exportName: 'viteNodeApp',
       tsCompiler: 'vite',
       outputFormat: 'es',

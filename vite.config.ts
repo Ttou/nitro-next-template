@@ -46,7 +46,7 @@ function createNodePlugins(): PluginOption[] {
   return [
     ...VitePluginNode({
       adapter: createNestAdapter(),
-      appPath: './server/entry.ts',
+      appPath: './server/main.ts',
       exportName: 'viteNodeApp',
       tsCompiler: 'vite',
     }),
