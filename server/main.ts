@@ -9,11 +9,15 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { NativeLogger } from 'nestjs-pino'
 import { AppModule } from './app.module'
 import { APP_ENV, AppEnvEnum } from './constants'
+import { startTelemetry } from './telemetry/telemetry'
 
 /**
  * 初始化应用：装配适配器、日志与开发环境接口文档
  */
 export async function bootstrap(): Promise<NestNodeApplication> {
+  // 遥测 SDK 必须先于 Nest 实例注册全局 provider
+  startTelemetry()
+
   const adpater = new NodeAdapter()
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,

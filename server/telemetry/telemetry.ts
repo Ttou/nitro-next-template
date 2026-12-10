@@ -1,11 +1,13 @@
+import type { OnApplicationShutdown } from '@nestjs/common'
 import { env } from 'node:process'
-import { context, metrics, trace } from '@opentelemetry/api'
+import { Injectable } from '@nestjs/common'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { resourceFromAttributes } from '@opentelemetry/resources'
-import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
-import { BatchSpanProcessor, ParentBasedSampler, TraceIdRatioBasedSampler, TracerProvider } from '@opentelemetry/sdk-trace'
+import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
+import { NodeSDK } from '@opentelemetry/sdk-node'
+import { BatchSpanProcessor, ParentBasedSampler, TraceIdRatioBasedSampler } from '@opentelemetry/sdk-trace'
 import {
   ATTR_DEPLOYMENT_ENVIRONMENT_NAME,
   ATTR_SERVICE_NAME,
@@ -14,23 +16,25 @@ import {
 import { APP_ENV } from '~server/constants'
 import { basicAuthHeader, telemetryConfig } from './telemetry.config'
 
-/** 防止 dev 下模块热重载重复注册全局 provider */
-const INITIALIZED = Symbol.for('nitro-next-template.telemetry.initialized')
+/**
+ * OpenTelemetry SDK 启动器。
+ *
+ * 按 nestjs-otel 文档的方式，用 `NodeSDK` 统一注册 Tracer/Meter/ContextManager，
+ * 在 `NestFactory.create` 之前调用 `startTelemetry()`，让启动期日志与首个请求
+ * 就能拿到可用的 trace 上下文；`nestjs-otel` 的模块与主机指标消费这些全局 provider。
+ */
+
+/** 防止 dev 下模块热重载重复启动 SDK */
+const SDK_STATE = Symbol.for('nitro-next-template.telemetry.sdk')
 
 interface TelemetryState {
-  tracerProvider?: TracerProvider
-  meterProvider?: MeterProvider
+  sdk?: NodeSDK
 }
 
-const globalStore = globalThis as { [INITIALIZED]?: TelemetryState }
-const state: TelemetryState = globalStore[INITIALIZED] ?? {}
+const globalStore = globalThis as { [SDK_STATE]?: TelemetryState }
+const state: TelemetryState = globalStore[SDK_STATE] ?? {}
 
-if (telemetryConfig.enabled && !state.tracerProvider) {
-  // sdk-trace 3.x 不再自动安装上下文管理器，需显式启用 AsyncLocalStorage
-  const contextManager = new AsyncLocalStorageContextManager()
-  contextManager.enable()
-  context.setGlobalContextManager(contextManager)
-
+function createNodeSdk(): NodeSDK {
   const resource = resourceFromAttributes({
     [ATTR_SERVICE_NAME]: telemetryConfig.serviceName,
     [ATTR_SERVICE_VERSION]: env.npm_package_version ?? '0.0.0',
@@ -39,29 +43,25 @@ if (telemetryConfig.enabled && !state.tracerProvider) {
 
   const authHeader = basicAuthHeader(telemetryConfig.user, telemetryConfig.password)
 
-  const spanProcessor = new BatchSpanProcessor({
-    exporter: new OTLPTraceExporter({
-      url: `${telemetryConfig.endpoint}/api/${telemetryConfig.organization}/v1/traces`,
-      headers: {
-        'authorization': authHeader,
-        'stream-name': telemetryConfig.traceStream,
-      },
-    }),
-    scheduledDelayMillis: 2000,
-  })
-
-  const tracerProvider = new TracerProvider({
+  return new NodeSDK({
     resource,
+    contextManager: new AsyncLocalStorageContextManager(),
     sampler: new ParentBasedSampler({
       root: new TraceIdRatioBasedSampler(telemetryConfig.sampleRatio),
     }),
-    spanProcessors: [spanProcessor],
-  })
-  trace.setGlobalTracerProvider(tracerProvider)
-
-  const meterProvider = new MeterProvider({
-    resource,
-    readers: [
+    spanProcessors: [
+      new BatchSpanProcessor({
+        exporter: new OTLPTraceExporter({
+          url: `${telemetryConfig.endpoint}/api/${telemetryConfig.organization}/v1/traces`,
+          headers: {
+            'authorization': authHeader,
+            'stream-name': telemetryConfig.traceStream,
+          },
+        }),
+        scheduledDelayMillis: 2000,
+      }),
+    ],
+    metricReaders: [
       new PeriodicExportingMetricReader({
         exporter: new OTLPMetricExporter({
           url: `${telemetryConfig.endpoint}/api/${telemetryConfig.organization}/v1/metrics`,
@@ -74,22 +74,33 @@ if (telemetryConfig.enabled && !state.tracerProvider) {
       }),
     ],
   })
-  metrics.setGlobalMeterProvider(meterProvider)
+}
 
-  state.tracerProvider = tracerProvider
-  state.meterProvider = meterProvider
-  globalStore[INITIALIZED] = state
+/** 启动 SDK；未启用遥测时不做任何事，重复调用不会重复注册 */
+export function startTelemetry(): void {
+  if (!telemetryConfig.enabled || state.sdk) {
+    return
+  }
+
+  const sdk = createNodeSdk()
+  sdk.start()
+  state.sdk = sdk
+  globalStore[SDK_STATE] = state
 }
 
 /** 优雅关闭遥测：flush 未导出的 span/指标 */
 export async function shutdownTelemetry(): Promise<void> {
-  const { tracerProvider, meterProvider } = state
-  state.tracerProvider = undefined
-  state.meterProvider = undefined
-  globalStore[INITIALIZED] = state
+  const { sdk } = state
+  state.sdk = undefined
+  globalStore[SDK_STATE] = state
 
-  await Promise.allSettled([
-    tracerProvider?.shutdown(),
-    meterProvider?.shutdown(),
-  ])
+  await sdk?.shutdown()
+}
+
+/** 随 Nest 关闭钩子 flush 遥测数据，需 `app.enableShutdownHooks()` 生效 */
+@Injectable()
+export class TelemetryShutdown implements OnApplicationShutdown {
+  async onApplicationShutdown(): Promise<void> {
+    await shutdownTelemetry()
+  }
 }

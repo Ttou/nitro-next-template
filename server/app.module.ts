@@ -42,6 +42,7 @@ import {
   QueuesModule,
 } from './modules'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
+import { TelemetryShutdown } from './telemetry/telemetry'
 import { telemetryConfig } from './telemetry/telemetry.config'
 
 /**
@@ -153,6 +154,8 @@ import { telemetryConfig } from './telemetry/telemetry.config'
       provide: APP_FILTER,
       useClass: DefaultFilter,
     },
+    // 应用关闭时 flush 未导出的 span / 指标
+    TelemetryShutdown,
   ],
 })
 export class AppModule {}
