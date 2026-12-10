@@ -3,21 +3,27 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "node --import ./scripts/register.mjs scripts/dev.ts",
-    "lint": "node --import ./scripts/register.mjs scripts/lint.ts",
-    "lint:fix": "node --import ./scripts/register.mjs scripts/lint.ts --fix",
+    "dev": "jiti scripts/dev",
+    "lint": "jiti scripts/lint.ts",
+    "lint:fix": "jiti scripts/lint.ts --fix",
     "typecheck": "tsc -b",
     "build:web": "cross-env APP_ENV=prod vite build",
     "build:server": "cross-env APP_ENV=prod vite build --config vite.server.config.ts",
     "gen:apis": "alova gen -f",
-    "gen:secrets": "node --import ./scripts/register.mjs scripts/gen-secrets.ts",
-    "db:init": "node --import ./scripts/register.mjs scripts/db-init.ts",
-    "db:migrate": "node --import ./scripts/register.mjs scripts/db-migrate.ts up",
-    "db:migrate:create": "node --import ./scripts/register.mjs scripts/db-migrate.ts create",
-    "db:migrate:down": "node --import ./scripts/register.mjs scripts/db-migrate.ts down",
-    "db:migrate:status": "node --import ./scripts/register.mjs scripts/db-migrate.ts status",
-    "db:seed": "node --import ./scripts/register.mjs scripts/db-seed.ts",
-    "nacos:seed": "node --import ./scripts/register.mjs scripts/nacos-seed.ts"
+    "gen:secrets": "jiti scripts/gen-secrets",
+    "db:init": "mikro-orm migration:fresh --drop-db",
+    "db:migrate": "mikro-orm migration:up",
+    "db:migrate:create": "mikro-orm migration:create",
+    "db:migrate:down": "mikro-orm migration:down",
+    "db:migrate:status": "mikro-orm migration:list && mikro-orm migration:pending",
+    "db:seed": "mikro-orm seeder:run",
+    "nacos:seed": "jiti scripts/nacos-seed.ts"
+  },
+  "mikro-orm": {
+    "tsLoader": "oxc",
+    "configPaths": [
+      "./mikro-orm.config.ts"
+    ]
   },
   "dependencies": {
     "@iconify-json/ep": "1.2.4",
@@ -98,6 +104,7 @@
   "devDependencies": {
     "@alova/wormhole": "1.5.2",
     "@antfu/eslint-config": "10.0.0",
+    "@mikro-orm/cli": "7.2.13",
     "@mikro-orm/migrations": "7.2.13",
     "@mikro-orm/seeder": "7.2.13",
     "@oxc-node/core": "1.0.4",
@@ -110,6 +117,7 @@
     "cross-env": "10.1.0",
     "ejs": "7.0.2",
     "eslint": "10.16.0",
+    "jiti": "2.7.0",
     "postcss-html": "2.0.1",
     "rolldown": "1.4.0",
     "stylelint": "18.2.0",

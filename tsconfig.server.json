@@ -15,6 +15,7 @@
     "strictPropertyInitialization": false
   },
   "include": [
+    "mikro-orm.config.ts",
     "db/**/*.ts",
     "scripts/**/*.ts",
     "server/**/*.ts",

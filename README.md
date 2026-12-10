@@ -139,7 +139,7 @@ flowchart LR
 ├── shared/                     # 前后端共享：enums / dtos / utils
 ├── db/                         # entities / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova/redis/nacos）
-├── scripts/                    # dev / gen-secrets / db-init / db-seed
+├── scripts/                    # dev / lint / gen-secrets / nacos-seed
 ├── resource/                   # 部署资源（.env.deploy、nacos/、package.json、secrets/、mail/templates）
 ├── public/                     # 静态资源
 ├── docker-compose.yml          # 仅起基础设施：MySQL / Redis / RustFS / OpenObserve
