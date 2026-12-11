@@ -1,4 +1,4 @@
-import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum } from '~shared/enums'
+import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '~shared/enums'
 import type { IApprovalFormRule } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
@@ -15,9 +15,36 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { SysApprovalTemplateEntityDto, SysApprovalTemplateNodeEntityDto } from '~shared/dtos/for-db'
-import { ApprovalApproverTypeEnumValues, ApprovalMultiModeEnumValues } from '~shared/enums'
+import { ApprovalApproverTypeEnumValues, ApprovalConditionOperatorEnumValues, ApprovalMultiModeEnumValues } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
 import { IsEnumValues } from '../validators'
+
+/**
+ * 节点条件定义：按表单值决定该节点是否参与审批
+ */
+export class ApprovalNodeConditionReqDto {
+  @ApiProperty({ description: '条件字段（表单规则的 field）' })
+  @IsString()
+  @IsNotEmpty({ message: '条件字段不能为空' })
+  field!: string
+
+  @ApiProperty({ description: '条件运算符', enum: ApprovalConditionOperatorEnumValues })
+  @IsEnumValues(ApprovalConditionOperatorEnumValues, { message: '条件运算符不正确' })
+  operator!: IApprovalConditionOperatorEnum
+
+  @ApiPropertyOptional({
+    description: '比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要',
+    oneOf: [
+      { type: 'string' },
+      {
+        type: 'array',
+        items: { type: 'string' },
+      },
+    ],
+  })
+  @IsOptional()
+  value?: string | string[]
+}
 
 /**
  * 模板节点定义
@@ -55,6 +82,15 @@ export class ApprovalTemplateNodeReqDto {
   @IsOptional()
   @IsBoolean()
   allowTransfer?: boolean
+
+  @ApiPropertyOptional({
+    description: '节点条件：满足才执行该节点，不传表示无条件',
+    type: () => ApprovalNodeConditionReqDto,
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ApprovalNodeConditionReqDto)
+  condition?: ApprovalNodeConditionReqDto
 }
 
 /**

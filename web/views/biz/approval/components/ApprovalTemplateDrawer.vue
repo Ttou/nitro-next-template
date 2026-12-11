@@ -7,11 +7,11 @@
  * 节点只支持「指定用户 / 指定角色」两种审批人（后端当前也只放开这两种）。
  */
 import type { Component } from 'vue'
-import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum } from '~shared/enums'
-import type { IApprovalFormRule } from '~shared/types'
+import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '~shared/enums'
+import type { IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
 import { ElMessage, ElNotification } from 'element-plus'
 import { computed, getCurrentInstance, markRaw, nextTick, reactive, ref, shallowRef } from 'vue'
-import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
+import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
 import { flattenApprovalRules } from '~shared/utils'
 
 defineOptions({
@@ -27,6 +27,26 @@ interface NodeRow {
   approverType: 'USER' | 'ROLE'
   approverValues: string[]
   multiMode: IApprovalMultiModeEnum
+  /** 条件字段，与运算符同时为空表示无条件 */
+  conditionField: string
+  conditionOperator: IApprovalConditionOperatorEnum | ''
+  /** 比较值：in / notIn 用逗号分隔多个值 */
+  conditionValue: string
+}
+
+/** 需要填写比较值的运算符：为空 / 不为空不需要 */
+function needsConditionValue(operator: IApprovalConditionOperatorEnum | '') {
+  return Boolean(operator)
+    && operator !== ApprovalConditionOperatorEnum.EMPTY
+    && operator !== ApprovalConditionOperatorEnum.NOT_EMPTY
+}
+
+/** 数值运算符：比较值必须是数字 */
+function isNumericOperator(operator: IApprovalConditionOperatorEnum | '') {
+  return operator === ApprovalConditionOperatorEnum.GT
+    || operator === ApprovalConditionOperatorEnum.GTE
+    || operator === ApprovalConditionOperatorEnum.LT
+    || operator === ApprovalConditionOperatorEnum.LTE
 }
 
 /** 后端的部门主管 / 发起人自选尚未实现，界面只提供可选的两类 */
@@ -81,6 +101,9 @@ function createNodeRow(): NodeRow {
     approverType: 'USER',
     approverValues: [],
     multiMode: ApprovalMultiModeEnum.ANY,
+    conditionField: '',
+    conditionOperator: '',
+    conditionValue: '',
   }
 }
 
@@ -154,17 +177,28 @@ async function loadDetail(templateId: string) {
       isAvailable: detail.isAvailable === YesOrNoEnum.YES,
     })
     ccUserIds.value = detail.ccUserIds ?? []
-    nodes.value = detail.nodes.map(node => ({
-      nodeName: node.nodeName,
-      approverType: node.approverType === 'ROLE'
-        ? 'ROLE'
-        : 'USER',
-      approverValues: [...node.approverValues],
-      multiMode: node.multiMode === 'ALL'
-        ? ApprovalMultiModeEnum.ALL
-        : ApprovalMultiModeEnum.ANY,
-    }))
+    nodes.value = detail.nodes.map((node) => {
+      // 生成的接口类型把 json 列标成 object，这里按存储结构收窄
+      const condition = node.condition as IApprovalNodeCondition | null
+
+      return {
+        nodeName: node.nodeName,
+        approverType: node.approverType === 'ROLE'
+          ? 'ROLE'
+          : 'USER',
+        approverValues: [...node.approverValues],
+        multiMode: node.multiMode === 'ALL'
+          ? ApprovalMultiModeEnum.ALL
+          : ApprovalMultiModeEnum.ANY,
+        conditionField: condition?.field ?? '',
+        conditionOperator: (condition?.operator ?? '') as IApprovalConditionOperatorEnum | '',
+        conditionValue: Array.isArray(condition?.value)
+          ? condition.value.join(',')
+          : condition?.value ?? '',
+      }
+    })
     await applyRules((detail.formSchema ?? []) as unknown as IApprovalFormRule[])
+    refreshConditionFields()
   }
   catch {
     visible.value = false
@@ -184,6 +218,7 @@ async function open(templateId?: string) {
   resetForm()
   // 新建时先清空设计器，避免残留上一次的规则
   await applyRules([])
+  refreshConditionFields()
   await loadApproverOptions()
 
   if (templateId) {
@@ -198,6 +233,23 @@ function readDesignerRules(): IApprovalFormRule[] {
   return json
     ? JSON.parse(json) as IApprovalFormRule[]
     : []
+}
+
+/** 条件字段候选：只能引用当前表单里带字段名的组件 */
+const conditionFieldOptions = ref<{ label: string, value: string }[]>([])
+
+function refreshConditionFields() {
+  conditionFieldOptions.value = flattenApprovalRules(readDesignerRules()).map(rule => ({
+    label: rule.title ?? rule.field!,
+    value: rule.field!,
+  }))
+}
+
+/** 下拉展开时刷新候选：用户可能刚在设计器里改了字段 */
+function onConditionFieldVisibleChange(visible: boolean) {
+  if (visible) {
+    refreshConditionFields()
+  }
 }
 
 function validateForm(): string | null {
@@ -237,6 +289,26 @@ function validateForm(): string | null {
     if (node.approverValues.length === 0) {
       return `节点「${node.nodeName}」需要选择审批人`
     }
+
+    if (!node.conditionField && node.conditionOperator) {
+      return `节点「${node.nodeName}」已选择条件运算符，请先选择条件字段`
+    }
+
+    if (node.conditionField && !node.conditionOperator) {
+      return `节点「${node.nodeName}」已选择条件字段，请选择条件运算符`
+    }
+
+    if (node.conditionField && !fields.some(field => field.field === node.conditionField)) {
+      return `节点「${node.nodeName}」的条件字段不在表单中，请重新选择`
+    }
+
+    if (needsConditionValue(node.conditionOperator) && !node.conditionValue.trim()) {
+      return `节点「${node.nodeName}」需要填写条件比较值`
+    }
+
+    if (isNumericOperator(node.conditionOperator) && Number.isNaN(Number(node.conditionValue.trim()))) {
+      return `节点「${node.nodeName}」的条件比较值必须是数字`
+    }
   }
 
   return null
@@ -249,6 +321,20 @@ function buildPayload() {
     approverType: node.approverType as IApprovalApproverTypeEnum,
     approverValues: node.approverValues,
     multiMode: node.multiMode,
+    condition: node.conditionField && node.conditionOperator
+      ? {
+          field: node.conditionField,
+          operator: node.conditionOperator,
+          ...(needsConditionValue(node.conditionOperator)
+            ? {
+                value: node.conditionOperator === ApprovalConditionOperatorEnum.IN
+                  || node.conditionOperator === ApprovalConditionOperatorEnum.NOT_IN
+                  ? node.conditionValue.split(/[,，]/).map(item => item.trim()).filter(Boolean)
+                  : node.conditionValue.trim(),
+              }
+            : {}),
+        }
+      : undefined,
   }))
 
   return {
@@ -408,6 +494,48 @@ defineExpose({
               </el-select>
             </template>
           </el-table-column>
+          <el-table-column label="条件" min-width="320">
+            <template #default="{ row }">
+              <div class="node-condition">
+                <el-select
+                  v-model="row.conditionField"
+                  placeholder="无条件"
+                  clearable
+                  filterable
+                  class="node-condition__field"
+                  @visible-change="onConditionFieldVisibleChange"
+                  @clear="row.conditionOperator = ''; row.conditionValue = ''"
+                >
+                  <el-option
+                    v-for="item in conditionFieldOptions"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+                <el-select
+                  v-model="row.conditionOperator"
+                  placeholder="运算符"
+                  clearable
+                  :disabled="!row.conditionField"
+                  class="node-condition__operator"
+                >
+                  <el-option
+                    v-for="item in ApprovalConditionOperatorEnum.items"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+                <el-input
+                  v-if="needsConditionValue(row.conditionOperator)"
+                  v-model="row.conditionValue"
+                  placeholder="比较值，多值用逗号分隔"
+                  class="node-condition__value"
+                />
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column label="操作" width="70" align="center">
             <template #default="{ $index }">
               <el-button link type="danger" :disabled="nodes.length <= 1" @click="nodes.splice($index, 1)">
@@ -450,5 +578,23 @@ defineExpose({
 .template-section__hint {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+
+.node-condition {
+  display: flex;
+  gap: 6px;
+}
+
+.node-condition__field {
+  flex: 1;
+}
+
+.node-condition__operator {
+  flex: none;
+  width: 110px;
+}
+
+.node-condition__value {
+  flex: 1;
 }
 </style>

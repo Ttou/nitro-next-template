@@ -5,7 +5,7 @@
  * 服务端只依赖规则里的 `field` / `title` / `type` / `validate` / `props` / `options`，
  * 其余字段（样式、事件、扩展属性）原样保存与透传。
  */
-import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum } from '../enums/approval.ts'
+import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '../enums/approval.ts'
 
 /** form-create 规则中的校验项 */
 export interface IApprovalFormRuleValidate {
@@ -50,6 +50,15 @@ export interface IApprovalFormFile {
 /** 表单值：键为规则的 field；附件为文件记录数组（`limit` 为 1 时可能是单个记录） */
 export type IApprovalFormValue = Record<string, string | number | boolean | string[] | IApprovalFormFile | IApprovalFormFile[] | null>
 
+/** 节点条件：按表单值决定该节点是否参与审批，条件不满足的节点在提交时被剔除 */
+export interface IApprovalNodeCondition {
+  /** 表单字段（规则的 field） */
+  field: string
+  operator: IApprovalConditionOperatorEnum
+  /** 单值比较存字符串；in / notIn 存多值；empty / notEmpty 不需要值 */
+  value?: string | string[]
+}
+
 /** 提交时冻结的节点快照，存于 `sys_approval_instance.template_snapshot` */
 export interface IApprovalNodeSnapshot {
   nodeOrder: number
@@ -58,6 +67,8 @@ export interface IApprovalNodeSnapshot {
   /** USER 存用户 ID，ROLE 存角色 ID；DEPT_LEADER / SELF_SELECT 为空 */
   approverValues: string[]
   multiMode: IApprovalMultiModeEnum
+  /** 节点条件，为空表示无条件执行 */
+  condition?: IApprovalNodeCondition | null
 }
 
 /** 提交时冻结的模板快照 */

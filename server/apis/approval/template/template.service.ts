@@ -1,12 +1,13 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
 import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalNodeSnapshot } from '~shared/types'
+import type { IApprovalFormRule, IApprovalNodeCondition, IApprovalNodeSnapshot } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
-import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
+import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
+import { flattenApprovalRules } from '~shared/utils'
 import { ApprovalApproverService } from '../approver.service'
 
 /**
@@ -248,6 +249,8 @@ export class ApprovalTemplateService {
       }
     })
 
+    // 条件只能引用模板表单里的字段
+    const formFields = new Map(flattenApprovalRules(dto.formSchema).map(rule => [rule.field!, rule]))
     const nodes: IApprovalNodeSnapshot[] = []
 
     for (const node of sorted) {
@@ -265,6 +268,9 @@ export class ApprovalTemplateService {
         approverType: node.approverType,
         approverValues: node.approverValues ?? [],
         multiMode: node.multiMode ?? ApprovalMultiModeEnum.ANY,
+        condition: node.condition
+          ? this.normalizeCondition(node.condition, node.nodeName, formFields)
+          : null,
       }
 
       if (snapshot.approverValues.length === 0) {
@@ -281,6 +287,72 @@ export class ApprovalTemplateService {
     }
 
     return nodes
+  }
+
+  /**
+   * 校验并规范化节点条件：字段必须存在于表单，值按运算符要求校验。
+   *
+   * 比较值统一存字符串；in / notIn 存数组；empty / notEmpty 不存值。
+   */
+  private normalizeCondition(
+    condition: NonNullable<CreateApprovalTemplateReqDto['nodes'][number]['condition']>,
+    nodeName: string,
+    formFields: Map<string, IApprovalFormRule>,
+  ): IApprovalNodeCondition {
+    if (!formFields.has(condition.field)) {
+      throw new BadRequestException(`节点「${nodeName}」的条件字段「${condition.field}」不在表单中`)
+    }
+
+    const values = (Array.isArray(condition.value)
+      ? condition.value
+      : condition.value === undefined
+        ? []
+        : [condition.value])
+      .filter(item => item !== undefined && item !== null && item !== '')
+
+    if (condition.operator === ApprovalConditionOperatorEnum.IN
+      || condition.operator === ApprovalConditionOperatorEnum.NOT_IN) {
+      if (values.length === 0) {
+        throw new BadRequestException(`节点「${nodeName}」的「属于 / 不属于」条件需要填写比较值`)
+      }
+
+      return {
+        field: condition.field,
+        operator: condition.operator,
+        value: values,
+      }
+    }
+
+    if (condition.operator === ApprovalConditionOperatorEnum.EMPTY
+      || condition.operator === ApprovalConditionOperatorEnum.NOT_EMPTY) {
+      return {
+        field: condition.field,
+        operator: condition.operator,
+      }
+    }
+
+    const value = values[0]
+
+    if (value === undefined) {
+      throw new BadRequestException(`节点「${nodeName}」的条件需要填写比较值`)
+    }
+
+    const numericOperators: string[] = [
+      ApprovalConditionOperatorEnum.GT,
+      ApprovalConditionOperatorEnum.GTE,
+      ApprovalConditionOperatorEnum.LT,
+      ApprovalConditionOperatorEnum.LTE,
+    ]
+
+    if (numericOperators.includes(condition.operator) && !Number.isFinite(Number(value))) {
+      throw new BadRequestException(`节点「${nodeName}」的条件比较值必须是数字`)
+    }
+
+    return {
+      field: condition.field,
+      operator: condition.operator,
+      value,
+    }
   }
 
   /**

@@ -469,7 +469,13 @@ mikro-orm:
 
 ### 8.3 P2
 
-条件分支（在 `run()` 里按表单值选择节点子集）、自选审批人、加签、驳回后重新提交（复用同一 workflowId 的 `retry` 或新实例）、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
+条件分支（已落地）、自选审批人、加签、驳回后重新提交（复用同一 workflowId 的 `retry` 或新实例）、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
+
+条件分支落地说明：
+
+- 节点条件为 `{ field, operator, value }`，运算符支持 `eq / ne / gt / gte / lt / lte / in / notIn / empty / notEmpty`，存 `sys_approval_template_node.condition`（json，可空）；
+- 保存模板时校验字段必须属于 `form_schema`、数值运算符的比较值必须是数字、`in / notIn` 必须有多值；前端模板抽屉在节点表格「条件」列配置并回显；
+- 提交时用 `shared/utils/approval-condition.ts` 求值一次，不满足的节点直接从快照剔除（后续推进 / 详情零改动），跳过信息写入 SUBMIT 日志 `detail.skippedNodes`；全部节点都不满足时 400 拒绝发起。
 
 ## 9. 运维与故障处理
 
@@ -520,7 +526,8 @@ server/apis/approval/
 
 db/entities/sys-approval-*.entity.ts        # 5 张表（含 workflow_id / workflow_status）
 db/migrations/Migration<时间戳>-approval.ts # 业务表 + 菜单/权限补丁
-shared/enums/approval.ts                    # 状态 / 动作 / 审批人策略枚举
+shared/enums/approval.ts                    # 状态 / 动作 / 审批人策略 / 条件运算符枚举
+shared/utils/approval-condition.ts          # 条件求值（提交时按表单值过滤节点，前后端共用）
 shared/dtos/for-api|for-db/approval-*.dto.ts
 web/views/biz/approval/**                   # 我的申请 / 待我审批 / 我审批的 / 模板
 web/components/ApprovalForm/ApprovalTimeline

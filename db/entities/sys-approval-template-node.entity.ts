@@ -1,5 +1,6 @@
 import type { Opt } from '@mikro-orm/core'
 import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum, IYesOrNoEnum } from '../../shared/enums/index.ts'
+import type { IApprovalNodeCondition } from '../../shared/types/index.ts'
 import { Entity, Enum, Property, Unique } from '@mikro-orm/decorators/legacy'
 import {
   ApprovalApproverTypeEnumValues,
@@ -45,6 +46,10 @@ export class SysApprovalTemplateNodeEntity extends BaseEntity {
     default: ApprovalMultiModeEnum.ANY,
   })
   multiMode!: Opt<IApprovalMultiModeEnum>
+
+  /** 节点条件：满足才执行该节点，为空表示无条件；值在提交时按表单求值 */
+  @Property({ type: 'json', nullable: true })
+  condition?: IApprovalNodeCondition | null
 
   /** 是否允许转交（P1） */
   @Enum({

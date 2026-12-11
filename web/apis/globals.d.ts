@@ -89,6 +89,20 @@ type Alova2Method<
       >
     : never;
 
+export interface ApprovalNodeConditionReqDto {
+  /**
+   * 条件字段（表单规则的 field）
+   */
+  field: string;
+  /**
+   * 条件运算符
+   */
+  operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty';
+  /**
+   * 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
+   */
+  value?: string | string[];
+}
 export interface ApprovalTemplateNodeReqDto {
   /**
    * 节点序号，从 1 递增
@@ -114,6 +128,10 @@ export interface ApprovalTemplateNodeReqDto {
    * 是否允许转交
    */
   allowTransfer?: boolean;
+  /**
+   * 节点条件：满足才执行该节点，不传表示无条件
+   */
+  condition?: ApprovalNodeConditionReqDto;
 }
 export interface CreateApprovalTemplateReqDto {
   /**
@@ -2629,6 +2647,10 @@ export interface SysApprovalTemplateNodeEntityDto {
    */
   multiMode: 'ANY' | 'ALL';
   /**
+   * 节点条件：满足才执行该节点，为空表示无条件
+   */
+  condition: object | null;
+  /**
    * 是否允许转交
    */
   allowTransfer: '0' | '1';
@@ -4748,6 +4770,19 @@ declare global {
        *     multiMode?: 'ANY' | 'ALL'
        *     // 是否允许转交
        *     allowTransfer?: boolean
+       *     // 节点条件：满足才执行该节点，不传表示无条件
+       *     condition?: {
+       *       // 条件字段（表单规则的 field）
+       *       field: string
+       *       // 条件运算符
+       *       operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty'
+       *       // 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
+       *       // [params2] start
+       *       // [items] start
+       *       // [items] end
+       *       // [params2] end
+       *       value?: string | string[]
+       *     }
        *   }>
        * }
        * ```
@@ -4993,6 +5028,8 @@ declare global {
        *     approverValues: string[]
        *     // 多人审批模式
        *     multiMode: 'ANY' | 'ALL'
+       *     // 节点条件：满足才执行该节点，为空表示无条件
+       *     condition: object | null
        *     // 是否允许转交
        *     allowTransfer: '0' | '1'
        *   }>
@@ -5094,6 +5131,19 @@ declare global {
        *     multiMode?: 'ANY' | 'ALL'
        *     // 是否允许转交
        *     allowTransfer?: boolean
+       *     // 节点条件：满足才执行该节点，不传表示无条件
+       *     condition?: {
+       *       // 条件字段（表单规则的 field）
+       *       field: string
+       *       // 条件运算符
+       *       operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty'
+       *       // 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
+       *       // [params2] start
+       *       // [items] start
+       *       // [items] end
+       *       // [params2] end
+       *       value?: string | string[]
+       *     }
        *   }>
        *   // ID
        *   id: string

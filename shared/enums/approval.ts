@@ -27,6 +27,24 @@ export const ApprovalMultiModeEnumValues = ApprovalMultiModeEnum.values
 
 export type IApprovalMultiModeEnum = typeof ApprovalMultiModeEnum.valueType
 
+/** 节点条件运算符：按表单值决定节点是否参与审批 */
+export const ApprovalConditionOperatorEnum = Enum({
+  EQ: { label: '等于', value: 'eq' },
+  NE: { label: '不等于', value: 'ne' },
+  GT: { label: '大于', value: 'gt' },
+  GTE: { label: '大于等于', value: 'gte' },
+  LT: { label: '小于', value: 'lt' },
+  LTE: { label: '小于等于', value: 'lte' },
+  IN: { label: '属于', value: 'in' },
+  NOT_IN: { label: '不属于', value: 'notIn' },
+  EMPTY: { label: '为空', value: 'empty' },
+  NOT_EMPTY: { label: '不为空', value: 'notEmpty' },
+} as const)
+
+export const ApprovalConditionOperatorEnumValues = ApprovalConditionOperatorEnum.values
+
+export type IApprovalConditionOperatorEnum = typeof ApprovalConditionOperatorEnum.valueType
+
 /** 审批实例状态 */
 export const ApprovalInstanceStatusEnum = Enum({
   PENDING: { label: '审批中', value: 'PENDING' },

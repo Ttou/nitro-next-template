@@ -1,7 +1,7 @@
 import type { SysApprovalTemplateNodeEntity } from '~db/entities/sys-approval-template-node.entity'
 import type { SysApprovalTemplateEntity } from '~db/entities/sys-approval-template.entity'
 import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum, IYesOrNoEnum } from '~shared/enums'
-import type { IApprovalFormRule } from '~shared/types'
+import type { IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
 import type { EntityDtoInstance } from './entity-constraint'
 import { ApiProperty } from '@nestjs/swagger'
 import { ApprovalApproverTypeEnumValues, ApprovalMultiModeEnumValues, YesOrNoEnumMap } from '~shared/enums'
@@ -76,6 +76,13 @@ export class SysApprovalTemplateNodeEntityDto extends BaseEntityDto implements E
 
   @ApiProperty({ description: '多人审批模式', enum: ApprovalMultiModeEnumValues })
   multiMode!: IApprovalMultiModeEnum
+
+  @ApiProperty({
+    description: '节点条件：满足才执行该节点，为空表示无条件',
+    type: Object,
+    nullable: true,
+  })
+  condition!: IApprovalNodeCondition | null
 
   @ApiProperty({ description: '是否允许转交', enum: YesOrNoEnumMap })
   allowTransfer!: IYesOrNoEnum

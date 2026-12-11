@@ -22,7 +22,7 @@ import {
 } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
-import { flattenApprovalRules, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
+import { evaluateApprovalNodeCondition, flattenApprovalRules, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -116,8 +116,21 @@ export class ApprovalInstanceService {
         approverType: node.approverType,
         approverValues: node.approverValues,
         multiMode: node.multiMode,
+        condition: node.condition ?? null,
       })),
     }
+
+    // 条件只在提交时求值一次：不满足的节点直接剔除，快照里只留本次要走的节点
+    const activeNodes = snapshot.nodes.filter(node =>
+      evaluateApprovalNodeCondition(node.condition, dto.formData))
+    const skippedNodes = snapshot.nodes.filter(node => !activeNodes.includes(node))
+
+    if (activeNodes.length === 0) {
+      throw new BadRequestException('当前表单值不满足任何审批节点的条件，请检查模板配置')
+    }
+
+    snapshot.nodes = activeNodes
+
     const firstNode = snapshot.nodes[0]
     const firstApprovers = await this.approverService.resolve(firstNode)
 
@@ -164,6 +177,11 @@ export class ApprovalInstanceService {
         detail: {
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
+          // 条件不满足被跳过的节点，便于发起后核对走了哪条分支
+          skippedNodes: skippedNodes.map(node => ({
+            nodeOrder: node.nodeOrder,
+            nodeName: node.nodeName,
+          })),
         },
       }))
 
