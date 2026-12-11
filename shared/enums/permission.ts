@@ -34,6 +34,7 @@ export const PermissionEnum = Enum({
   APPROVAL_DONE: { label: '我审批的', value: 'sys.menu.approval.done' },
   APPROVAL_CC: { label: '抄送我的', value: 'sys.menu.approval.cc' },
   APPROVAL_TEMPLATE: { label: '审批模板', value: 'sys.menu.approval.template' },
+  APPROVAL_STATISTICS: { label: '审批效率统计', value: 'sys.menu.approval.statistics' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
   SYSTEM_USER_CREATE: { label: '用户新增', value: 'sys.menu.system.user.create' },
@@ -150,6 +151,7 @@ export const PermissionEnum = Enum({
   APPROVAL_TASK_APPROVE: { label: '审批同意', value: 'sys.menu.approval.task.approve' },
   APPROVAL_TASK_REJECT: { label: '审批驳回', value: 'sys.menu.approval.task.reject' },
   APPROVAL_TASK_TRANSFER: { label: '审批转交', value: 'sys.menu.approval.task.transfer' },
+  APPROVAL_TASK_ADD_SIGNER: { label: '审批加签', value: 'sys.menu.approval.task.addSigner' },
   APPROVAL_TEMPLATE_FIND_PAGE: { label: '审批模板分页', value: 'sys.menu.approval.template.findPage' },
   APPROVAL_TEMPLATE_CREATE: { label: '审批模板新增', value: 'sys.menu.approval.template.create' },
   APPROVAL_TEMPLATE_UPDATE: { label: '审批模板编辑', value: 'sys.menu.approval.template.update' },

@@ -1,4 +1,5 @@
 export { default as ApprovalActionDialog } from './ApprovalActionDialog.vue'
+export { default as ApprovalAddSignerDialog } from './ApprovalAddSignerDialog.vue'
 export { default as ApprovalDetailDrawer } from './ApprovalDetailDrawer.vue'
 export { default as ApprovalSubmitDialog } from './ApprovalSubmitDialog.vue'
 export { default as ApprovalTemplateDrawer } from './ApprovalTemplateDrawer.vue'

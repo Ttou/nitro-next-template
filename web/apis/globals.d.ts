@@ -351,6 +351,16 @@ export interface FindMyApprovalCcPageReqDto {
    */
   isRead?: '0' | '1';
 }
+export interface FindApprovalStatisticsReqDto {
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+}
 export interface LoginReqDto {
   /**
    * 账号
@@ -2673,6 +2683,16 @@ export interface TransferApprovalTaskReqDto {
    */
   comment?: string;
 }
+export interface AddApprovalTaskSignerReqDto {
+  /**
+   * 加签审批人用户 ID
+   */
+  approverIds: string[];
+  /**
+   * 加签说明
+   */
+  comment?: string;
+}
 export interface StorageImageCropReqDto {
   /**
    * 裁剪起点 X
@@ -3241,7 +3261,7 @@ export interface SysApprovalLogEntityDto {
   /**
    * 动作
    */
-  action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC';
+  action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC' | 'ADD_SIGNER';
   /**
    * 详情
    */
@@ -3268,6 +3288,110 @@ export interface ApprovalInstanceDetailResDto {
    * 当前用户在该实例上的待办任务
    */
   myTask: object | null;
+}
+export interface ApprovalStatisticsSummaryDto {
+  /**
+   * 审批单总数
+   */
+  total: number;
+  /**
+   * 已通过
+   */
+  approved: number;
+  /**
+   * 已驳回
+   */
+  rejected: number;
+  /**
+   * 审批中
+   */
+  pending: number;
+  /**
+   * 已撤回
+   */
+  canceled: number;
+  /**
+   * 通过率（%，已结束单中通过占比）
+   */
+  approvalRate: number;
+  /**
+   * 平均办结时长（小时）
+   */
+  avgDurationHours: number;
+}
+export interface ApprovalStatisticsTemplateDto {
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 审批单总数
+   */
+  total: number;
+  /**
+   * 已通过
+   */
+  approved: number;
+  /**
+   * 已驳回
+   */
+  rejected: number;
+  /**
+   * 审批中
+   */
+  pending: number;
+  /**
+   * 已撤回
+   */
+  canceled: number;
+  /**
+   * 平均办结时长（小时）
+   */
+  avgDurationHours: number;
+}
+export interface ApprovalStatisticsNodeDto {
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 已处理任务数（同意 + 驳回）
+   */
+  handledCount: number;
+  /**
+   * 平均处理时长（小时）
+   */
+  avgHandleHours: number;
+}
+export interface FindApprovalStatisticsResDto {
+  /**
+   * 总览
+   */
+  summary: ApprovalStatisticsSummaryDto;
+  /**
+   * 按模板统计
+   */
+  byTemplate: ApprovalStatisticsTemplateDto[];
+  /**
+   * 按节点统计
+   */
+  byNode: ApprovalStatisticsNodeDto[];
 }
 export interface RegisterResDto {
   /**
@@ -5985,7 +6109,7 @@ declare global {
        *     // 操作人 ID
        *     operatorId: string
        *     // 动作
-       *     action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC'
+       *     action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC' | 'ADD_SIGNER'
        *     // 详情
        *     detail: object | null
        *     // 创建时间
@@ -6258,6 +6382,170 @@ declare global {
       transferCandidates<Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]>>(
         config?: Config
       ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.transferCandidates', Config>;
+      /**
+       * ---
+       *
+       * [POST] 加签
+       *
+       * **path:** /api/approval/task/{id}/addSigner
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 加签审批人用户 ID
+       *   // [items] start
+       *   // [items] end
+       *   approverIds: string[]
+       *   // 加签说明
+       *   comment?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      addSigner<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: AddApprovalTaskSignerReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTask.addSigner', Config>;
+      /**
+       * ---
+       *
+       * [GET] 加签候选人
+       *
+       * **path:** /api/approval/task/signerCandidates
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 用户 ID
+       *   id: string
+       *   // 昵称
+       *   nickName: string
+       * }>
+       * ```
+       */
+      signerCandidates<Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]>>(
+        config?: Config
+      ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.signerCandidates', Config>;
+    };
+    ApprovalStatistics: {
+      /**
+       * ---
+       *
+       * [POST] 查询审批效率统计
+       *
+       * **path:** /api/approval/statistics/summary
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 总览
+       *   summary: {
+       *     // 审批单总数
+       *     total: number
+       *     // 已通过
+       *     approved: number
+       *     // 已驳回
+       *     rejected: number
+       *     // 审批中
+       *     pending: number
+       *     // 已撤回
+       *     canceled: number
+       *     // 通过率（%，已结束单中通过占比）
+       *     approvalRate: number
+       *     // 平均办结时长（小时）
+       *     avgDurationHours: number
+       *   }
+       *   // 按模板统计
+       *   // [items] start
+       *   // [items] end
+       *   byTemplate: Array<{
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板名称
+       *     templateName: string
+       *     // 审批单总数
+       *     total: number
+       *     // 已通过
+       *     approved: number
+       *     // 已驳回
+       *     rejected: number
+       *     // 审批中
+       *     pending: number
+       *     // 已撤回
+       *     canceled: number
+       *     // 平均办结时长（小时）
+       *     avgDurationHours: number
+       *   }>
+       *   // 按节点统计
+       *   // [items] start
+       *   // [items] end
+       *   byNode: Array<{
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板名称
+       *     templateName: string
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 已处理任务数（同意 + 驳回）
+       *     handledCount: number
+       *     // 平均处理时长（小时）
+       *     avgHandleHours: number
+       *   }>
+       * }
+       * ```
+       */
+      summary<
+        Config extends Alova2MethodConfig<FindApprovalStatisticsResDto> & {
+          data: FindApprovalStatisticsReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalStatisticsResDto, 'ApprovalStatistics.summary', Config>;
     };
     Auth: {
       /**

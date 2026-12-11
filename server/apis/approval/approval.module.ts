@@ -7,6 +7,8 @@ import { ApprovalInstanceWorkflow } from './approval.workflow'
 import { ApprovalApproverService } from './approver.service'
 import { ApprovalInstanceController } from './instance/instance.controller'
 import { ApprovalInstanceService } from './instance/instance.service'
+import { ApprovalStatisticsController } from './statistics/statistics.controller'
+import { ApprovalStatisticsService } from './statistics/statistics.service'
 import { ApprovalTaskController } from './task/task.controller'
 import { ApprovalTaskService } from './task/task.service'
 import { ApprovalTemplateController } from './template/template.controller'
@@ -23,6 +25,7 @@ import { ApprovalTemplateService } from './template/template.service'
     ApprovalTemplateController,
     ApprovalInstanceController,
     ApprovalTaskController,
+    ApprovalStatisticsController,
     ApprovalStreamController,
   ],
   providers: [
@@ -31,6 +34,7 @@ import { ApprovalTemplateService } from './template/template.service'
     ApprovalApproverService,
     ApprovalTemplateService,
     ApprovalTaskService,
+    ApprovalStatisticsService,
     ApprovalNotifier,
     ApprovalWorkflowStatusListener,
     ApprovalStreamService,

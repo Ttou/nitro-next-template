@@ -1,4 +1,5 @@
 export * from './approval-instance.dto'
+export * from './approval-statistics.dto'
 export * from './approval-task.dto'
 export * from './approval-template.dto'
 export * from './auth.dto'

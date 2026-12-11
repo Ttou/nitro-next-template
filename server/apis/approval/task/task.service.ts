@@ -1,12 +1,12 @@
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
-import type { ApproveApprovalTaskReqDto, TransferApprovalTaskReqDto } from '~shared/dtos'
+import type { AddApprovalTaskSignerReqDto, ApproveApprovalTaskReqDto, TransferApprovalTaskReqDto } from '~shared/dtos'
 import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common'
 import { WorkflowClient } from '@nestjs/workflows'
 import { SysApprovalInstanceEntity, SysApprovalLogEntity, SysApprovalTaskEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
-import { ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { ApprovalInstanceStatusEnum, ApprovalMultiModeEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { approvalDecision, approvalDecisionKey } from '../approval.signals'
@@ -47,6 +47,15 @@ export class ApprovalTaskService {
    * 审批人通常没有用户管理权限，所以单独提供只含 ID 与昵称的精简列表。
    */
   async findTransferCandidates() {
+    return await this.findCandidates()
+  }
+
+  /** 加签候选人：与转交候选人一致，只暴露 ID 与昵称 */
+  async findSignerCandidates() {
+    return await this.findCandidates()
+  }
+
+  private async findCandidates() {
     const user = this.contextService.getCurrentUser()
     const candidates = await this.em.fork().find(SysUserEntity, {
       isAvailable: YesOrNoEnum.YES,
@@ -169,6 +178,132 @@ export class ApprovalTaskService {
     })
 
     return result
+  }
+
+  /**
+   * 加签：把追加的审批人挂到当前节点，节点转为会签（全部处理完才推进）。
+   *
+   * 只允许当前待办人给自己加签；不向工作流发信号，工作流仍在等待同一节点的决策，
+   * 凑齐后由 apply-decision 统一推进。节点快照的 multiMode 改成 ALL 并随实例持久化。
+   */
+  async addSigner(taskId: string, dto: AddApprovalTaskSignerReqDto) {
+    const user = this.contextService.getCurrentUser()
+    const approverIds = [
+      ...new Set(dto.approverIds),
+    ].filter(approverId => approverId !== user.id)
+
+    if (approverIds.length === 0) {
+      throw new BadRequestException('请选择其他审批人加签')
+    }
+
+    const result = await this.transactionHost.withTransaction(async () => {
+      const tx = this.transactionHost.tx
+      const task = await tx.findOne(SysApprovalTaskEntity, { id: taskId })
+
+      if (!task) {
+        throw new NotFoundException('审批任务不存在')
+      }
+
+      if (task.approverId !== user.id) {
+        throw new ForbiddenException('只能给自己的审批任务加签')
+      }
+
+      if (task.status !== ApprovalTaskStatusEnum.PENDING) {
+        throw new ConflictException('该审批任务已处理')
+      }
+
+      const instance = await tx.findOne(SysApprovalInstanceEntity, { id: task.instanceId })
+
+      if (!instance || instance.status !== ApprovalInstanceStatusEnum.PENDING) {
+        throw new BadRequestException('审批实例已结束')
+      }
+
+      if (instance.currentNodeOrder !== task.nodeOrder) {
+        throw new BadRequestException('当前节点已推进，该任务无需处理')
+      }
+
+      const nodeTasks = await tx.find(SysApprovalTaskEntity, {
+        instanceId: task.instanceId,
+        nodeOrder: task.nodeOrder,
+      })
+      const existingApproverIds = new Set(nodeTasks.map(nodeTask => nodeTask.approverId))
+
+      if (approverIds.some(approverId => existingApproverIds.has(approverId))) {
+        throw new BadRequestException('部分审批人已在该节点中')
+      }
+
+      const signers = await tx.find(SysUserEntity, {
+        id: {
+          $in: approverIds,
+        },
+        isAvailable: YesOrNoEnum.YES,
+        isDelete: YesOrNoEnum.NO,
+      }, {
+        fields: ['id', 'nickName'],
+      })
+
+      if (signers.length !== approverIds.length) {
+        throw new BadRequestException('加签审批人不存在或已停用')
+      }
+
+      for (const approverId of approverIds) {
+        tx.persist(tx.create(SysApprovalTaskEntity, {
+          instanceId: task.instanceId,
+          nodeOrder: task.nodeOrder,
+          nodeName: task.nodeName,
+          approverId,
+          status: ApprovalTaskStatusEnum.PENDING,
+        }))
+      }
+
+      // 有加签人后节点按会签处理：所有待办处理完才推进
+      instance.templateSnapshot = {
+        ...instance.templateSnapshot,
+        nodes: instance.templateSnapshot.nodes.map(node => node.nodeOrder === task.nodeOrder
+          ? {
+              ...node,
+              multiMode: ApprovalMultiModeEnum.ALL,
+            }
+          : node),
+      }
+
+      tx.persist(tx.create(SysApprovalLogEntity, {
+        instanceId: instance.id,
+        taskId: task.id,
+        operatorId: user.id,
+        action: 'ADD_SIGNER',
+        detail: {
+          nodeOrder: task.nodeOrder,
+          nodeName: task.nodeName,
+          approverIds,
+          approverNames: signers.map(signer => signer.nickName),
+          comment: dto.comment ?? null,
+        },
+      }))
+
+      return {
+        instanceId: instance.id,
+        title: instance.title,
+        nodeName: task.nodeName,
+        signerNames: signers.map(signer => signer.nickName),
+      }
+    })
+
+    await this.stream.publishTodoChanged([
+      user.id,
+      ...approverIds,
+    ])
+    await this.notifier.notifyTodo(approverIds, {
+      instanceId: result.instanceId,
+      title: result.title,
+      nodeName: result.nodeName,
+    })
+
+    return {
+      id: taskId,
+      addedUserIds: approverIds,
+      addedUserNames: result.signerNames,
+    }
   }
 
   private async decide(taskId: string, action: ApprovalTaskAction, comment?: string) {

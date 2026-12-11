@@ -78,6 +78,7 @@ export const ApprovalLogActionEnum = Enum({
   CANCEL: { label: '撤回', value: 'CANCEL' },
   TRANSFER: { label: '转交', value: 'TRANSFER' },
   CC: { label: '抄送', value: 'CC' },
+  ADD_SIGNER: { label: '加签', value: 'ADD_SIGNER' },
 } as const)
 
 export const ApprovalLogActionEnumValues = ApprovalLogActionEnum.values

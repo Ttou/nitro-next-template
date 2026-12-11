@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 待我审批：分页展示当前用户的待办任务，支持查看详情、同意与驳回。
+ * 待我审批：分页展示当前用户的待办任务，支持查看详情、同意、驳回、转交与加签。
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -9,7 +9,7 @@ import { PermissionEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
-import { ApprovalActionDialog, ApprovalDetailDrawer, ApprovalTransferDialog } from '../components'
+import { ApprovalActionDialog, ApprovalAddSignerDialog, ApprovalDetailDrawer, ApprovalTransferDialog } from '../components'
 import { formatTime, renderTaskStatus } from '../utils'
 
 const pageInstance = usePageInstance()
@@ -20,6 +20,9 @@ const actionDialogRef = useTemplateRef<{
 const transferDialogRef = useTemplateRef<{
   open: (target: { taskId: string, nodeName: string }) => void
 }>('transferDialogRef')
+const addSignerDialogRef = useTemplateRef<{
+  open: (target: { taskId: string, nodeName: string }) => void
+}>('addSignerDialogRef')
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -133,6 +136,15 @@ const pageProps = computed<PlusPageProps>(() => {
               transferDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
             },
           },
+          {
+            text: '加签',
+            code: 'addSigner',
+            show: hasPermission(PermissionEnum.APPROVAL_TASK_ADD_SIGNER),
+            props: { type: 'info' },
+            onClick({ row }) {
+              addSignerDialogRef.value?.open({ taskId: row.taskId, nodeName: row.taskNodeName })
+            },
+          },
         ],
       },
     },
@@ -170,6 +182,7 @@ function refresh() {
     <plus-page ref="pageInstance" v-bind="pageProps" />
     <ApprovalActionDialog ref="actionDialogRef" @success="refresh" />
     <ApprovalTransferDialog ref="transferDialogRef" @success="refresh" />
+    <ApprovalAddSignerDialog ref="addSignerDialogRef" @success="refresh" />
     <ApprovalDetailDrawer ref="detailDrawerRef" />
   </div>
 </template>

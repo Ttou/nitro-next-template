@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { ApprovalIdParamDto, ApprovalTransferCandidateDto, ApproveApprovalTaskReqDto, RejectApprovalTaskReqDto, TransferApprovalTaskReqDto } from '~shared/dtos'
+import { AddApprovalTaskSignerReqDto, ApprovalIdParamDto, ApprovalTransferCandidateDto, ApproveApprovalTaskReqDto, RejectApprovalTaskReqDto, TransferApprovalTaskReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { ApprovalTaskService } from './task.service'
 
@@ -53,5 +53,25 @@ export class ApprovalTaskController {
   @Get('transferCandidates')
   async transferCandidates() {
     return await this.taskService.findTransferCandidates()
+  }
+
+  @ApiOperation({ summary: '加签' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '审批任务', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @XltCheckPermission(PermissionEnum.APPROVAL_TASK_ADD_SIGNER)
+  @Post(':id/addSigner')
+  async addSigner(@Param() param: ApprovalIdParamDto, @Body() dto: AddApprovalTaskSignerReqDto) {
+    return await this.taskService.addSigner(param.id, dto)
+  }
+
+  @ApiOperation({ summary: '加签候选人' })
+  @ApiOkResponse({
+    description: '请求成功',
+    type: [ApprovalTransferCandidateDto],
+  })
+  @XltCheckPermission(PermissionEnum.APPROVAL_TASK_ADD_SIGNER)
+  @Get('signerCandidates')
+  async signerCandidates() {
+    return await this.taskService.findSignerCandidates()
   }
 }

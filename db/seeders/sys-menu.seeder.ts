@@ -1202,6 +1202,19 @@ class ApprovalLevelSeeder extends Seeder {
       isVisible: YesOrNoEnum.YES,
       parentId: approvalFolder.id,
     })
+    const statisticsMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_STATISTICS),
+      menuKey: PermissionEnum.APPROVAL_STATISTICS,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 6,
+      path: 'statistics',
+      component: 'approval/statistics',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
 
     context.menus.push(
       approvalFolder,
@@ -1210,6 +1223,7 @@ class ApprovalLevelSeeder extends Seeder {
       doneMenu,
       ccMenu,
       templateMenu,
+      statisticsMenu,
       button(PermissionEnum.APPROVAL_INSTANCE_FIND_PAGE, 1, instanceMenu.id),
       button(PermissionEnum.APPROVAL_INSTANCE_DETAIL, 2, instanceMenu.id),
       button(PermissionEnum.APPROVAL_INSTANCE_SUBMIT, 3, instanceMenu.id),
@@ -1219,6 +1233,7 @@ class ApprovalLevelSeeder extends Seeder {
       button(PermissionEnum.APPROVAL_TASK_APPROVE, 2, todoMenu.id),
       button(PermissionEnum.APPROVAL_TASK_REJECT, 3, todoMenu.id),
       button(PermissionEnum.APPROVAL_TASK_TRANSFER, 4, todoMenu.id),
+      button(PermissionEnum.APPROVAL_TASK_ADD_SIGNER, 5, todoMenu.id),
       button(PermissionEnum.APPROVAL_DONE_FIND_PAGE, 1, doneMenu.id),
       button(PermissionEnum.APPROVAL_CC_FIND_PAGE, 1, ccMenu.id),
       button(PermissionEnum.APPROVAL_TEMPLATE_FIND_PAGE, 1, templateMenu.id),

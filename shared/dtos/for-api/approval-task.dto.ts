@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
+import { ArrayMinSize, IsArray, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
 
 /**
  * 同意审批请求
@@ -46,5 +46,28 @@ export class TransferApprovalTaskReqDto {
   @IsOptional()
   @IsString()
   @MaxLength(500, { message: '转交说明不能超过 500 字' })
+  comment?: string
+}
+
+/**
+ * 加签请求：给当前节点追加会签人
+ */
+export class AddApprovalTaskSignerReqDto {
+  @ApiProperty({
+    description: '加签审批人用户 ID',
+    type: 'array',
+    items: {
+      type: 'string',
+    },
+  })
+  @IsArray({ message: '加签审批人必须是数组' })
+  @ArrayMinSize(1, { message: '请至少选择一位加签审批人' })
+  @IsUUID('7', { each: true, message: '加签审批人 ID 格式不正确' })
+  approverIds!: string[]
+
+  @ApiPropertyOptional({ description: '加签说明' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500, { message: '加签说明不能超过 500 字' })
   comment?: string
 }

@@ -469,7 +469,7 @@ mikro-orm:
 
 ### 8.3 P2
 
-条件分支、自选审批人、驳回后重新提交（均已落地）、加签、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
+条件分支、自选审批人、驳回后重新提交、加签、审批效率统计（均已落地）、`WorkflowSchedules` 驱动的周期性审批。
 
 条件分支落地说明：
 
@@ -488,6 +488,18 @@ mikro-orm:
 - 采用「生成新实例」而不是复用原工作流：`sys_approval_instance` 新增 `resubmit_from_id` 记录来源，原驳回单保持不变，便于对比两次提交的表单内容；
 - 仍走普通 `POST /api/approval/instance/submit`，额外传 `resubmitFromId`；服务端校验来源单属于当前用户、必须使用原模板、且原单状态为 `REJECTED`；
 - 前端「我的申请」仅对已驳回行展示「重新提交」，弹窗按原单模板 / 标题 / 表单值预填，自选节点带回原审批人，提交成功后生成新的在途实例。
+
+加签落地说明：
+
+- 沿用任务模型：新增任务与当前节点同序号，节点快照 `multiMode` 转为 `ALL`，由 `apply-decision` 在全部任务处理完后推进，不额外发信号；
+- 仅当前待办人可加签，候选人复用启用用户列表（`GET /api/approval/task/signerCandidates`）；新增权限 `sys.menu.approval.task.addSigner`，加签人收到待办推送与邮件；
+- 流转日志新增 `ADD_SIGNER` 动作（`sys_approval_log.action` 枚举已扩展），记录加签人与说明。
+
+审批效率统计落地说明：
+
+- 新增「审批效率统计」页与 `POST /api/approval/statistics/summary`：按提交时间范围返回总览（数量 / 通过率 / 平均办结时长）、模板维度、节点维度（已处理任务数 / 平均处理时长）；
+- 总览与模板统计基于 `sys_approval_instance`（仅 `APPROVED` / `REJECTED` 计入办结时长），节点统计基于 `sys_approval_task` 的 `created_at → acted_at`；
+- 菜单权限 `sys.menu.approval.statistics` 默认授予管理员，页面 `/approval/statistics`。
 
 ## 9. 运维与故障处理
 

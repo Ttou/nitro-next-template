@@ -2629,7 +2629,7 @@
       "columns": {
         "action": {
           "name": "action",
-          "type": "enum('submit','approve','reject','cancel','transfer','cc')",
+          "type": "enum('submit','approve','reject','cancel','transfer','cc','add_signer')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -2647,7 +2647,8 @@
             "REJECT",
             "CANCEL",
             "TRANSFER",
-            "CC"
+            "CC",
+            "ADD_SIGNER"
           ],
           "mappedType": "enum"
         },
