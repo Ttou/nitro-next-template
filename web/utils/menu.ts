@@ -1,9 +1,51 @@
+import type { RouteRecordRaw } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { pascalCase } from 'es-toolkit'
 import { defineComponent, h } from 'vue'
 import { MenuTypeEnum, YesOrNoEnum } from '~shared/enums'
 import IframeView from '~web/components/IframeView/IframeView.vue'
 import { DefaultLayout } from '~web/layouts'
+
+/** 菜单搜索项：叶子菜单及其父级标题，供搜索弹层展示层级 */
+export interface SearchMenuItem {
+  title: string
+  path: string
+  frameUrl?: string
+  /** 父级菜单标题，用于面包屑式层级展示 */
+  parents: string[]
+}
+
+/**
+ * 递归收集可跳转的叶子菜单，同时记录父级标题用于层级展示
+ */
+export function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = [], parents: string[] = []) {
+  for (const item of routes) {
+    const meta = item.meta ?? {}
+    const children = item.children?.filter(child => child.meta?.hideInSidebar !== true) ?? []
+
+    if (children.length > 0) {
+      const nextParents = typeof meta.title === 'string'
+        ? [...parents, meta.title]
+        : parents
+
+      collectSearchMenus(children, result, nextParents)
+      continue
+    }
+
+    if (typeof meta.title === 'string' && item.path) {
+      result.push({
+        title: meta.title,
+        path: item.path,
+        frameUrl: typeof meta.frameUrl === 'string'
+          ? meta.frameUrl
+          : undefined,
+        parents,
+      })
+    }
+  }
+
+  return result
+}
 
 /**
  * 将服务端菜单数据转换为 vue-router 路由配置

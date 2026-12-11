@@ -14,18 +14,11 @@ import { cloneDeep, pick } from 'es-toolkit/compat'
 import { storeToRefs } from 'pinia'
 import { match } from 'ts-pattern'
 import { joinURL } from 'ufo'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, unref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, NotificationBell, SettingDrawer, UpdatePassword } from '~web/components'
+import { AppBreadcrumb, AppTabs, DarkToggle, HeaderMenu, MenuSearch, NotificationBell, SettingDrawer, UpdatePassword } from '~web/components'
 import { useKeepAliveStore, useSettingStore, useUserStore } from '~web/store'
-
-interface SearchMenuItem {
-  title: string
-  path: string
-  frameUrl?: string
-  /** 父级菜单标题，用于面包屑式层级展示 */
-  parents: string[]
-}
+import { collectSearchMenus } from '~web/utils'
 
 interface FocusableInstance {
   focus: () => void
@@ -40,6 +33,11 @@ const LOCK_SCREEN_KEY = 'lock-screen'
 
 const appTitle = import.meta.env.VITE_APP_TITLE
 
+/** 头部搜索入口展示的快捷键前缀，macOS 用 ⌘ 更符合习惯 */
+const shortcutKey = /Mac|iPhone|iPad/.test(navigator.userAgent)
+  ? '⌘'
+  : 'Ctrl'
+
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
@@ -52,11 +50,9 @@ const { isFullscreen, toggle: toggleFullscreen } = useFullscreen()
 const plusLayoutRef = useTemplateRef('plusLayoutRef')
 const updatePasswordRef = useTemplateRef('updatePasswordRef')
 const settingDrawerRef = useTemplateRef('settingDrawerRef')
-const searchInputRef = useTemplateRef<FocusableInstance>('searchInputRef')
+const menuSearchRef = useTemplateRef<InstanceType<typeof MenuSearch>>('menuSearchRef')
 const lockInputRef = useTemplateRef<FocusableInstance>('lockInputRef')
 
-const searchVisible = ref(false)
-const searchKeyword = ref('')
 const lockVisible = ref(sessionStorage.getItem(LOCK_SCREEN_KEY) === '1')
 const lockPassword = ref('')
 const lockLoading = ref(false)
@@ -226,36 +222,6 @@ function filterRoutes(routes: RouteRecordRaw[], basePath = '/') {
     })
 }
 
-/** 递归收集可跳转的叶子菜单，同时记录父级标题用于层级展示 */
-function collectSearchMenus(routes: RouteRecordRaw[], result: SearchMenuItem[] = [], parents: string[] = []) {
-  for (const item of routes) {
-    const meta = item.meta ?? {}
-    const children = item.children?.filter(child => child.meta?.hideInSidebar !== true) ?? []
-
-    if (children.length > 0) {
-      const nextParents = typeof meta.title === 'string'
-        ? [...parents, meta.title]
-        : parents
-
-      collectSearchMenus(children, result, nextParents)
-      continue
-    }
-
-    if (typeof meta.title === 'string' && item.path) {
-      result.push({
-        title: meta.title,
-        path: item.path,
-        frameUrl: typeof meta.frameUrl === 'string'
-          ? meta.frameUrl
-          : undefined,
-        parents,
-      })
-    }
-  }
-
-  return result
-}
-
 /** 混合布局下当前一级菜单路径 */
 const activeTopPath = ref('')
 
@@ -296,25 +262,7 @@ const headerActivePath = computed(() => layout.value === 'mixed'
   ? activeTopPath.value
   : route.path)
 
-const searchResults = computed(() => {
-  const keyword = searchKeyword.value.trim().toLowerCase()
-
-  // 默认不展示结果，输入关键字后才开始搜索
-  if (!keyword) {
-    return []
-  }
-
-  return collectSearchMenus(unref(filteredRoutes)).filter((item) => {
-    const hierarchy = [...item.parents, item.title].join(' / ').toLowerCase()
-
-    return hierarchy.includes(keyword) || item.path.toLowerCase().includes(keyword)
-  })
-})
-
-function openSearch() {
-  searchKeyword.value = ''
-  searchVisible.value = true
-}
+const searchResults = computed(() => collectSearchMenus(unref(filteredRoutes)))
 
 function openMenu(item: SearchMenuItem) {
   if (item.frameUrl) {
@@ -325,14 +273,9 @@ function openMenu(item: SearchMenuItem) {
   router.push(item.path)
 }
 
-function selectSearchItem(item: SearchMenuItem) {
-  searchVisible.value = false
-  openMenu(item)
-}
-
 /** 顶部 / 混合布局的头部菜单点击 */
 function handleHeaderMenuSelect(path: string) {
-  const leaf = collectSearchMenus(unref(filteredRoutes)).find(item => item.path === path)
+  const leaf = searchResults.value.find(item => item.path === path)
 
   if (leaf) {
     openMenu(leaf)
@@ -360,21 +303,6 @@ function handleHeaderMenuSelect(path: string) {
 
   if (first) {
     openMenu(first)
-  }
-}
-
-function handleSearchEnter() {
-  const first = searchResults.value[0]
-
-  if (first) {
-    selectSearchItem(first)
-  }
-}
-
-function handleShortcut(event: KeyboardEvent) {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-    event.preventDefault()
-    openSearch()
   }
 }
 
@@ -452,14 +380,6 @@ async function unlockScreen() {
     lockLoading.value = false
   }
 }
-
-onMounted(() => {
-  window.addEventListener('keydown', handleShortcut)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleShortcut)
-})
 </script>
 
 <template>
@@ -490,11 +410,11 @@ onBeforeUnmount(() => {
           <span v-if="roleText">{{ roleText }}</span>
           <span v-if="deptText" class="header-actions__dept">{{ deptText }}</span>
         </div>
-        <el-tooltip content="菜单搜索（Ctrl / ⌘ + K）" placement="bottom">
-          <el-button text circle @click="openSearch">
-            <Icon icon="ep:search" />
-          </el-button>
-        </el-tooltip>
+        <button class="header-search" type="button" @click="menuSearchRef?.open()">
+          <Icon icon="ep:search" class="header-search__icon" />
+          <span class="header-search__text">搜索菜单</span>
+          <kbd class="header-search__kbd">{{ shortcutKey }} K</kbd>
+        </button>
         <el-dropdown trigger="click" @command="handleQuickCommand">
           <el-button text circle>
             <Icon icon="ep:refresh" />
@@ -540,53 +460,11 @@ onBeforeUnmount(() => {
 
   <SettingDrawer ref="settingDrawerRef" />
 
-  <el-dialog
-    v-model="searchVisible"
-    title="菜单搜索"
-    width="520px"
-    append-to-body
-    class="search-dialog"
-    @opened="searchInputRef?.focus()"
-  >
-    <el-input
-      ref="searchInputRef"
-      v-model="searchKeyword"
-      size="large"
-      placeholder="输入菜单名称或路径"
-      clearable
-      @keyup.enter="handleSearchEnter"
-    >
-      <template #prefix>
-        <Icon icon="ep:search" />
-      </template>
-    </el-input>
-    <el-scrollbar max-height="360px" class="search-dialog__result">
-      <div v-if="!searchKeyword.trim()" class="search-dialog__empty">
-        输入关键字搜索菜单
-      </div>
-      <div v-else-if="searchResults.length === 0" class="search-dialog__empty">
-        没有匹配的菜单
-      </div>
-      <div
-        v-for="item in searchResults"
-        :key="item.path"
-        class="search-dialog__item"
-        @click="selectSearchItem(item)"
-      >
-        <Icon :icon="item.frameUrl ? 'ep:link' : 'ep:document'" class="search-dialog__icon" />
-        <div class="search-dialog__body">
-          <div class="search-dialog__breadcrumb">
-            <template v-for="parent in item.parents" :key="parent">
-              <span class="search-dialog__parent">{{ parent }}</span>
-              <span class="search-dialog__separator">/</span>
-            </template>
-            <span class="search-dialog__title">{{ item.title }}</span>
-          </div>
-          <span class="search-dialog__path">{{ item.path }}</span>
-        </div>
-      </div>
-    </el-scrollbar>
-  </el-dialog>
+  <MenuSearch
+    ref="menuSearchRef"
+    :items="searchResults"
+    @select="openMenu"
+  />
 
   <el-dialog
     v-model="lockVisible"
@@ -676,67 +554,55 @@ onBeforeUnmount(() => {
   border-left: 1px solid var(--el-border-color);
 }
 
-.search-dialog__result {
-  margin-top: 12px;
-}
-
-.search-dialog__empty {
-  padding: 24px 0;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-  text-align: center;
-}
-
-.search-dialog__item {
+/* 搜索入口：形态参考 VitePress 顶栏搜索框，窄屏只保留图标 */
+.header-search {
   cursor: pointer;
 
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
-
-  padding: 10px 12px;
-  border-radius: 6px;
-}
-
-.search-dialog__item:hover {
-  background: var(--el-fill-color-light);
-}
-
-.search-dialog__icon {
-  margin-top: 3px;
-  color: var(--el-text-color-secondary);
-}
-
-.search-dialog__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-
-  min-width: 0;
-}
-
-.search-dialog__breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   align-items: center;
 
-  font-size: 14px;
-}
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 6px;
 
-.search-dialog__parent,
-.search-dialog__separator {
   color: var(--el-text-color-secondary);
+
+  background: var(--el-fill-color-light);
+
+  transition: border-color 0.2s;
 }
 
-.search-dialog__title {
-  font-weight: 500;
+.header-search:hover {
+  border-color: var(--el-color-primary);
 }
 
-.search-dialog__path {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
+.header-search__icon {
+  font-size: 16px;
+}
+
+.header-search__text {
+  font-size: 13px;
+}
+
+.header-search__kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 4px;
+
+  font-family: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+
+  background: var(--el-bg-color);
+}
+
+@media (width <= 768px) {
+  .header-search__text,
+  .header-search__kbd {
+    display: none;
+  }
 }
 
 .lock-screen {
