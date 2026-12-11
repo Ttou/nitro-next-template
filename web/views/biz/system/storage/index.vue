@@ -111,6 +111,7 @@ const columns = computed<PlusColumn[]>(() => [
     minWidth: 200,
     tableColumnProps: {
       align: 'center',
+      className: 'storage-name-cell',
       showOverflowTooltip: true,
     },
   },
@@ -401,7 +402,9 @@ async function cancelUpload() {
       <template #plus-cell-originalName="{ row }">
         <div class="storage-name">
           <span class="storage-name__text" :title="row.originalName">{{ row.originalName }}</span>
-          <Icon class="storage-name__icon" :icon="resolveFileIcon(row)" />
+          <span class="storage-name__badge">
+            <Icon class="storage-name__icon" :icon="resolveFileIcon(row)" />
+          </span>
         </div>
       </template>
     </plus-page>
@@ -443,12 +446,16 @@ async function cancelUpload() {
 </template>
 
 <style scoped>
-/* 文件名单元格：文本省略 + 文件类型图标贴在左上角 */
-.storage-name {
+/* 文件名单元格：图标以三角形角标的形式贴在单元格右上角 */
+:deep(.storage-name-cell) {
   position: relative;
+  overflow: hidden;
+}
+
+.storage-name {
   box-sizing: border-box;
   width: 100%;
-  padding-left: 26px;
+  padding-right: 24px;
 }
 
 .storage-name__text {
@@ -458,11 +465,24 @@ async function cancelUpload() {
   white-space: nowrap;
 }
 
-.storage-name__icon {
+.storage-name__badge {
   position: absolute;
   top: 0;
-  left: 0;
-  font-size: 20px;
+  right: 0;
+
+  display: flex;
+  justify-content: flex-end;
+
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+
+  background: var(--el-color-primary-light-9);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.storage-name__icon {
+  font-size: 14px;
 }
 
 .chunk-upload__input {
