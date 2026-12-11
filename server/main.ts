@@ -24,10 +24,14 @@ export async function bootstrap(): Promise<NestNodeApplication> {
   // 遥测 SDK 必须先于 Nest 实例注册全局 provider
   startTelemetry()
 
-  const adpater = new NodeAdapter()
+  // 性能补丁必须在创建 Nest 实例前装好
+  patchClassValidator()
+  await patchClassTransformer()
+
+  const adapter = new NodeAdapter()
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
-    adpater,
+    adapter,
     {
       abortOnError: false,
       bufferLogs: true,
@@ -68,10 +72,6 @@ export async function bootstrap(): Promise<NestNodeApplication> {
 
   return app
 }
-
-// 性能补丁必须在创建 Nest 实例前装好
-patchClassValidator()
-await patchClassTransformer()
 
 let appPromise: Promise<NestNodeApplication> | undefined
 
