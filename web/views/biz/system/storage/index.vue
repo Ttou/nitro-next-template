@@ -5,7 +5,7 @@
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
-import { ElImage, ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
+import { ElMessage, ElMessageBox, ElNotification, ElTag } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref } from 'vue'
 import { PermissionEnum, StorageBizEnum, StorageVisibilityEnum } from '~shared/enums'
@@ -23,6 +23,68 @@ const { uploading, percent, fileName, uploadedBytes, totalBytes, upload, abort }
 
 const bizLabelMap = new Map(StorageBizEnum.items.map(item => [item.value, item.label]))
 const visibilityLabelMap = new Map(StorageVisibilityEnum.items.map(item => [item.value, item.label]))
+
+/** 文件扩展名到类型图标的映射，图标由 Iconify 按需从 CDN 拉取并缓存 */
+const FILE_ICON_MAP = new Map<string, string>([
+  ['pdf', 'vscode-icons:file-type-pdf2'],
+  ['doc', 'vscode-icons:file-type-word'],
+  ['docx', 'vscode-icons:file-type-word'],
+  ['rtf', 'vscode-icons:file-type-word'],
+  ['odt', 'vscode-icons:file-type-word'],
+  ['xls', 'vscode-icons:file-type-excel'],
+  ['xlsx', 'vscode-icons:file-type-excel'],
+  ['csv', 'vscode-icons:file-type-excel'],
+  ['ppt', 'vscode-icons:file-type-powerpoint'],
+  ['pptx', 'vscode-icons:file-type-powerpoint'],
+  ['zip', 'vscode-icons:file-type-zip2'],
+  ['7z', 'vscode-icons:file-type-zip2'],
+  ['rar', 'vscode-icons:file-type-zip2'],
+  ['gz', 'vscode-icons:file-type-zip2'],
+  ['tar', 'vscode-icons:file-type-zip2'],
+  ['md', 'vscode-icons:file-type-markdown'],
+  ['png', 'vscode-icons:file-type-image'],
+  ['jpg', 'vscode-icons:file-type-image'],
+  ['jpeg', 'vscode-icons:file-type-image'],
+  ['gif', 'vscode-icons:file-type-image'],
+  ['webp', 'vscode-icons:file-type-image'],
+  ['bmp', 'vscode-icons:file-type-image'],
+  ['svg', 'vscode-icons:file-type-image'],
+  ['avif', 'vscode-icons:file-type-image'],
+  ['heic', 'vscode-icons:file-type-image'],
+  ['mp4', 'vscode-icons:file-type-video'],
+  ['webm', 'vscode-icons:file-type-video'],
+  ['mov', 'vscode-icons:file-type-video'],
+  ['mp3', 'vscode-icons:file-type-audio'],
+  ['wav', 'vscode-icons:file-type-audio'],
+  ['flac', 'vscode-icons:file-type-audio'],
+  ['m4a', 'vscode-icons:file-type-audio'],
+])
+
+/** 按扩展名推断文件类型图标，未命中时回退 MIME 大类，最终用通用文件图标 */
+function resolveFileIcon(row: { originalName?: string, contentType?: string }) {
+  const extension = row.originalName?.split('.').pop()?.toLowerCase() ?? ''
+  const icon = FILE_ICON_MAP.get(extension)
+
+  if (icon) {
+    return icon
+  }
+
+  const contentType = row.contentType ?? ''
+
+  if (contentType.startsWith('image/')) {
+    return 'vscode-icons:file-type-image'
+  }
+
+  if (contentType.startsWith('video/')) {
+    return 'vscode-icons:file-type-video'
+  }
+
+  if (contentType.startsWith('audio/')) {
+    return 'vscode-icons:file-type-audio'
+  }
+
+  return 'vscode-icons:default-file'
+}
 
 /** 以 1024 为进制逐级换算到 B/KB/MB/GB，非字节单位保留一位小数 */
 function formatSize(size: number) {
@@ -43,32 +105,6 @@ function formatSize(size: number) {
 }
 
 const columns = computed<PlusColumn[]>(() => [
-  // 缩略图地址由后端按可见性下发：公开文件直连，私密文件为短期签名地址
-  {
-    label: '缩略图',
-    prop: 'url',
-    width: 90,
-    hideInSearch: true,
-    tableColumnProps: {
-      align: 'center',
-    },
-    render(value, { row }) {
-      if (row.contentType?.startsWith('image/') && value) {
-        return h(ElImage, {
-          src: value,
-          fit: 'cover',
-          previewSrcList: [value],
-          previewTeleported: true,
-          style: 'width: 40px; height: 40px; border-radius: 4px;',
-        })
-      }
-
-      return h(Icon, {
-        icon: 'ep:document',
-        style: 'font-size: 20px; color: var(--el-text-color-secondary)',
-      })
-    },
-  },
   {
     label: '文件名',
     prop: 'originalName',
@@ -361,6 +397,13 @@ async function cancelUpload() {
           </el-button>
         </el-space>
       </template>
+
+      <template #plus-cell-originalName="{ row }">
+        <div class="storage-name">
+          <span class="storage-name__text" :title="row.originalName">{{ row.originalName }}</span>
+          <Icon class="storage-name__icon" :icon="resolveFileIcon(row)" />
+        </div>
+      </template>
     </plus-page>
 
     <input
@@ -400,6 +443,28 @@ async function cancelUpload() {
 </template>
 
 <style scoped>
+/* 文件名单元格：文本省略 + 文件类型图标贴在左上角 */
+.storage-name {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding-left: 26px;
+}
+
+.storage-name__text {
+  overflow: hidden;
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storage-name__icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 20px;
+}
+
 .chunk-upload__input {
   display: none;
 }
