@@ -469,7 +469,7 @@ mikro-orm:
 
 ### 8.3 P2
 
-条件分支、自选审批人（均已落地）、加签、驳回后重新提交（复用同一 workflowId 的 `retry` 或新实例）、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
+条件分支、自选审批人、驳回后重新提交（均已落地）、加签、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
 
 条件分支落地说明：
 
@@ -482,6 +482,12 @@ mikro-orm:
 - 模板节点 `approver_type = SELF_SELECT`，模板上不存固定审批人；保存时跳过审批人解析，其余校验与普通节点一致；
 - 发起页 `GET /api/approval/instance/availableTemplate` 在模板上附带 `selfSelectNodes`，`GET /api/approval/instance/approverCandidates` 返回可用用户（只暴露 ID / 昵称，申请人不需要用户管理权限）；
 - 提交时 `nodeApprovers` 只对本次生效的自选节点校验：未选择、用户停用 / 不存在、选后为空都 400；校验通过后把用户 ID 写入快照节点 `approverValues`，后续推进与详情复用既有任务逻辑。
+
+驳回后重新提交落地说明：
+
+- 采用「生成新实例」而不是复用原工作流：`sys_approval_instance` 新增 `resubmit_from_id` 记录来源，原驳回单保持不变，便于对比两次提交的表单内容；
+- 仍走普通 `POST /api/approval/instance/submit`，额外传 `resubmitFromId`；服务端校验来源单属于当前用户、必须使用原模板、且原单状态为 `REJECTED`；
+- 前端「我的申请」仅对已驳回行展示「重新提交」，弹窗按原单模板 / 标题 / 表单值预填，自选节点带回原审批人，提交成功后生成新的在途实例。
 
 ## 9. 运维与故障处理
 

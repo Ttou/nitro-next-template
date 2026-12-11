@@ -33,6 +33,10 @@ export class SysApprovalInstanceEntity extends BaseEntity {
   @Property({ type: 'json' })
   formData!: IApprovalFormValue
 
+  /** 驳回后重新提交时指向原实例，便于追溯用 */
+  @Property({ type: 'string', nullable: true })
+  resubmitFromId?: string | null
+
   @Property({ type: 'string' })
   applicantId!: string
 

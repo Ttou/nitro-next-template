@@ -268,6 +268,10 @@ export interface SubmitApprovalInstanceReqDto {
    * 「发起人自选」节点的审批人，只对生效的自选节点生效
    */
   nodeApprovers?: ApprovalNodeApproverReqDto[];
+  /**
+   * 驳回后重新提交的来源实例 ID
+   */
+  resubmitFromId?: string;
 }
 export interface FindMyApprovalInstancePageReqDto {
   /**
@@ -2863,6 +2867,10 @@ export interface SysApprovalInstanceEntityDto {
    */
   formData: object;
   /**
+   * 驳回后重新提交的来源实例 ID
+   */
+  resubmitFromId: string | null;
+  /**
    * 发起人 ID
    */
   applicantId: string;
@@ -2954,6 +2962,10 @@ export interface ApprovalTaskItemDto {
    * 表单值
    */
   formData: object;
+  /**
+   * 驳回后重新提交的来源实例 ID
+   */
+  resubmitFromId: string | null;
   /**
    * 发起人 ID
    */
@@ -3066,6 +3078,10 @@ export interface ApprovalCcItemDto {
    * 表单值
    */
   formData: object;
+  /**
+   * 驳回后重新提交的来源实例 ID
+   */
+  resubmitFromId: string | null;
   /**
    * 发起人 ID
    */
@@ -5422,6 +5438,8 @@ declare global {
        *     // [items] end
        *     approverIds: string[]
        *   }>
+       *   // 驳回后重新提交的来源实例 ID
+       *   resubmitFromId?: string
        * }
        * ```
        *
@@ -5499,6 +5517,8 @@ declare global {
        *     title: string
        *     // 表单值
        *     formData: object
+       *     // 驳回后重新提交的来源实例 ID
+       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
        *     // 发起人部门 ID
@@ -5586,6 +5606,8 @@ declare global {
        *     title: string
        *     // 表单值
        *     formData: object
+       *     // 驳回后重新提交的来源实例 ID
+       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
        *     // 发起人部门 ID
@@ -5703,6 +5725,8 @@ declare global {
        *     title: string
        *     // 表单值
        *     formData: object
+       *     // 驳回后重新提交的来源实例 ID
+       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
        *     // 发起人部门 ID
@@ -5804,6 +5828,8 @@ declare global {
        *     title: string
        *     // 表单值
        *     formData: object
+       *     // 驳回后重新提交的来源实例 ID
+       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
        *     // 发起人部门 ID
@@ -5879,6 +5905,8 @@ declare global {
        *     title: string
        *     // 表单值
        *     formData: object
+       *     // 驳回后重新提交的来源实例 ID
+       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
        *     // 发起人部门 ID

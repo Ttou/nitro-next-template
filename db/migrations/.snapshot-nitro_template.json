@@ -2389,6 +2389,23 @@
           ],
           "mappedType": "enum"
         },
+        "resubmit_from_id": {
+          "name": "resubmit_from_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "status": {
           "name": "status",
           "type": "enum('pending','approved','rejected','canceled')",

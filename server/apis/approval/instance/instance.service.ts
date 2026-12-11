@@ -139,6 +139,30 @@ export class ApprovalInstanceService {
       throw new BadRequestException('审批模板不存在或已停用')
     }
 
+    // 驳回后重新提交：只允许原发起人用原模板重提，且原单必须已驳回
+    if (dto.resubmitFromId) {
+      const origin = await em.findOne(SysApprovalInstanceEntity, {
+        id: dto.resubmitFromId,
+        isDelete: YesOrNoEnum.NO,
+      })
+
+      if (!origin) {
+        throw new BadRequestException('原审批不存在')
+      }
+
+      if (origin.applicantId !== user.id) {
+        throw new ForbiddenException('只能重新提交自己的申请')
+      }
+
+      if (origin.status !== ApprovalInstanceStatusEnum.REJECTED) {
+        throw new BadRequestException('只有已驳回的审批可以重新提交')
+      }
+
+      if (origin.templateId !== template.id) {
+        throw new BadRequestException('重新提交必须使用原审批模板')
+      }
+    }
+
     const nodes = await em.find(SysApprovalTemplateNodeEntity, {
       templateId: template.id,
     }, {
@@ -200,6 +224,7 @@ export class ApprovalInstanceService {
         templateSnapshot: snapshot,
         title,
         formData: dto.formData,
+        resubmitFromId: dto.resubmitFromId ?? null,
         applicantId: user.id,
         applicantDeptId: user.deptIds?.[0] ?? null,
         status: ApprovalInstanceStatusEnum.PENDING,

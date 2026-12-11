@@ -5,8 +5,8 @@
  * 表单规则由模板保存（设计器产出），这里只负责渲染、前端校验与取值；
  * 服务端会按同一份规则再做一次兜底校验。
  */
-import type { IApprovalFormRule, IApprovalFormValue } from '~shared/types'
-import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto } from '~web/apis/globals'
+import type { IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApprovalInstanceEntityDto } from '~web/apis/globals'
 import { ElMessage, ElNotification } from 'element-plus'
 import { computed, ref } from 'vue'
 import { withApprovalUploadRules } from '../upload'
@@ -29,6 +29,8 @@ const title = ref('')
 const rules = ref<IApprovalFormRule[]>([])
 /** 自选节点 -> 申请人选择的审批人 */
 const nodeApproverMap = ref<Record<number, string[]>>({})
+/** 驳回后重新提交时的来源实例 */
+const resubmitFromId = ref('')
 const fapi = ref<{ validate: () => Promise<unknown>, formData: () => Record<string, unknown> }>()
 
 /** 只保留表单控件，隐藏 form-create 自带的提交 / 重置按钮 */
@@ -71,9 +73,28 @@ async function loadApproverCandidates() {
   }
 }
 
+/** 把历史表单值写进规则初始值：重新提交时回填表单内容 */
+function withFormValues(rules: IApprovalFormRule[], formData: IApprovalFormValue): IApprovalFormRule[] {
+  for (const rule of rules) {
+    if (rule.field && Object.hasOwn(formData, rule.field)) {
+      rule.value = formData[rule.field]
+    }
+
+    if (rule.children?.length) {
+      withFormValues(rule.children, formData)
+    }
+  }
+
+  return rules
+}
+
 /** 切换模板后替换整份规则，form-create 会按新规则重建表单；上传规则在这里接上存储直传 */
-function applyTemplateRules() {
-  rules.value = withApprovalUploadRules(template.value?.formSchema ?? [])
+function applyTemplateRules(formData?: IApprovalFormValue) {
+  const baseRules = withApprovalUploadRules(template.value?.formSchema ?? [])
+
+  rules.value = formData
+    ? withFormValues(baseRules, formData)
+    : baseRules
   nodeApproverMap.value = {}
 
   for (const node of selfSelectNodes.value) {
@@ -89,6 +110,7 @@ function handleTemplateChange() {
 async function open() {
   visible.value = true
   title.value = ''
+  resubmitFromId.value = ''
   templates.value = []
   approverCandidates.value = []
   selectedTemplateId.value = ''
@@ -98,6 +120,38 @@ async function open() {
     loadTemplates(),
     loadApproverCandidates(),
   ])
+}
+
+/** 驳回后重新提交：用原单的模板、标题与表单值预填，并带回自选节点的原审批人 */
+async function openResubmit(instance: SysApprovalInstanceEntityDto) {
+  visible.value = true
+  title.value = instance.title ?? ''
+  resubmitFromId.value = instance.id
+  templates.value = []
+  approverCandidates.value = []
+  selectedTemplateId.value = ''
+  rules.value = []
+  nodeApproverMap.value = {}
+  await Promise.all([
+    loadTemplates(),
+    loadApproverCandidates(),
+  ])
+
+  if (!templates.value.some(item => item.id === instance.templateId)) {
+    ElMessage.warning('原审批模板已停用或删除，无法重新提交')
+    return
+  }
+
+  selectedTemplateId.value = instance.templateId
+  applyTemplateRules(instance.formData as IApprovalFormValue)
+
+  const snapshot = instance.templateSnapshot as unknown as IApprovalTemplateSnapshot
+
+  for (const node of snapshot?.nodes ?? []) {
+    if (node.approverType === 'SELF_SELECT' && nodeApproverMap.value[node.nodeOrder]) {
+      nodeApproverMap.value[node.nodeOrder] = [...node.approverValues]
+    }
+  }
 }
 
 async function confirm() {
@@ -139,6 +193,7 @@ async function confirm() {
           nodeOrder: node.nodeOrder,
           approverIds: nodeApproverMap.value[node.nodeOrder] ?? [],
         })),
+        resubmitFromId: resubmitFromId.value || undefined,
       },
     })
 
@@ -157,6 +212,7 @@ async function confirm() {
 
 defineExpose({
   open,
+  openResubmit,
 })
 </script>
 

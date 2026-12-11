@@ -3,6 +3,7 @@
  * 我的申请：按状态与申请时间筛选自己发起的审批实例，支持发起、查看详情与撤回。
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
+import type { SysApprovalInstanceEntityDto } from '~web/apis/globals'
 import { Icon } from '@iconify/vue'
 import { ElNotification } from 'element-plus'
 import { cloneDeep } from 'es-toolkit/compat'
@@ -16,7 +17,7 @@ import { formatTime, renderInstanceStatus } from '../utils'
 
 const pageInstance = usePageInstance()
 const detailDrawerRef = useTemplateRef<{ open: (id: string) => void }>('detailDrawerRef')
-const submitDialogRef = useTemplateRef<{ open: () => void }>('submitDialogRef')
+const submitDialogRef = useTemplateRef<{ open: () => void, openResubmit: (instance: SysApprovalInstanceEntityDto) => void }>('submitDialogRef')
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -113,6 +114,17 @@ const pageProps = computed<PlusPageProps>(() => {
             props: { type: 'primary' },
             onClick({ row }) {
               detailDrawerRef.value?.open(row.id)
+            },
+          },
+          {
+            text: '重新提交',
+            code: 'resubmit',
+            // 只有被驳回的单据可以重新提交，用原模板与表单内容预填
+            show: row => row.status === ApprovalInstanceStatusEnum.REJECTED
+              && hasPermission(PermissionEnum.APPROVAL_INSTANCE_SUBMIT),
+            props: { type: 'success' },
+            onClick({ row }) {
+              submitDialogRef.value?.openResubmit(row as SysApprovalInstanceEntityDto)
             },
           },
           {

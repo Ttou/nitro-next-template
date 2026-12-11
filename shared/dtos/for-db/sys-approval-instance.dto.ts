@@ -24,6 +24,9 @@ export class SysApprovalInstanceEntityDto extends BaseEntityDto implements Entit
   @ApiProperty({ description: '表单值', type: Object })
   formData!: IApprovalFormValue
 
+  @ApiProperty({ description: '驳回后重新提交的来源实例 ID', type: String, nullable: true })
+  resubmitFromId!: string | null
+
   @ApiProperty({ description: '发起人 ID' })
   applicantId!: string
 

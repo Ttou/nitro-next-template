@@ -57,6 +57,11 @@ export class SubmitApprovalInstanceReqDto {
   @ValidateNested({ each: true })
   @Type(() => ApprovalNodeApproverReqDto)
   nodeApprovers?: ApprovalNodeApproverReqDto[]
+
+  @ApiPropertyOptional({ description: '驳回后重新提交的来源实例 ID' })
+  @IsOptional()
+  @IsUUID('7', { message: '来源实例 ID 格式不正确' })
+  resubmitFromId?: string
 }
 
 /**
