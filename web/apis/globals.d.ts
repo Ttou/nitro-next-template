@@ -953,6 +953,10 @@ export interface CreateSystemDeptReqDto {
    */
   deptKey: string;
   /**
+   * 部门负责人用户 ID
+   */
+  leaderUserId?: string;
+  /**
    * 可用状态
    */
   isAvailable?: '0' | '1';
@@ -988,6 +992,10 @@ export interface UpdateSystemDeptReqDto {
    * 部门标识
    */
   deptKey: string;
+  /**
+   * 部门负责人用户 ID
+   */
+  leaderUserId?: string;
   /**
    * 可用状态
    */
@@ -2218,6 +2226,10 @@ export interface SysDeptEntityExcludeRelationDto {
    * 部门名称
    */
   deptName: string;
+  /**
+   * 部门负责人用户 ID
+   */
+  leaderUserId: string | null;
   /**
    * 是否可用
    */
@@ -7097,6 +7109,8 @@ declare global {
        *     deptKey: string
        *     // 部门名称
        *     deptName: string
+       *     // 部门负责人用户 ID
+       *     leaderUserId: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 是否删除
@@ -9812,6 +9826,8 @@ declare global {
        *   deptName: string
        *   // 部门标识
        *   deptKey: string
+       *   // 部门负责人用户 ID
+       *   leaderUserId?: string
        *   // 可用状态
        *   isAvailable?: '0' | '1'
        *   // 备注
@@ -9875,6 +9891,8 @@ declare global {
        *   deptKey: string
        *   // 部门名称
        *   deptName: string
+       *   // 部门负责人用户 ID
+       *   leaderUserId: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
        *   // 是否删除
@@ -9942,6 +9960,8 @@ declare global {
        *   deptName: string
        *   // 部门标识
        *   deptKey: string
+       *   // 部门负责人用户 ID
+       *   leaderUserId?: string
        *   // 可用状态
        *   isAvailable?: '0' | '1'
        *   // 备注
@@ -11973,6 +11993,8 @@ declare global {
        *       deptKey: string
        *       // 部门名称
        *       deptName: string
+       *       // 部门负责人用户 ID
+       *       leaderUserId: string | null
        *       // 是否可用
        *       isAvailable: '0' | '1'
        *       // 是否删除
@@ -12710,6 +12732,8 @@ declare global {
        *       deptKey: string
        *       // 部门名称
        *       deptName: string
+       *       // 部门负责人用户 ID
+       *       leaderUserId: string | null
        *       // 是否可用
        *       isAvailable: '0' | '1'
        *       // 是否删除

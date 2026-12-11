@@ -1,16 +1,16 @@
 import type { IApprovalNodeSnapshot } from '~shared/types'
 import { EntityManager } from '@mikro-orm/mysql'
-import { BadRequestException, Injectable } from '@nestjs/common'
-import { SysUserEntity } from '~db/entities'
+import { Injectable } from '@nestjs/common'
+import { SysDeptEntity, SysUserEntity } from '~db/entities'
 import { ApprovalApproverTypeEnum, YesOrNoEnum } from '~shared/enums'
 
 /**
  * 审批人解析：把模板节点的规则解析成具体用户。
  *
- * 支持「指定用户」「指定角色」「发起人自选」；「发起人自选」的 approverValues 在提交时
- * 由申请人选择并冻结进快照，因此这里与「指定用户」同样按用户 ID 解析。
- * 「部门主管」需要部门负责人字段（当前 sys_dept 没有），直接报错，避免生成无人可审的实例。
- * 解析结果会过滤停用与已删除的用户。
+ * 支持「指定用户」「指定角色」「发起人自选」「部门主管」；
+ * 「发起人自选」的 approverValues 在提交时由申请人选择并冻结进快照，
+ * 「部门主管」的 approverValues 在提交时按发起人部门逐级向上查找负责人后写入快照，
+ * 因此这里统一按用户 ID 解析。解析结果会过滤停用与已删除的用户。
  */
 @Injectable()
 export class ApprovalApproverService {
@@ -21,12 +21,50 @@ export class ApprovalApproverService {
     switch (node.approverType) {
       case ApprovalApproverTypeEnum.USER:
       case ApprovalApproverTypeEnum.SELF_SELECT:
+      case ApprovalApproverTypeEnum.DEPT_LEADER:
         return await this.resolveByUsers(node.approverValues)
       case ApprovalApproverTypeEnum.ROLE:
         return await this.resolveByRoles(node.approverValues)
-      case ApprovalApproverTypeEnum.DEPT_LEADER:
-        throw new BadRequestException('「部门主管审批」暂未支持：部门还没有负责人字段，请改用指定用户或指定角色')
     }
+  }
+
+  /**
+   * 查找发起人部门的负责人：本部门没有负责人时沿 parentId 逐级向上。
+   *
+   * 只用于提交 / 周期发起时冻结进快照；模板节点本身不存具体用户。
+   */
+  async resolveDeptLeader(deptId?: string | null): Promise<string[]> {
+    if (!deptId) {
+      return []
+    }
+
+    const em = this.em.fork()
+    let currentId: string | null | undefined = deptId
+
+    for (let depth = 0; depth < 20 && currentId; depth += 1) {
+      const dept: SysDeptEntity | null = await em.findOne(SysDeptEntity, {
+        id: currentId,
+        isDelete: YesOrNoEnum.NO,
+      })
+
+      if (!dept) {
+        return []
+      }
+
+      if (dept.leaderUserId) {
+        const leaders = await this.resolveByUsers([
+          dept.leaderUserId,
+        ])
+
+        if (leaders.length > 0) {
+          return leaders
+        }
+      }
+
+      currentId = dept.parentId
+    }
+
+    return []
   }
 
   private async resolveByUsers(userIds: string[]): Promise<string[]> {

@@ -4005,6 +4005,23 @@
           "enumItems": [],
           "mappedType": "string"
         },
+        "leader_user_id": {
+          "name": "leader_user_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "is_available": {
           "name": "is_available",
           "type": "enum('0','1')",

@@ -138,12 +138,16 @@ export class ApprovalPeriodicService {
       id: input.applicantId,
       isAvailable: YesOrNoEnum.YES,
       isDelete: YesOrNoEnum.NO,
+    }, {
+      populate: ['depts'],
     })
 
     if (!applicant) {
       this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的发起人不可用`)
       return null
     }
+
+    const applicantDeptId = applicant.depts[0]?.id ?? null
 
     const nodes = await em.find(SysApprovalTemplateNodeEntity, {
       templateId: template.id,
@@ -189,6 +193,22 @@ export class ApprovalPeriodicService {
       return null
     }
 
+    // 部门主管节点按发起人部门解析负责人；找不到就跳过本次
+    for (const node of snapshot.nodes) {
+      if (node.approverType !== ApprovalApproverTypeEnum.DEPT_LEADER) {
+        continue
+      }
+
+      const leaders = await this.approverService.resolveDeptLeader(applicantDeptId)
+
+      if (leaders.length === 0) {
+        this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的节点「${node.nodeName}」找不到部门负责人`)
+        return null
+      }
+
+      node.approverValues = leaders
+    }
+
     const firstNode = snapshot.nodes[0]
     const firstApprovers = await this.approverService.resolve(firstNode)
 
@@ -206,7 +226,7 @@ export class ApprovalPeriodicService {
         title,
         formData: {},
         applicantId: applicant.id,
-        applicantDeptId: null,
+        applicantDeptId,
         status: ApprovalInstanceStatusEnum.PENDING,
         currentNodeOrder: firstNode.nodeOrder,
         submittedAt: new Date(),

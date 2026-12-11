@@ -41,6 +41,11 @@ export class CreateSystemDeptReqDto {
   @IsNotEmpty({ message: '部门标识不能为空' })
   deptKey!: string
 
+  @ApiPropertyOptional({ description: '部门负责人用户 ID' })
+  @IsOptional()
+  @IsUUID('7', { message: '部门负责人 ID 格式不正确' })
+  leaderUserId?: string
+
   @ApiPropertyOptional({ description: '可用状态', enum: YesOrNoEnumMap })
   @IsOptional()
   @IsEnumValues(YesOrNoEnumValues, { message: '可用状态枚举值不正确' })

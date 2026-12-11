@@ -25,6 +25,10 @@ export class SysDeptEntity extends BaseEntity {
   @Property({ type: 'string' })
   deptName!: string
 
+  /** 部门负责人：审批节点「部门主管」按发起人部门向上查找负责人 */
+  @Property({ type: 'string', nullable: true })
+  leaderUserId?: string | null
+
   @Enum({
     items: () => YesOrNoEnumValues,
   })

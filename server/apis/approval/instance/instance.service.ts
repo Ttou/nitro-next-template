@@ -208,6 +208,9 @@ export class ApprovalInstanceService {
     // 自选节点由申请人选择审批人，选择结果随快照冻结，后续推进按用户 ID 解析
     await this.fillSelfSelectedApprovers(snapshot.nodes, dto.nodeApprovers)
 
+    // 部门主管节点按发起人部门逐级向上查找负责人，同样冻结进快照
+    await this.fillDeptLeaderApprovers(snapshot.nodes, user.deptIds?.[0])
+
     const firstNode = snapshot.nodes[0]
     const firstApprovers = await this.approverService.resolve(firstNode)
 
@@ -330,6 +333,27 @@ export class ApprovalInstanceService {
       }
 
       node.approverValues = validIds
+    }
+  }
+
+  /**
+   * 部门主管节点：按发起人部门逐级向上查找负责人并写入快照。
+   *
+   * 任何生效的部门主管节点找不到负责人都拒绝发起，避免生成无人可审的实例。
+   */
+  private async fillDeptLeaderApprovers(nodes: IApprovalNodeSnapshot[], deptId?: string | null) {
+    for (const node of nodes) {
+      if (node.approverType !== ApprovalApproverTypeEnum.DEPT_LEADER) {
+        continue
+      }
+
+      const leaders = await this.approverService.resolveDeptLeader(deptId)
+
+      if (leaders.length === 0) {
+        throw new BadRequestException(`节点「${node.nodeName}」找不到发起人部门的负责人，请先在部门设置中配置负责人`)
+      }
+
+      node.approverValues = leaders
     }
   }
 

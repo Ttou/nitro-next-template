@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 interface NodeRow {
   nodeName: string
-  approverType: 'USER' | 'ROLE' | 'SELF_SELECT'
+  approverType: 'USER' | 'ROLE' | 'SELF_SELECT' | 'DEPT_LEADER'
   approverValues: string[]
   multiMode: IApprovalMultiModeEnum
   /** 条件字段，与运算符同时为空表示无条件 */
@@ -49,10 +49,8 @@ function isNumericOperator(operator: IApprovalConditionOperatorEnum | '') {
     || operator === ApprovalConditionOperatorEnum.LTE
 }
 
-/** 后端的部门主管尚未实现，界面只提供可选的三类 */
-const APPROVER_TYPE_OPTIONS = ApprovalApproverTypeEnum.items.filter(
-  item => item.value === 'USER' || item.value === 'ROLE' || item.value === 'SELF_SELECT',
-)
+/** 界面上可选的审批人类型：自选与部门主管都在提交时解析，其余由模板指定 */
+const APPROVER_TYPE_OPTIONS = ApprovalApproverTypeEnum.items
 
 const visible = ref(false)
 const loading = ref(false)
@@ -203,7 +201,9 @@ async function loadDetail(templateId: string) {
           ? 'ROLE'
           : node.approverType === 'SELF_SELECT'
             ? 'SELF_SELECT'
-            : 'USER',
+            : node.approverType === 'DEPT_LEADER'
+              ? 'DEPT_LEADER'
+              : 'USER',
         approverValues: [...node.approverValues],
         multiMode: node.multiMode === 'ALL'
           ? ApprovalMultiModeEnum.ALL
@@ -318,7 +318,7 @@ function validateForm(): string | null {
       return '节点名称不能为空'
     }
 
-    if (node.approverType !== 'SELF_SELECT' && node.approverValues.length === 0) {
+    if (node.approverType !== 'SELF_SELECT' && node.approverType !== 'DEPT_LEADER' && node.approverValues.length === 0) {
       return `节点「${node.nodeName}」需要选择审批人`
     }
 
@@ -533,6 +533,7 @@ defineExpose({
           <el-table-column label="审批人" min-width="200">
             <template #default="{ row }">
               <span v-if="row.approverType === 'SELF_SELECT'" class="node-approver-hint">发起时由申请人选择</span>
+              <span v-else-if="row.approverType === 'DEPT_LEADER'" class="node-approver-hint">发起人所在部门负责人</span>
               <el-select v-else v-model="row.approverValues" multiple filterable collapse-tags>
                 <el-option
                   v-for="item in approverOptions(row.approverType)"

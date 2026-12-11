@@ -5,7 +5,7 @@
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
-import { computed, ref, unref } from 'vue'
+import { computed, onMounted, ref, unref } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { useImport, usePageInstance } from '~web/hooks'
@@ -14,6 +14,29 @@ import { useCreate, useExport, useRemove, useUpdate } from './hooks'
 
 const pageInstance = usePageInstance()
 const deptTree = ref<any[]>([])
+const leaderOptions = ref<{ label: string, value: string }[]>([])
+
+/** 负责人候选：部门管理页通常由管理员使用，直接复用用户分页接口取前 1000 个 */
+async function loadLeaderOptions() {
+  try {
+    const users = await Apis.SystemUser.findPage({
+      data: {
+        page: 1,
+        pageSize: 1000,
+      },
+    })
+
+    leaderOptions.value = users.data.map(item => ({
+      label: item.nickName,
+      value: item.id,
+    }))
+  }
+  catch {
+    leaderOptions.value = []
+  }
+}
+
+onMounted(loadLeaderOptions)
 
 const columns = computed<PlusColumn[]>(() => [
   {
@@ -43,6 +66,22 @@ const columns = computed<PlusColumn[]>(() => [
     fieldProps: {
       disabled: unref(updateVisible),
     },
+    tableColumnProps: {
+      align: 'center',
+    },
+  },
+  {
+    label: '负责人',
+    prop: 'leaderUserId',
+    valueType: 'select',
+    options: unref(leaderOptions),
+    hideInSearch: true,
+    fieldProps: {
+      filterable: true,
+      clearable: true,
+    },
+    // 表格展示手动按 options 转 label：选项是异步加载的，select 列不会自动重算
+    render: value => unref(leaderOptions).find(item => item.value === value)?.label ?? '-',
     tableColumnProps: {
       align: 'center',
     },

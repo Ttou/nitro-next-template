@@ -29,6 +29,8 @@ export class SystemDeptService {
   async create(dto: CreateSystemDeptReqDto) {
     const { deptKey } = dto
 
+    await this.assertLeaderAvailable(dto.leaderUserId)
+
     const oldRecord = await this.em.findOne(SysDeptEntity, {
       deptKey: { $eq: deptKey },
     })
@@ -139,6 +141,8 @@ export class SystemDeptService {
   async update(dto: UpdateSystemDeptReqDto) {
     const { id, deptKey, ...rest } = dto
 
+    await this.assertLeaderAvailable(dto.leaderUserId)
+
     const oldRecord = await this.em.findOne(SysDeptEntity, {
       $and: [
         {
@@ -161,6 +165,27 @@ export class SystemDeptService {
     this.contextService.bindCurrentUserToEntity(oldRecord, 'update')
 
     await this.em.persist(oldRecord).flush()
+  }
+
+  /**
+   * 部门负责人必须存在且可用。
+   *
+   * 审批的「部门主管」节点按负责人解析，停用账号不能作为负责人。
+   */
+  private async assertLeaderAvailable(leaderUserId?: string | null) {
+    if (!leaderUserId) {
+      return
+    }
+
+    const leader = await this.em.findOne(SysUserEntity, {
+      id: leaderUserId,
+      isAvailable: YesOrNoEnum.YES,
+      isDelete: YesOrNoEnum.NO,
+    })
+
+    if (!leader) {
+      throw new BadRequestException('部门负责人不存在或已停用')
+    }
   }
 
   /**

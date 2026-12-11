@@ -507,6 +507,13 @@ mikro-orm:
 - 调度触发 `approval-periodic` 工作流，每个 occurrence 在 `ctx.step()` 里生成一张表单值为空的审批实例并启动 `approval-instance`；重放取 journal，不会重复生成；
 - 保存时校验 cron（交给调度器 preview 解析）、发起人可用性，并拒绝含「发起人自选」节点的模板；模板停用、无可用审批人或条件全部不满足时跳过本次生成。
 
+部门主管审批落地说明：
+
+- 部门新增负责人 `leader_user_id`，部门管理表单可选负责人（停用账号不能作为负责人）；
+- 模板审批人类型 `DEPT_LEADER` 保存时不再报错，`approverValues` 置空；
+- 提交 / 周期发起时由 `ApprovalApproverService.resolveDeptLeader()` 从申请人部门沿 `parentId` 向上查找最近的可用负责人，写入快照节点的 `approverValues`，后续推进与普通用户节点一致；
+- 提交时找不到负责人直接 400；周期发起找不到则跳过本次生成。
+
 ## 9. 运维与故障处理
 
 | 场景 | 处理 |

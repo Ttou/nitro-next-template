@@ -18,6 +18,9 @@ export class SysDeptEntityExcludeRelationDto extends BaseEntityDto implements En
   @ApiProperty({ description: '部门名称' })
   deptName!: string
 
+  @ApiProperty({ description: '部门负责人用户 ID', type: String, nullable: true })
+  leaderUserId!: string | null
+
   @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })
   isAvailable!: IYesOrNoEnum
 
