@@ -43,6 +43,18 @@ const columns = computed<PlusColumn[]>(() => [
     },
   },
   {
+    label: '委托来源',
+    prop: 'taskOriginApproverName',
+    hideInSearch: true,
+    tableColumnProps: {
+      align: 'center',
+      width: 140,
+    },
+    render: value => value
+      ? `受 ${String(value)} 委托`
+      : '-',
+  },
+  {
     label: '状态',
     prop: 'taskStatus',
     hideInSearch: true,

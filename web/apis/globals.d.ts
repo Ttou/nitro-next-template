@@ -385,6 +385,68 @@ export interface FindApprovalStatisticsReqDto {
    */
   endTime?: string;
 }
+export interface CreateApprovalDelegationReqDto {
+  /**
+   * 代理人用户 ID
+   */
+  delegateId: string;
+  /**
+   * 生效开始时间
+   */
+  beginTime: string;
+  /**
+   * 生效结束时间
+   */
+  endTime: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string;
+}
+export interface FindApprovalDelegationPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+}
+export interface UpdateApprovalDelegationReqDto {
+  /**
+   * 代理人用户 ID
+   */
+  delegateId: string;
+  /**
+   * 生效开始时间
+   */
+  beginTime: string;
+  /**
+   * 生效结束时间
+   */
+  endTime: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 委托规则 ID
+   */
+  id: string;
+}
 export interface LoginReqDto {
   /**
    * 账号
@@ -2031,6 +2093,16 @@ export interface ApprovalTransferCandidateDto {
    */
   nickName: string;
 }
+export interface ApprovalDelegationCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
+}
 export interface AuthOptionsResDto {
   /**
    * 是否启用登录验证码
@@ -3114,6 +3186,10 @@ export interface ApprovalTaskItemDto {
    * 处理时间
    */
   taskActedAt: string | null;
+  /**
+   * 委托来源审批人名称，非委托任务为空
+   */
+  taskOriginApproverName: string | null;
 }
 export interface FindApprovalTaskPageResDto {
   /**
@@ -3290,6 +3366,10 @@ export interface SysApprovalTaskEntityDto {
    * 转交来源任务 ID
    */
   fromTaskId: string | null;
+  /**
+   * 委托来源审批人 ID（被委托改派前的审批人）
+   */
+  originApproverId: string | null;
 }
 export interface ApprovalNodeProgressDto {
   /**
@@ -3312,6 +3392,10 @@ export interface ApprovalNodeProgressDto {
    * 审批人名称（与任务顺序一致）
    */
   approverNames: string[];
+  /**
+   * 委托来源审批人名称（与任务顺序一致，非委托任务为空字符串）
+   */
+  originApproverNames: string[];
 }
 export interface SysApprovalLogEntityDto {
   /**
@@ -3464,6 +3548,78 @@ export interface FindApprovalStatisticsResDto {
    * 按节点统计
    */
   byNode: ApprovalStatisticsNodeDto[];
+}
+export interface ApprovalDelegationItemDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 委托人用户 ID
+   */
+  delegatorId: string;
+  /**
+   * 代理人用户 ID
+   */
+  delegateId: string;
+  /**
+   * 生效开始时间
+   */
+  beginTime: string;
+  /**
+   * 生效结束时间
+   */
+  endTime: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 代理人名称
+   */
+  delegateName: string;
+  /**
+   * 生效状态
+   */
+  status: 'NOT_STARTED' | 'ACTIVE' | 'EXPIRED' | 'DISABLED';
+}
+export interface FindApprovalDelegationPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalDelegationItemDto[];
 }
 export interface RegisterResDto {
   /**
@@ -5868,6 +6024,8 @@ declare global {
        *     taskNodeName: string
        *     // 处理时间
        *     taskActedAt: string | null
+       *     // 委托来源审批人名称，非委托任务为空
+       *     taskOriginApproverName: string | null
        *   }>
        * }
        * ```
@@ -5987,6 +6145,8 @@ declare global {
        *     taskNodeName: string
        *     // 处理时间
        *     taskActedAt: string | null
+       *     // 委托来源审批人名称，非委托任务为空
+       *     taskOriginApproverName: string | null
        *   }>
        * }
        * ```
@@ -6198,11 +6358,17 @@ declare global {
        *       actedAt: string | null
        *       // 转交来源任务 ID
        *       fromTaskId: string | null
+       *       // 委托来源审批人 ID（被委托改派前的审批人）
+       *       originApproverId: string | null
        *     }>
        *     // 审批人名称（与任务顺序一致）
        *     // [items] start
        *     // [items] end
        *     approverNames: string[]
+       *     // 委托来源审批人名称（与任务顺序一致，非委托任务为空字符串）
+       *     // [items] start
+       *     // [items] end
+       *     originApproverNames: string[]
        *   }>
        *   // 流转日志
        *   // [items] start
@@ -6654,6 +6820,252 @@ declare global {
       >(
         config: Config
       ): Alova2Method<FindApprovalStatisticsResDto, 'ApprovalStatistics.summary', Config>;
+    };
+    ApprovalDelegation: {
+      /**
+       * ---
+       *
+       * [POST] 新建审批委托
+       *
+       * **path:** /api/approval/delegation/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 代理人用户 ID
+       *   delegateId: string
+       *   // 生效开始时间
+       *   beginTime: string
+       *   // 生效结束时间
+       *   endTime: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       *   // 备注
+       *   remark?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateApprovalDelegationReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalDelegation.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询我的委托分页列表
+       *
+       * **path:** /api/approval/delegation/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 委托人用户 ID
+       *     delegatorId: string
+       *     // 代理人用户 ID
+       *     delegateId: string
+       *     // 生效开始时间
+       *     beginTime: string
+       *     // 生效结束时间
+       *     endTime: string
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 备注
+       *     remark: string | null
+       *     // 代理人名称
+       *     delegateName: string
+       *     // 生效状态
+       *     status: 'NOT_STARTED' | 'ACTIVE' | 'EXPIRED' | 'DISABLED'
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindApprovalDelegationPageResDto> & {
+          data: FindApprovalDelegationPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalDelegationPageResDto, 'ApprovalDelegation.findPage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新审批委托
+       *
+       * **path:** /api/approval/delegation/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 代理人用户 ID
+       *   delegateId: string
+       *   // 生效开始时间
+       *   beginTime: string
+       *   // 生效结束时间
+       *   endTime: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       *   // 备注
+       *   remark?: string
+       *   // 委托规则 ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateApprovalDelegationReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalDelegation.update', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除审批委托
+       *
+       * **path:** /api/approval/delegation/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalDelegation.remove', Config>;
+      /**
+       * ---
+       *
+       * [PATCH] 启用 / 停用审批委托
+       *
+       * **path:** /api/approval/delegation/{id}/toggleAvailable
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalDelegation.toggleAvailable', Config>;
+      /**
+       * ---
+       *
+       * [GET] 代理人候选人
+       *
+       * **path:** /api/approval/delegation/candidates
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 用户 ID
+       *   id: string
+       *   // 昵称
+       *   nickName: string
+       * }>
+       * ```
+       */
+      candidates<Config extends Alova2MethodConfig<ApprovalDelegationCandidateDto[]>>(
+        config?: Config
+      ): Alova2Method<ApprovalDelegationCandidateDto[], 'ApprovalDelegation.candidates', Config>;
     };
     Auth: {
       /**

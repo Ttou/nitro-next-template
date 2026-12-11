@@ -1,3 +1,4 @@
+export * from './approval-delegation.dto'
 export * from './approval-instance.dto'
 export * from './approval-statistics.dto'
 export * from './approval-task.dto'

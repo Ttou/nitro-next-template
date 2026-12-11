@@ -35,6 +35,7 @@ export const PermissionEnum = Enum({
   APPROVAL_CC: { label: '抄送我的', value: 'sys.menu.approval.cc' },
   APPROVAL_TEMPLATE: { label: '审批模板', value: 'sys.menu.approval.template' },
   APPROVAL_STATISTICS: { label: '审批效率统计', value: 'sys.menu.approval.statistics' },
+  APPROVAL_DELEGATION: { label: '审批委托', value: 'sys.menu.approval.delegation' },
 
   SYSTEM_USER_FIND_PAGE: { label: '用户分页', value: 'sys.menu.system.user.findPage' },
   SYSTEM_USER_CREATE: { label: '用户新增', value: 'sys.menu.system.user.create' },
@@ -156,6 +157,10 @@ export const PermissionEnum = Enum({
   APPROVAL_TEMPLATE_CREATE: { label: '审批模板新增', value: 'sys.menu.approval.template.create' },
   APPROVAL_TEMPLATE_UPDATE: { label: '审批模板编辑', value: 'sys.menu.approval.template.update' },
   APPROVAL_TEMPLATE_REMOVE: { label: '审批模板删除', value: 'sys.menu.approval.template.remove' },
+  APPROVAL_DELEGATION_FIND_PAGE: { label: '审批委托分页', value: 'sys.menu.approval.delegation.findPage' },
+  APPROVAL_DELEGATION_CREATE: { label: '审批委托新增', value: 'sys.menu.approval.delegation.create' },
+  APPROVAL_DELEGATION_UPDATE: { label: '审批委托编辑', value: 'sys.menu.approval.delegation.update' },
+  APPROVAL_DELEGATION_REMOVE: { label: '审批委托删除', value: 'sys.menu.approval.delegation.remove' },
 } as const)
 
 export const PermissionEnumMap = PermissionEnum.toMap({ keySelector: 'key', valueSelector: 'value' })

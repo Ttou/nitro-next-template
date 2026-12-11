@@ -123,6 +123,9 @@ defineExpose({
           </div>
           <div v-for="(task, index) in node.tasks" :key="task.id" class="approval-node__task">
             <span class="approval-node__approver">{{ node.approverNames[index] ?? '-' }}</span>
+            <el-tag v-if="node.originApproverNames?.[index]" size="small" type="info">
+              受 {{ node.originApproverNames[index] }} 委托
+            </el-tag>
             <el-tag size="small" :type="taskStatusTagType(String(task.status))">
               {{ taskStatusLabel(String(task.status)) }}
             </el-tag>

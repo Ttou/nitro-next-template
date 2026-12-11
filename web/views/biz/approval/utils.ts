@@ -4,15 +4,16 @@
  * 状态取值来自 `shared/enums/approval.ts`，与接口返回的字符串一一对应；
  * 标签配色集中在这里，避免各页面各写一套。
  */
-import type { IApprovalInstanceStatusEnum, IApprovalLogActionEnum, IApprovalTaskStatusEnum } from '~shared/enums'
+import type { IApprovalDelegationStatusEnum, IApprovalInstanceStatusEnum, IApprovalLogActionEnum, IApprovalTaskStatusEnum } from '~shared/enums'
 import dayjs from 'dayjs'
 import { ElTag } from 'element-plus'
 import { h } from 'vue'
-import { ApprovalInstanceStatusEnum, ApprovalLogActionEnum, ApprovalTaskStatusEnum } from '~shared/enums'
+import { ApprovalDelegationStatusEnum, ApprovalInstanceStatusEnum, ApprovalLogActionEnum, ApprovalTaskStatusEnum } from '~shared/enums'
 
 const instanceStatusLabels = new Map(ApprovalInstanceStatusEnum.items.map(item => [item.value, item.label]))
 const taskStatusLabels = new Map(ApprovalTaskStatusEnum.items.map(item => [item.value, item.label]))
 const logActionLabels = new Map(ApprovalLogActionEnum.items.map(item => [item.value, item.label]))
+const delegationStatusLabels = new Map(ApprovalDelegationStatusEnum.items.map(item => [item.value, item.label]))
 
 const INSTANCE_STATUS_TAG_TYPE: Record<string, 'primary' | 'success' | 'info' | 'danger'> = {
   PENDING: 'primary',
@@ -27,6 +28,13 @@ const TASK_STATUS_TAG_TYPE: Record<string, 'primary' | 'success' | 'info' | 'dan
   REJECTED: 'danger',
   SKIPPED: 'info',
   CANCELED: 'info',
+}
+
+const DELEGATION_STATUS_TAG_TYPE: Record<string, 'success' | 'info' | 'danger' | 'warning'> = {
+  NOT_STARTED: 'info',
+  ACTIVE: 'success',
+  EXPIRED: 'warning',
+  DISABLED: 'danger',
 }
 
 /** 统一的日期时间展示，空值显示为 - */
@@ -76,6 +84,19 @@ export function renderTaskStatus(status?: string | null) {
   return h(ElTag, {
     type: taskStatusTagType(status),
   }, () => taskStatusLabel(status))
+}
+
+export function delegationStatusLabel(status?: string | null): string {
+  return status
+    ? delegationStatusLabels.get(status as IApprovalDelegationStatusEnum) ?? status
+    : '-'
+}
+
+/** 委托状态标签：启用开关与起止时间实时计算 */
+export function renderDelegationStatus(status?: string | null) {
+  return h(ElTag, {
+    type: DELEGATION_STATUS_TAG_TYPE[status ?? ''] ?? 'info',
+  }, () => delegationStatusLabel(status))
 }
 
 /** 日志里的详情字段（节点名、审批意见），非对象时返回空 */

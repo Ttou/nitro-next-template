@@ -514,6 +514,13 @@ mikro-orm:
 - 提交 / 周期发起时由 `ApprovalApproverService.resolveDeptLeader()` 从申请人部门沿 `parentId` 向上查找最近的可用负责人，写入快照节点的 `approverValues`，后续推进与普通用户节点一致；
 - 提交时找不到负责人直接 400；周期发起找不到则跳过本次生成。
 
+审批委托落地说明：
+
+- 新增 `sys_approval_delegation`（委托人、代理人、起止时间、启用开关、备注），页面 `/approval/delegation` 维护本人的规则；同一委托人的启用规则不允许时间重叠，代理人不能是自己且必须可用；
+- 生成任务时统一走 `ApprovalDelegationService.resolveAssignees()`：提交首节点、`apply-decision` 推进下一节点、周期发起都会把生效中的委托规则应用到任务归属上，任务 `origin_approver_id` 记录原审批人；
+- 委托只影响规则生效后新产生的任务，已有待办不受影响（仍可「转交」）；规则停用 / 过期、代理人停用或已在本节点时自动回落到原审批人，并按用户去重避免重复待办；
+- 详情节点进度与「待我审批」列表返回委托来源名称，前端展示「受 XX 委托」；权限 `sys.menu.approval.delegation`（页面）与 `findPage / create / update / remove` 四个按钮，默认授予管理员。
+
 ## 9. 运维与故障处理
 
 | 场景 | 处理 |

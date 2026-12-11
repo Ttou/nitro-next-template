@@ -23,6 +23,7 @@ import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_PERIODIC_WORKFLOW_NAME, APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
 import { ApprovalApproverService } from '../approver.service'
+import { ApprovalDelegationService } from '../delegation/delegation.service'
 
 /** 周期性审批固定使用国内时区，避免服务器时区不同导致 cron 偏移 */
 const PERIODIC_TIMEZONE = 'Asia/Shanghai'
@@ -54,6 +55,7 @@ export class ApprovalPeriodicService {
     private readonly schedules: WorkflowSchedules,
     private readonly client: WorkflowClient,
     private readonly approverService: ApprovalApproverService,
+    private readonly delegationService: ApprovalDelegationService,
     private readonly stream: ApprovalStreamService,
     private readonly notifier: ApprovalNotifier,
   ) {}
@@ -219,6 +221,10 @@ export class ApprovalPeriodicService {
 
     const title = `${template.templateName} - ${applicant.userName} - ${dayjs().format('YYYY-MM-DD')}`
 
+    // 周期发起同样应用委托：新任务改派给代理人
+    const assignees = await this.delegationService.resolveAssignees(firstApprovers)
+    const notifyUserIds = assignees.map(assignee => assignee.approverId)
+
     const id = await em.transactional(async (tx) => {
       const instance = tx.create(SysApprovalInstanceEntity, {
         templateId: template.id,
@@ -237,12 +243,13 @@ export class ApprovalPeriodicService {
 
       instance.workflowId = instance.id
 
-      for (const approverId of firstApprovers) {
+      for (const assignee of assignees) {
         tx.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
-          approverId,
+          approverId: assignee.approverId,
+          originApproverId: assignee.originApproverId,
           status: ApprovalTaskStatusEnum.PENDING,
         })
       }
@@ -278,8 +285,8 @@ export class ApprovalPeriodicService {
       return instance.id
     })
 
-    await this.stream.publishTodoChanged(firstApprovers)
-    await this.notifier.notifyTodo(firstApprovers, {
+    await this.stream.publishTodoChanged(notifyUserIds)
+    await this.notifier.notifyTodo(notifyUserIds, {
       instanceId: id,
       title,
       nodeName: firstNode.nodeName,

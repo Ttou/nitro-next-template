@@ -200,6 +200,9 @@ export class ApprovalTaskItemDto extends SysApprovalInstanceEntityDto {
 
   @ApiProperty({ description: '处理时间', type: Date, nullable: true })
   taskActedAt!: Date | null
+
+  @ApiProperty({ description: '委托来源审批人名称，非委托任务为空', type: String, nullable: true })
+  taskOriginApproverName!: string | null
 }
 
 export class FindApprovalTaskPageResDto extends PageResDto<ApprovalTaskItemDto> {
@@ -235,6 +238,13 @@ export class ApprovalNodeProgressDto {
     items: { type: 'string' },
   })
   approverNames!: string[]
+
+  @ApiProperty({
+    description: '委托来源审批人名称（与任务顺序一致，非委托任务为空字符串）',
+    type: 'array',
+    items: { type: 'string' },
+  })
+  originApproverNames!: string[]
 }
 
 /**

@@ -70,6 +70,20 @@ export const ApprovalTaskStatusEnumValues = ApprovalTaskStatusEnum.values
 
 export type IApprovalTaskStatusEnum = typeof ApprovalTaskStatusEnum.valueType
 
+/**
+ * 审批委托状态：由启用开关与起止时间实时计算，不落库
+ */
+export const ApprovalDelegationStatusEnum = Enum({
+  NOT_STARTED: { label: '未开始', value: 'NOT_STARTED' },
+  ACTIVE: { label: '生效中', value: 'ACTIVE' },
+  EXPIRED: { label: '已过期', value: 'EXPIRED' },
+  DISABLED: { label: '已停用', value: 'DISABLED' },
+} as const)
+
+export const ApprovalDelegationStatusEnumValues = ApprovalDelegationStatusEnum.values
+
+export type IApprovalDelegationStatusEnum = typeof ApprovalDelegationStatusEnum.valueType
+
 /** 流转日志动作 */
 export const ApprovalLogActionEnum = Enum({
   SUBMIT: { label: '提交', value: 'SUBMIT' },

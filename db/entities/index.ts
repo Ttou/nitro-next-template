@@ -1,5 +1,6 @@
 export * from './base.entity.ts'
 export * from './sys-approval-cc.entity.ts'
+export * from './sys-approval-delegation.entity.ts'
 export * from './sys-approval-instance.entity.ts'
 export * from './sys-approval-log.entity.ts'
 export * from './sys-approval-task.entity.ts'

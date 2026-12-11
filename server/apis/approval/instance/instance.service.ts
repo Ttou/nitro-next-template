@@ -27,6 +27,7 @@ import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
 import { ApprovalApproverService } from '../approver.service'
+import { ApprovalDelegationService } from '../delegation/delegation.service'
 import { ApprovalTemplateService } from '../template/template.service'
 
 /** 数值类控件：form-create 的 inputNumber / number 都按数字校验 */
@@ -59,6 +60,7 @@ export class ApprovalInstanceService {
     private readonly em: EntityManager,
     private readonly contextService: ContextService,
     private readonly approverService: ApprovalApproverService,
+    private readonly delegationService: ApprovalDelegationService,
     private readonly templateService: ApprovalTemplateService,
     private readonly transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
     private readonly client: WorkflowClient,
@@ -218,6 +220,10 @@ export class ApprovalInstanceService {
       throw new BadRequestException(`节点「${firstNode.nodeName}」没有可用的审批人`)
     }
 
+    // 生效中的委托把新任务改派给代理人，原审批人记在任务的 originApproverId 上
+    const firstAssignees = await this.delegationService.resolveAssignees(firstApprovers)
+    const firstNotifyUserIds = firstAssignees.map(assignee => assignee.approverId)
+
     const title = dto.title?.trim() || `${template.templateName} - ${user.userName} - ${dayjs().format('YYYY-MM-DD')}`
 
     const id = await this.transactionHost.withTransaction(async () => {
@@ -241,12 +247,13 @@ export class ApprovalInstanceService {
       // 工作流 id 用实例 id：同 id 重复启动只会复用已有实例，天然幂等
       instance.workflowId = instance.id
 
-      for (const approverId of firstApprovers) {
+      for (const assignee of firstAssignees) {
         tx.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
-          approverId,
+          approverId: assignee.approverId,
+          originApproverId: assignee.originApproverId,
           status: ApprovalTaskStatusEnum.PENDING,
         })
       }
@@ -288,8 +295,8 @@ export class ApprovalInstanceService {
     })
 
     // 首个节点审批人的待办变了，提交成功后再推送（事务已提交，推送失败不影响业务）
-    await this.stream.publishTodoChanged(firstApprovers)
-    await this.notifier.notifyTodo(firstApprovers, {
+    await this.stream.publishTodoChanged(firstNotifyUserIds)
+    await this.notifier.notifyTodo(firstNotifyUserIds, {
       instanceId: id,
       title,
       nodeName: firstNode.nodeName,
@@ -509,9 +516,22 @@ export class ApprovalInstanceService {
     const approverIds = [
       ...new Set(tasks.map(task => task.approverId)),
     ]
-    const approvers = approverIds.length > 0
+    const originApproverIds = [
+      ...new Set(tasks.flatMap(task => task.originApproverId
+        ? [
+            task.originApproverId,
+          ]
+        : [])),
+    ]
+    const userIds = [
+      ...new Set([
+        ...approverIds,
+        ...originApproverIds,
+      ]),
+    ]
+    const approvers = userIds.length > 0
       ? await em.find(SysUserEntity, {
-          id: { $in: approverIds },
+          id: { $in: userIds },
         }, {
           fields: ['id', 'nickName'],
         })
@@ -538,6 +558,9 @@ export class ApprovalInstanceService {
           multiMode: node.multiMode,
           tasks: nodeTasks.map(task => wrap(task).toObject()),
           approverNames: nodeTasks.map(task => nameMap.get(task.approverId) ?? task.approverId),
+          originApproverNames: nodeTasks.map(task => task.originApproverId
+            ? nameMap.get(task.originApproverId) ?? task.originApproverId
+            : ''),
         }
       }),
       logs: logs.map(log => wrap(log).toObject()),
@@ -830,15 +853,21 @@ export class ApprovalInstanceService {
         throw new Error(`审批节点「${nextNode.nodeName}」没有可用的审批人，请检查模板配置`)
       }
 
-      for (const approverId of approverIds) {
+      // 生效中的委托同样作用于后续节点
+      const assignees = await this.delegationService.resolveAssignees(approverIds, em)
+
+      for (const assignee of assignees) {
         em.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
           nodeOrder: nextNode.nodeOrder,
           nodeName: nextNode.nodeName,
-          approverId,
+          approverId: assignee.approverId,
+          originApproverId: assignee.originApproverId,
           status: ApprovalTaskStatusEnum.PENDING,
         })
       }
+
+      const nextNotifyUserIds = assignees.map(assignee => assignee.approverId)
 
       instance.currentNodeOrder = nextNode.nodeOrder
 
@@ -850,10 +879,10 @@ export class ApprovalInstanceService {
         },
         notifyUserIds: [
           ...skippedApproverIds,
-          ...approverIds,
+          ...nextNotifyUserIds,
         ],
         todo: {
-          userIds: approverIds,
+          userIds: nextNotifyUserIds,
           title: instance.title,
           nodeName: nextNode.nodeName,
         },
@@ -930,6 +959,21 @@ export class ApprovalInstanceService {
         })
       : []
     const instanceMap = new Map(instances.map(instance => [instance.id, instance]))
+    const originApproverIds = [
+      ...new Set(tasks.flatMap(task => task.originApproverId
+        ? [
+            task.originApproverId,
+          ]
+        : [])),
+    ]
+    const originApprovers = originApproverIds.length > 0
+      ? await em.find(SysUserEntity, {
+          id: { $in: originApproverIds },
+        }, {
+          fields: ['id', 'nickName'],
+        })
+      : []
+    const originNameMap = new Map(originApprovers.map(user => [user.id, user.nickName]))
     const data = tasks.flatMap((task) => {
       const instance = instanceMap.get(task.instanceId)
 
@@ -945,6 +989,9 @@ export class ApprovalInstanceService {
           taskNodeOrder: task.nodeOrder,
           taskNodeName: task.nodeName,
           taskActedAt: task.actedAt,
+          taskOriginApproverName: task.originApproverId
+            ? originNameMap.get(task.originApproverId) ?? task.originApproverId
+            : null,
         },
       ]
     })

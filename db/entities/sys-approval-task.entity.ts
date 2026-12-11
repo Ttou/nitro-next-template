@@ -46,4 +46,8 @@ export class SysApprovalTaskEntity extends BaseEntity {
   /** 转交来源任务（P1） */
   @Property({ type: 'string', nullable: true })
   fromTaskId?: string | null
+
+  /** 委托来源：任务被委托改派前的审批人，为空表示按模板规则直接分配 */
+  @Property({ type: 'string', nullable: true })
+  originApproverId?: string | null
 }

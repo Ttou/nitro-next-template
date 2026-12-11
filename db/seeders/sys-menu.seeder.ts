@@ -1216,6 +1216,20 @@ class ApprovalLevelSeeder extends Seeder {
       parentId: approvalFolder.id,
     })
 
+    const delegationMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DELEGATION),
+      menuKey: PermissionEnum.APPROVAL_DELEGATION,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 7,
+      path: 'delegation',
+      component: 'approval/delegation',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+
     context.menus.push(
       approvalFolder,
       instanceMenu,
@@ -1224,6 +1238,7 @@ class ApprovalLevelSeeder extends Seeder {
       ccMenu,
       templateMenu,
       statisticsMenu,
+      delegationMenu,
       button(PermissionEnum.APPROVAL_INSTANCE_FIND_PAGE, 1, instanceMenu.id),
       button(PermissionEnum.APPROVAL_INSTANCE_DETAIL, 2, instanceMenu.id),
       button(PermissionEnum.APPROVAL_INSTANCE_SUBMIT, 3, instanceMenu.id),
@@ -1240,6 +1255,10 @@ class ApprovalLevelSeeder extends Seeder {
       button(PermissionEnum.APPROVAL_TEMPLATE_CREATE, 2, templateMenu.id),
       button(PermissionEnum.APPROVAL_TEMPLATE_UPDATE, 3, templateMenu.id),
       button(PermissionEnum.APPROVAL_TEMPLATE_REMOVE, 4, templateMenu.id),
+      button(PermissionEnum.APPROVAL_DELEGATION_FIND_PAGE, 1, delegationMenu.id),
+      button(PermissionEnum.APPROVAL_DELEGATION_CREATE, 2, delegationMenu.id),
+      button(PermissionEnum.APPROVAL_DELEGATION_UPDATE, 3, delegationMenu.id),
+      button(PermissionEnum.APPROVAL_DELEGATION_REMOVE, 4, delegationMenu.id),
     )
   }
 }
