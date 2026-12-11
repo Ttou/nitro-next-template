@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 interface NodeRow {
   nodeName: string
-  approverType: 'USER' | 'ROLE'
+  approverType: 'USER' | 'ROLE' | 'SELF_SELECT'
   approverValues: string[]
   multiMode: IApprovalMultiModeEnum
   /** 条件字段，与运算符同时为空表示无条件 */
@@ -49,9 +49,9 @@ function isNumericOperator(operator: IApprovalConditionOperatorEnum | '') {
     || operator === ApprovalConditionOperatorEnum.LTE
 }
 
-/** 后端的部门主管 / 发起人自选尚未实现，界面只提供可选的两类 */
+/** 后端的部门主管尚未实现，界面只提供可选的三类 */
 const APPROVER_TYPE_OPTIONS = ApprovalApproverTypeEnum.items.filter(
-  item => item.value === 'USER' || item.value === 'ROLE',
+  item => item.value === 'USER' || item.value === 'ROLE' || item.value === 'SELF_SELECT',
 )
 
 const visible = ref(false)
@@ -185,7 +185,9 @@ async function loadDetail(templateId: string) {
         nodeName: node.nodeName,
         approverType: node.approverType === 'ROLE'
           ? 'ROLE'
-          : 'USER',
+          : node.approverType === 'SELF_SELECT'
+            ? 'SELF_SELECT'
+            : 'USER',
         approverValues: [...node.approverValues],
         multiMode: node.multiMode === 'ALL'
           ? ApprovalMultiModeEnum.ALL
@@ -286,7 +288,7 @@ function validateForm(): string | null {
       return '节点名称不能为空'
     }
 
-    if (node.approverValues.length === 0) {
+    if (node.approverType !== 'SELF_SELECT' && node.approverValues.length === 0) {
       return `节点「${node.nodeName}」需要选择审批人`
     }
 
@@ -472,7 +474,8 @@ defineExpose({
           </el-table-column>
           <el-table-column label="审批人" min-width="200">
             <template #default="{ row }">
-              <el-select v-model="row.approverValues" multiple filterable collapse-tags>
+              <span v-if="row.approverType === 'SELF_SELECT'" class="node-approver-hint">发起时由申请人选择</span>
+              <el-select v-else v-model="row.approverValues" multiple filterable collapse-tags>
                 <el-option
                   v-for="item in approverOptions(row.approverType)"
                   :key="item.value"
@@ -583,6 +586,11 @@ defineExpose({
 .node-condition {
   display: flex;
   gap: 6px;
+}
+
+.node-approver-hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 
 .node-condition__field {

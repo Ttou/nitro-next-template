@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { ApprovalIdParamDto, ApprovalInstanceDetailResDto, ApprovalTodoCountResDto, CancelApprovalInstanceReqDto, FindApprovalTaskPageReqDto, FindApprovalTaskPageResDto, FindMyApprovalCcPageReqDto, FindMyApprovalCcPageResDto, FindMyApprovalInstancePageReqDto, FindMyApprovalInstancePageResDto, SubmitApprovalInstanceReqDto, SysApprovalTemplateEntityDto } from '~shared/dtos'
+import { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, ApprovalIdParamDto, ApprovalInstanceDetailResDto, ApprovalTodoCountResDto, CancelApprovalInstanceReqDto, FindApprovalTaskPageReqDto, FindApprovalTaskPageResDto, FindMyApprovalCcPageReqDto, FindMyApprovalCcPageResDto, FindMyApprovalInstancePageReqDto, FindMyApprovalInstancePageResDto, SubmitApprovalInstanceReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { ApprovalInstanceService } from './instance.service'
 
@@ -20,12 +20,23 @@ export class ApprovalInstanceController {
   @ApiOperation({ summary: '发起页可选模板' })
   @ApiOkResponse({
     description: '请求成功',
-    type: [SysApprovalTemplateEntityDto],
+    type: [ApprovalAvailableTemplateDto],
   })
   @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_SUBMIT)
   @Get('availableTemplate')
   async availableTemplate() {
     return await this.instanceService.findAvailableTemplateList()
+  }
+
+  @ApiOperation({ summary: '自选审批人候选人' })
+  @ApiOkResponse({
+    description: '请求成功',
+    type: [ApprovalApproverCandidateDto],
+  })
+  @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_SUBMIT)
+  @Get('approverCandidates')
+  async approverCandidates() {
+    return await this.instanceService.findApproverCandidates()
   }
 
   @ApiOperation({ summary: '发起审批' })

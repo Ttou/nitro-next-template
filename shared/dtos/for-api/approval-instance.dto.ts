@@ -1,11 +1,34 @@
 import type { IApprovalInstanceStatusEnum, IYesOrNoEnum } from '~shared/enums'
 import type { IApprovalFormValue } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { IsDateString, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
-import { SysApprovalInstanceEntityDto, SysApprovalLogEntityDto, SysApprovalTaskEntityDto } from '~shared/dtos/for-db'
+import { Type } from 'class-transformer'
+import { ArrayMinSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateNested } from 'class-validator'
+import { SysApprovalInstanceEntityDto, SysApprovalLogEntityDto, SysApprovalTaskEntityDto, SysApprovalTemplateEntityDto } from '~shared/dtos/for-db'
 import { ApprovalInstanceStatusEnumValues, YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
 import { IsEnumValues } from '../validators'
+
+/**
+ * 发起人自选节点：节点序号 + 申请人选择的审批人
+ */
+export class ApprovalNodeApproverReqDto {
+  @ApiProperty({ description: '节点序号' })
+  @IsInt({ message: '节点序号必须是整数' })
+  @Min(1, { message: '节点序号从 1 开始' })
+  nodeOrder!: number
+
+  @ApiProperty({
+    description: '审批人用户 ID',
+    type: 'array',
+    items: {
+      type: 'string',
+    },
+  })
+  @IsArray({ message: '审批人必须是数组' })
+  @ArrayMinSize(1, { message: '自选节点至少选择一位审批人' })
+  @IsUUID('7', { each: true, message: '审批人 ID 格式不正确' })
+  approverIds!: string[]
+}
 
 /**
  * 发起审批请求
@@ -24,6 +47,52 @@ export class SubmitApprovalInstanceReqDto {
   @ApiProperty({ description: '表单值', type: Object })
   @IsObject({ message: '表单值必须是对象' })
   formData!: IApprovalFormValue
+
+  @ApiPropertyOptional({
+    description: '「发起人自选」节点的审批人，只对生效的自选节点生效',
+    type: () => [ApprovalNodeApproverReqDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ApprovalNodeApproverReqDto)
+  nodeApprovers?: ApprovalNodeApproverReqDto[]
+}
+
+/**
+ * 需要发起人自选审批人的节点
+ */
+export class ApprovalSelfSelectNodeDto {
+  @ApiProperty({ description: '节点序号' })
+  nodeOrder!: number
+
+  @ApiProperty({ description: '节点名称' })
+  nodeName!: string
+
+  @ApiProperty({ description: '多人审批模式' })
+  multiMode!: string
+}
+
+/**
+ * 发起页可选模板：附上需要申请人选人的节点
+ */
+export class ApprovalAvailableTemplateDto extends SysApprovalTemplateEntityDto {
+  @ApiProperty({
+    description: '需要发起人自选审批人的节点',
+    type: () => [ApprovalSelfSelectNodeDto],
+  })
+  selfSelectNodes!: ApprovalSelfSelectNodeDto[]
+}
+
+/**
+ * 自选审批人候选人：申请人没有用户管理权限，这里只暴露昵称与 ID
+ */
+export class ApprovalApproverCandidateDto {
+  @ApiProperty({ description: '用户 ID' })
+  id!: string
+
+  @ApiProperty({ description: '昵称' })
+  nickName!: string
 }
 
 /**

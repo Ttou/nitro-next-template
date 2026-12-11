@@ -25,6 +25,7 @@ export default {
   'ApprovalTemplate.update': ['POST', '/api/approval/template/update'],
   'ApprovalTemplate.toggleAvailable': ['PATCH', '/api/approval/template/{id}/toggleAvailable'],
   'ApprovalInstance.availableTemplate': ['GET', '/api/approval/instance/availableTemplate'],
+  'ApprovalInstance.approverCandidates': ['GET', '/api/approval/instance/approverCandidates'],
   'ApprovalInstance.submit': ['POST', '/api/approval/instance/submit'],
   'ApprovalInstance.findMinePage': ['POST', '/api/approval/instance/mine/findPage'],
   'ApprovalInstance.findTodoPage': ['POST', '/api/approval/instance/todo/findPage'],

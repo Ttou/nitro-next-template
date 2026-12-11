@@ -241,6 +241,16 @@ export interface UpdateApprovalTemplateReqDto {
    */
   id: string;
 }
+export interface ApprovalNodeApproverReqDto {
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 审批人用户 ID
+   */
+  approverIds: string[];
+}
 export interface SubmitApprovalInstanceReqDto {
   /**
    * 模板 ID
@@ -254,6 +264,10 @@ export interface SubmitApprovalInstanceReqDto {
    * 表单值
    */
   formData: object;
+  /**
+   * 「发起人自选」节点的审批人，只对生效的自选节点生效
+   */
+  nodeApprovers?: ApprovalNodeApproverReqDto[];
 }
 export interface FindMyApprovalInstancePageReqDto {
   /**
@@ -1840,6 +1854,96 @@ export interface SysApprovalTemplateEntityDto {
    * 备注
    */
   remark: string | null;
+}
+export interface ApprovalSelfSelectNodeDto {
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 多人审批模式
+   */
+  multiMode: string;
+}
+export interface ApprovalAvailableTemplateDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon: string | null;
+  /**
+   * 表单规则（form-create 设计器产出）
+   */
+  formSchema: object[];
+  /**
+   * 抄送人用户 ID
+   */
+  ccUserIds: string[] | null;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 需要发起人自选审批人的节点
+   */
+  selfSelectNodes: ApprovalSelfSelectNodeDto[];
+}
+export interface ApprovalApproverCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
 }
 export interface ApprovalTodoCountResDto {
   /**
@@ -5250,12 +5354,45 @@ declare global {
        *   isDelete: '0' | '1'
        *   // 备注
        *   remark: string | null
+       *   // 需要发起人自选审批人的节点
+       *   // [items] start
+       *   // [items] end
+       *   selfSelectNodes: Array<{
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 多人审批模式
+       *     multiMode: string
+       *   }>
        * }>
        * ```
        */
-      availableTemplate<Config extends Alova2MethodConfig<SysApprovalTemplateEntityDto[]>>(
+      availableTemplate<Config extends Alova2MethodConfig<ApprovalAvailableTemplateDto[]>>(
         config?: Config
-      ): Alova2Method<SysApprovalTemplateEntityDto[], 'ApprovalInstance.availableTemplate', Config>;
+      ): Alova2Method<ApprovalAvailableTemplateDto[], 'ApprovalInstance.availableTemplate', Config>;
+      /**
+       * ---
+       *
+       * [GET] 自选审批人候选人
+       *
+       * **path:** /api/approval/instance/approverCandidates
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 用户 ID
+       *   id: string
+       *   // 昵称
+       *   nickName: string
+       * }>
+       * ```
+       */
+      approverCandidates<Config extends Alova2MethodConfig<ApprovalApproverCandidateDto[]>>(
+        config?: Config
+      ): Alova2Method<ApprovalApproverCandidateDto[], 'ApprovalInstance.approverCandidates', Config>;
       /**
        * ---
        *
@@ -5274,6 +5411,17 @@ declare global {
        *   title?: string
        *   // 表单值
        *   formData: object
+       *   // 「发起人自选」节点的审批人，只对生效的自选节点生效
+       *   // [items] start
+       *   // [items] end
+       *   nodeApprovers?: Array<{
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 审批人用户 ID
+       *     // [items] start
+       *     // [items] end
+       *     approverIds: string[]
+       *   }>
        * }
        * ```
        *

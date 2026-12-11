@@ -469,13 +469,19 @@ mikro-orm:
 
 ### 8.3 P2
 
-条件分支（已落地）、自选审批人、加签、驳回后重新提交（复用同一 workflowId 的 `retry` 或新实例）、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
+条件分支、自选审批人（均已落地）、加签、驳回后重新提交（复用同一 workflowId 的 `retry` 或新实例）、审批效率统计、`WorkflowSchedules` 驱动的周期性审批。
 
 条件分支落地说明：
 
 - 节点条件为 `{ field, operator, value }`，运算符支持 `eq / ne / gt / gte / lt / lte / in / notIn / empty / notEmpty`，存 `sys_approval_template_node.condition`（json，可空）；
 - 保存模板时校验字段必须属于 `form_schema`、数值运算符的比较值必须是数字、`in / notIn` 必须有多值；前端模板抽屉在节点表格「条件」列配置并回显；
 - 提交时用 `shared/utils/approval-condition.ts` 求值一次，不满足的节点直接从快照剔除（后续推进 / 详情零改动），跳过信息写入 SUBMIT 日志 `detail.skippedNodes`；全部节点都不满足时 400 拒绝发起。
+
+自选审批人落地说明：
+
+- 模板节点 `approver_type = SELF_SELECT`，模板上不存固定审批人；保存时跳过审批人解析，其余校验与普通节点一致；
+- 发起页 `GET /api/approval/instance/availableTemplate` 在模板上附带 `selfSelectNodes`，`GET /api/approval/instance/approverCandidates` 返回可用用户（只暴露 ID / 昵称，申请人不需要用户管理权限）；
+- 提交时 `nodeApprovers` 只对本次生效的自选节点校验：未选择、用户停用 / 不存在、选后为空都 400；校验通过后把用户 ID 写入快照节点 `approverValues`，后续推进与详情复用既有任务逻辑。
 
 ## 9. 运维与故障处理
 

@@ -6,7 +6,7 @@
  * 服务端会按同一份规则再做一次兜底校验。
  */
 import type { IApprovalFormRule, IApprovalFormValue } from '~shared/types'
-import type { SysApprovalTemplateEntityDto } from '~web/apis/globals'
+import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto } from '~web/apis/globals'
 import { ElMessage, ElNotification } from 'element-plus'
 import { computed, ref } from 'vue'
 import { withApprovalUploadRules } from '../upload'
@@ -22,10 +22,13 @@ const emit = defineEmits<{
 const visible = ref(false)
 const loading = ref(false)
 const templateLoading = ref(false)
-const templates = ref<SysApprovalTemplateEntityDto[]>([])
+const templates = ref<ApprovalAvailableTemplateDto[]>([])
+const approverCandidates = ref<ApprovalApproverCandidateDto[]>([])
 const selectedTemplateId = ref('')
 const title = ref('')
 const rules = ref<IApprovalFormRule[]>([])
+/** 自选节点 -> 申请人选择的审批人 */
+const nodeApproverMap = ref<Record<number, string[]>>({})
 const fapi = ref<{ validate: () => Promise<unknown>, formData: () => Record<string, unknown> }>()
 
 /** 只保留表单控件，隐藏 form-create 自带的提交 / 重置按钮 */
@@ -39,6 +42,9 @@ const formOption = {
 }
 
 const template = computed(() => templates.value.find(item => item.id === selectedTemplateId.value))
+
+/** 当前模板里需要申请人自选审批人的节点 */
+const selfSelectNodes = computed(() => template.value?.selfSelectNodes ?? [])
 
 async function loadTemplates() {
   try {
@@ -56,23 +62,42 @@ async function loadTemplates() {
   }
 }
 
+async function loadApproverCandidates() {
+  try {
+    approverCandidates.value = await Apis.ApprovalInstance.approverCandidates()
+  }
+  catch {
+    approverCandidates.value = []
+  }
+}
+
 /** 切换模板后替换整份规则，form-create 会按新规则重建表单；上传规则在这里接上存储直传 */
 function applyTemplateRules() {
   rules.value = withApprovalUploadRules(template.value?.formSchema ?? [])
+  nodeApproverMap.value = {}
+
+  for (const node of selfSelectNodes.value) {
+    nodeApproverMap.value[node.nodeOrder] = []
+  }
 }
 
 function handleTemplateChange() {
   applyTemplateRules()
 }
 
-/** 打开弹窗并重新拉取可用模板 */
+/** 打开弹窗并重新拉取可用模板与自选审批人候选 */
 async function open() {
   visible.value = true
   title.value = ''
   templates.value = []
+  approverCandidates.value = []
   selectedTemplateId.value = ''
   rules.value = []
-  await loadTemplates()
+  nodeApproverMap.value = {}
+  await Promise.all([
+    loadTemplates(),
+    loadApproverCandidates(),
+  ])
 }
 
 async function confirm() {
@@ -84,6 +109,13 @@ async function confirm() {
   if (rules.value.length === 0) {
     ElMessage.warning('该模板还没有配置表单，请联系管理员')
     return
+  }
+
+  for (const node of selfSelectNodes.value) {
+    if ((nodeApproverMap.value[node.nodeOrder] ?? []).length === 0) {
+      ElMessage.warning(`请为节点「${node.nodeName}」选择审批人`)
+      return
+    }
   }
 
   const valid = await fapi.value
@@ -103,6 +135,10 @@ async function confirm() {
         templateId: selectedTemplateId.value,
         title: title.value.trim() || undefined,
         formData: (fapi.value?.formData() ?? {}) as IApprovalFormValue,
+        nodeApprovers: selfSelectNodes.value.map(node => ({
+          nodeOrder: node.nodeOrder,
+          approverIds: nodeApproverMap.value[node.nodeOrder] ?? [],
+        })),
       },
     })
 
@@ -156,6 +192,36 @@ defineExpose({
         :rule="rules"
         :option="formOption"
       />
+
+      <template v-if="selfSelectNodes.length > 0">
+        <el-divider content-position="left">
+          自选审批人
+        </el-divider>
+        <el-form label-width="110px">
+          <el-form-item
+            v-for="node in selfSelectNodes"
+            :key="node.nodeOrder"
+            :label="node.nodeName"
+            required
+          >
+            <el-select
+              v-model="nodeApproverMap[node.nodeOrder]"
+              multiple
+              filterable
+              collapse-tags
+              placeholder="请选择审批人"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in approverCandidates"
+                :key="item.id"
+                :label="item.nickName"
+                :value="item.id"
+              />
+            </el-select>
+          </el-form-item>
+        </el-form>
+      </template>
     </div>
     <template #footer>
       <el-button @click="visible = false">

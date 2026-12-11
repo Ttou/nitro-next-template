@@ -2,7 +2,7 @@ import type { FilterQuery } from '@mikro-orm/mysql'
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { FindApprovalTaskPageReqDto, FindMyApprovalCcPageReqDto, FindMyApprovalInstancePageReqDto, SubmitApprovalInstanceReqDto } from '~shared/dtos'
 import type { IApprovalInstanceStatusEnum, IApprovalTaskStatusEnum } from '~shared/enums'
-import type { IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFormRule, IApprovalFormValue, IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalDecisionPayload } from '../approval.signals'
 import type { IApprovalWorkflowState } from '../approval.types'
 import { wrap } from '@mikro-orm/core'
@@ -21,7 +21,7 @@ import {
   SysUserEntity,
 } from '~db/entities'
 import { ContextService } from '~server/modules/context'
-import { ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
 import { evaluateApprovalNodeCondition, flattenApprovalRules, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
@@ -66,9 +66,59 @@ export class ApprovalInstanceService {
     private readonly notifier: ApprovalNotifier,
   ) {}
 
-  /** 发起页可选模板：只返回启用中的 */
+  /** 发起页可选模板：只返回启用中的，并附上需要申请人自选审批人的节点 */
   async findAvailableTemplateList() {
-    return await this.templateService.findAvailableList()
+    const templates = await this.templateService.findAvailableList()
+
+    if (templates.length === 0) {
+      return []
+    }
+
+    const nodes = await this.em.fork().find(SysApprovalTemplateNodeEntity, {
+      templateId: {
+        $in: templates.map(template => template.id),
+      },
+      approverType: ApprovalApproverTypeEnum.SELF_SELECT,
+    }, {
+      orderBy: {
+        nodeOrder: 'asc',
+      },
+    })
+    const nodeMap = new Map<string, SysApprovalTemplateNodeEntity[]>()
+
+    for (const node of nodes) {
+      nodeMap.set(node.templateId, [
+        ...nodeMap.get(node.templateId) ?? [],
+        node,
+      ])
+    }
+
+    return templates.map(template => ({
+      ...wrap(template).toObject(),
+      selfSelectNodes: (nodeMap.get(template.id) ?? []).map(node => ({
+        nodeOrder: node.nodeOrder,
+        nodeName: node.nodeName,
+        multiMode: node.multiMode,
+      })),
+    }))
+  }
+
+  /** 自选审批人候选人：申请人没有用户管理权限，只暴露 ID 与昵称 */
+  async findApproverCandidates() {
+    const candidates = await this.em.fork().find(SysUserEntity, {
+      isAvailable: YesOrNoEnum.YES,
+      isDelete: YesOrNoEnum.NO,
+    }, {
+      fields: ['id', 'nickName'],
+      orderBy: {
+        userName: 'asc',
+      },
+    })
+
+    return candidates.map(candidate => ({
+      id: candidate.id,
+      nickName: candidate.nickName,
+    }))
   }
 
   /**
@@ -130,6 +180,9 @@ export class ApprovalInstanceService {
     }
 
     snapshot.nodes = activeNodes
+
+    // 自选节点由申请人选择审批人，选择结果随快照冻结，后续推进按用户 ID 解析
+    await this.fillSelfSelectedApprovers(snapshot.nodes, dto.nodeApprovers)
 
     const firstNode = snapshot.nodes[0]
     const firstApprovers = await this.approverService.resolve(firstNode)
@@ -215,6 +268,44 @@ export class ApprovalInstanceService {
     })
 
     return { id }
+  }
+
+  /**
+   * 把申请人选择的审批人写入自选节点。
+   *
+   * 只处理本次生效的节点（条件不满足的节点已在快照里剔除），选择结果冻结进快照，
+   * 后续节点推进与详情展示都无需再关心审批人来源。
+   */
+  private async fillSelfSelectedApprovers(
+    nodes: IApprovalNodeSnapshot[],
+    selections: SubmitApprovalInstanceReqDto['nodeApprovers'],
+  ) {
+    const selectionMap = new Map((selections ?? []).map(item => [item.nodeOrder, item.approverIds]))
+
+    for (const node of nodes) {
+      if (node.approverType !== ApprovalApproverTypeEnum.SELF_SELECT) {
+        continue
+      }
+
+      const approverIds = [
+        ...new Set(selectionMap.get(node.nodeOrder) ?? []),
+      ]
+
+      if (approverIds.length === 0) {
+        throw new BadRequestException(`节点「${node.nodeName}」需要由发起人选择审批人`)
+      }
+
+      const validIds = await this.approverService.resolve({
+        ...node,
+        approverValues: approverIds,
+      })
+
+      if (validIds.length !== approverIds.length) {
+        throw new BadRequestException(`节点「${node.nodeName}」选择的审批人不可用，请重新选择`)
+      }
+
+      node.approverValues = validIds
+    }
   }
 
   /** 我的申请：按发起人过滤 */

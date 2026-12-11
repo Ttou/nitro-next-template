@@ -258,19 +258,24 @@ export class ApprovalTemplateService {
         throw new BadRequestException(`节点「${node.nodeName}」暂不支持「部门主管审批」，请改用指定用户或指定角色`)
       }
 
-      if (node.approverType === ApprovalApproverTypeEnum.SELF_SELECT) {
-        throw new BadRequestException(`节点「${node.nodeName}」暂不支持「发起人自选审批人」`)
-      }
-
+      const isSelfSelect = node.approverType === ApprovalApproverTypeEnum.SELF_SELECT
       const snapshot: IApprovalNodeSnapshot = {
         nodeOrder: node.nodeOrder,
         nodeName: node.nodeName,
         approverType: node.approverType,
-        approverValues: node.approverValues ?? [],
+        // 发起人自选的审批人在提交时确定，模板上不存固定值
+        approverValues: isSelfSelect
+          ? []
+          : node.approverValues ?? [],
         multiMode: node.multiMode ?? ApprovalMultiModeEnum.ANY,
         condition: node.condition
           ? this.normalizeCondition(node.condition, node.nodeName, formFields)
           : null,
+      }
+
+      if (isSelfSelect) {
+        nodes.push(snapshot)
+        continue
       }
 
       if (snapshot.approverValues.length === 0) {
