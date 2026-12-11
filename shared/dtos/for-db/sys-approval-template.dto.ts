@@ -41,6 +41,15 @@ export class SysApprovalTemplateEntityDto extends BaseEntityDto implements Entit
   @ApiProperty({ description: '版本号' })
   version!: number
 
+  @ApiProperty({ description: '是否启用周期性发起', enum: YesOrNoEnumMap })
+  periodicEnabled!: IYesOrNoEnum
+
+  @ApiProperty({ description: '周期性发起 cron', type: String, nullable: true })
+  periodicCron!: string | null
+
+  @ApiProperty({ description: '周期性发起人用户 ID', type: String, nullable: true })
+  periodicApplicantId!: string | null
+
   @ApiProperty({ description: '是否启用', enum: YesOrNoEnumMap })
   isAvailable!: IYesOrNoEnum
 

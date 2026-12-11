@@ -11,6 +11,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator'
@@ -172,6 +173,22 @@ export class CreateApprovalTemplateReqDto {
   @IsOptional()
   @IsBoolean()
   isAvailable?: boolean
+
+  @ApiPropertyOptional({ description: '是否启用周期性发起' })
+  @IsOptional()
+  @IsBoolean()
+  periodicEnabled?: boolean
+
+  @ApiPropertyOptional({ description: '周期性发起 cron（5 或 6 段，秒可省略）' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64, { message: 'cron 不能超过 64 个字符' })
+  periodicCron?: string
+
+  @ApiPropertyOptional({ description: '周期性发起人用户 ID' })
+  @IsOptional()
+  @IsUUID('7', { message: '周期性发起人 ID 格式不正确' })
+  periodicApplicantId?: string
 
   @ApiProperty({
     description: '审批节点',

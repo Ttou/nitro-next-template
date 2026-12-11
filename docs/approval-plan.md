@@ -469,7 +469,7 @@ mikro-orm:
 
 ### 8.3 P2
 
-条件分支、自选审批人、驳回后重新提交、加签、审批效率统计（均已落地）、`WorkflowSchedules` 驱动的周期性审批。
+条件分支、自选审批人、驳回后重新提交、加签、审批效率统计、`WorkflowSchedules` 驱动的周期性审批（P2 已全部落地）。
 
 条件分支落地说明：
 
@@ -500,6 +500,12 @@ mikro-orm:
 - 新增「审批效率统计」页与 `POST /api/approval/statistics/summary`：按提交时间范围返回总览（数量 / 通过率 / 平均办结时长）、模板维度、节点维度（已处理任务数 / 平均处理时长）；
 - 总览与模板统计基于 `sys_approval_instance`（仅 `APPROVED` / `REJECTED` 计入办结时长），节点统计基于 `sys_approval_task` 的 `created_at → acted_at`；
 - 菜单权限 `sys.menu.approval.statistics` 默认授予管理员，页面 `/approval/statistics`。
+
+周期性审批落地说明：
+
+- 模板新增 `periodic_enabled / periodic_cron / periodic_applicant_id`；保存、启停、删除时把 `WorkflowSchedules.upsert()` / `remove()` 同步为 `approval-periodic:<templateId>`（时区 `Asia/Shanghai`）；
+- 调度触发 `approval-periodic` 工作流，每个 occurrence 在 `ctx.step()` 里生成一张表单值为空的审批实例并启动 `approval-instance`；重放取 journal，不会重复生成；
+- 保存时校验 cron（交给调度器 preview 解析）、发起人可用性，并拒绝含「发起人自选」节点的模板；模板停用、无可用审批人或条件全部不满足时跳过本次生成。
 
 ## 9. 运维与故障处理
 

@@ -39,6 +39,21 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   @Property({ type: 'integer', default: 1 })
   version!: Opt<number>
 
+  /** 周期性发起：启用后按 cron 自动生成审批实例 */
+  @Enum({
+    items: () => YesOrNoEnumValues,
+    default: YesOrNoEnum.NO,
+  })
+  periodicEnabled!: Opt<IYesOrNoEnum>
+
+  /** 周期性发起 cron（5 或 6 段，秒可省略） */
+  @Property({ type: 'string', length: 64, nullable: true })
+  periodicCron?: string | null
+
+  /** 周期性发起人：自动生成的申请单以此用户作为申请人 */
+  @Property({ type: 'string', nullable: true })
+  periodicApplicantId?: string | null
+
   @Enum({
     items: () => YesOrNoEnumValues,
     default: YesOrNoEnum.YES,

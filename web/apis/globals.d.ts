@@ -167,6 +167,18 @@ export interface CreateApprovalTemplateReqDto {
    */
   isAvailable?: boolean;
   /**
+   * 是否启用周期性发起
+   */
+  periodicEnabled?: boolean;
+  /**
+   * 周期性发起 cron（5 或 6 段，秒可省略）
+   */
+  periodicCron?: string;
+  /**
+   * 周期性发起人用户 ID
+   */
+  periodicApplicantId?: string;
+  /**
    * 审批节点
    */
   nodes: ApprovalTemplateNodeReqDto[];
@@ -232,6 +244,18 @@ export interface UpdateApprovalTemplateReqDto {
    * 是否启用
    */
   isAvailable?: boolean;
+  /**
+   * 是否启用周期性发起
+   */
+  periodicEnabled?: boolean;
+  /**
+   * 周期性发起 cron（5 或 6 段，秒可省略）
+   */
+  periodicCron?: string;
+  /**
+   * 周期性发起人用户 ID
+   */
+  periodicApplicantId?: string;
   /**
    * 审批节点
    */
@@ -1857,6 +1881,18 @@ export interface SysApprovalTemplateEntityDto {
    */
   version: number;
   /**
+   * 是否启用周期性发起
+   */
+  periodicEnabled: '0' | '1';
+  /**
+   * 周期性发起 cron
+   */
+  periodicCron: string | null;
+  /**
+   * 周期性发起人用户 ID
+   */
+  periodicApplicantId: string | null;
+  /**
    * 是否启用
    */
   isAvailable: '0' | '1';
@@ -1932,6 +1968,18 @@ export interface ApprovalAvailableTemplateDto {
    * 版本号
    */
   version: number;
+  /**
+   * 是否启用周期性发起
+   */
+  periodicEnabled: '0' | '1';
+  /**
+   * 周期性发起 cron
+   */
+  periodicCron: string | null;
+  /**
+   * 周期性发起人用户 ID
+   */
+  periodicApplicantId: string | null;
   /**
    * 是否启用
    */
@@ -2832,6 +2880,18 @@ export interface ApprovalTemplateDetailResDto {
    * 版本号
    */
   version: number;
+  /**
+   * 是否启用周期性发起
+   */
+  periodicEnabled: '0' | '1';
+  /**
+   * 周期性发起 cron
+   */
+  periodicCron: string | null;
+  /**
+   * 周期性发起人用户 ID
+   */
+  periodicApplicantId: string | null;
   /**
    * 是否启用
    */
@@ -4996,6 +5056,12 @@ declare global {
        *   ccUserIds?: string[]
        *   // 是否启用
        *   isAvailable?: boolean
+       *   // 是否启用周期性发起
+       *   periodicEnabled?: boolean
+       *   // 周期性发起 cron（5 或 6 段，秒可省略）
+       *   periodicCron?: string
+       *   // 周期性发起人用户 ID
+       *   periodicApplicantId?: string
        *   // 审批节点
        *   // [items] start
        *   // [items] end
@@ -5115,6 +5181,12 @@ declare global {
        *     ccUserIds: string[] | null
        *     // 版本号
        *     version: number
+       *     // 是否启用周期性发起
+       *     periodicEnabled: '0' | '1'
+       *     // 周期性发起 cron
+       *     periodicCron: string | null
+       *     // 周期性发起人用户 ID
+       *     periodicApplicantId: string | null
        *     // 是否启用
        *     isAvailable: '0' | '1'
        *     // 是否删除
@@ -5174,6 +5246,12 @@ declare global {
        *   ccUserIds: string[] | null
        *   // 版本号
        *   version: number
+       *   // 是否启用周期性发起
+       *   periodicEnabled: '0' | '1'
+       *   // 周期性发起 cron
+       *   periodicCron: string | null
+       *   // 周期性发起人用户 ID
+       *   periodicApplicantId: string | null
        *   // 是否启用
        *   isAvailable: '0' | '1'
        *   // 是否删除
@@ -5238,6 +5316,12 @@ declare global {
        *   ccUserIds: string[] | null
        *   // 版本号
        *   version: number
+       *   // 是否启用周期性发起
+       *   periodicEnabled: '0' | '1'
+       *   // 周期性发起 cron
+       *   periodicCron: string | null
+       *   // 周期性发起人用户 ID
+       *   periodicApplicantId: string | null
        *   // 是否启用
        *   isAvailable: '0' | '1'
        *   // 是否删除
@@ -5357,6 +5441,12 @@ declare global {
        *   ccUserIds?: string[]
        *   // 是否启用
        *   isAvailable?: boolean
+       *   // 是否启用周期性发起
+       *   periodicEnabled?: boolean
+       *   // 周期性发起 cron（5 或 6 段，秒可省略）
+       *   periodicCron?: string
+       *   // 周期性发起人用户 ID
+       *   periodicApplicantId?: string
        *   // 审批节点
        *   // [items] start
        *   // [items] end
@@ -5488,6 +5578,12 @@ declare global {
        *   ccUserIds: string[] | null
        *   // 版本号
        *   version: number
+       *   // 是否启用周期性发起
+       *   periodicEnabled: '0' | '1'
+       *   // 周期性发起 cron
+       *   periodicCron: string | null
+       *   // 周期性发起人用户 ID
+       *   periodicApplicantId: string | null
        *   // 是否启用
        *   isAvailable: '0' | '1'
        *   // 是否删除

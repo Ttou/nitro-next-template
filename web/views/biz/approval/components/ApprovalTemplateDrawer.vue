@@ -65,6 +65,12 @@ const basicForm = reactive({
   remark: '',
   isAvailable: true,
 })
+/** 周期性发起：启用后由服务端调度按 cron 自动生成实例 */
+const periodic = reactive({
+  enabled: false,
+  cron: '',
+  applicantId: '',
+})
 /** 抄送人只知会不参与审批，模板级配置，发起时展开 */
 const ccUserIds = ref<string[]>([])
 const nodes = ref<NodeRow[]>([])
@@ -114,6 +120,11 @@ function resetForm() {
     category: '',
     remark: '',
     isAvailable: true,
+  })
+  Object.assign(periodic, {
+    enabled: false,
+    cron: '',
+    applicantId: '',
   })
   ccUserIds.value = []
   nodes.value = [
@@ -175,6 +186,11 @@ async function loadDetail(templateId: string) {
       category: detail.category,
       remark: detail.remark ?? '',
       isAvailable: detail.isAvailable === YesOrNoEnum.YES,
+    })
+    Object.assign(periodic, {
+      enabled: detail.periodicEnabled === YesOrNoEnum.YES,
+      cron: detail.periodicCron ?? '',
+      applicantId: detail.periodicApplicantId ?? '',
     })
     ccUserIds.value = detail.ccUserIds ?? []
     nodes.value = detail.nodes.map((node) => {
@@ -283,6 +299,20 @@ function validateForm(): string | null {
     return '请至少添加一个审批节点'
   }
 
+  if (periodic.enabled) {
+    if (!periodic.cron.trim()) {
+      return '启用周期性发起时必须填写 cron 表达式'
+    }
+
+    if (!periodic.applicantId) {
+      return '启用周期性发起时必须选择发起人'
+    }
+
+    if (nodes.value.some(node => node.approverType === 'SELF_SELECT')) {
+      return '含「发起人自选」节点的模板不支持周期性发起'
+    }
+  }
+
   for (const node of nodes.value) {
     if (!node.nodeName.trim()) {
       return '节点名称不能为空'
@@ -345,6 +375,13 @@ function buildPayload() {
     category: basicForm.category.trim(),
     remark: basicForm.remark.trim() || undefined,
     isAvailable: basicForm.isAvailable,
+    periodicEnabled: periodic.enabled,
+    periodicCron: periodic.enabled
+      ? periodic.cron.trim()
+      : undefined,
+    periodicApplicantId: periodic.enabled
+      ? periodic.applicantId
+      : undefined,
     ccUserIds: ccUserIds.value,
     formSchema: readDesignerRules(),
     nodes: payloadNodes,
@@ -424,6 +461,27 @@ defineExpose({
         <el-form-item label="是否启用">
           <el-switch v-model="basicForm.isAvailable" />
         </el-form-item>
+        <el-form-item label="周期性发起">
+          <el-switch v-model="periodic.enabled" />
+        </el-form-item>
+        <template v-if="periodic.enabled">
+          <el-form-item label="cron 表达式" required>
+            <el-input v-model="periodic.cron" placeholder="如 0 9 * * MON（每周一 09:00）" />
+          </el-form-item>
+          <el-form-item label="发起人" required>
+            <el-select v-model="periodic.applicantId" filterable placeholder="自动生成申请单的申请人">
+              <el-option
+                v-for="item in userOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="说明">
+            <span class="template-section__hint">按 Asia/Shanghai 时区解析 cron；自动生成的表单值为空，含「发起人自选」节点的模板不支持</span>
+          </el-form-item>
+        </template>
       </el-form>
 
       <div class="template-section">

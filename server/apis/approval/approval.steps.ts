@@ -3,6 +3,9 @@
  */
 export const APPROVAL_WORKFLOW_NAME = 'approval-instance'
 
+/** 周期性审批工作流：由调度按 cron 触发，每次运行生成一张审批实例 */
+export const APPROVAL_PERIODIC_WORKFLOW_NAME = 'approval-periodic'
+
 /**
  * 步骤名前缀。
  *

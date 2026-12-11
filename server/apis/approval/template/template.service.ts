@@ -9,6 +9,7 @@ import { ContextService } from '~server/modules/context'
 import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
 import { flattenApprovalRules } from '~shared/utils'
 import { ApprovalApproverService } from '../approver.service'
+import { ApprovalPeriodicService } from '../periodic/periodic.service'
 
 /**
  * 审批模板服务：模板与节点一起维护，修改即 version + 1。
@@ -21,6 +22,7 @@ export class ApprovalTemplateService {
     private readonly em: EntityManager,
     private readonly contextService: ContextService,
     private readonly approverService: ApprovalApproverService,
+    private readonly periodicService: ApprovalPeriodicService,
   ) {}
 
   /** 分页查询模板（不含节点） */
@@ -100,8 +102,9 @@ export class ApprovalTemplateService {
   async create(dto: CreateApprovalTemplateReqDto) {
     const nodes = await this.prepareNodes(dto)
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
+    const periodic = await this.preparePeriodic(dto, nodes)
 
-    return await this.em.transactional(async (em) => {
+    const result = await this.em.transactional(async (em) => {
       const oldRecord = await em.findOne(SysApprovalTemplateEntity, { templateKey: dto.templateKey })
 
       if (oldRecord) {
@@ -116,6 +119,7 @@ export class ApprovalTemplateService {
         formSchema: dto.formSchema,
         ccUserIds,
         remark: dto.remark ?? null,
+        ...periodic,
         isAvailable: dto.isAvailable === false
           ? YesOrNoEnum.NO
           : YesOrNoEnum.YES,
@@ -138,14 +142,19 @@ export class ApprovalTemplateService {
 
       return { id: template.id }
     })
+
+    await this.periodicService.syncSchedule(result.id)
+
+    return result
   }
 
   /** 修改模板：字段更新、version + 1、节点整组替换 */
   async update(dto: UpdateApprovalTemplateReqDto) {
     const nodes = await this.prepareNodes(dto)
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
+    const periodic = await this.preparePeriodic(dto, nodes)
 
-    return await this.em.transactional(async (em) => {
+    const result = await this.em.transactional(async (em) => {
       const template = await em.findOne(SysApprovalTemplateEntity, {
         id: dto.id,
         isDelete: YesOrNoEnum.NO,
@@ -172,6 +181,7 @@ export class ApprovalTemplateService {
         formSchema: dto.formSchema,
         ccUserIds,
         remark: dto.remark ?? null,
+        ...periodic,
         version: template.version + 1,
         isAvailable: dto.isAvailable === false
           ? YesOrNoEnum.NO
@@ -194,11 +204,15 @@ export class ApprovalTemplateService {
 
       return { id: template.id }
     })
+
+    await this.periodicService.syncSchedule(result.id)
+
+    return result
   }
 
   /** 删除模板：软删除模板与节点，在途实例使用快照不受影响 */
   async remove(dto: RemoveReqDto) {
-    return await this.em.transactional(async (em) => {
+    const result = await this.em.transactional(async (em) => {
       const count = await em.nativeUpdate(SysApprovalTemplateEntity, {
         id: { $in: dto.ids },
         isDelete: YesOrNoEnum.NO,
@@ -212,6 +226,10 @@ export class ApprovalTemplateService {
 
       return { count }
     })
+
+    await Promise.all(dto.ids.map(id => this.periodicService.removeSchedule(id)))
+
+    return result
   }
 
   /** 启用 / 停用模板：停用后不能发起，在途实例不受影响 */
@@ -231,6 +249,8 @@ export class ApprovalTemplateService {
       : YesOrNoEnum.YES
     this.contextService.bindCurrentUserToEntity(template, 'update')
     await em.persist(template).flush()
+
+    await this.periodicService.syncSchedule(id)
 
     return { id, isAvailable: template.isAvailable }
   }
@@ -292,6 +312,53 @@ export class ApprovalTemplateService {
     }
 
     return nodes
+  }
+
+  /**
+   * 校验周期性发起配置：启用时必须有合法 cron 与可用发起人。
+   *
+   * 自动生成的表单值为空，发起人自选节点无法选人，保存时直接拦截。
+   */
+  private async preparePeriodic(dto: CreateApprovalTemplateReqDto, nodes: IApprovalNodeSnapshot[]) {
+    if (!dto.periodicEnabled) {
+      return {
+        periodicEnabled: YesOrNoEnum.NO,
+        periodicCron: null,
+        periodicApplicantId: null,
+      }
+    }
+
+    const cron = dto.periodicCron?.trim()
+
+    if (!cron) {
+      throw new BadRequestException('启用周期性发起时必须填写 cron 表达式')
+    }
+
+    if (!dto.periodicApplicantId) {
+      throw new BadRequestException('启用周期性发起时必须选择发起人')
+    }
+
+    await this.periodicService.validateCron(cron)
+
+    const applicant = await this.em.fork().findOne(SysUserEntity, {
+      id: dto.periodicApplicantId,
+      isAvailable: YesOrNoEnum.YES,
+      isDelete: YesOrNoEnum.NO,
+    })
+
+    if (!applicant) {
+      throw new BadRequestException('周期性发起人不存在或已停用')
+    }
+
+    if (nodes.some(node => node.approverType === ApprovalApproverTypeEnum.SELF_SELECT)) {
+      throw new BadRequestException('含「发起人自选」节点的模板不支持周期性发起')
+    }
+
+    return {
+      periodicEnabled: YesOrNoEnum.YES,
+      periodicCron: cron,
+      periodicApplicantId: dto.periodicApplicantId,
+    }
   }
 
   /**
