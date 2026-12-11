@@ -4,7 +4,7 @@
 import { Module } from '@nestjs/common'
 import { TerminusModule } from '@nestjs/terminus'
 import { HealthController } from './health.controller'
-import { RedisHealthIndicator, StorageHealthIndicator } from './health.indicators'
+import { RedisHealthIndicator, StorageHealthIndicator } from './indicators'
 
 @Module({
   imports: [TerminusModule],

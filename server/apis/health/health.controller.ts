@@ -6,7 +6,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger'
 import { HealthCheck, HealthCheckService, MikroOrmHealthIndicator } from '@nestjs/terminus'
 import { SkipThrottle } from '@nestjs/throttler'
 import { XltIgnore } from '@xlt-token/nestjs'
-import { HEALTH_CHECK_TIMEOUT_MS, RedisHealthIndicator, StorageHealthIndicator } from './health.indicators'
+import { HEALTH_CHECK_TIMEOUT_MS } from './health.constant'
+import { RedisHealthIndicator, StorageHealthIndicator } from './indicators'
 
 @ApiTags('健康检查接口')
 @Controller()
