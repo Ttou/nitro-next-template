@@ -38,6 +38,14 @@ const visible = computed(() => hasPermission(PermissionEnum.APPROVAL_TODO_FIND_P
 
 <style scoped>
 .approval-todo-badge {
+  /* 顶栏空间有限：角标比 Element Plus 默认尺寸更小 */
+  --el-badge-font-size: 10px;
+  --el-badge-size: 16px;
+  --el-badge-padding: 4px;
+
+  /* 圆角随高度同步减半，避免缩小后变成椭圆 */
+  --el-badge-radius: 8px;
+
   display: inline-flex;
   align-items: center;
   margin-right: 8px;
@@ -45,5 +53,13 @@ const visible = computed(() => hasPermission(PermissionEnum.APPROVAL_TODO_FIND_P
 
 .approval-todo-badge :deep(.el-badge__content) {
   pointer-events: none;
+
+  /* 与通知铃铛一致：贴在图标右上角，而不是浮在按钮顶部 */
+  top: 6px;
+  right: 10px;
+
+  /* 单数字也保持与高度一致的宽度，配合 8px 圆角才是正圆 */
+  box-sizing: border-box;
+  min-width: var(--el-badge-size);
 }
 </style>

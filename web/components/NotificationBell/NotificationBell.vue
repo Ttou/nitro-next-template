@@ -208,12 +208,20 @@ useNoticeStream({ onNotice: load })
 
 <style scoped>
 .notification-bell {
+  /* 与待办角标保持同尺寸 */
+  --el-badge-font-size: 10px;
+  --el-badge-size: 16px;
+  --el-badge-padding: 4px;
+  --el-badge-radius: 8px;
+
   display: inline-flex;
 }
 
 .notification-bell :deep(.el-badge__content) {
   top: 6px;
   right: 10px;
+  box-sizing: border-box;
+  min-width: var(--el-badge-size);
 }
 
 .notification__header {

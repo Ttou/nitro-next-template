@@ -108,6 +108,7 @@ const pageProps = computed<PlusPageProps>(() => {
       actionBar: {
         // 详情 / 同意 / 驳回 / 转交 四个按钮全部平铺，默认只展示 3 个会折叠成「更多」
         showNumber: 4,
+        width: 250,
         actionBarTableColumnProps: {
           align: 'center',
         },
