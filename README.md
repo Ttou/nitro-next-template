@@ -38,7 +38,7 @@
 
 ### 工程化
 
-pnpm + Node 24、TypeScript 6、ESLint（`@antfu/eslint-config`）、Stylelint、Alova Wormhole（接口代码生成）、Docker Compose（MySQL / Redis / RustFS / OpenObserve）。
+pnpm + Node 24、TypeScript 6、ESLint（`@antfu/eslint-config`）、Stylelint、Alova Wormhole（接口代码生成）、Docker Compose（MySQL / Redis / RustFS / OpenObserve）、GitHub Actions（推送后自动 `lint` / `typecheck` / 前后端构建）。
 
 ---
 
@@ -300,12 +300,11 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 缺口 | 现状与依据 |
 | --- | --- |
 | 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置，因此暂无 `test` 脚本 |
-| CI | 无 `.github` / `.gitlab-ci.yml`，提交后没有任何自动校验 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
 
-1. **测试 + CI + 提交守卫**：`lint` / `typecheck` / `build` 已就绪，接入成本最低、收益最大。
+1. **测试 + 提交守卫**：`lint` / `typecheck` / `build` 与 CI 已就绪，接入成本最低、收益最大。
 2. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
 3. **代码生成器**：减少后续业务模块的重复四层代码。
 

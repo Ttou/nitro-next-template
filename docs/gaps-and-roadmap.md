@@ -9,7 +9,7 @@
 
 剩余缺口按优先级分为三档：
 
-- **P0（上生产前必须补齐）**：自动化测试、CI、提交守卫
+- **P0（上生产前必须补齐）**：自动化测试、提交守卫
 - **P1（能力补强）**：短信通道、数据备份与恢复
 - **P2（按需扩展）**：代码生成器、文件在线预览、MFA / SSO、第三方消息渠道、WebSocket、多租户、i18n、工作流、K8s 清单、第三方错误上报
 
@@ -55,6 +55,14 @@
 - 接入：`web/views/biz/system/storage/index.vue` 的「预览」改为先换取公开 / 签名地址再在弹窗渲染；主题跟随偏好设置的暗色开关，弹窗 `destroy-on-close` 保证卸载时释放 Worker
 - 边界：纯浏览器端渲染，不做服务端转码；装配之外的格式（如压缩包、CAD）会提示缺少对应 preset
 
+## 已补齐：CI
+
+推送与 PR 已自动校验，不再列为缺口：
+
+- 配置：`.github/workflows/ci.yml`，`main` / `next` 分支的 push 与全部 PR 触发，同一分支新提交会取消上一次未跑完的任务
+- 步骤：安装 pnpm 12 与 `.node-version` 指定的 Node → `pnpm install --no-frozen-lockfile` → `pnpm lint` → `pnpm typecheck` → `pnpm build:web` → `pnpm build:server`
+- 说明：仓库不提交 `pnpm-lock.yaml`，安装只能现场解析依赖；构建所需的 `resource/` 密钥与邮件模板均已入库，CI 无需额外准备
+
 ## 缺口明细
 
 ### P0：工程化
@@ -62,7 +70,6 @@
 | 缺口 | 现状与依据 | 建议 |
 | --- | --- | --- |
 | 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，无 vitest / jest 配置，`package.json` 无 `test` 脚本 | 引入 Vitest；优先覆盖鉴权、数据权限、导入任务、存储签名等关键链路 |
-| CI | 无 `.github` / `.gitlab-ci.yml` | 提交后自动执行 `lint`、`typecheck`、`build:server`、`build:web`、测试 |
 | 提交守卫 | 无 `.husky`、lint-staged、commitlint | 提交前 lint-staged，commit-msg 校验 emoji 提交规范 |
 
 ### P1：能力补强
@@ -88,12 +95,13 @@
 
 ## 建议实施顺序
 
-1. **测试 + CI + 提交守卫**：`lint` / `typecheck` / `build` 已就绪，接入成本最低、收益最大。
+1. **测试 + 提交守卫**：`lint` / `typecheck` / `build` 与 CI 已就绪，接入成本最低、收益最大。
 2. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
 3. **代码生成器**：减少后续业务模块的重复四层代码。
 
 ## 证据索引
 
+- CI：`.github/workflows/ci.yml`
 - 健康检查：`server/apis/health/`
 - 配置变更监听：`nestjs-modules/nacos/nacos.config.service.ts`、`server/config/config-reloader.ts`
 - 文件预览：`web/components/FilePreview/`、`web/views/biz/system/storage/index.vue`
