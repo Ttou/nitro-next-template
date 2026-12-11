@@ -183,6 +183,15 @@ function createLogRetentionConfig(raw: IRuntimeConfig['log-retention']): IConfig
   }
 }
 
+/** 工作流编排配置：开关、并发与轮询间隔在 worker 启动时消费 */
+function createWorkflowConfig(raw: IRuntimeConfig['workflow']): IConfig['workflow'] {
+  return {
+    workerEnabled: raw.workerEnabled,
+    concurrency: raw.concurrency,
+    pollInterval: raw.pollInterval as IConfig['workflow']['pollInterval'],
+  }
+}
+
 /**
  * 支持热更新的配置块。
  *
@@ -471,6 +480,11 @@ export function createConfiguration(runtime: IRuntimeConfig): IConfig {
       password: runtime['mikro-orm'].password,
       dbName: runtime['mikro-orm'].dbName,
       debug: runtime['mikro-orm'].debug,
+      // 工作流的轮询与事务也会占用这个池，上限按 Nacos 配置留足
+      pool: {
+        min: runtime['mikro-orm'].pool.min,
+        max: runtime['mikro-orm'].pool.max,
+      },
       entities: Object.values(entities),
       loggerFactory: options => new CustomOrmLogger(options),
     },
@@ -481,6 +495,7 @@ export function createConfiguration(runtime: IRuntimeConfig): IConfig {
       },
     },
     'storage-cleanup': createStorageCleanupConfig(runtime['storage-cleanup']),
+    'workflow': createWorkflowConfig(runtime.workflow),
     'alova': match(APP_ENV)
       .returnType<IConfig['alova']>()
       .with(AppEnvEnum.DEV, () => ({}))

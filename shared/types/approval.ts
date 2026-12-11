@@ -1,0 +1,73 @@
+/**
+ * 审批表单规则、节点快照与表单值的类型，前后端共用。
+ *
+ * 表单由 `@form-create/designer` 设计，存储的是 form-create 规则数组；
+ * 服务端只依赖规则里的 `field` / `title` / `type` / `validate` / `props` / `options`，
+ * 其余字段（样式、事件、扩展属性）原样保存与透传。
+ */
+import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum } from '../enums/approval.ts'
+
+/** form-create 规则中的校验项 */
+export interface IApprovalFormRuleValidate {
+  required?: boolean
+  message?: string
+  [key: string]: unknown
+}
+
+/** form-create 规则（设计器产出，字段结构见 form-create 文档） */
+export interface IApprovalFormRule {
+  /** 控件类型，如 input / inputNumber / select / datePicker / upload */
+  type?: string
+  /** 提交数据的键，未设置 field 的规则不参与提交与校验 */
+  field?: string
+  /** 控件标题 */
+  title?: string
+  name?: string
+  props?: Record<string, any>
+  validate?: IApprovalFormRuleValidate[]
+  options?: Array<{
+    label: string
+    value: string | number | boolean
+    [key: string]: unknown
+  }>
+  /** 子规则（如分组、栅格布局） */
+  children?: IApprovalFormRule[]
+  [key: string]: unknown
+}
+
+/** 附件控件的取值：只留文件记录 id 与展示名，附件统一存为私有文件 */
+export interface IApprovalFormFile {
+  /** `sys_storage_file.id` */
+  id: string
+  /** 文件在存储中的路径 */
+  key?: string
+  /** 原始文件名，详情页展示用 */
+  name?: string
+  /** el-upload 列表项的 uid，编辑态回显与删除用 */
+  uid?: number
+}
+
+/** 表单值：键为规则的 field；附件为文件记录数组（`limit` 为 1 时可能是单个记录） */
+export type IApprovalFormValue = Record<string, string | number | boolean | string[] | IApprovalFormFile | IApprovalFormFile[] | null>
+
+/** 提交时冻结的节点快照，存于 `sys_approval_instance.template_snapshot` */
+export interface IApprovalNodeSnapshot {
+  nodeOrder: number
+  nodeName: string
+  approverType: IApprovalApproverTypeEnum
+  /** USER 存用户 ID，ROLE 存角色 ID；DEPT_LEADER / SELF_SELECT 为空 */
+  approverValues: string[]
+  multiMode: IApprovalMultiModeEnum
+}
+
+/** 提交时冻结的模板快照 */
+export interface IApprovalTemplateSnapshot {
+  templateId: string
+  templateKey: string
+  templateName: string
+  version: number
+  formSchema: IApprovalFormRule[]
+  /** 抄送人用户 ID，只知会不参与审批；早期快照可能没有该字段 */
+  ccUserIds?: string[]
+  nodes: IApprovalNodeSnapshot[]
+}

@@ -1,4 +1,5 @@
 import type { Dictionary, EntityManager } from '@mikro-orm/core'
+import type { IPermissionEnum } from '../../shared/enums/index.ts'
 import { Seeder } from '@mikro-orm/seeder'
 import { MenuTypeEnum, PermissionEnum, YesOrNoEnum } from '../../shared/enums/index.ts'
 import { SysMenuEntity } from '../entities/index.ts'
@@ -1109,11 +1110,135 @@ class ThirdLevelSeeder extends Seeder {
   }
 }
 
+/**
+ * 审批管理菜单：目录 → 我的申请 / 待我审批 / 我审批的 / 抄送我的 / 审批模板 → 按钮。
+ *
+ * 组件路径相对于 `web/views/biz`（与其它页面菜单一致），页面与后端接口同步上线。
+ */
+class ApprovalLevelSeeder extends Seeder {
+  async run(em: EntityManager, context: Dictionary) {
+    const button = (menuKey: IPermissionEnum, orderNum: number, parentId: string) => em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(menuKey),
+      menuKey,
+      menuType: MenuTypeEnum.BUTTON,
+      orderNum,
+      isAvailable: YesOrNoEnum.YES,
+      parentId,
+    })
+
+    const approvalFolder = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL),
+      menuKey: PermissionEnum.APPROVAL,
+      menuType: MenuTypeEnum.FOLDER,
+      orderNum: 0,
+      path: '/approval',
+      redirect: '/approval/instance',
+      icon: 'ep:document-checked',
+      isAvailable: YesOrNoEnum.YES,
+      isVisible: YesOrNoEnum.YES,
+    })
+    const instanceMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_INSTANCE),
+      menuKey: PermissionEnum.APPROVAL_INSTANCE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 1,
+      path: 'instance',
+      component: 'approval/instance',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+    const todoMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TODO),
+      menuKey: PermissionEnum.APPROVAL_TODO,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 2,
+      path: 'todo',
+      component: 'approval/todo',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+    const doneMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_DONE),
+      menuKey: PermissionEnum.APPROVAL_DONE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 3,
+      path: 'done',
+      component: 'approval/done',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+    const ccMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_CC),
+      menuKey: PermissionEnum.APPROVAL_CC,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 4,
+      path: 'cc',
+      component: 'approval/cc',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+    const templateMenu = em.create(SysMenuEntity, {
+      menuName: PermissionEnum.label(PermissionEnum.APPROVAL_TEMPLATE),
+      menuKey: PermissionEnum.APPROVAL_TEMPLATE,
+      menuType: MenuTypeEnum.MENU,
+      orderNum: 5,
+      path: 'template',
+      component: 'approval/template',
+      isAvailable: YesOrNoEnum.YES,
+      isCache: YesOrNoEnum.NO,
+      isFrame: YesOrNoEnum.NO,
+      isVisible: YesOrNoEnum.YES,
+      parentId: approvalFolder.id,
+    })
+
+    context.menus.push(
+      approvalFolder,
+      instanceMenu,
+      todoMenu,
+      doneMenu,
+      ccMenu,
+      templateMenu,
+      button(PermissionEnum.APPROVAL_INSTANCE_FIND_PAGE, 1, instanceMenu.id),
+      button(PermissionEnum.APPROVAL_INSTANCE_DETAIL, 2, instanceMenu.id),
+      button(PermissionEnum.APPROVAL_INSTANCE_SUBMIT, 3, instanceMenu.id),
+      button(PermissionEnum.APPROVAL_INSTANCE_CANCEL, 4, instanceMenu.id),
+      button(PermissionEnum.APPROVAL_INSTANCE_RETRY, 5, instanceMenu.id),
+      button(PermissionEnum.APPROVAL_TODO_FIND_PAGE, 1, todoMenu.id),
+      button(PermissionEnum.APPROVAL_TASK_APPROVE, 2, todoMenu.id),
+      button(PermissionEnum.APPROVAL_TASK_REJECT, 3, todoMenu.id),
+      button(PermissionEnum.APPROVAL_TASK_TRANSFER, 4, todoMenu.id),
+      button(PermissionEnum.APPROVAL_DONE_FIND_PAGE, 1, doneMenu.id),
+      button(PermissionEnum.APPROVAL_CC_FIND_PAGE, 1, ccMenu.id),
+      button(PermissionEnum.APPROVAL_TEMPLATE_FIND_PAGE, 1, templateMenu.id),
+      button(PermissionEnum.APPROVAL_TEMPLATE_CREATE, 2, templateMenu.id),
+      button(PermissionEnum.APPROVAL_TEMPLATE_UPDATE, 3, templateMenu.id),
+      button(PermissionEnum.APPROVAL_TEMPLATE_REMOVE, 4, templateMenu.id),
+    )
+  }
+}
+
 /** 菜单种子入口：先清空 context.menus，再按层级依次创建 */
 export class SysMenuSeeder extends Seeder {
   async run(em: EntityManager, context: Dictionary) {
     context.menus = []
 
-    await this.call(em, [FirstLevelSeeder, SecondLevelSeeder, ThirdLevelSeeder], context)
+    await this.call(em, [
+      FirstLevelSeeder,
+      SecondLevelSeeder,
+      ThirdLevelSeeder,
+      ApprovalLevelSeeder,
+    ], context)
   }
 }

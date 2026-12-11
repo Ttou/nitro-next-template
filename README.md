@@ -26,12 +26,13 @@
 | --- | --- |
 | 框架 | NestJS 12（Express 之上的 `@nestjs/platform-node`） |
 | 运行时 / 构建 | Vite 8 + vite-plugin-node（依赖内联，服务端打包为 `dist-ssr/index.mjs`） |
-| ORM | MikroORM 7（装饰器风格实体）、MySQL 8 |
+| ORM | MikroORM 7（装饰器风格实体）、MySQL 8.4 LTS |
 | 数据校验 | class-validator + class-transformer + 全局 ValidationPipe，`@ApiProperty` 生成 OpenAPI |
 | 鉴权 | `@xlt-token/*`（JWT HS256 多 kid 轮换、Redis 会话、注解式权限校验） |
 | 缓存 / 队列 | Redis 7（ioredis）、BullMQ 6 |
 | 文件存储 | `@nestjs/storage` S3 兼容磁盘（本地用 RustFS，可换 MinIO / OSS / S3） |
 | 邮件 | `@nestjs/mail`（`FileTemplateEngine` 模板、SMTP / 日志传输、内置重试与幂等） |
+| 流程编排 | `@nestjs/workflows` 1.0（MySQL 存储 + 自写 MikroORM 执行器，worker 与接口同进程，可切独立进程） |
 | 日志 | pino + pino-http + pino-pretty，日志经 OTel `trace_id` / `span_id` 关联链路 |
 | 健康检查 | `@nestjs/terminus`（liveness / readiness 探针，自带逐项耗时与 503 语义） |
 | 其他 | nestjs-cls（请求上下文）、nestjs-pino、@nestjs/throttler、documonster、hash-wasm、@napi-rs/canvas |
@@ -60,7 +61,7 @@ flowchart LR
   end
 
   subgraph Infra["基础设施"]
-    MYSQL[("MySQL 8")]
+    MYSQL[("MySQL 8.4")]
     REDIS[("Redis 7")]
     S3[("RustFS / S3")]
     OO[("OpenObserve")]
@@ -119,6 +120,7 @@ flowchart LR
 │       ├── biz/profile/        # 个人中心（资料展示 / 编辑资料 / 修改密码）
 │       ├── biz/inbox/          # 消息中心（全部 / 未读 / 已读、详情与全部已读）
 │       ├── biz/system/         # 用户 / 角色 / 岗位 / 部门 / 菜单 / 字典 / 配置 / 通知公告 / 文件管理
+│       ├── biz/approval/       # 审批：我的申请 / 待我审批 / 我审批的 / 审批模板（含发起、详情、审批弹窗）
 │       ├── biz/monitor/        # 在线用户 / 登录日志 / 操作日志 / 缓存监控 / 服务监控 / 定时任务 / 调度日志 / 邮件日志
 │       └── sys/                # 登录 / 注册 / 激活 / 重置密码 / 过期改密 / 错误页 / redirect
 ├── server/                     # NestJS 服务端
@@ -134,12 +136,13 @@ flowchart LR
 │   │   ├── import-task/        # 导入任务暂存（Redis，上传与进度消费解耦）
 │   │   ├── mail/               # 邮件服务（MailService / 日志 / 邮件类）
 │   │   ├── password/           # 密码策略（历史复用、有效期与过期判定）
-│   │   └── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
+│   │   ├── queues/             # BullMQ 队列注册与消费者（登录日志 / 操作日志 / 邮件发送 / 存储对账）
+│   │   └── workflow/           # 工作流基础设施（@nestjs/workflows + MySQL store + MikroORM 执行器）
 │   ├── validators/             # 上传文件类型校验
 │   ├── app.module.ts           # 根模块（全局模块 / 守卫 / 管道 / 过滤器）
 │   └── main.ts                 # 启动入口与 OpenAPI 文档生成
 ├── shared/                     # 前后端共享：enums / dtos / utils
-├── db/                         # entities / seeders
+├── db/                         # entities / migrations / seeders
 ├── nestjs-modules/             # 自研 NestJS 模块（cache/captcha/excel/hash/alova/redis/nacos）
 ├── scripts/                    # dev / lint / gen-secrets / nacos-seed
 ├── resource/                   # 部署资源（.env.deploy、nacos/、package.json、secrets/、mail/templates）
@@ -235,6 +238,23 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 `nestjs-modules/excel` 基于 documonster + class-transformer：DTO 类用 `@ExcelFile` / `@ExcelColumn` 声明文件与列，导出按字段顺序流式写出（`@Transform` 处理枚举标签），导入按列顺序读取原始值交给业务校验。用户模块提供了完整的导入模板 / 导入 / 导出示例。导入接口先解析文件并返回 `{ taskId }`，实际导入按批执行并通过 SSE（`GET /api/system/import-task/stream?taskId=...`）推送进度，结束后下发 `{ success, fail, headers, items }`；失败行带 Excel 行号、原因与原始数据，前端可下载为 Excel 后修改重试。
 
+### 8. 审批编排（工作流）
+
+审批用 `@nestjs/workflows` 把「等待人工处理」从业务代码里剥离：接口只写业务表并发信号 / 启动工作流，节点推进只由工作流的 `apply-decision` 步骤完成（`server/apis/approval/`）。
+
+- **状态归属**：`sys_approval_instance` / `sys_approval_task` 是查询与权限的事实来源；`nest_workflows_*` 由库自管，实例的 `workflow_id` 等于业务实例 id，便于按工作流反查排障。
+- **事务联动**：`client.start()` 与 `client.signal()` 都带 `transaction`，与业务写同事务；业务回滚则工作流实例 / 信号一起消失。
+- **确定性约束**：`run()` 会被重放，不能读时钟或随机数，副作用必须放在 `ctx.step()` 内；一次 run 内步骤与等待名唯一，循环里按轮次拼名（`wait-decision:0`）。
+- **执行器**：MikroORM 没有官方适配，`server/modules/workflow/mikro-orm.executor.ts` 自写 `SqlExecutor<'mysql'>`，复用 MikroORM 连接与事务，并用 `@nestjs/store-kit` 的 `sqlExecutorContract()` 做契约测试。
+- **配置**：Nacos `workflow` 段控制 worker 开关、并发与轮询间隔；生产关闭 store 自动迁移（`migrate: false`），建表交给部署流程。
+- **状态冗余**：`workflow_status` 冗余记录 `running` / `completed` / `cancelled`，仅供列表排障，真实状态以 `client.getStatus()` 的 journal 为准。
+- **表单驱动**：模板表单用 `@form-create/designer` 拖拽产出规则并原样存入 `form_schema`（json 列），发起时由 `@form-create/element-ui` 的 `<form-create>` 按规则渲染与校验；服务端不信任前端，`validateFormData()` 按规则的 `type` / `validate` / `props` / `options` 复核必填、数值范围、选项越界与文本长度。设计器 1.6MB，首次打开模板抽屉时动态加载，不进主包。
+- **表单附件**：上传控件接项目现有的私有附件直传（内容哈希秒传 + 预签名 PUT，落 `attachments` 私有目录），表单值存 `{ id, key, name }` 文件记录而不是临时地址，详情页展示文件名。
+- **待办推送**：提交 / 审批 / 转交 / 撤回后经 Redis Pub/Sub 广播，`GET /api/approval/stream`（SSE）把变更信号推给相关审批人，顶栏角标与待办列表随即刷新。
+- **邮件通知**：待办提醒、结果通知与节点超时提醒走现有邮件队列（`approvalTodo` / `approvalResult` / `approvalReminder` 三个模板），只发有邮箱的可用用户，发送失败只记日志、不阻塞审批。
+- **失败重试**：`WorkflowEvents` 把 `failed` / `retried` 同步到 `workflow_status`；管理端可在「我的申请」对失败实例一键 `client.retry()`，从 journal 继续执行；就绪检查新增 `workflow` 指示器，存在失败实例即返回 503。
+- **抄送**：模板配置抄送人，发起时按快照展开到 `sys_approval_cc`；抄送只知会、不参与流转，抄送人可直接查看详情，打开即标记已读（「抄送我的」页支持按已读状态筛选）。
+
 ---
 
 ## 功能清单
@@ -265,10 +285,11 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 | 文件管理 | 已上传文件分页（文件名 / 业务类型 / 可见性 / 时间筛选）、文件名单元格右上角以三角形角标显示类型图标（PDF / Word / Excel / PPT / 压缩包 / 图片 / 音视频等，Iconify 按需拉取）、弹窗内在线预览（`@file-viewer/vue3`，PDF / Office / 文本 / 图片 / 音视频，含缩放与搜索）、强制下载、分片直传、删除（记录与存储对象一并清理） |
 | 通知公告 | 富文本编辑、分页、新增、编辑、软删除、按标题 / 类型 / 状态 / 时间筛选，详情预览；头部铃铛展示未读数并支持单条 / 全部已读，消息中心按全部 / 未读 / 已读筛选，SSE 实时刷新 |
 | 消息中心 | 面向所有用户的收件箱：公告分页、未读角标、点击自动已读、全部已读、详情预览 |
+| 审批管理 | 模板（form-create 设计器拖拽设计表单 + 审批节点与抄送人配置、版本 +1、启停用）、发起（按模板规则动态渲染表单、可选附件直传）、我的申请 / 待我审批 / 我审批的 / 抄送我的、详情（表单内容 + 节点进度 + 流转日志）、撤回、转交、待办 SSE 推送与顶栏角标、待办 / 结果 / 超时提醒邮件、失败实例一键重试；审批人为指定用户 / 指定角色，多人支持或签与会签，节点超时提醒 |
 | 邮件服务 | 开发环境日志传输、生产 SMTP；`FileTemplateEngine` 文件模板；BullMQ 异步发送与重试；发送日志（收件人 / 模板 / 状态 / 尝试次数 / Message-ID / 失败原因）；管理端测试发送与模板预览 |
 | 忘记密码 | 邮箱找回：统一提示防枚举、一次性临时令牌（15 分钟）、重置后踢出全部在线会话、接口限流 |
 | 存储运维 | 孤儿文件清理（BullMQ 定时对账，默认 dryRun） |
-| 健康检查 | 基于 `@nestjs/terminus` 的存活 `/api/health/live` 与就绪 `/api/health` 探针：就绪检查并行探测 MySQL / Redis / 对象存储，逐项返回 status 与耗时，任一项 down 时返回 503；免登录、免限流 |
+| 健康检查 | 基于 `@nestjs/terminus` 的存活 `/api/health/live` 与就绪 `/api/health` 探针：就绪检查并行探测 MySQL / Redis / 对象存储 / 工作流（存在失败实例即 down），逐项返回 status 与耗时，任一项 down 时返回 503；免登录、免限流 |
 | 系统运维 | 全局接口限流（@nestjs/throttler + Redis 存储，默认每接口 120 次 / 60 秒，登录用户按 ID、未登录按 IP 计数） |
 
 ---
@@ -290,7 +311,7 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 - 安全增强：未接入 MFA / TOTP、OAuth2 / SSO；在线用户支持强制下线，但没有登录设备 / IP 白名单管理。
 - 多租户（数据隔离）、i18n、WebSocket 实时通信均未涉及；通知公告已通过 SSE 推送变更信号（多实例经 Redis Pub/Sub 广播），客户端收到后重新拉取列表。
 - 消息渠道目前只有邮件与站内信（公告 / 收件箱），没有短信、企业微信、钉钉、飞书等第三方通道。
-- 工作流 / 审批引擎未实现；是否需要纳入模板范围取决于业务目标。
+- 审批已实现模板（form-create 设计器产出表单规则、服务端按规则兜底校验）、发起、或签与会签、转交、撤回、抄送、待办 SSE 推送与顶栏角标、邮件通知、失败实例 retry 与 `workflow` 健康检查（见「核心机制 8」）；P1 已全部补齐，P2 增强见 [审批管理开发方案](docs/approval-plan.md) §8.3。
 - 部署形态只有 `Dockerfile` 与仅含基础设施的 `docker-compose.yml`，没有 Kubernetes / Helm 清单。
 - 未接入 Sentry 等第三方错误上报：服务端与前端错误统一写入自建 OpenObserve，暂无外部告警通道。
 - 文件能力：小文件单文件直传与分片直传均走预签名地址，应用只负责创建 / 合并 / 中止任务与登记；秒传按同用户内容哈希复用，跨用户不共享对象。AVIF / HEIC 压缩取决于运行时解码支持，失败时保留原文件；图片裁剪同时提供浏览器端（头像）与服务端接口。预览在浏览器内完成：`@file-viewer/vue3` 装配 `preset-office`（PDF / Word / Excel / PPT / OFD）与 `preset-lite`（文本 / Markdown / 代码 / 图片 / 音视频），不做服务端转码，因此不支持格式会直接提示。
@@ -299,12 +320,12 @@ POST /api/auth/refresh      → 携带当前令牌换取新令牌，旧令牌立
 
 | 缺口 | 现状与依据 |
 | --- | --- |
-| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，也没有 vitest / jest 配置，因此暂无 `test` 脚本 |
+| 自动化测试 | 有 `pnpm test`（`node --test` + jiti）与工作流执行器的契约测试（7 例），其余业务模块仍无单测 |
 | 提交守卫 | 提交信息遵循 emoji 规范，但没有 husky / lint-staged / commitlint 强制 |
 
 ### 建议补齐顺序
 
-1. **测试 + 提交守卫**：`lint` / `typecheck` / `build` 与 CI 已就绪，接入成本最低、收益最大。
+1. **业务单测 + 提交守卫**：`lint` / `typecheck` / `build` 与 CI 已就绪，执行器契约测试可作为测试基线模板，接入成本最低、收益最大。
 2. **短信通道**：与现有邮件 / 验证码体系对齐，替换成本可控。
 3. **代码生成器**：减少后续业务模块的重复四层代码。
 
@@ -367,6 +388,7 @@ pnpm dev
 | `pnpm lint` | ESLint 检查全仓 + Stylelint 检查 `web/` 样式 |
 | `pnpm lint:fix` | ESLint 与 Stylelint 自动修复 |
 | `pnpm typecheck` | 按项目引用执行 TypeScript 类型检查（前端 + 服务端） |
+| `pnpm test` | 运行 `server/**/*.spec.ts`（`node --test` + jiti，当前为工作流执行器契约测试，需要本地 MySQL） |
 | `pnpm build:web` | 构建前端到 `dist/` |
 | `pnpm build:server` | 构建服务端到 `dist-ssr/` |
 | `pnpm gen:apis` | 从 OpenAPI 生成前端接口代码到 `web/apis/` |
@@ -400,6 +422,7 @@ pnpm db:migrate:down
 - 执行目标默认 `127.0.0.1:3306/nitro_template`，可用 `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` 覆盖；部署时对生产库执行 `pnpm db:migrate` 即可。
 - 初始迁移只有 `up`（生成器不为初始建表提供 `down`），所以 `db:migrate:down` 无法回滚到空库；需要重置时用 `pnpm db:init`。
 - 引入迁移前就存在的旧库没有迁移记录，直接执行会因表已存在而失败：本地用 `pnpm db:init` 重建，线上需先按初始迁移手工建表或补齐 `mikro_orm_migrations` 记录。
+- 审批的工作流表（`nest_workflows_*`）不在上述迁移里：store 在非生产环境启动时自动检查 / 建表（`migrate: APP_ENV !== prod`），生产需部署前单独执行 `npx @nestjs/workflows migrate`，避免多实例同时建表。
 
 ---
 
@@ -489,9 +512,9 @@ docker compose --profile app up -d --build
 
 ### 新增一个接口
 
-1. 在 `shared/dtos/for-api/` 定义请求/响应 schema（`lazySchema` + `defineSchema`），导出对应类型。
-2. 在 `server/apis/<模块>/` 写 Controller / Service / Module，Controller 用 `@Body({ schema })`、`@Query({ schema })` 接入校验，用 `@XltCheckPermission(PermissionEnum.X)` 声明权限。
-3. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）。
+1. 在 `shared/dtos/for-api/` 定义请求/响应 DTO（`class-validator` 装饰器 + `@ApiProperty`），导出对应类型。
+2. 在 `server/apis/<模块>/` 写 Controller / Service / Module，Controller 用 `@Body()` / `@Param()` 接入 DTO，用 `@XltCheckPermission(PermissionEnum.X)` 声明权限。
+3. 在 `shared/enums/permission.ts` 增加权限点，并同步到菜单种子数据（按钮类型菜单）；已上线环境另需一条按 `menu_key` 判重的数据迁移。
 4. 需要导入导出时，在业务模块目录建 `<模块>.excel.ts`（如 `server/apis/system/user/user.excel.ts`），用 `@ExcelFile` / `@ExcelColumn` 定义导入/导出类，由 Controller 直接相对引用；这类表格定义不进 `shared/dtos`，避免 API 契约混入表格实现。
 5. 模块注册到 `server/apis/apis.module.ts` 的 `imports` 与 `RouterModule` 路由树（`/api` 前缀在此统一挂载）。
 6. 启动服务后执行 `pnpm gen:apis`，前端即可获得 `Apis.Xxx.yyy()` 的类型提示。
@@ -512,6 +535,7 @@ docker compose --profile app up -d --build
 - 外链菜单：菜单类型选「菜单」、是否外链选「是」，「跳转地址」填完整 `http(s)://` 地址（组件路径留空），点击侧边栏菜单时在新标签页打开；直接访问对应路由时回落为 iframe 渲染。缺少有效地址时控制台告警。
 - 存储业务分类维护在 `shared/enums/storage.ts`，新增分类后需修改实体并执行 `pnpm db:migrate:create` 生成迁移，再 `pnpm db:migrate` 更新 `sys_storage_file.biz` 的 enum 列。
 - 枚举统一用 `enum-plus` 定义，同时导出 `XxxEnum`、`XxxEnumValues`、`XxxEnumMap`。
+- 工作流（`@nestjs/workflows`）里的 `run()` 会被重放：禁止读时钟 / 随机数，副作用放进 `ctx.step()`，一次 run 内步骤与等待名唯一；需要与业务表同事务时给 `start()` / `signal()` 传 `transaction`。
 - 应用配置统一从 Nacos 读取（`nestjs-modules/nacos`）：启动阶段一次性拉取 YAML 并校验必填项，不订阅变更；连接级配置（MySQL / Redis / S3）变更后需重启生效。只有 `NACOS_*` 与密钥路径等引导信息来自环境变量。
 - 生成文件（`web/apis/createApis.ts`、`apiDefinitions.ts`、`globals.d.ts`）不要手改，改 schema 后重新生成。
 - `web/**` 禁止 import `~db`、`~server`、`~nestjs-modules` 及服务端运行时库（`@mikro-orm/*`、`@nestjs/*`、`bullmq` 等）：dev 下 vite 配置会注入这些别名，代码能解析，但 `build:web` 只有 `~web` / `~shared`，打包必失败。该边界由 ESLint 的 `ts/no-restricted-imports` 强制。

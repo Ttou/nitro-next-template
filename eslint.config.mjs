@@ -57,4 +57,11 @@ export default antfu(
       'ts/ban-ts-comment': 'off',
     },
   },
+  {
+    // 项目没有引入 vitest / jest：测试用 Node 内置的 node:test 跑（见 package.json 的 test 脚本）
+    files: ['**/*.spec.ts'],
+    rules: {
+      'test/no-import-node-test': 'off',
+    },
+  },
 )

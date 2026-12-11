@@ -67,7 +67,7 @@ export class CreateSystemRoleReqDto {
   @IsNotEmpty({ message: '角色标识不能为空' })
   roleKey!: string
 
-  @ApiPropertyOptional({ description: '数据范围', default: DataScopeEnum.ALL })
+  @ApiPropertyOptional({ description: '数据范围', enum: DataScopeEnumValues, default: DataScopeEnum.ALL })
   @IsOptional()
   @IsEnumValues(DataScopeEnumValues, { message: '数据范围枚举值不正确' })
   dataScope: IDataScopeEnum = DataScopeEnum.ALL

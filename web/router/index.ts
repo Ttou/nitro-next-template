@@ -93,6 +93,15 @@ const router = createRouter({
         },
       ],
     },
+    {
+      // 动态路由注册前的兜底：深层链接首次解析必须有匹配项，否则开发期会打印路由匹配告警。
+      // 这里用组件而不是重定向，导航守卫才能先拉取菜单并注册动态路由，再按原地址重试。
+      path: '/:pathMatch(.*)*',
+      component: () => import('~web/views/sys/error/index.vue'),
+      meta: {
+        hideInSidebar: true,
+      },
+    },
   ],
 })
 

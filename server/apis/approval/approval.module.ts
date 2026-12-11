@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common'
+import { ApprovalStreamController } from './approval-stream.controller'
+import { ApprovalStreamService } from './approval-stream.service'
+import { ApprovalWorkflowStatusListener } from './approval-workflow-status.listener'
+import { ApprovalNotifier } from './approval.notifier'
+import { ApprovalInstanceWorkflow } from './approval.workflow'
+import { ApprovalApproverService } from './approver.service'
+import { ApprovalInstanceController } from './instance/instance.controller'
+import { ApprovalInstanceService } from './instance/instance.service'
+import { ApprovalTaskController } from './task/task.controller'
+import { ApprovalTaskService } from './task/task.service'
+import { ApprovalTemplateController } from './template/template.controller'
+import { ApprovalTemplateService } from './template/template.service'
+
+/**
+ * 审批模块：编排层 + 模板 / 实例 / 任务三组接口。
+ *
+ * `@Workflow()` 的类就是普通 provider，构造注入照常；`WorkflowClient`、`EntityManager`、
+ * `ContextService`、`TransactionHost` 分别由全局模块提供，这里无需导入。
+ */
+@Module({
+  controllers: [
+    ApprovalTemplateController,
+    ApprovalInstanceController,
+    ApprovalTaskController,
+    ApprovalStreamController,
+  ],
+  providers: [
+    ApprovalInstanceWorkflow,
+    ApprovalInstanceService,
+    ApprovalApproverService,
+    ApprovalTemplateService,
+    ApprovalTaskService,
+    ApprovalNotifier,
+    ApprovalWorkflowStatusListener,
+    ApprovalStreamService,
+  ],
+})
+export class ApprovalModule {}

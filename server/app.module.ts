@@ -40,6 +40,7 @@ import {
   ImportTaskStoreModule,
   PasswordModule,
   QueuesModule,
+  WorkflowModule,
 } from './modules'
 import { HttpTelemetryInterceptor } from './telemetry/http-telemetry.interceptor'
 import { TelemetryShutdown } from './telemetry/telemetry'
@@ -108,6 +109,7 @@ import { telemetryConfig } from './telemetry/telemetry.config'
     PasswordModule,
     ImportTaskStoreModule,
     QueuesModule,
+    WorkflowModule,
     ContextModule,
     ApisModule,
   ],
@@ -132,12 +134,16 @@ import { telemetryConfig } from './telemetry/telemetry.config'
       useFactory: () => new ValidationPipe({
         transform: true,
         whitelist: true,
-        exceptionFactory: errors =>
-          new BadRequestException(
-            errors[0]?.constraints
-              ? Object.values(errors[0].constraints)[0]
-              : '请求参数格式不正确',
-          ),
+        exceptionFactory: (errors) => {
+          // 同一字段可能同时触发多条校验（空值时 isNotEmpty / isString / maxLength 都会失败），
+          // 约束的注册顺序随装饰器书写顺序变化，直接取第一条会出现「不能为空」被长度提示覆盖的情况。
+          // 这里优先取「非空」提示，其余字段仍沿用第一条。
+          const constraints = Object.entries(errors[0]?.constraints ?? {})
+          const message = constraints.find(([key]) => key === 'isNotEmpty')?.[1]
+            ?? constraints[0]?.[1]
+
+          return new BadRequestException(message ?? '请求参数格式不正确')
+        },
       }),
     },
     {

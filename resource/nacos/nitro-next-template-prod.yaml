@@ -15,6 +15,10 @@ mikro-orm:
   password: change-me
   dbName: nitro_template
   debug: false
+  # 工作流的轮询与审批事务会和业务查询共用这个池；多实例部署时按实例数分摊
+  pool:
+    min: 2
+    max: 15
 # 生产邮件走 SMTP；连接信息与站点地址均在此配置，缺失会直接启动失败。
 mail:
   transport: smtp
@@ -51,3 +55,8 @@ log-retention:
   enabled: true
   every: 1d
   retentionDays: 90
+# 审批等工作流编排（@nestjs/workflows）：多实例时只在其中一个节点开启 workerEnabled
+workflow:
+  workerEnabled: true
+  concurrency: 10
+  pollInterval: 1s

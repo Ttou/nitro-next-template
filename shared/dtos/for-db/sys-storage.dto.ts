@@ -2,6 +2,7 @@ import type { SysStorageFileEntity } from '~db/entities/sys-storage-file.entity'
 import type { IStorageBizEnum, IStorageVisibilityEnum } from '~shared/enums'
 import type { EntityDtoInstance } from './entity-constraint'
 import { ApiProperty } from '@nestjs/swagger'
+import { StorageBizEnumValues, StorageVisibilityEnumValues } from '~shared/enums'
 import { BaseEntityDto } from './base.dto'
 
 /**
@@ -11,10 +12,10 @@ export class SysStorageFileEntityDto extends BaseEntityDto implements EntityDtoI
   @ApiProperty({ description: '存储路径' })
   key!: string
 
-  @ApiProperty({ description: '可见性' })
+  @ApiProperty({ description: '可见性', enum: StorageVisibilityEnumValues })
   visibility!: IStorageVisibilityEnum
 
-  @ApiProperty({ description: '业务类型' })
+  @ApiProperty({ description: '业务类型', enum: StorageBizEnumValues })
   biz!: IStorageBizEnum
 
   @ApiProperty({ description: '原始文件名' })

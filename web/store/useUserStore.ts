@@ -66,7 +66,7 @@ export const useUserStore = defineStore(
     /**
      * 拉取用户信息并生成路由
      *
-     * 按菜单类型拆分为路由菜单与按钮权限，附带注册 `/` 首页重定向与 404 兜底。
+     * 按菜单类型拆分为路由菜单与按钮权限，附带注册 `/` 首页重定向（404 兜底已在静态路由表中）。
      * 返回生成的路由数组，调用方（导航守卫）负责逐条 `addRoute`。
      */
     async function getInfo() {
@@ -93,14 +93,6 @@ export const useUserStore = defineStore(
           path: '/',
           redirect: homePath.value,
           meta: { hideInSidebar: true },
-        },
-        {
-          path: '/:pathMatch(.*)*',
-          meta: { hideInSidebar: true },
-          redirect: {
-            path: '/error',
-            query: { status: 404 },
-          },
         },
       )
 

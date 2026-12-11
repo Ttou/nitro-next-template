@@ -1,0 +1,222 @@
+import type { IApprovalInstanceStatusEnum, IYesOrNoEnum } from '~shared/enums'
+import type { IApprovalFormValue } from '~shared/types'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsDateString, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator'
+import { SysApprovalInstanceEntityDto, SysApprovalLogEntityDto, SysApprovalTaskEntityDto } from '~shared/dtos/for-db'
+import { ApprovalInstanceStatusEnumValues, YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
+import { PageReqDto, PageResDto } from '../page.dto'
+import { IsEnumValues } from '../validators'
+
+/**
+ * 发起审批请求
+ */
+export class SubmitApprovalInstanceReqDto {
+  @ApiProperty({ description: '模板 ID' })
+  @IsUUID('7', { message: '模板 ID 格式不正确' })
+  templateId!: string
+
+  @ApiPropertyOptional({ description: '标题，默认「模板名 - 发起人 - 日期」' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(128, { message: '标题不能超过 128 字' })
+  title?: string
+
+  @ApiProperty({ description: '表单值', type: Object })
+  @IsObject({ message: '表单值必须是对象' })
+  formData!: IApprovalFormValue
+}
+
+/**
+ * 我的申请分页查询（按发起人与标题 / 状态 / 时间过滤）
+ */
+export class FindMyApprovalInstancePageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '标题' })
+  @IsOptional()
+  @IsString()
+  title?: string
+
+  @ApiPropertyOptional({ description: '实例状态', enum: ApprovalInstanceStatusEnumValues })
+  @IsOptional()
+  @IsEnumValues(ApprovalInstanceStatusEnumValues, { message: '实例状态不正确' })
+  status?: IApprovalInstanceStatusEnum
+
+  @ApiPropertyOptional({ description: '开始时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '开始时间格式不正确' })
+  beginTime?: string
+
+  @ApiPropertyOptional({ description: '结束时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '结束时间格式不正确' })
+  endTime?: string
+}
+
+/**
+ * 待我审批 / 我审批的分页查询：标题与时间过滤的是实例
+ */
+export class FindApprovalTaskPageReqDto extends PageReqDto {
+  @ApiPropertyOptional({ description: '标题' })
+  @IsOptional()
+  @IsString()
+  title?: string
+
+  @ApiPropertyOptional({ description: '开始时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '开始时间格式不正确' })
+  beginTime?: string
+
+  @ApiPropertyOptional({ description: '结束时间' })
+  @IsOptional()
+  @IsDateString({}, { message: '结束时间格式不正确' })
+  endTime?: string
+}
+
+export class FindMyApprovalInstancePageResDto extends PageResDto<SysApprovalInstanceEntityDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [SysApprovalInstanceEntityDto],
+  })
+  override data: SysApprovalInstanceEntityDto[] = []
+}
+
+/**
+ * 抄送我的分页查询：在实例筛选基础上支持按已读状态过滤
+ */
+export class FindMyApprovalCcPageReqDto extends FindMyApprovalInstancePageReqDto {
+  @ApiPropertyOptional({ description: '是否已读', enum: YesOrNoEnumValues })
+  @IsOptional()
+  @IsEnumValues(YesOrNoEnumValues, { message: '已读状态不正确' })
+  isRead?: IYesOrNoEnum
+}
+
+/**
+ * 抄送我的列表项：实例信息 + 抄送记录
+ */
+export class ApprovalCcItemDto extends SysApprovalInstanceEntityDto {
+  @ApiProperty({ description: '抄送记录 ID' })
+  ccId!: string
+
+  @ApiProperty({ description: '是否已读', enum: YesOrNoEnumMap })
+  isRead!: IYesOrNoEnum
+}
+
+export class FindMyApprovalCcPageResDto extends PageResDto<ApprovalCcItemDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [ApprovalCcItemDto],
+  })
+  override data: ApprovalCcItemDto[] = []
+}
+
+/**
+ * 待办 / 已办列表项：实例信息 + 我的任务
+ */
+export class ApprovalTaskItemDto extends SysApprovalInstanceEntityDto {
+  @ApiProperty({ description: '我的任务 ID' })
+  taskId!: string
+
+  @ApiProperty({ description: '任务状态' })
+  taskStatus!: string
+
+  @ApiProperty({ description: '节点序号' })
+  taskNodeOrder!: number
+
+  @ApiProperty({ description: '节点名称' })
+  taskNodeName!: string
+
+  @ApiProperty({ description: '处理时间', type: Date, nullable: true })
+  taskActedAt!: Date | null
+}
+
+export class FindApprovalTaskPageResDto extends PageResDto<ApprovalTaskItemDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [ApprovalTaskItemDto],
+  })
+  override data: ApprovalTaskItemDto[] = []
+}
+
+/**
+ * 节点进度：节点定义 + 该节点下的任务
+ */
+export class ApprovalNodeProgressDto {
+  @ApiProperty({ description: '节点序号' })
+  nodeOrder!: number
+
+  @ApiProperty({ description: '节点名称' })
+  nodeName!: string
+
+  @ApiProperty({ description: '多人审批模式' })
+  multiMode!: string
+
+  @ApiProperty({
+    description: '节点任务',
+    type: () => [SysApprovalTaskEntityDto],
+  })
+  tasks!: SysApprovalTaskEntityDto[]
+
+  @ApiProperty({
+    description: '审批人名称（与任务顺序一致）',
+    type: 'array',
+    items: { type: 'string' },
+  })
+  approverNames!: string[]
+}
+
+/**
+ * 实例详情：实例 + 节点进度 + 流转日志 + 当前用户可处理的待办
+ */
+export class ApprovalInstanceDetailResDto {
+  @ApiProperty({
+    description: '实例',
+    type: () => SysApprovalInstanceEntityDto,
+  })
+  instance!: SysApprovalInstanceEntityDto
+
+  @ApiProperty({
+    description: '节点进度',
+    type: () => [ApprovalNodeProgressDto],
+  })
+  nodes!: ApprovalNodeProgressDto[]
+
+  @ApiProperty({
+    description: '流转日志',
+    type: () => [SysApprovalLogEntityDto],
+  })
+  logs!: SysApprovalLogEntityDto[]
+
+  @ApiProperty({
+    description: '当前用户在该实例上的待办任务',
+    type: () => SysApprovalTaskEntityDto,
+    nullable: true,
+  })
+  myTask!: SysApprovalTaskEntityDto | null
+}
+
+/**
+ * 待办数量
+ */
+export class ApprovalTodoCountResDto {
+  @ApiProperty({ description: '待办数量' })
+  count!: number
+}
+
+/**
+ * 路径参数：审批相关资源 ID
+ */
+export class ApprovalIdParamDto {
+  @ApiProperty({ description: 'ID' })
+  @IsUUID('7', { message: 'ID 格式不正确' })
+  id!: string
+}
+
+/**
+ * 发起人撤回
+ */
+export class CancelApprovalInstanceReqDto {
+  @ApiPropertyOptional({ description: '撤回原因' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: '撤回原因不能为空' })
+  reason?: string
+}

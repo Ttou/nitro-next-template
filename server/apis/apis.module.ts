@@ -3,6 +3,7 @@
  */
 import { Module } from '@nestjs/common'
 import { RouterModule } from '@nestjs/core'
+import { ApprovalModule } from './approval'
 import { AuthModule } from './auth'
 import { CaptchaModule } from './captcha'
 import { CurrentUserModule } from './current-user'
@@ -30,6 +31,7 @@ import { TelemetryModule } from './telemetry'
 
 @Module({
   imports: [
+    ApprovalModule,
     AuthModule,
     CaptchaModule,
     CurrentUserModule,
@@ -60,6 +62,10 @@ import { TelemetryModule } from './telemetry'
     // 依赖各业务模块的导入服务，放在最后避免影响接口注册顺序
     SystemImportTaskModule,
     RouterModule.register([
+      {
+        path: 'approval',
+        module: ApprovalModule,
+      },
       {
         path: 'auth',
         module: AuthModule,

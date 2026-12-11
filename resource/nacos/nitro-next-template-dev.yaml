@@ -15,6 +15,10 @@ mikro-orm:
   password: root
   dbName: nitro_template
   debug: true
+  # 工作流的轮询与审批事务会和业务查询共用这个池，上限按需留足
+  pool:
+    min: 2
+    max: 15
 mail:
   transport: log
   from: Nitro Template <no-reply@example.com>
@@ -42,3 +46,8 @@ log-retention:
   enabled: true
   every: 1d
   retentionDays: 90
+# 审批等工作流编排（@nestjs/workflows）：worker 在本进程内执行，改动需重启
+workflow:
+  workerEnabled: true
+  concurrency: 10
+  pollInterval: 1s

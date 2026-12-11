@@ -89,6 +89,232 @@ type Alova2Method<
       >
     : never;
 
+export interface ApprovalTemplateNodeReqDto {
+  /**
+   * 节点序号，从 1 递增
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 审批人类型
+   */
+  approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT';
+  /**
+   * 审批人取值（用户 ID 或角色 ID）
+   */
+  approverValues?: string[];
+  /**
+   * 多人审批模式
+   */
+  multiMode?: 'ANY' | 'ALL';
+  /**
+   * 是否允许转交
+   */
+  allowTransfer?: boolean;
+}
+export interface CreateApprovalTemplateReqDto {
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon?: string;
+  /**
+   * 表单规则（form-create 设计器产出）
+   */
+  formSchema: object[];
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 抄送人用户 ID（只知会，不参与审批）
+   */
+  ccUserIds?: string[];
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+  /**
+   * 审批节点
+   */
+  nodes: ApprovalTemplateNodeReqDto[];
+}
+export interface FindApprovalTemplatePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 模板名称
+   */
+  templateName?: string;
+  /**
+   * 模板标识
+   */
+  templateKey?: string;
+  /**
+   * 分类
+   */
+  category?: string;
+}
+export interface RemoveReqDto {
+  /**
+   * 主键数组
+   */
+  ids: string[];
+}
+export interface UpdateApprovalTemplateReqDto {
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon?: string;
+  /**
+   * 表单规则（form-create 设计器产出）
+   */
+  formSchema: object[];
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * 抄送人用户 ID（只知会，不参与审批）
+   */
+  ccUserIds?: string[];
+  /**
+   * 是否启用
+   */
+  isAvailable?: boolean;
+  /**
+   * 审批节点
+   */
+  nodes: ApprovalTemplateNodeReqDto[];
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface SubmitApprovalInstanceReqDto {
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 标题，默认「模板名 - 发起人 - 日期」
+   */
+  title?: string;
+  /**
+   * 表单值
+   */
+  formData: object;
+}
+export interface FindMyApprovalInstancePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 标题
+   */
+  title?: string;
+  /**
+   * 实例状态
+   */
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+}
+export interface FindApprovalTaskPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 标题
+   */
+  title?: string;
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+}
+export interface FindMyApprovalCcPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 标题
+   */
+  title?: string;
+  /**
+   * 实例状态
+   */
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+  /**
+   * 是否已读
+   */
+  isRead?: '0' | '1';
+}
 export interface LoginReqDto {
   /**
    * 账号
@@ -101,11 +327,11 @@ export interface LoginReqDto {
   /**
    * 验证码编号
    */
-  captchaId?: string | null;
+  captchaId?: string;
   /**
    * 验证码值
    */
-  captchaValue?: string | null;
+  captchaValue?: string;
 }
 export interface RegisterReqDto {
   /**
@@ -169,11 +395,11 @@ export interface FindCurrentUserNoticePageReqDto {
   /**
    * 公告标题
    */
-  noticeTitle?: string | null;
+  noticeTitle?: string;
   /**
    * 公告类型
    */
-  noticeType?: ('1' | '2') | null;
+  noticeType?: object;
   /**
    * 是否已读
    */
@@ -193,23 +419,23 @@ export interface UpdateCurrentUserProfileReqDto {
   /**
    * 昵称
    */
-  nickName?: string | null;
+  nickName?: string;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex?: string;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone?: string;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email?: string;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar?: string;
 }
 export interface UpdateCurrentUserPasswordReqDto {
   /**
@@ -243,7 +469,7 @@ export interface FindMonitorCachePageReqDto {
   /**
    * 缓存键
    */
-  key?: string | null;
+  key?: string;
 }
 export interface RemoveMonitorCacheReqDto {
   /**
@@ -263,17 +489,11 @@ export interface FindMonitorOnlinePageReqDto {
   /**
    * 用户名
    */
-  userName?: string | null;
+  userName?: string;
   /**
    * 昵称
    */
-  nickName?: string | null;
-}
-export interface RemoveReqDto {
-  /**
-   * 主键数组
-   */
-  ids: string[];
+  nickName?: string;
 }
 export interface FindMonitorLoginLogPageReqDto {
   /**
@@ -287,19 +507,19 @@ export interface FindMonitorLoginLogPageReqDto {
   /**
    * 用户名
    */
-  userName?: string | null;
+  userName?: string;
   /**
    * 昵称
    */
-  nickName?: string | null;
+  nickName?: string;
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface FindMonitorOperLogPageReqDto {
   /**
@@ -313,29 +533,157 @@ export interface FindMonitorOperLogPageReqDto {
   /**
    * 操作模块
    */
-  title?: string | null;
+  title?: string;
   /**
    * 操作人
    */
-  operName?: string | null;
+  operName?: string;
   /**
    * 业务类型
    */
-  businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null;
+  businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface FindMonitorOperLogDetailReqDto {
   /**
    * 日志ID
    */
   id: string;
+}
+export interface FindMonitorJobPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+}
+export interface CreateMonitorJobReqDto {
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string;
+}
+export interface UpdateMonitorJobReqDto {
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable?: '0' | '1';
+  /**
+   * 备注
+   */
+  remark?: string;
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface UpdateMonitorJobAvailableReqDto {
+  /**
+   * ID
+   */
+  id: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+}
+export interface RunMonitorJobReqDto {
+  /**
+   * ID
+   */
+  id: string;
+}
+export interface FindMonitorJobLogPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 任务名称
+   */
+  jobName?: string;
+  /**
+   * 任务处理器
+   */
+  jobKey?: string;
+  /**
+   * 执行方式
+   */
+  triggerType?: 'auto' | 'manual';
+  /**
+   * 执行状态
+   */
+  status?: 'success' | 'fail';
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
 }
 export interface StorageDirectInitReqDto {
   /**
@@ -349,11 +697,11 @@ export interface StorageDirectInitReqDto {
   /**
    * 文件类型（MIME）
    */
-  contentType?: string | null;
+  contentType?: string;
   /**
    * 文件内容 SHA-256，用于秒传
    */
-  hash?: string | null;
+  hash?: string;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -387,11 +735,11 @@ export interface StorageChunkInitReqDto {
   /**
    * 文件类型（MIME），用于确定对象元数据与扩展名
    */
-  contentType?: string | null;
+  contentType?: string;
   /**
    * 文件内容 SHA-256，用于秒传
    */
-  hash?: string | null;
+  hash?: string;
   /**
    * 可见性，公开文件直连访问，私密文件需换取签名地址
    */
@@ -413,23 +761,23 @@ export interface FindStorageFilePageReqDto {
   /**
    * 文件名
    */
-  originalName?: string | null;
+  originalName?: string;
   /**
    * 业务类型
    */
-  biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null;
+  biz?: 'avatars' | 'images' | 'documents' | 'attachments';
   /**
    * 可见性
    */
-  visibility?: ('public' | 'private') | null;
+  visibility?: 'public' | 'private';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface CreateSystemConfigReqDto {
   /**
@@ -447,15 +795,15 @@ export interface CreateSystemConfigReqDto {
   /**
    * 是否内置参数
    */
-  isBuiltin?: ('0' | '1') | null;
+  isBuiltin?: '0' | '1';
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemConfigPageReqDto {
   /**
@@ -469,27 +817,27 @@ export interface FindSystemConfigPageReqDto {
   /**
    * 参数名称
    */
-  configName?: string | null;
+  configName?: string;
   /**
    * 参数标识
    */
-  configKey?: string | null;
+  configKey?: string;
   /**
    * 是否内置参数
    */
-  isBuiltin?: ('0' | '1') | null;
+  isBuiltin?: '0' | '1';
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface UpdateSystemConfigReqDto {
   /**
@@ -507,15 +855,15 @@ export interface UpdateSystemConfigReqDto {
   /**
    * 是否内置参数
    */
-  isBuiltin?: ('0' | '1') | null;
+  isBuiltin?: '0' | '1';
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -525,7 +873,7 @@ export interface CreateSystemDeptReqDto {
   /**
    * 父部门ID
    */
-  parentId?: string | null;
+  parentId?: string;
   /**
    * 部门名称
    */
@@ -537,31 +885,31 @@ export interface CreateSystemDeptReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemDeptListReqDto {
   /**
    * 部门名称
    */
-  deptName?: string | null;
+  deptName?: string;
   /**
    * 部门标识
    */
-  deptKey?: string | null;
+  deptKey?: string;
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
 }
 export interface UpdateSystemDeptReqDto {
   /**
    * 父部门ID
    */
-  parentId?: string | null;
+  parentId?: string;
   /**
    * 部门名称
    */
@@ -573,11 +921,11 @@ export interface UpdateSystemDeptReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -595,11 +943,11 @@ export interface CreateSystemDictTypeReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemDictTypePageReqDto {
   /**
@@ -613,23 +961,23 @@ export interface FindSystemDictTypePageReqDto {
   /**
    * 字典名称
    */
-  dictName?: string | null;
+  dictName?: string;
   /**
    * 字典类型
    */
-  dictType?: string | null;
+  dictType?: string;
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface UpdateSystemDictTypeReqDto {
   /**
@@ -643,11 +991,11 @@ export interface UpdateSystemDictTypeReqDto {
   /**
    * 可用状态
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -669,11 +1017,11 @@ export interface CreateSystemDictDataReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemDictDataListReqDto {
   /**
@@ -683,11 +1031,11 @@ export interface FindSystemDictDataListReqDto {
   /**
    * 字典标签
    */
-  dictLabel?: string | null;
+  dictLabel?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
 }
 export interface UpdateSystemDictDataReqDto {
   /**
@@ -705,11 +1053,11 @@ export interface UpdateSystemDictDataReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -733,29 +1081,29 @@ export interface FindSystemMailLogPageReqDto {
   /**
    * 收件人
    */
-  toAddress?: string | null;
+  toAddress?: string;
   /**
    * 邮件类型
    */
-  mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null;
+  mailType?: object;
   /**
    * 发送状态
    */
-  status?: ('queued' | 'sending' | 'sent' | 'failed') | null;
+  status?: object;
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface CreateSystemMenuReqDto {
   /**
    * 父菜单ID
    */
-  parentId?: string | null;
+  parentId?: string;
   /**
    * 菜单标识
    */
@@ -775,59 +1123,59 @@ export interface CreateSystemMenuReqDto {
   /**
    * 路由地址
    */
-  path?: string | null;
+  path?: string;
   /**
    * 组件
    */
-  component?: string | null;
+  component?: string;
   /**
    * 重定向
    */
-  redirect?: string | null;
+  redirect?: string;
   /**
    * 图标
    */
-  icon?: string | null;
+  icon?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 是否外链
    */
-  isFrame?: ('0' | '1') | null;
+  isFrame?: '0' | '1';
   /**
    * 是否缓存
    */
-  isCache?: ('0' | '1') | null;
+  isCache?: '0' | '1';
   /**
    * 是否显示
    */
-  isVisible?: ('0' | '1') | null;
+  isVisible?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemMenuListReqDto {
   /**
    * 菜单名称
    */
-  menuName?: string | null;
+  menuName?: string;
   /**
    * 菜单标识
    */
-  menuKey?: string | null;
+  menuKey?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
 }
 export interface UpdateSystemMenuReqDto {
   /**
    * 父菜单ID
    */
-  parentId?: string | null;
+  parentId?: string;
   /**
    * 菜单标识
    */
@@ -847,39 +1195,39 @@ export interface UpdateSystemMenuReqDto {
   /**
    * 路由地址
    */
-  path?: string | null;
+  path?: string;
   /**
    * 组件
    */
-  component?: string | null;
+  component?: string;
   /**
    * 重定向
    */
-  redirect?: string | null;
+  redirect?: string;
   /**
    * 图标
    */
-  icon?: string | null;
+  icon?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 是否外链
    */
-  isFrame?: ('0' | '1') | null;
+  isFrame?: '0' | '1';
   /**
    * 是否缓存
    */
-  isCache?: ('0' | '1') | null;
+  isCache?: '0' | '1';
   /**
    * 是否显示
    */
-  isVisible?: ('0' | '1') | null;
+  isVisible?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -893,7 +1241,7 @@ export interface CreateSystemNoticeReqDto {
   /**
    * 公告类型
    */
-  noticeType: '1' | '2';
+  noticeType: object;
   /**
    * 公告内容
    */
@@ -901,11 +1249,11 @@ export interface CreateSystemNoticeReqDto {
   /**
    * 状态
    */
-  status?: ('0' | '1') | null;
+  status?: object;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemNoticePageReqDto {
   /**
@@ -919,23 +1267,23 @@ export interface FindSystemNoticePageReqDto {
   /**
    * 公告标题
    */
-  noticeTitle?: string | null;
+  noticeTitle?: string;
   /**
    * 公告类型
    */
-  noticeType?: ('1' | '2') | null;
+  noticeType?: object;
   /**
    * 状态
    */
-  status?: ('0' | '1') | null;
+  status?: object;
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface UpdateSystemNoticeReqDto {
   /**
@@ -945,7 +1293,7 @@ export interface UpdateSystemNoticeReqDto {
   /**
    * 公告类型
    */
-  noticeType: '1' | '2';
+  noticeType: object;
   /**
    * 公告内容
    */
@@ -953,11 +1301,11 @@ export interface UpdateSystemNoticeReqDto {
   /**
    * 状态
    */
-  status?: ('0' | '1') | null;
+  status?: object;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -975,11 +1323,11 @@ export interface CreateSystemPostReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemPostPageReqDto {
   /**
@@ -993,23 +1341,23 @@ export interface FindSystemPostPageReqDto {
   /**
    * 岗位标识
    */
-  postKey?: string | null;
+  postKey?: string;
   /**
    * 岗位名称
    */
-  postName?: string | null;
+  postName?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface UpdateSystemPostReqDto {
   /**
@@ -1023,11 +1371,11 @@ export interface UpdateSystemPostReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -1059,14 +1407,44 @@ export interface FindAllocatedUserPageForPostReqDto {
   /**
    * 用户名
    */
-  userName?: string | null;
+  userName?: string;
   /**
    * 昵称
    */
-  nickName?: string | null;
+  nickName?: string;
 }
-export type FindUnallocatedUserPageForPostReqDto = FindAllocatedUserPageForPostReqDto;
-export type UnallocateUserForPostReqDto = AllocateUserForPostReqDto;
+export interface FindUnallocatedUserPageForPostReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 岗位ID
+   */
+  id: string;
+  /**
+   * 用户名
+   */
+  userName?: string;
+  /**
+   * 昵称
+   */
+  nickName?: string;
+}
+export interface UnallocateUserForPostReqDto {
+  /**
+   * 岗位ID
+   */
+  id: string;
+  /**
+   * 用户ID数组
+   */
+  ids: string[];
+}
 export interface CreateSystemRoleReqDto {
   /**
    * 角色名称
@@ -1079,7 +1457,7 @@ export interface CreateSystemRoleReqDto {
   /**
    * 数据范围
    */
-  dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null;
+  dataScope?: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
   /**
    * 自定义数据范围部门ID列表
    */
@@ -1087,11 +1465,11 @@ export interface CreateSystemRoleReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
 }
 export interface FindSystemRolePageReqDto {
   /**
@@ -1105,23 +1483,23 @@ export interface FindSystemRolePageReqDto {
   /**
    * 角色名称
    */
-  roleName?: string | null;
+  roleName?: string;
   /**
    * 角色标识
    */
-  roleKey?: string | null;
+  roleKey?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 开始时间
    */
-  beginTime?: string | null;
+  beginTime?: string;
   /**
    * 结束时间
    */
-  endTime?: string | null;
+  endTime?: string;
 }
 export interface UpdateSystemRoleReqDto {
   /**
@@ -1135,7 +1513,7 @@ export interface UpdateSystemRoleReqDto {
   /**
    * 数据范围
    */
-  dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null;
+  dataScope?: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
   /**
    * 自定义数据范围部门ID列表
    */
@@ -1143,11 +1521,11 @@ export interface UpdateSystemRoleReqDto {
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * ID
    */
@@ -1179,14 +1557,44 @@ export interface FindAllocatedUserPageForRoleReqDto {
   /**
    * 用户名
    */
-  userName?: string | null;
+  userName?: string;
   /**
    * 昵称
    */
-  nickName?: string | null;
+  nickName?: string;
 }
-export type FindUnallocatedUserPageForRoleReqDto = FindAllocatedUserPageForRoleReqDto;
-export type UnallocateUserForRoleReqDto = AllocateUserForRoleReqDto;
+export interface FindUnallocatedUserPageForRoleReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 角色ID
+   */
+  id: string;
+  /**
+   * 用户名
+   */
+  userName?: string;
+  /**
+   * 昵称
+   */
+  nickName?: string;
+}
+export interface UnallocateUserForRoleReqDto {
+  /**
+   * 角色ID
+   */
+  id: string;
+  /**
+   * 用户ID数组
+   */
+  ids: string[];
+}
 export interface AssignMenuForRoleReqDto {
   /**
    * 角色ID
@@ -1213,29 +1621,25 @@ export interface CreateSystemUserReqDto {
    */
   nickName: string;
   /**
-   * 密码
-   */
-  password: string;
-  /**
    * 性别
    */
-  sex?: string | null;
+  sex?: string;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone?: string;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email?: string;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 角色ID列表
    */
@@ -1248,6 +1652,10 @@ export interface CreateSystemUserReqDto {
    * 岗位ID列表
    */
   postIds?: string[];
+  /**
+   * 密码
+   */
+  password: string;
 }
 export interface FindSystemUserPageReqDto {
   /**
@@ -1261,27 +1669,27 @@ export interface FindSystemUserPageReqDto {
   /**
    * 用户名
    */
-  userName?: string | null;
+  userName?: string;
   /**
    * 昵称
    */
-  nickName?: string | null;
+  nickName?: string;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone?: string;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email?: string;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 部门ID
    */
@@ -1299,23 +1707,23 @@ export interface UpdateSystemUserReqDto {
   /**
    * 性别
    */
-  sex?: string | null;
+  sex?: string;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone?: string;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email?: string;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark?: string;
   /**
    * 是否可用
    */
-  isAvailable?: ('0' | '1') | null;
+  isAvailable?: '0' | '1';
   /**
    * 角色ID列表
    */
@@ -1352,6 +1760,84 @@ export interface UpdateSystemUserAvailableReqDto {
    * 是否可用
    */
   isAvailable: '0' | '1';
+}
+export interface SysApprovalTemplateEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon: string | null;
+  /**
+   * 表单规则（form-create 设计器产出）
+   */
+  formSchema: object[];
+  /**
+   * 抄送人用户 ID
+   */
+  ccUserIds: string[] | null;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+}
+export interface ApprovalTodoCountResDto {
+  /**
+   * 待办数量
+   */
+  count: number;
+}
+export interface ApprovalTransferCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
 }
 export interface AuthOptionsResDto {
   /**
@@ -1391,7 +1877,7 @@ export interface SysMenuEntityExcludeRelationDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1399,7 +1885,7 @@ export interface SysMenuEntityExcludeRelationDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1407,7 +1893,7 @@ export interface SysMenuEntityExcludeRelationDto {
   /**
    * 父菜单ID
    */
-  parentId?: string | null;
+  parentId: string | null;
   /**
    * 菜单名称
    */
@@ -1427,19 +1913,19 @@ export interface SysMenuEntityExcludeRelationDto {
   /**
    * 路径
    */
-  path?: string | null;
+  path: string | null;
   /**
    * 组件
    */
-  component?: string | null;
+  component: string | null;
   /**
    * 重定向
    */
-  redirect?: string | null;
+  redirect: string | null;
   /**
    * 图标
    */
-  icon?: string | null;
+  icon: string | null;
   /**
    * 是否可用
    */
@@ -1451,21 +1937,21 @@ export interface SysMenuEntityExcludeRelationDto {
   /**
    * 是否缓存
    */
-  isCache?: ('0' | '1') | null;
+  isCache: ('0' | '1') | null;
   /**
    * 是否内嵌
    */
-  isFrame?: ('0' | '1') | null;
+  isFrame: ('0' | '1') | null;
   /**
    * 是否显示
    */
-  isVisible?: ('0' | '1') | null;
+  isVisible: ('0' | '1') | null;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
-export interface SysRoleEntityWithMenusRelation {
+export interface SysRoleEntityWithMenusRelationDto {
   /**
    * 主键
    */
@@ -1473,7 +1959,7 @@ export interface SysRoleEntityWithMenusRelation {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1481,7 +1967,7 @@ export interface SysRoleEntityWithMenusRelation {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1509,7 +1995,7 @@ export interface SysRoleEntityWithMenusRelation {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 菜单列表
    */
@@ -1523,7 +2009,7 @@ export interface SysDeptEntityExcludeRelationDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1531,7 +2017,7 @@ export interface SysDeptEntityExcludeRelationDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1539,7 +2025,7 @@ export interface SysDeptEntityExcludeRelationDto {
   /**
    * 父部门ID
    */
-  parentId?: string | null;
+  parentId: string | null;
   /**
    * 部门键值
    */
@@ -1559,7 +2045,7 @@ export interface SysDeptEntityExcludeRelationDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface CurrentUserGetInfoResDto {
   /**
@@ -1569,7 +2055,7 @@ export interface CurrentUserGetInfoResDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1577,7 +2063,7 @@ export interface CurrentUserGetInfoResDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1593,23 +2079,23 @@ export interface CurrentUserGetInfoResDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -1625,11 +2111,11 @@ export interface CurrentUserGetInfoResDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 角色列表
    */
-  roles: SysRoleEntityWithMenusRelation[];
+  roles: SysRoleEntityWithMenusRelationDto[];
   /**
    * 部门列表
    */
@@ -1647,7 +2133,7 @@ export interface CurrentUserGetProfileResDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1655,7 +2141,7 @@ export interface CurrentUserGetProfileResDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1671,23 +2157,23 @@ export interface CurrentUserGetProfileResDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -1703,7 +2189,7 @@ export interface CurrentUserGetProfileResDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface CurrentUserNoticeItemDto {
   /**
@@ -1713,7 +2199,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -1721,7 +2207,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -1733,7 +2219,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 公告类型
    */
-  noticeType: '1' | '2';
+  noticeType: object;
   /**
    * 公告内容
    */
@@ -1741,7 +2227,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 状态
    */
-  status: '0' | '1';
+  status: object;
   /**
    * 是否删除
    */
@@ -1749,7 +2235,7 @@ export interface CurrentUserNoticeItemDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 当前用户是否已读
    */
@@ -1769,252 +2255,297 @@ export interface CurrentUserFindNoticesResDto {
    */
   data: CurrentUserNoticeItemDto[];
 }
+export interface DashboardTotalsDto {
+  /**
+   * 用户数
+   */
+  users: number;
+  /**
+   * 角色数
+   */
+  roles: number;
+  /**
+   * 部门数
+   */
+  depts: number;
+  /**
+   * 岗位数
+   */
+  posts: number;
+  /**
+   * 文件数
+   */
+  storageFiles: number;
+  /**
+   * 在线用户数
+   */
+  onlineUsers: number;
+  /**
+   * 今日登录次数
+   */
+  todayLogins: number;
+  /**
+   * 今日操作次数
+   */
+  todayOpers: number;
+}
+export interface DashboardRecentLoginDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 用户账号
+   */
+  userName: string;
+  /**
+   * IP地址
+   */
+  ip: string;
+  /**
+   * 登录地点
+   */
+  location: string;
+  /**
+   * 登录状态
+   */
+  status: number;
+  /**
+   * 登录时间
+   */
+  operateTime: string;
+}
 export interface FindDashboardSummaryResDto {
   /**
    * 统计概览
    */
-  totals: {
-    /**
-     * 用户数
-     */
-    users: number;
-    /**
-     * 角色数
-     */
-    roles: number;
-    /**
-     * 部门数
-     */
-    depts: number;
-    /**
-     * 岗位数
-     */
-    posts: number;
-    /**
-     * 文件数
-     */
-    storageFiles: number;
-    /**
-     * 在线用户数
-     */
-    onlineUsers: number;
-    /**
-     * 今日登录次数
-     */
-    todayLogins: number;
-    /**
-     * 今日操作次数
-     */
-    todayOpers: number;
-  };
+  totals: DashboardTotalsDto;
   /**
    * 最近登录记录
    */
-  recentLogins: Array<{
-    /**
-     * 主键
-     */
-    id: string;
-    /**
-     * 用户账号
-     */
-    userName: string;
-    /**
-     * IP地址
-     */
-    ip: string;
-    /**
-     * 登录地点
-     */
-    location: string;
-    /**
-     * 登录状态
-     */
-    status: number;
-    /**
-     * 登录时间
-     */
-    operateTime: string;
-  }>;
+  recentLogins: DashboardRecentLoginDto[];
+}
+export interface MonitorServerOsDto {
+  /**
+   * 主机名
+   */
+  hostname: string;
+  /**
+   * 操作系统
+   */
+  platform: string;
+  /**
+   * 系统版本
+   */
+  release: string;
+  /**
+   * CPU 架构
+   */
+  arch: string;
+  /**
+   * CPU 核心数
+   */
+  cpuCount: number;
+  /**
+   * 1 / 5 / 15 分钟平均负载
+   */
+  loadAvg: number[];
+  /**
+   * 系统已运行秒数
+   */
+  uptime: number;
+  /**
+   * 物理内存总量（字节）
+   */
+  totalMemory: number;
+  /**
+   * 空闲内存（字节）
+   */
+  freeMemory: number;
+}
+export interface MonitorServerProcessMemoryDto {
+  /**
+   * 常驻内存（字节）
+   */
+  rss: number;
+  /**
+   * 堆内存总量（字节）
+   */
+  heapTotal: number;
+  /**
+   * 堆内存已用（字节）
+   */
+  heapUsed: number;
+  /**
+   * 外部内存（字节）
+   */
+  external: number;
+  /**
+   * ArrayBuffer 内存（字节）
+   */
+  arrayBuffers: number;
+}
+export interface MonitorServerProcessDto {
+  /**
+   * 进程号
+   */
+  pid: number;
+  /**
+   * Node 版本
+   */
+  nodeVersion: string;
+  /**
+   * 进程已运行秒数
+   */
+  uptime: number;
+  /**
+   * 进程内存占用
+   */
+  memoryUsage: MonitorServerProcessMemoryDto;
+}
+export interface MonitorServerRedisDto {
+  /**
+   * Redis 版本
+   */
+  version: string;
+  /**
+   * 运行模式
+   */
+  mode: string;
+  /**
+   * 节点角色
+   */
+  role: string;
+  /**
+   * 已运行秒数
+   */
+  uptime: number;
+  /**
+   * 已连接客户端数
+   */
+  connectedClients: number;
+  /**
+   * 已用内存（字节）
+   */
+  usedMemory: number;
+  /**
+   * 峰值内存（字节）
+   */
+  usedMemoryPeak: number;
+  /**
+   * 最大内存限制（字节），0 表示未限制
+   */
+  maxMemory: number;
+  /**
+   * 当前库键数量
+   */
+  keys: number;
+  /**
+   * 每秒操作数
+   */
+  opsPerSec: number;
+  /**
+   * 累计执行命令数
+   */
+  totalCommands: number;
+  /**
+   * 键命中率（0-1）
+   */
+  hitRate: number;
+}
+export interface MonitorServerMysqlDto {
+  /**
+   * MySQL 版本
+   */
+  version: string;
+  /**
+   * 已运行秒数
+   */
+  uptime: number;
+  /**
+   * 当前连接数
+   */
+  threadsConnected: number;
+  /**
+   * 活动线程数
+   */
+  threadsRunning: number;
+  /**
+   * 最大连接数
+   */
+  maxConnections: number;
+  /**
+   * 累计查询数
+   */
+  queries: number;
+  /**
+   * 慢查询数
+   */
+  slowQueries: number;
+  /**
+   * InnoDB 缓冲池大小（字节）
+   */
+  bufferPoolSize: number;
+  /**
+   * 当前库数据大小（字节）
+   */
+  databaseSize: number;
 }
 export interface FindMonitorServerInfoResDto {
   /**
    * 服务器信息
    */
-  os: {
-    /**
-     * 主机名
-     */
-    hostname: string;
-    /**
-     * 操作系统
-     */
-    platform: string;
-    /**
-     * 系统版本
-     */
-    release: string;
-    /**
-     * CPU 架构
-     */
-    arch: string;
-    /**
-     * CPU 核心数
-     */
-    cpuCount: number;
-    /**
-     * 1 / 5 / 15 分钟平均负载
-     */
-    loadAvg: number[];
-    /**
-     * 系统已运行秒数
-     */
-    uptime: number;
-    /**
-     * 物理内存总量（字节）
-     */
-    totalMemory: number;
-    /**
-     * 空闲内存（字节）
-     */
-    freeMemory: number;
-  };
+  os: MonitorServerOsDto;
   /**
    * 进程信息
    */
-  process: {
-    /**
-     * 进程号
-     */
-    pid: number;
-    /**
-     * Node 版本
-     */
-    nodeVersion: string;
-    /**
-     * 进程已运行秒数
-     */
-    uptime: number;
-    /**
-     * 进程内存占用
-     */
-    memoryUsage: {
-      /**
-       * 常驻内存（字节）
-       */
-      rss: number;
-      /**
-       * 堆内存总量（字节）
-       */
-      heapTotal: number;
-      /**
-       * 堆内存已用（字节）
-       */
-      heapUsed: number;
-      /**
-       * 外部内存（字节）
-       */
-      external: number;
-      /**
-       * ArrayBuffer 内存（字节）
-       */
-      arrayBuffers: number;
-    };
-  };
+  process: MonitorServerProcessDto;
   /**
    * Redis 信息
    */
-  redis: {
-    /**
-     * Redis 版本
-     */
-    version: string;
-    /**
-     * 运行模式
-     */
-    mode: string;
-    /**
-     * 节点角色
-     */
-    role: string;
-    /**
-     * 已运行秒数
-     */
-    uptime: number;
-    /**
-     * 已连接客户端数
-     */
-    connectedClients: number;
-    /**
-     * 已用内存（字节）
-     */
-    usedMemory: number;
-    /**
-     * 峰值内存（字节）
-     */
-    usedMemoryPeak: number;
-    /**
-     * 最大内存限制（字节），0 表示未限制
-     */
-    maxMemory: number;
-    /**
-     * 当前库键数量
-     */
-    keys: number;
-    /**
-     * 每秒操作数
-     */
-    opsPerSec: number;
-    /**
-     * 累计执行命令数
-     */
-    totalCommands: number;
-    /**
-     * 键命中率（0-1）
-     */
-    hitRate: number;
-  };
+  redis: MonitorServerRedisDto;
   /**
    * MySQL 信息
    */
-  mysql: {
-    /**
-     * MySQL 版本
-     */
-    version: string;
-    /**
-     * 已运行秒数
-     */
-    uptime: number;
-    /**
-     * 当前连接数
-     */
-    threadsConnected: number;
-    /**
-     * 活动线程数
-     */
-    threadsRunning: number;
-    /**
-     * 最大连接数
-     */
-    maxConnections: number;
-    /**
-     * 累计查询数
-     */
-    queries: number;
-    /**
-     * 慢查询数
-     */
-    slowQueries: number;
-    /**
-     * InnoDB 缓冲池大小（字节）
-     */
-    bufferPoolSize: number;
-    /**
-     * 当前库数据大小（字节）
-     */
-    databaseSize: number;
-  };
+  mysql: MonitorServerMysqlDto;
+}
+export interface FindMonitorJobTaskOptionResDto {
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+}
+export interface CancelApprovalInstanceReqDto {
+  /**
+   * 撤回原因
+   */
+  reason?: string;
+}
+export interface ApproveApprovalTaskReqDto {
+  /**
+   * 审批意见
+   */
+  comment?: string;
+}
+export interface RejectApprovalTaskReqDto {
+  /**
+   * 驳回意见
+   */
+  comment: string;
+}
+export interface TransferApprovalTaskReqDto {
+  /**
+   * 转交对象用户 ID
+   */
+  targetUserId: string;
+  /**
+   * 转交说明
+   */
+  comment?: string;
 }
 export interface StorageImageCropReqDto {
   /**
@@ -2033,6 +2564,568 @@ export interface StorageImageCropReqDto {
    * 裁剪高度
    */
   height: number;
+}
+export interface FindApprovalTemplatePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysApprovalTemplateEntityDto[];
+}
+export interface SysApprovalTemplateNodeEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 审批人类型
+   */
+  approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT';
+  /**
+   * 审批人取值
+   */
+  approverValues: string[];
+  /**
+   * 多人审批模式
+   */
+  multiMode: 'ANY' | 'ALL';
+  /**
+   * 是否允许转交
+   */
+  allowTransfer: '0' | '1';
+}
+export interface ApprovalTemplateDetailResDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon: string | null;
+  /**
+   * 表单规则（form-create 设计器产出）
+   */
+  formSchema: object[];
+  /**
+   * 抄送人用户 ID
+   */
+  ccUserIds: string[] | null;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 审批节点
+   */
+  nodes: SysApprovalTemplateNodeEntityDto[];
+}
+export interface SysApprovalInstanceEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板与节点快照
+   */
+  templateSnapshot: object;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 表单值
+   */
+  formData: object;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 发起人部门 ID
+   */
+  applicantDeptId: string | null;
+  /**
+   * 实例状态
+   */
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: number | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流实例 ID
+   */
+  workflowId: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: string | null;
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+}
+export interface FindMyApprovalInstancePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysApprovalInstanceEntityDto[];
+}
+export interface ApprovalTaskItemDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板与节点快照
+   */
+  templateSnapshot: object;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 表单值
+   */
+  formData: object;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 发起人部门 ID
+   */
+  applicantDeptId: string | null;
+  /**
+   * 实例状态
+   */
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: number | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流实例 ID
+   */
+  workflowId: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: string | null;
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 我的任务 ID
+   */
+  taskId: string;
+  /**
+   * 任务状态
+   */
+  taskStatus: string;
+  /**
+   * 节点序号
+   */
+  taskNodeOrder: number;
+  /**
+   * 节点名称
+   */
+  taskNodeName: string;
+  /**
+   * 处理时间
+   */
+  taskActedAt: string | null;
+}
+export interface FindApprovalTaskPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalTaskItemDto[];
+}
+export interface ApprovalCcItemDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板与节点快照
+   */
+  templateSnapshot: object;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 表单值
+   */
+  formData: object;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 发起人部门 ID
+   */
+  applicantDeptId: string | null;
+  /**
+   * 实例状态
+   */
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: number | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流实例 ID
+   */
+  workflowId: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: string | null;
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 抄送记录 ID
+   */
+  ccId: string;
+  /**
+   * 是否已读
+   */
+  isRead: '0' | '1';
+}
+export interface FindMyApprovalCcPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalCcItemDto[];
+}
+export interface SysApprovalTaskEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 实例 ID
+   */
+  instanceId: string;
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 审批人 ID
+   */
+  approverId: string;
+  /**
+   * 任务状态
+   */
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SKIPPED' | 'CANCELED';
+  /**
+   * 审批意见
+   */
+  comment: string | null;
+  /**
+   * 处理时间
+   */
+  actedAt: string | null;
+  /**
+   * 转交来源任务 ID
+   */
+  fromTaskId: string | null;
+}
+export interface ApprovalNodeProgressDto {
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 多人审批模式
+   */
+  multiMode: string;
+  /**
+   * 节点任务
+   */
+  tasks: SysApprovalTaskEntityDto[];
+  /**
+   * 审批人名称（与任务顺序一致）
+   */
+  approverNames: string[];
+}
+export interface SysApprovalLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 实例 ID
+   */
+  instanceId: string;
+  /**
+   * 任务 ID
+   */
+  taskId: string | null;
+  /**
+   * 操作人 ID
+   */
+  operatorId: string;
+  /**
+   * 动作
+   */
+  action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC';
+  /**
+   * 详情
+   */
+  detail: object | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+}
+export interface ApprovalInstanceDetailResDto {
+  /**
+   * 实例
+   */
+  instance: SysApprovalInstanceEntityDto;
+  /**
+   * 节点进度
+   */
+  nodes: ApprovalNodeProgressDto[];
+  /**
+   * 流转日志
+   */
+  logs: SysApprovalLogEntityDto[];
+  /**
+   * 当前用户在该实例上的待办任务
+   */
+  myTask: object | null;
 }
 export interface RegisterResDto {
   /**
@@ -2128,7 +3221,7 @@ export interface FindMonitorOnlinePageItemResDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2136,7 +3229,7 @@ export interface FindMonitorOnlinePageItemResDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2152,23 +3245,23 @@ export interface FindMonitorOnlinePageItemResDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -2184,7 +3277,7 @@ export interface FindMonitorOnlinePageItemResDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface FindMonitorOnlinePageResDto {
   /**
@@ -2282,7 +3375,7 @@ export interface SysLoginLogEntityDto {
   /**
    * 密钥
    */
-  token: string;
+  token: string | null;
   /**
    * 请求状态
    */
@@ -2290,7 +3383,7 @@ export interface SysLoginLogEntityDto {
   /**
    * 错误信息
    */
-  errorMsg?: string | null;
+  errorMsg: string | null;
   /**
    * 操作时间
    */
@@ -2358,7 +3451,7 @@ export interface SysOperLogEntityDto {
   /**
    * 请求参数
    */
-  operParam?: string | null;
+  operParam: string | null;
   /**
    * 请求状态
    */
@@ -2366,7 +3459,7 @@ export interface SysOperLogEntityDto {
   /**
    * 错误信息
    */
-  errorMsg?: string | null;
+  errorMsg: string | null;
   /**
    * 操作时间
    */
@@ -2394,7 +3487,200 @@ export interface FindMonitorOperLogPageResDto {
    */
   data: SysOperLogEntityDto[];
 }
-export type FindMonitorOperLogDetailResDto = SysOperLogEntityDto;
+export interface FindMonitorOperLogDetailResDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 操作模块
+   */
+  title: string;
+  /**
+   * 业务类型
+   */
+  businessType: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
+  /**
+   * 操作方法
+   */
+  method: string;
+  /**
+   * 请求方式
+   */
+  requestMethod: string;
+  /**
+   * 操作人
+   */
+  operName: string;
+  /**
+   * 请求地址
+   */
+  operUrl: string;
+  /**
+   * 请求IP
+   */
+  operIp: string;
+  /**
+   * 请求地点
+   */
+  location: string;
+  /**
+   * 请求参数
+   */
+  operParam: string | null;
+  /**
+   * 请求状态
+   */
+  status: number;
+  /**
+   * 错误信息
+   */
+  errorMsg: string | null;
+  /**
+   * 操作时间
+   */
+  operateTime: string;
+  /**
+   * 耗时
+   */
+  costTime: number;
+}
+export interface SysJobEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * Cron 表达式
+   */
+  cronExpression: string;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 是否删除
+   */
+  isDelete: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 下次执行时间
+   */
+  nextRunAt?: string | null;
+}
+export interface FindMonitorJobPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobEntityDto[];
+}
+export interface SysJobLogEntityDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 任务ID
+   */
+  jobId: string;
+  /**
+   * 任务名称
+   */
+  jobName: string;
+  /**
+   * 任务处理器
+   */
+  jobKey: string;
+  /**
+   * 执行方式
+   */
+  triggerType: 'auto' | 'manual';
+  /**
+   * 执行状态
+   */
+  status: 'success' | 'fail';
+  /**
+   * 执行结果
+   */
+  message: string | null;
+  /**
+   * 失败信息
+   */
+  errorMsg: string | null;
+  /**
+   * 触发人
+   */
+  triggerBy: string | null;
+  /**
+   * 开始时间
+   */
+  startedAt: string;
+  /**
+   * 结束时间
+   */
+  endedAt: string | null;
+  /**
+   * 耗时（毫秒）
+   */
+  costTime: number;
+}
+export interface FindMonitorJobLogPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: SysJobLogEntityDto[];
+}
 export interface StorageUploadResDto {
   /**
    * 文件记录 ID
@@ -2433,7 +3719,7 @@ export interface StorageDirectSessionResDto {
   /**
    * 上传时必须携带的请求头
    */
-  headers?: object | null;
+  headers?: Record<string, string> | null;
   /**
    * 地址有效期（秒）
    */
@@ -2469,6 +3755,68 @@ export interface StorageChunkSessionResDto {
    */
   file?: StorageUploadResDto;
 }
+export interface FindStorageFilePageItemResDto {
+  /**
+   * 主键
+   */
+  id: string;
+  /**
+   * 创建人
+   */
+  createBy: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新人
+   */
+  updateBy: string | null;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 存储路径
+   */
+  key: string;
+  /**
+   * 可见性
+   */
+  visibility: 'public' | 'private';
+  /**
+   * 业务类型
+   */
+  biz: 'avatars' | 'images' | 'documents' | 'attachments';
+  /**
+   * 原始文件名
+   */
+  originalName: string;
+  /**
+   * 文件类型
+   */
+  contentType: string;
+  /**
+   * 文件大小（字节）
+   */
+  size: number;
+  /**
+   * 上传者 ID
+   */
+  ownerId: string;
+  /**
+   * 文件内容 SHA-256，用于秒传
+   */
+  hash: string | null;
+  /**
+   * 上传者
+   */
+  ownerName?: string | null;
+  /**
+   * 预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址
+   */
+  url: string | null;
+}
 export interface FindStorageFilePageResDto {
   /**
    * 页码
@@ -2485,68 +3833,7 @@ export interface FindStorageFilePageResDto {
   /**
    * 分页数据
    */
-  data: Array<{
-    /**
-     * 主键
-     */
-    id: string;
-    /**
-     * 创建人
-     */
-    createBy?: string | null;
-    /**
-     * 创建时间
-     */
-    createdAt: string;
-    /**
-     * 更新人
-     */
-    updateBy?: string | null;
-    /**
-     * 更新时间
-     */
-    updatedAt: string;
-    /**
-     * 存储路径
-     */
-    key: string;
-    /**
-     * 可见性
-     */
-    visibility: 'public' | 'private';
-    /**
-     * 业务类型
-     */
-    biz: 'avatars' | 'images' | 'documents' | 'attachments';
-    /**
-     * 原始文件名
-     */
-    originalName: string;
-    /**
-     * 文件类型
-     */
-    contentType: string;
-    /**
-     * 文件大小（字节）
-     */
-    size: number;
-    /**
-     * 上传者 ID
-     */
-    ownerId: string;
-    /**
-     * 文件内容 SHA-256，用于秒传
-     */
-    hash?: string | null;
-    /**
-     * 上传者
-     */
-    ownerName?: string | null;
-    /**
-     * 预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址
-     */
-    url: string | null;
-  }>;
+  data: FindStorageFilePageItemResDto[];
 }
 export interface SysConfigEntityDto {
   /**
@@ -2556,7 +3843,7 @@ export interface SysConfigEntityDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2564,7 +3851,7 @@ export interface SysConfigEntityDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2596,7 +3883,7 @@ export interface SysConfigEntityDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface FindSystemConfigPageResDto {
   /**
@@ -2630,7 +3917,7 @@ export interface SysDictDataEntityDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2638,7 +3925,7 @@ export interface SysDictDataEntityDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2666,7 +3953,7 @@ export interface SysDictDataEntityDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface SysDictTypeEntityDto {
   /**
@@ -2676,7 +3963,7 @@ export interface SysDictTypeEntityDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2684,7 +3971,7 @@ export interface SysDictTypeEntityDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2708,7 +3995,7 @@ export interface SysDictTypeEntityDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface FindSystemDictTypePageResDto {
   /**
@@ -2754,7 +4041,7 @@ export interface SysMailLogEntityDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2762,7 +4049,7 @@ export interface SysMailLogEntityDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2770,7 +4057,7 @@ export interface SysMailLogEntityDto {
   /**
    * 邮件类型
    */
-  mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test';
+  mailType: object;
   /**
    * 收件人
    */
@@ -2778,15 +4065,15 @@ export interface SysMailLogEntityDto {
   /**
    * 抄送人
    */
-  ccAddress?: string | null;
+  ccAddress: string | null;
   /**
    * 密送人
    */
-  bccAddress?: string | null;
+  bccAddress: string | null;
   /**
    * 邮件主题
    */
-  subject?: string | null;
+  subject: string | null;
   /**
    * 模板名
    */
@@ -2794,7 +4081,7 @@ export interface SysMailLogEntityDto {
   /**
    * 发送状态
    */
-  status: 'queued' | 'sending' | 'sent' | 'failed';
+  status: object;
   /**
    * 尝试次数
    */
@@ -2802,27 +4089,27 @@ export interface SysMailLogEntityDto {
   /**
    * Message-ID
    */
-  messageId?: string | null;
+  messageId: string | null;
   /**
    * 服务商消息 ID
    */
-  providerMessageId?: string | null;
+  providerMessageId: string | null;
   /**
    * 失败原因
    */
-  errorMsg?: string | null;
+  errorMsg: string | null;
   /**
    * 业务类型
    */
-  bizType?: string | null;
+  bizType: string | null;
   /**
    * 业务主键
    */
-  bizId?: string | null;
+  bizId: string | null;
   /**
    * 发送时间
    */
-  sentAt?: string | null;
+  sentAt: string | null;
 }
 export interface FindSystemMailLogPageResDto {
   /**
@@ -2850,7 +4137,7 @@ export interface SysNoticeEntityDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2858,7 +4145,7 @@ export interface SysNoticeEntityDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2870,7 +4157,7 @@ export interface SysNoticeEntityDto {
   /**
    * 公告类型
    */
-  noticeType: '1' | '2';
+  noticeType: object;
   /**
    * 公告内容
    */
@@ -2878,7 +4165,7 @@ export interface SysNoticeEntityDto {
   /**
    * 状态
    */
-  status: '0' | '1';
+  status: object;
   /**
    * 是否删除
    */
@@ -2886,7 +4173,7 @@ export interface SysNoticeEntityDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface FindSystemNoticePageResDto {
   /**
@@ -2914,7 +4201,7 @@ export interface SysPostEntityExcludeRelationDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2922,7 +4209,7 @@ export interface SysPostEntityExcludeRelationDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2938,15 +4225,15 @@ export interface SysPostEntityExcludeRelationDto {
   /**
    * 是否可用
    */
-  isAvailable: '0' | '1';
+  isAvailable: object;
   /**
    * 是否删除
    */
-  isDelete: '0' | '1';
+  isDelete: object;
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface FindSystemPostPageResDto {
   /**
@@ -2974,7 +4261,7 @@ export interface SysUserEntityWithPostsDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -2982,7 +4269,7 @@ export interface SysUserEntityWithPostsDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -2998,23 +4285,23 @@ export interface SysUserEntityWithPostsDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -3030,7 +4317,7 @@ export interface SysUserEntityWithPostsDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 岗位列表
    */
@@ -3080,7 +4367,7 @@ export interface SysRoleEntityWithDeptsRelationDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -3088,7 +4375,7 @@ export interface SysRoleEntityWithDeptsRelationDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -3116,7 +4403,7 @@ export interface SysRoleEntityWithDeptsRelationDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 自定义数据范围部门列表
    */
@@ -3148,7 +4435,7 @@ export interface SysRoleEntityExcludeRelationDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -3156,7 +4443,7 @@ export interface SysRoleEntityExcludeRelationDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -3184,7 +4471,7 @@ export interface SysRoleEntityExcludeRelationDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
 }
 export interface SysUserEntityWithRolesDto {
   /**
@@ -3194,7 +4481,7 @@ export interface SysUserEntityWithRolesDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -3202,7 +4489,7 @@ export interface SysUserEntityWithRolesDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -3218,23 +4505,23 @@ export interface SysUserEntityWithRolesDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -3250,7 +4537,7 @@ export interface SysUserEntityWithRolesDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 角色列表
    */
@@ -3300,7 +4587,7 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 创建人
    */
-  createBy?: string | null;
+  createBy: string | null;
   /**
    * 创建时间
    */
@@ -3308,7 +4595,7 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 更新人
    */
-  updateBy?: string | null;
+  updateBy: string | null;
   /**
    * 更新时间
    */
@@ -3324,23 +4611,23 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 密码更新时间
    */
-  passwordUpdatedAt?: string | null;
+  passwordUpdatedAt: string | null;
   /**
    * 邮箱
    */
-  email?: string | null;
+  email: string | null;
   /**
    * 手机号码
    */
-  phone?: string | null;
+  phone: string | null;
   /**
    * 性别
    */
-  sex?: string | null;
+  sex: string | null;
   /**
    * 头像
    */
-  avatar?: string | null;
+  avatar: string | null;
   /**
    * 是否可用
    */
@@ -3356,7 +4643,7 @@ export interface SysUserEntityWithRelationsNoPasswordDto {
   /**
    * 备注
    */
-  remark?: string | null;
+  remark: string | null;
   /**
    * 角色列表
    */
@@ -3408,333 +4695,1344 @@ export interface StorageFileUrlResDto {
    */
   expiresIn: number | null;
 }
-export interface FindMonitorJobTaskOptionResDto {
-  /**
-   * 任务处理器
-   */
-  jobKey: string;
-  /**
-   * 任务名称
-   */
-  jobName: string;
-}
-export interface SysJobEntityDto {
-  /**
-   * 主键
-   */
-  id: string;
-  /**
-   * 创建人
-   */
-  createBy?: string | null;
-  /**
-   * 创建时间
-   */
-  createdAt: string;
-  /**
-   * 更新人
-   */
-  updateBy?: string | null;
-  /**
-   * 更新时间
-   */
-  updatedAt: string;
-  /**
-   * 任务名称
-   */
-  jobName: string;
-  /**
-   * 任务处理器
-   */
-  jobKey: string;
-  /**
-   * Cron 表达式
-   */
-  cronExpression: string;
-  /**
-   * 是否启用
-   */
-  isAvailable: '0' | '1';
-  /**
-   * 是否删除
-   */
-  isDelete: '0' | '1';
-  /**
-   * 备注
-   */
-  remark?: string | null;
-  /**
-   * 下次执行时间
-   */
-  nextRunAt?: string | null;
-}
-export interface SysJobLogEntityDto {
-  /**
-   * 主键
-   */
-  id: string;
-  /**
-   * 任务ID
-   */
-  jobId: string;
-  /**
-   * 任务名称
-   */
-  jobName: string;
-  /**
-   * 任务处理器
-   */
-  jobKey: string;
-  /**
-   * 执行方式
-   */
-  triggerType: 'auto' | 'manual';
-  /**
-   * 执行状态
-   */
-  status: 'success' | 'fail';
-  /**
-   * 执行结果
-   */
-  message?: string | null;
-  /**
-   * 失败信息
-   */
-  errorMsg?: string | null;
-  /**
-   * 触发人
-   */
-  triggerBy?: string | null;
-  /**
-   * 开始时间
-   */
-  startedAt: string;
-  /**
-   * 结束时间
-   */
-  endedAt?: string | null;
-  /**
-   * 耗时（毫秒）
-   */
-  costTime: number;
-}
-export interface FindMonitorJobPageReqDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 任务名称
-   */
-  jobName?: string | null;
-  /**
-   * 任务处理器
-   */
-  jobKey?: string | null;
-  /**
-   * 是否启用
-   */
-  isAvailable?: '0' | '1';
-  /**
-   * 开始时间
-   */
-  beginTime?: string | null;
-  /**
-   * 结束时间
-   */
-  endTime?: string | null;
-}
-export interface FindMonitorJobPageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: SysJobEntityDto[];
-}
-export interface CreateMonitorJobReqDto {
-  /**
-   * 任务名称
-   */
-  jobName: string;
-  /**
-   * 任务处理器
-   */
-  jobKey: string;
-  /**
-   * Cron 表达式
-   */
-  cronExpression: string;
-  /**
-   * 是否启用
-   */
-  isAvailable?: '0' | '1';
-  /**
-   * 备注
-   */
-  remark?: string | null;
-}
-export interface UpdateMonitorJobReqDto extends CreateMonitorJobReqDto {
-  /**
-   * ID
-   */
-  id: string;
-}
-export interface UpdateMonitorJobAvailableReqDto {
-  /**
-   * ID
-   */
-  id: string;
-  /**
-   * 是否启用
-   */
-  isAvailable: '0' | '1';
-}
-export interface RunMonitorJobReqDto {
-  /**
-   * ID
-   */
-  id: string;
-}
-export interface FindMonitorJobLogPageReqDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 任务名称
-   */
-  jobName?: string | null;
-  /**
-   * 任务处理器
-   */
-  jobKey?: string | null;
-  /**
-   * 执行方式
-   */
-  triggerType?: 'auto' | 'manual';
-  /**
-   * 执行状态
-   */
-  status?: 'success' | 'fail';
-  /**
-   * 开始时间
-   */
-  beginTime?: string | null;
-  /**
-   * 结束时间
-   */
-  endTime?: string | null;
-}
-export interface FindMonitorJobLogPageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: SysJobLogEntityDto[];
-}
 declare global {
   interface Apis {
-    MonitorJob: {
-      findPage<
-        Config extends Alova2MethodConfig<FindMonitorJobPageResDto> & {
-          data: FindMonitorJobPageReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<FindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
-      findTaskOptions<
-        Config extends Alova2MethodConfig<FindMonitorJobTaskOptionResDto[]>
-      >(
-        config?: Config
-      ): Alova2Method<FindMonitorJobTaskOptionResDto[], 'MonitorJob.findTaskOptions', Config>;
+    ApprovalTemplate: {
+      /**
+       * ---
+       *
+       * [POST] 新建审批模板
+       *
+       * **path:** /api/approval/template/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 模板标识
+       *   templateKey: string
+       *   // 模板名称
+       *   templateName: string
+       *   // 分类
+       *   category: string
+       *   // 图标
+       *   icon?: string
+       *   // 表单规则（form-create 设计器产出）
+       *   // [items] start
+       *   // [items] end
+       *   formSchema: object[]
+       *   // 备注
+       *   remark?: string
+       *   // 抄送人用户 ID（只知会，不参与审批）
+       *   // [items] start
+       *   // [items] end
+       *   ccUserIds?: string[]
+       *   // 是否启用
+       *   isAvailable?: boolean
+       *   // 审批节点
+       *   // [items] start
+       *   // [items] end
+       *   nodes: Array<{
+       *     // 节点序号，从 1 递增
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 审批人类型
+       *     approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT'
+       *     // 审批人取值（用户 ID 或角色 ID）
+       *     // [items] start
+       *     // [items] end
+       *     approverValues?: string[]
+       *     // 多人审批模式
+       *     multiMode?: 'ANY' | 'ALL'
+       *     // 是否允许转交
+       *     allowTransfer?: boolean
+       *   }>
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
       create<
         Config extends Alova2MethodConfig<null> & {
-          data: CreateMonitorJobReqDto;
+          data: CreateApprovalTemplateReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<null, 'MonitorJob.create', Config>;
+      ): Alova2Method<null, 'ApprovalTemplate.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 查询审批模板分页列表
+       *
+       * **path:** /api/approval/template/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 模板名称
+       *   templateName?: string
+       *   // 模板标识
+       *   templateKey?: string
+       *   // 分类
+       *   category?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板标识
+       *     templateKey: string
+       *     // 模板名称
+       *     templateName: string
+       *     // 分类
+       *     category: string
+       *     // 图标
+       *     icon: string | null
+       *     // 表单规则（form-create 设计器产出）
+       *     // [items] start
+       *     // [items] end
+       *     formSchema: object[]
+       *     // 抄送人用户 ID
+       *     // [params1] start
+       *     // [items] start
+       *     // [items] end
+       *     // [params1] end
+       *     ccUserIds: string[] | null
+       *     // 版本号
+       *     version: number
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindApprovalTemplatePageResDto> & {
+          data: FindApprovalTemplatePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalTemplatePageResDto, 'ApprovalTemplate.findPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询启用中的模板列表
+       *
+       * **path:** /api/approval/template/findList
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 模板标识
+       *   templateKey: string
+       *   // 模板名称
+       *   templateName: string
+       *   // 分类
+       *   category: string
+       *   // 图标
+       *   icon: string | null
+       *   // 表单规则（form-create 设计器产出）
+       *   // [items] start
+       *   // [items] end
+       *   formSchema: object[]
+       *   // 抄送人用户 ID
+       *   // [params1] start
+       *   // [items] start
+       *   // [items] end
+       *   // [params1] end
+       *   ccUserIds: string[] | null
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }>
+       * ```
+       */
+      findList<Config extends Alova2MethodConfig<SysApprovalTemplateEntityDto[]>>(
+        config?: Config
+      ): Alova2Method<SysApprovalTemplateEntityDto[], 'ApprovalTemplate.findList', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询模板详情（含节点）
+       *
+       * **path:** /api/approval/template/{id}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 模板标识
+       *   templateKey: string
+       *   // 模板名称
+       *   templateName: string
+       *   // 分类
+       *   category: string
+       *   // 图标
+       *   icon: string | null
+       *   // 表单规则（form-create 设计器产出）
+       *   // [items] start
+       *   // [items] end
+       *   formSchema: object[]
+       *   // 抄送人用户 ID
+       *   // [params1] start
+       *   // [items] start
+       *   // [items] end
+       *   // [params1] end
+       *   ccUserIds: string[] | null
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       *   // 审批节点
+       *   // [items] start
+       *   // [items] end
+       *   nodes: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 审批人类型
+       *     approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT'
+       *     // 审批人取值
+       *     // [items] start
+       *     // [items] end
+       *     approverValues: string[]
+       *     // 多人审批模式
+       *     multiMode: 'ANY' | 'ALL'
+       *     // 是否允许转交
+       *     allowTransfer: '0' | '1'
+       *   }>
+       * }
+       * ```
+       */
+      findDetail<
+        Config extends Alova2MethodConfig<ApprovalTemplateDetailResDto> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ApprovalTemplateDetailResDto, 'ApprovalTemplate.findDetail', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除审批模板
+       *
+       * **path:** /api/approval/template/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTemplate.remove', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新审批模板
+       *
+       * **path:** /api/approval/template/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 模板标识
+       *   templateKey: string
+       *   // 模板名称
+       *   templateName: string
+       *   // 分类
+       *   category: string
+       *   // 图标
+       *   icon?: string
+       *   // 表单规则（form-create 设计器产出）
+       *   // [items] start
+       *   // [items] end
+       *   formSchema: object[]
+       *   // 备注
+       *   remark?: string
+       *   // 抄送人用户 ID（只知会，不参与审批）
+       *   // [items] start
+       *   // [items] end
+       *   ccUserIds?: string[]
+       *   // 是否启用
+       *   isAvailable?: boolean
+       *   // 审批节点
+       *   // [items] start
+       *   // [items] end
+       *   nodes: Array<{
+       *     // 节点序号，从 1 递增
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 审批人类型
+       *     approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT'
+       *     // 审批人取值（用户 ID 或角色 ID）
+       *     // [items] start
+       *     // [items] end
+       *     approverValues?: string[]
+       *     // 多人审批模式
+       *     multiMode?: 'ANY' | 'ALL'
+       *     // 是否允许转交
+       *     allowTransfer?: boolean
+       *   }>
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
       update<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateMonitorJobReqDto;
+          data: UpdateApprovalTemplateReqDto;
         }
       >(
         config: Config
-      ): Alova2Method<null, 'MonitorJob.update', Config>;
+      ): Alova2Method<null, 'ApprovalTemplate.update', Config>;
+      /**
+       * ---
+       *
+       * [PATCH] 启用 / 停用审批模板
+       *
+       * **path:** /api/approval/template/{id}/toggleAvailable
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
       toggleAvailable<
         Config extends Alova2MethodConfig<null> & {
-          data: UpdateMonitorJobAvailableReqDto;
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
         }
       >(
         config: Config
-      ): Alova2Method<null, 'MonitorJob.toggleAvailable', Config>;
-      run<
-        Config extends Alova2MethodConfig<null> & {
-          data: RunMonitorJobReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<null, 'MonitorJob.run', Config>;
-      remove<
-        Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<null, 'MonitorJob.remove', Config>;
+      ): Alova2Method<null, 'ApprovalTemplate.toggleAvailable', Config>;
     };
-    MonitorJobLog: {
-      findPage<
-        Config extends Alova2MethodConfig<FindMonitorJobLogPageResDto> & {
-          data: FindMonitorJobLogPageReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<FindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
-      remove<
-        Config extends Alova2MethodConfig<null> & {
-          data: RemoveReqDto;
-        }
-      >(
-        config: Config
-      ): Alova2Method<null, 'MonitorJobLog.remove', Config>;
-      clear<
-        Config extends Alova2MethodConfig<null>
-      >(
+    ApprovalInstance: {
+      /**
+       * ---
+       *
+       * [GET] 发起页可选模板
+       *
+       * **path:** /api/approval/instance/availableTemplate
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 主键
+       *   id: string
+       *   // 创建人
+       *   createBy: string | null
+       *   // 创建时间
+       *   createdAt: string
+       *   // 更新人
+       *   updateBy: string | null
+       *   // 更新时间
+       *   updatedAt: string
+       *   // 模板标识
+       *   templateKey: string
+       *   // 模板名称
+       *   templateName: string
+       *   // 分类
+       *   category: string
+       *   // 图标
+       *   icon: string | null
+       *   // 表单规则（form-create 设计器产出）
+       *   // [items] start
+       *   // [items] end
+       *   formSchema: object[]
+       *   // 抄送人用户 ID
+       *   // [params1] start
+       *   // [items] start
+       *   // [items] end
+       *   // [params1] end
+       *   ccUserIds: string[] | null
+       *   // 版本号
+       *   version: number
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       *   // 是否删除
+       *   isDelete: '0' | '1'
+       *   // 备注
+       *   remark: string | null
+       * }>
+       * ```
+       */
+      availableTemplate<Config extends Alova2MethodConfig<SysApprovalTemplateEntityDto[]>>(
         config?: Config
-      ): Alova2Method<null, 'MonitorJobLog.clear', Config>;
+      ): Alova2Method<SysApprovalTemplateEntityDto[], 'ApprovalInstance.availableTemplate', Config>;
+      /**
+       * ---
+       *
+       * [POST] 发起审批
+       *
+       * **path:** /api/approval/instance/submit
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 模板 ID
+       *   templateId: string
+       *   // 标题，默认「模板名 - 发起人 - 日期」
+       *   title?: string
+       *   // 表单值
+       *   formData: object
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      submit<
+        Config extends Alova2MethodConfig<null> & {
+          data: SubmitApprovalInstanceReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalInstance.submit', Config>;
+      /**
+       * ---
+       *
+       * [POST] 我的申请分页列表
+       *
+       * **path:** /api/approval/instance/mine/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 标题
+       *   title?: string
+       *   // 实例状态
+       *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板与节点快照
+       *     templateSnapshot: object
+       *     // 标题
+       *     title: string
+       *     // 表单值
+       *     formData: object
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 发起人部门 ID
+       *     applicantDeptId: string | null
+       *     // 实例状态
+       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     // 当前节点序号
+       *     currentNodeOrder: number | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流实例 ID
+       *     workflowId: string | null
+       *     // 工作流状态
+       *     workflowStatus: string | null
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *   }>
+       * }
+       * ```
+       */
+      findMinePage<
+        Config extends Alova2MethodConfig<FindMyApprovalInstancePageResDto> & {
+          data: FindMyApprovalInstancePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMyApprovalInstancePageResDto, 'ApprovalInstance.findMinePage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 待我审批分页列表
+       *
+       * **path:** /api/approval/instance/todo/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 标题
+       *   title?: string
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板与节点快照
+       *     templateSnapshot: object
+       *     // 标题
+       *     title: string
+       *     // 表单值
+       *     formData: object
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 发起人部门 ID
+       *     applicantDeptId: string | null
+       *     // 实例状态
+       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     // 当前节点序号
+       *     currentNodeOrder: number | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流实例 ID
+       *     workflowId: string | null
+       *     // 工作流状态
+       *     workflowStatus: string | null
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 我的任务 ID
+       *     taskId: string
+       *     // 任务状态
+       *     taskStatus: string
+       *     // 节点序号
+       *     taskNodeOrder: number
+       *     // 节点名称
+       *     taskNodeName: string
+       *     // 处理时间
+       *     taskActedAt: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findTodoPage<
+        Config extends Alova2MethodConfig<FindApprovalTaskPageResDto> & {
+          data: FindApprovalTaskPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalTaskPageResDto, 'ApprovalInstance.findTodoPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 待办数量
+       *
+       * **path:** /api/approval/instance/todo/count
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 待办数量
+       *   count: number
+       * }
+       * ```
+       */
+      todoCount<Config extends Alova2MethodConfig<ApprovalTodoCountResDto>>(
+        config?: Config
+      ): Alova2Method<ApprovalTodoCountResDto, 'ApprovalInstance.todoCount', Config>;
+      /**
+       * ---
+       *
+       * [POST] 我审批的分页列表
+       *
+       * **path:** /api/approval/instance/done/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 标题
+       *   title?: string
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板与节点快照
+       *     templateSnapshot: object
+       *     // 标题
+       *     title: string
+       *     // 表单值
+       *     formData: object
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 发起人部门 ID
+       *     applicantDeptId: string | null
+       *     // 实例状态
+       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     // 当前节点序号
+       *     currentNodeOrder: number | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流实例 ID
+       *     workflowId: string | null
+       *     // 工作流状态
+       *     workflowStatus: string | null
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 我的任务 ID
+       *     taskId: string
+       *     // 任务状态
+       *     taskStatus: string
+       *     // 节点序号
+       *     taskNodeOrder: number
+       *     // 节点名称
+       *     taskNodeName: string
+       *     // 处理时间
+       *     taskActedAt: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findDonePage<
+        Config extends Alova2MethodConfig<FindApprovalTaskPageResDto> & {
+          data: FindApprovalTaskPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalTaskPageResDto, 'ApprovalInstance.findDonePage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 抄送我的分页列表
+       *
+       * **path:** /api/approval/instance/cc/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 标题
+       *   title?: string
+       *   // 实例状态
+       *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       *   // 是否已读
+       *   isRead?: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板与节点快照
+       *     templateSnapshot: object
+       *     // 标题
+       *     title: string
+       *     // 表单值
+       *     formData: object
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 发起人部门 ID
+       *     applicantDeptId: string | null
+       *     // 实例状态
+       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     // 当前节点序号
+       *     currentNodeOrder: number | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流实例 ID
+       *     workflowId: string | null
+       *     // 工作流状态
+       *     workflowStatus: string | null
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 抄送记录 ID
+       *     ccId: string
+       *     // 是否已读
+       *     isRead: '0' | '1'
+       *   }>
+       * }
+       * ```
+       */
+      findCcPage<
+        Config extends Alova2MethodConfig<FindMyApprovalCcPageResDto> & {
+          data: FindMyApprovalCcPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMyApprovalCcPageResDto, 'ApprovalInstance.findCcPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 审批详情
+       *
+       * **path:** /api/approval/instance/{id}
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 实例
+       *   instance: {
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板与节点快照
+       *     templateSnapshot: object
+       *     // 标题
+       *     title: string
+       *     // 表单值
+       *     formData: object
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 发起人部门 ID
+       *     applicantDeptId: string | null
+       *     // 实例状态
+       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     // 当前节点序号
+       *     currentNodeOrder: number | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流实例 ID
+       *     workflowId: string | null
+       *     // 工作流状态
+       *     workflowStatus: string | null
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *   }
+       *   // 节点进度
+       *   // [items] start
+       *   // [items] end
+       *   nodes: Array<{
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 多人审批模式
+       *     multiMode: string
+       *     // 节点任务
+       *     // [items] start
+       *     // [items] end
+       *     tasks: Array<{
+       *       // 主键
+       *       id: string
+       *       // 创建人
+       *       createBy: string | null
+       *       // 创建时间
+       *       createdAt: string
+       *       // 更新人
+       *       updateBy: string | null
+       *       // 更新时间
+       *       updatedAt: string
+       *       // 实例 ID
+       *       instanceId: string
+       *       // 节点序号
+       *       nodeOrder: number
+       *       // 节点名称
+       *       nodeName: string
+       *       // 审批人 ID
+       *       approverId: string
+       *       // 任务状态
+       *       status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'SKIPPED' | 'CANCELED'
+       *       // 审批意见
+       *       comment: string | null
+       *       // 处理时间
+       *       actedAt: string | null
+       *       // 转交来源任务 ID
+       *       fromTaskId: string | null
+       *     }>
+       *     // 审批人名称（与任务顺序一致）
+       *     // [items] start
+       *     // [items] end
+       *     approverNames: string[]
+       *   }>
+       *   // 流转日志
+       *   // [items] start
+       *   // [items] end
+       *   logs: Array<{
+       *     // 主键
+       *     id: string
+       *     // 实例 ID
+       *     instanceId: string
+       *     // 任务 ID
+       *     taskId: string | null
+       *     // 操作人 ID
+       *     operatorId: string
+       *     // 动作
+       *     action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC'
+       *     // 详情
+       *     detail: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *   }>
+       *   // 当前用户在该实例上的待办任务
+       *   myTask: object | null
+       * }
+       * ```
+       */
+      findDetail<
+        Config extends Alova2MethodConfig<ApprovalInstanceDetailResDto> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ApprovalInstanceDetailResDto, 'ApprovalInstance.findDetail', Config>;
+      /**
+       * ---
+       *
+       * [POST] 撤回审批
+       *
+       * **path:** /api/approval/instance/{id}/cancel
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 撤回原因
+       *   reason?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      cancel<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: CancelApprovalInstanceReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalInstance.cancel', Config>;
+      /**
+       * ---
+       *
+       * [POST] 重试失败的工作流实例
+       *
+       * **path:** /api/approval/instance/{id}/retry
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      retryWorkflow<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalInstance.retryWorkflow', Config>;
     };
-
+    ApprovalTask: {
+      /**
+       * ---
+       *
+       * [POST] 同意审批
+       *
+       * **path:** /api/approval/task/{id}/approve
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 审批意见
+       *   comment?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      approve<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: ApproveApprovalTaskReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTask.approve', Config>;
+      /**
+       * ---
+       *
+       * [POST] 驳回审批
+       *
+       * **path:** /api/approval/task/{id}/reject
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 驳回意见
+       *   comment: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      reject<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: RejectApprovalTaskReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTask.reject', Config>;
+      /**
+       * ---
+       *
+       * [POST] 转交审批
+       *
+       * **path:** /api/approval/task/{id}/transfer
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 转交对象用户 ID
+       *   targetUserId: string
+       *   // 转交说明
+       *   comment?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      transfer<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: TransferApprovalTaskReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTask.transfer', Config>;
+      /**
+       * ---
+       *
+       * [GET] 转交候选人
+       *
+       * **path:** /api/approval/task/transferCandidates
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 用户 ID
+       *   id: string
+       *   // 昵称
+       *   nickName: string
+       * }>
+       * ```
+       */
+      transferCandidates<Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]>>(
+        config?: Config
+      ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.transferCandidates', Config>;
+    };
     Auth: {
       /**
        * ---
@@ -3753,9 +6051,9 @@ declare global {
        *   // 密码（RSA-OAEP 加密后的 Base64 密文）
        *   password: string
        *   // 验证码编号
-       *   captchaId?: string | null
+       *   captchaId?: string
        *   // 验证码值
-       *   captchaValue?: string | null
+       *   captchaValue?: string
        * }
        * ```
        *
@@ -3773,28 +6071,6 @@ declare global {
       >(
         config: Config
       ): Alova2Method<string, 'Auth.login', Config>;
-      /**
-       * ---
-       *
-       * [GET] 获取登录页选项
-       *
-       * **path:** /api/auth/options
-       *
-       * ---
-       *
-       * **Response**
-       * ```ts
-       * type Response = {
-       *   // 是否启用登录验证码
-       *   captchaEnabled: boolean
-       *   // 是否开启自助注册
-       *   registerEnabled: boolean
-       * }
-       * ```
-       */
-      getOptions<Config extends Alova2MethodConfig<AuthOptionsResDto>>(
-        config?: Config
-      ): Alova2Method<AuthOptionsResDto, 'Auth.getOptions', Config>;
       /**
        * ---
        *
@@ -3978,6 +6254,28 @@ declare global {
       /**
        * ---
        *
+       * [GET] 获取登录页选项
+       *
+       * **path:** /api/auth/options
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 是否启用登录验证码
+       *   captchaEnabled: boolean
+       *   // 是否开启自助注册
+       *   registerEnabled: boolean
+       * }
+       * ```
+       */
+      getOptions<Config extends Alova2MethodConfig<AuthOptionsResDto>>(
+        config?: Config
+      ): Alova2Method<AuthOptionsResDto, 'Auth.getOptions', Config>;
+      /**
+       * ---
+       *
        * [POST] 刷新登录令牌
        *
        * **path:** /api/auth/refresh
@@ -4068,11 +6366,11 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 账号
@@ -4080,15 +6378,15 @@ declare global {
        *   // 昵称
        *   nickName: string
        *   // 密码更新时间
-       *   passwordUpdatedAt?: string | null
+       *   passwordUpdatedAt: string | null
        *   // 邮箱
-       *   email?: string | null
+       *   email: string | null
        *   // 手机号码
-       *   phone?: string | null
+       *   phone: string | null
        *   // 性别
-       *   sex?: string | null
+       *   sex: string | null
        *   // 头像
-       *   avatar?: string | null
+       *   avatar: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
        *   // 邮箱是否已验证
@@ -4096,7 +6394,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        *   // 角色列表
        *   // [items] start
        *   // [items] end
@@ -4104,11 +6402,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 角色键值
@@ -4122,7 +6420,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 菜单列表
        *     // [items] start
        *     // [items] end
@@ -4130,15 +6428,15 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 父菜单ID
-       *       parentId?: string | null
+       *       parentId: string | null
        *       // 菜单名称
        *       menuName: string
        *       // 菜单键值
@@ -4148,25 +6446,25 @@ declare global {
        *       // 排序
        *       orderNum: number
        *       // 路径
-       *       path?: string | null
+       *       path: string | null
        *       // 组件
-       *       component?: string | null
+       *       component: string | null
        *       // 重定向
-       *       redirect?: string | null
+       *       redirect: string | null
        *       // 图标
-       *       icon?: string | null
+       *       icon: string | null
        *       // 是否可用
        *       isAvailable: '0' | '1'
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 是否缓存
-       *       isCache?: ('0' | '1') | null
+       *       isCache: ('0' | '1') | null
        *       // 是否内嵌
-       *       isFrame?: ('0' | '1') | null
+       *       isFrame: ('0' | '1') | null
        *       // 是否显示
-       *       isVisible?: ('0' | '1') | null
+       *       isVisible: ('0' | '1') | null
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        *   // 部门列表
@@ -4176,15 +6474,15 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 父部门ID
-       *     parentId?: string | null
+       *     parentId: string | null
        *     // 部门键值
        *     deptKey: string
        *     // 部门名称
@@ -4194,7 +6492,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        *   // 密码是否已过期，需先修改密码
        *   passwordExpired: boolean
@@ -4219,11 +6517,11 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 账号
@@ -4231,15 +6529,15 @@ declare global {
        *   // 昵称
        *   nickName: string
        *   // 密码更新时间
-       *   passwordUpdatedAt?: string | null
+       *   passwordUpdatedAt: string | null
        *   // 邮箱
-       *   email?: string | null
+       *   email: string | null
        *   // 手机号码
-       *   phone?: string | null
+       *   phone: string | null
        *   // 性别
-       *   sex?: string | null
+       *   sex: string | null
        *   // 头像
-       *   avatar?: string | null
+       *   avatar: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
        *   // 邮箱是否已验证
@@ -4247,7 +6545,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }
        * ```
        */
@@ -4277,25 +6575,25 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: '1' | '2'
+       *     noticeType: object
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: '0' | '1'
+       *     status: object
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 当前用户是否已读
        *     isRead: boolean
        *   }>
@@ -4322,9 +6620,9 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 公告标题
-       *   noticeTitle?: string | null
+       *   noticeTitle?: string
        *   // 公告类型
-       *   noticeType?: ('1' | '2') | null
+       *   noticeType?: object
        *   // 是否已读
        *   isRead?: boolean
        * }
@@ -4350,25 +6648,25 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: '1' | '2'
+       *     noticeType: object
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: '0' | '1'
+       *     status: object
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 当前用户是否已读
        *     isRead: boolean
        *   }>
@@ -4433,15 +6731,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        *   // 性别
-       *   sex?: string | null
+       *   sex?: string
        *   // 手机号码
-       *   phone?: string | null
+       *   phone?: string
        *   // 邮箱
-       *   email?: string | null
+       *   email?: string
        *   // 头像
-       *   avatar?: string | null
+       *   avatar?: string
        * }
        * ```
        *
@@ -4582,6 +6880,78 @@ declare global {
         config?: Config
       ): Alova2Method<FindDashboardSummaryResDto, 'Dashboard.summary', Config>;
     };
+    Health: {
+      /**
+       * ---
+       *
+       * [GET] 存活检查
+       *
+       * **path:** /api/health/live
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   status?: 'ok' | 'degraded'
+       *   error?: null
+       *   details?: null
+       * }
+       * ```
+       */
+      live<
+        Config extends Alova2MethodConfig<{
+          status?: 'ok' | 'degraded';
+          error?: null;
+          details?: null;
+        }>
+      >(
+        config?: Config
+      ): Alova2Method<
+        {
+          status?: 'ok' | 'degraded';
+          error?: null;
+          details?: null;
+        },
+        'Health.live',
+        Config
+      >;
+      /**
+       * ---
+       *
+       * [GET] 就绪检查
+       *
+       * **path:** /api/health
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   status?: 'ok' | 'degraded'
+       *   error?: null
+       *   details?: null
+       * }
+       * ```
+       */
+      ready<
+        Config extends Alova2MethodConfig<{
+          status?: 'ok' | 'degraded';
+          error?: null;
+          details?: null;
+        }>
+      >(
+        config?: Config
+      ): Alova2Method<
+        {
+          status?: 'ok' | 'degraded';
+          error?: null;
+          details?: null;
+        },
+        'Health.ready',
+        Config
+      >;
+    };
     MonitorCache: {
       /**
        * ---
@@ -4600,7 +6970,7 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 缓存键
-       *   key?: string | null
+       *   key?: string
        * }
        * ```
        *
@@ -4737,9 +7107,9 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        * }
        * ```
        *
@@ -4761,11 +7131,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -4773,15 +7143,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -4789,7 +7159,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        * }
        * ```
@@ -4853,13 +7223,13 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -4916,11 +7286,11 @@ declare global {
        *       osVersion?: string
        *     }
        *     // 密钥
-       *     token: string
+       *     token: string | null
        *     // 请求状态
        *     status: number
        *     // 错误信息
-       *     errorMsg?: string | null
+       *     errorMsg: string | null
        *     // 操作时间
        *     operateTime: string
        *     // 耗时
@@ -5003,13 +7373,13 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -5046,15 +7416,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 操作模块
-       *   title?: string | null
+       *   title?: string
        *   // 操作人
-       *   operName?: string | null
+       *   operName?: string
        *   // 业务类型
-       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
+       *   businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -5092,11 +7462,11 @@ declare global {
        *     // 请求地点
        *     location: string
        *     // 请求参数
-       *     operParam?: string | null
+       *     operParam: string | null
        *     // 请求状态
        *     status: number
        *     // 错误信息
-       *     errorMsg?: string | null
+       *     errorMsg: string | null
        *     // 操作时间
        *     operateTime: string
        *     // 耗时
@@ -5153,11 +7523,11 @@ declare global {
        *   // 请求地点
        *   location: string
        *   // 请求参数
-       *   operParam?: string | null
+       *   operParam: string | null
        *   // 请求状态
        *   status: number
        *   // 错误信息
-       *   errorMsg?: string | null
+       *   errorMsg: string | null
        *   // 操作时间
        *   operateTime: string
        *   // 耗时
@@ -5239,15 +7609,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 操作模块
-       *   title?: string | null
+       *   title?: string
        *   // 操作人
-       *   operName?: string | null
+       *   operName?: string
        *   // 业务类型
-       *   businessType?: ('0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9') | null
+       *   businessType?: '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -5379,6 +7749,419 @@ declare global {
         config?: Config
       ): Alova2Method<FindMonitorServerInfoResDto, 'MonitorServer.info', Config>;
     };
+    MonitorJob: {
+      /**
+       * ---
+       *
+       * [POST] 分页查询定时任务
+       *
+       * **path:** /api/monitor/job/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 任务名称
+       *   jobName?: string
+       *   // 任务处理器
+       *   jobKey?: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 创建人
+       *     createBy: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新人
+       *     updateBy: string | null
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 任务名称
+       *     jobName: string
+       *     // 任务处理器
+       *     jobKey: string
+       *     // Cron 表达式
+       *     cronExpression: string
+       *     // 是否启用
+       *     isAvailable: '0' | '1'
+       *     // 是否删除
+       *     isDelete: '0' | '1'
+       *     // 备注
+       *     remark: string | null
+       *     // 下次执行时间
+       *     nextRunAt?: string | null
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobPageResDto> & {
+          data: FindMonitorJobPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobPageResDto, 'MonitorJob.findPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 查询定时任务处理器选项
+       *
+       * **path:** /api/monitor/job/findTaskOptions
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 任务处理器
+       *   jobKey: string
+       *   // 任务名称
+       *   jobName: string
+       * }>
+       * ```
+       */
+      findTaskOptions<Config extends Alova2MethodConfig<FindMonitorJobTaskOptionResDto[]>>(
+        config?: Config
+      ): Alova2Method<FindMonitorJobTaskOptionResDto[], 'MonitorJob.findTaskOptions', Config>;
+      /**
+       * ---
+       *
+       * [POST] 创建定时任务
+       *
+       * **path:** /api/monitor/job/create
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 任务名称
+       *   jobName: string
+       *   // 任务处理器
+       *   jobKey: string
+       *   // Cron 表达式
+       *   cronExpression: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       *   // 备注
+       *   remark?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      create<
+        Config extends Alova2MethodConfig<null> & {
+          data: CreateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.create', Config>;
+      /**
+       * ---
+       *
+       * [POST] 更新定时任务
+       *
+       * **path:** /api/monitor/job/update
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 任务名称
+       *   jobName: string
+       *   // 任务处理器
+       *   jobKey: string
+       *   // Cron 表达式
+       *   cronExpression: string
+       *   // 是否启用
+       *   isAvailable?: '0' | '1'
+       *   // 备注
+       *   remark?: string
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      update<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.update', Config>;
+      /**
+       * ---
+       *
+       * [POST] 启用或停用定时任务
+       *
+       * **path:** /api/monitor/job/toggleAvailable
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       *   // 是否启用
+       *   isAvailable: '0' | '1'
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      toggleAvailable<
+        Config extends Alova2MethodConfig<null> & {
+          data: UpdateMonitorJobAvailableReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.toggleAvailable', Config>;
+      /**
+       * ---
+       *
+       * [POST] 手动执行定时任务
+       *
+       * **path:** /api/monitor/job/run
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      run<
+        Config extends Alova2MethodConfig<null> & {
+          data: RunMonitorJobReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.run', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除定时任务
+       *
+       * **path:** /api/monitor/job/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJob.remove', Config>;
+    };
+    MonitorJobLog: {
+      /**
+       * ---
+       *
+       * [POST] 分页查询调度日志
+       *
+       * **path:** /api/monitor/job-log/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 任务名称
+       *   jobName?: string
+       *   // 任务处理器
+       *   jobKey?: string
+       *   // 执行方式
+       *   triggerType?: 'auto' | 'manual'
+       *   // 执行状态
+       *   status?: 'success' | 'fail'
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 主键
+       *     id: string
+       *     // 任务ID
+       *     jobId: string
+       *     // 任务名称
+       *     jobName: string
+       *     // 任务处理器
+       *     jobKey: string
+       *     // 执行方式
+       *     triggerType: 'auto' | 'manual'
+       *     // 执行状态
+       *     status: 'success' | 'fail'
+       *     // 执行结果
+       *     message: string | null
+       *     // 失败信息
+       *     errorMsg: string | null
+       *     // 触发人
+       *     triggerBy: string | null
+       *     // 开始时间
+       *     startedAt: string
+       *     // 结束时间
+       *     endedAt: string | null
+       *     // 耗时（毫秒）
+       *     costTime: number
+       *   }>
+       * }
+       * ```
+       */
+      findPage<
+        Config extends Alova2MethodConfig<FindMonitorJobLogPageResDto> & {
+          data: FindMonitorJobLogPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindMonitorJobLogPageResDto, 'MonitorJobLog.findPage', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 删除调度日志
+       *
+       * **path:** /api/monitor/job-log/remove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 主键数组
+       *   // [items] start
+       *   // [items] end
+       *   ids: string[]
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remove<
+        Config extends Alova2MethodConfig<null> & {
+          data: RemoveReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'MonitorJobLog.remove', Config>;
+      /**
+       * ---
+       *
+       * [DELETE] 清空调度日志
+       *
+       * **path:** /api/monitor/job-log/clear
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      clear<Config extends Alova2MethodConfig<null>>(
+        config?: Config
+      ): Alova2Method<null, 'MonitorJobLog.clear', Config>;
+    };
     Storage: {
       /**
        * ---
@@ -5397,7 +8180,7 @@ declare global {
        *   // 业务类型，默认 avatars
        *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
        *   // 是否压缩图片（仅 JPEG / PNG / WebP）
-       *   compress?: 'true' | 'false'
+       *   compress?: boolean
        * }
        * ```
        *
@@ -5440,7 +8223,7 @@ declare global {
             /**
              * 是否压缩图片（仅 JPEG / PNG / WebP）
              */
-            compress?: 'true' | 'false';
+            compress?: boolean;
           };
           data: {
             file?: Blob;
@@ -5466,9 +8249,9 @@ declare global {
        *   // 文件总大小（字节）
        *   size: number
        *   // 文件类型（MIME）
-       *   contentType?: string | null
+       *   contentType?: string
        *   // 文件内容 SHA-256，用于秒传
-       *   hash?: string | null
+       *   hash?: string
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -5501,7 +8284,7 @@ declare global {
        *   // 预签名上传地址
        *   url?: string | null
        *   // 上传时必须携带的请求头
-       *   headers?: object | null
+       *   headers?: Record<string, string> | null
        *   // 地址有效期（秒）
        *   expiresIn?: number | null
        * }
@@ -5616,9 +8399,9 @@ declare global {
        *   // 分片大小（字节）
        *   chunkSize: number
        *   // 文件类型（MIME），用于确定对象元数据与扩展名
-       *   contentType?: string | null
+       *   contentType?: string
        *   // 文件内容 SHA-256，用于秒传
-       *   hash?: string | null
+       *   hash?: string
        *   // 可见性，公开文件直连访问，私密文件需换取签名地址
        *   visibility?: 'public' | 'private'
        *   // 业务类型，作为对象键的二级前缀
@@ -5821,15 +8604,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 文件名
-       *   originalName?: string | null
+       *   originalName?: string
        *   // 业务类型
-       *   biz?: ('avatars' | 'images' | 'documents' | 'attachments') | null
+       *   biz?: 'avatars' | 'images' | 'documents' | 'attachments'
        *   // 可见性
-       *   visibility?: ('public' | 'private') | null
+       *   visibility?: 'public' | 'private'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -5851,11 +8634,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 存储路径
@@ -5873,7 +8656,7 @@ declare global {
        *     // 上传者 ID
        *     ownerId: string
        *     // 文件内容 SHA-256，用于秒传
-       *     hash?: string | null
+       *     hash: string | null
        *     // 上传者
        *     ownerName?: string | null
        *     // 预览 / 缩略图地址，公开文件直连，私密文件为临时签名地址
@@ -6007,7 +8790,7 @@ declare global {
        * ```ts
        * type QueryParameters = {
        *   // 是否强制下载
-       *   download?: 'true' | 'false'
+       *   download?: boolean
        * }
        * ```
        *
@@ -6035,7 +8818,7 @@ declare global {
             /**
              * 是否强制下载
              */
-            download?: 'true' | 'false';
+            download?: boolean;
           };
         }
       >(
@@ -6062,11 +8845,11 @@ declare global {
        *   // 参数键值
        *   configValue: string
        *   // 是否内置参数
-       *   isBuiltin?: ('0' | '1') | null
+       *   isBuiltin?: '0' | '1'
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -6109,11 +8892,11 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 配置键值
@@ -6129,7 +8912,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }
        * ```
        */
@@ -6162,17 +8945,17 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 参数名称
-       *   configName?: string | null
+       *   configName?: string
        *   // 参数标识
-       *   configKey?: string | null
+       *   configKey?: string
        *   // 是否内置参数
-       *   isBuiltin?: ('0' | '1') | null
+       *   isBuiltin?: '0' | '1'
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -6194,11 +8977,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 配置键值
@@ -6214,7 +8997,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        * }
        * ```
@@ -6278,11 +9061,11 @@ declare global {
        *   // 参数键值
        *   configValue: string
        *   // 是否内置参数
-       *   isBuiltin?: ('0' | '1') | null
+       *   isBuiltin?: '0' | '1'
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -6319,17 +9102,17 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 参数名称
-       *   configName?: string | null
+       *   configName?: string
        *   // 参数标识
-       *   configKey?: string | null
+       *   configKey?: string
        *   // 是否内置参数
-       *   isBuiltin?: ('0' | '1') | null
+       *   isBuiltin?: '0' | '1'
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -6414,15 +9197,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 父部门ID
-       *   parentId?: string | null
+       *   parentId?: string
        *   // 部门名称
        *   deptName: string
        *   // 部门标识
        *   deptKey: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -6453,11 +9236,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 部门名称
-       *   deptName?: string | null
+       *   deptName?: string
        *   // 部门标识
-       *   deptKey?: string | null
+       *   deptKey?: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        * }
        * ```
        *
@@ -6469,15 +9252,15 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 父部门ID
-       *   parentId?: string | null
+       *   parentId: string | null
        *   // 部门键值
        *   deptKey: string
        *   // 部门名称
@@ -6487,7 +9270,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }>
        * ```
        */
@@ -6544,15 +9327,15 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 父部门ID
-       *   parentId?: string | null
+       *   parentId?: string
        *   // 部门名称
        *   deptName: string
        *   // 部门标识
        *   deptKey: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -6585,11 +9368,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 部门名称
-       *   deptName?: string | null
+       *   deptName?: string
        *   // 部门标识
-       *   deptKey?: string | null
+       *   deptKey?: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        * }
        * ```
        *
@@ -6678,9 +9461,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -6723,11 +9506,11 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 字典标签
@@ -6741,7 +9524,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }>
        * ```
        */
@@ -6774,15 +9557,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 字典名称
-       *   dictName?: string | null
+       *   dictName?: string
        *   // 字典类型
-       *   dictType?: string | null
+       *   dictType?: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -6804,11 +9587,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 字典名称
@@ -6820,7 +9603,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        * }
        * ```
@@ -6882,9 +9665,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -6921,15 +9704,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 字典名称
-       *   dictName?: string | null
+       *   dictName?: string
        *   // 字典类型
-       *   dictType?: string | null
+       *   dictType?: string
        *   // 可用状态
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -7020,9 +9803,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -7055,9 +9838,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 字典标签
-       *   dictLabel?: string | null
+       *   dictLabel?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        * }
        * ```
        *
@@ -7069,11 +9852,11 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 字典标签
@@ -7087,7 +9870,7 @@ declare global {
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }>
        * ```
        */
@@ -7150,9 +9933,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -7187,9 +9970,9 @@ declare global {
        *   // 字典类型
        *   dictType: string
        *   // 字典标签
-       *   dictLabel?: string | null
+       *   dictLabel?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        * }
        * ```
        *
@@ -7320,15 +10103,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 收件人
-       *   toAddress?: string | null
+       *   toAddress?: string
        *   // 邮件类型
-       *   mailType?: ('resetPassword' | 'userCreated' | 'verifyEmail' | 'test') | null
+       *   mailType?: object
        *   // 发送状态
-       *   status?: ('queued' | 'sending' | 'sent' | 'failed') | null
+       *   status?: object
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -7350,41 +10133,41 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 邮件类型
-       *     mailType: 'resetPassword' | 'userCreated' | 'verifyEmail' | 'test'
+       *     mailType: object
        *     // 收件人
        *     toAddress: string
        *     // 抄送人
-       *     ccAddress?: string | null
+       *     ccAddress: string | null
        *     // 密送人
-       *     bccAddress?: string | null
+       *     bccAddress: string | null
        *     // 邮件主题
-       *     subject?: string | null
+       *     subject: string | null
        *     // 模板名
        *     template: string
        *     // 发送状态
-       *     status: 'queued' | 'sending' | 'sent' | 'failed'
+       *     status: object
        *     // 尝试次数
        *     attempts: number
        *     // Message-ID
-       *     messageId?: string | null
+       *     messageId: string | null
        *     // 服务商消息 ID
-       *     providerMessageId?: string | null
+       *     providerMessageId: string | null
        *     // 失败原因
-       *     errorMsg?: string | null
+       *     errorMsg: string | null
        *     // 业务类型
-       *     bizType?: string | null
+       *     bizType: string | null
        *     // 业务主键
-       *     bizId?: string | null
+       *     bizId: string | null
        *     // 发送时间
-       *     sentAt?: string | null
+       *     sentAt: string | null
        *   }>
        * }
        * ```
@@ -7476,7 +10259,7 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 父菜单ID
-       *   parentId?: string | null
+       *   parentId?: string
        *   // 菜单标识
        *   menuKey: string
        *   // 菜单名称
@@ -7486,23 +10269,23 @@ declare global {
        *   // 菜单排序
        *   orderNum: number
        *   // 路由地址
-       *   path?: string | null
+       *   path?: string
        *   // 组件
-       *   component?: string | null
+       *   component?: string
        *   // 重定向
-       *   redirect?: string | null
+       *   redirect?: string
        *   // 图标
-       *   icon?: string | null
+       *   icon?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 是否外链
-       *   isFrame?: ('0' | '1') | null
+       *   isFrame?: '0' | '1'
        *   // 是否缓存
-       *   isCache?: ('0' | '1') | null
+       *   isCache?: '0' | '1'
        *   // 是否显示
-       *   isVisible?: ('0' | '1') | null
+       *   isVisible?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -7533,11 +10316,11 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 菜单名称
-       *   menuName?: string | null
+       *   menuName?: string
        *   // 菜单标识
-       *   menuKey?: string | null
+       *   menuKey?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        * }
        * ```
        *
@@ -7549,15 +10332,15 @@ declare global {
        *   // 主键
        *   id: string
        *   // 创建人
-       *   createBy?: string | null
+       *   createBy: string | null
        *   // 创建时间
        *   createdAt: string
        *   // 更新人
-       *   updateBy?: string | null
+       *   updateBy: string | null
        *   // 更新时间
        *   updatedAt: string
        *   // 父菜单ID
-       *   parentId?: string | null
+       *   parentId: string | null
        *   // 菜单名称
        *   menuName: string
        *   // 菜单键值
@@ -7567,25 +10350,25 @@ declare global {
        *   // 排序
        *   orderNum: number
        *   // 路径
-       *   path?: string | null
+       *   path: string | null
        *   // 组件
-       *   component?: string | null
+       *   component: string | null
        *   // 重定向
-       *   redirect?: string | null
+       *   redirect: string | null
        *   // 图标
-       *   icon?: string | null
+       *   icon: string | null
        *   // 是否可用
        *   isAvailable: '0' | '1'
        *   // 是否删除
        *   isDelete: '0' | '1'
        *   // 是否缓存
-       *   isCache?: ('0' | '1') | null
+       *   isCache: ('0' | '1') | null
        *   // 是否内嵌
-       *   isFrame?: ('0' | '1') | null
+       *   isFrame: ('0' | '1') | null
        *   // 是否显示
-       *   isVisible?: ('0' | '1') | null
+       *   isVisible: ('0' | '1') | null
        *   // 备注
-       *   remark?: string | null
+       *   remark: string | null
        * }>
        * ```
        */
@@ -7642,7 +10425,7 @@ declare global {
        * ```ts
        * type RequestBody = {
        *   // 父菜单ID
-       *   parentId?: string | null
+       *   parentId?: string
        *   // 菜单标识
        *   menuKey: string
        *   // 菜单名称
@@ -7652,23 +10435,23 @@ declare global {
        *   // 菜单排序
        *   orderNum: number
        *   // 路由地址
-       *   path?: string | null
+       *   path?: string
        *   // 组件
-       *   component?: string | null
+       *   component?: string
        *   // 重定向
-       *   redirect?: string | null
+       *   redirect?: string
        *   // 图标
-       *   icon?: string | null
+       *   icon?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 是否外链
-       *   isFrame?: ('0' | '1') | null
+       *   isFrame?: '0' | '1'
        *   // 是否缓存
-       *   isCache?: ('0' | '1') | null
+       *   isCache?: '0' | '1'
        *   // 是否显示
-       *   isVisible?: ('0' | '1') | null
+       *   isVisible?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -7705,13 +10488,13 @@ declare global {
        *   // 公告标题
        *   noticeTitle: string
        *   // 公告类型
-       *   noticeType: '1' | '2'
+       *   noticeType: object
        *   // 公告内容
        *   noticeContent: string
        *   // 状态
-       *   status?: ('0' | '1') | null
+       *   status?: object
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -7746,15 +10529,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 公告标题
-       *   noticeTitle?: string | null
+       *   noticeTitle?: string
        *   // 公告类型
-       *   noticeType?: ('1' | '2') | null
+       *   noticeType?: object
        *   // 状态
-       *   status?: ('0' | '1') | null
+       *   status?: object
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -7776,25 +10559,25 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 公告标题
        *     noticeTitle: string
        *     // 公告类型
-       *     noticeType: '1' | '2'
+       *     noticeType: object
        *     // 公告内容
        *     noticeContent: string
        *     // 状态
-       *     status: '0' | '1'
+       *     status: object
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        * }
        * ```
@@ -7854,13 +10637,13 @@ declare global {
        *   // 公告标题
        *   noticeTitle: string
        *   // 公告类型
-       *   noticeType: '1' | '2'
+       *   noticeType: object
        *   // 公告内容
        *   noticeContent: string
        *   // 状态
-       *   status?: ('0' | '1') | null
+       *   status?: object
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -7899,9 +10682,9 @@ declare global {
        *   // 岗位标识
        *   postKey: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -7936,15 +10719,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 岗位标识
-       *   postKey?: string | null
+       *   postKey?: string
        *   // 岗位名称
-       *   postName?: string | null
+       *   postName?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -7966,11 +10749,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 岗位键值
@@ -7978,11 +10761,11 @@ declare global {
        *     // 岗位名称
        *     postName: string
        *     // 是否可用
-       *     isAvailable: '0' | '1'
+       *     isAvailable: object
        *     // 是否删除
-       *     isDelete: '0' | '1'
+       *     isDelete: object
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *   }>
        * }
        * ```
@@ -8044,9 +10827,9 @@ declare global {
        *   // 岗位标识
        *   postKey: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -8083,15 +10866,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 岗位标识
-       *   postKey?: string | null
+       *   postKey?: string
        *   // 岗位名称
-       *   postName?: string | null
+       *   postName?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -8217,9 +11000,9 @@ declare global {
        *   // 岗位ID
        *   id: string
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        * }
        * ```
        *
@@ -8241,11 +11024,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -8253,15 +11036,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -8269,7 +11052,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 岗位列表
        *     // [items] start
        *     // [items] end
@@ -8277,11 +11060,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 岗位键值
@@ -8289,11 +11072,11 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: '0' | '1'
+       *       isAvailable: object
        *       // 是否删除
-       *       isDelete: '0' | '1'
+       *       isDelete: object
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -8325,9 +11108,9 @@ declare global {
        *   // 岗位ID
        *   id: string
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        * }
        * ```
        *
@@ -8349,11 +11132,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -8361,15 +11144,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -8377,7 +11160,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 岗位列表
        *     // [items] start
        *     // [items] end
@@ -8385,11 +11168,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 岗位键值
@@ -8397,11 +11180,11 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: '0' | '1'
+       *       isAvailable: object
        *       // 是否删除
-       *       isDelete: '0' | '1'
+       *       isDelete: object
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -8468,15 +11251,15 @@ declare global {
        *   // 角色标识
        *   roleKey: string
        *   // 数据范围
-       *   dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null
+       *   dataScope?: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *   // 自定义数据范围部门ID列表
        *   // [items] start
        *   // [items] end
        *   deptIds?: string[]
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        * }
        * ```
        *
@@ -8511,15 +11294,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 角色名称
-       *   roleName?: string | null
+       *   roleName?: string
        *   // 角色标识
-       *   roleKey?: string | null
+       *   roleKey?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -8541,11 +11324,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 角色键值
@@ -8559,7 +11342,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 自定义数据范围部门列表
        *     // [items] start
        *     // [items] end
@@ -8567,15 +11350,15 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 父部门ID
-       *       parentId?: string | null
+       *       parentId: string | null
        *       // 部门键值
        *       deptKey: string
        *       // 部门名称
@@ -8585,7 +11368,7 @@ declare global {
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -8648,15 +11431,15 @@ declare global {
        *   // 角色标识
        *   roleKey: string
        *   // 数据范围
-       *   dataScope?: ('all' | 'custom' | 'dept' | 'deptAndChild' | 'self') | null
+       *   dataScope?: 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self'
        *   // 自定义数据范围部门ID列表
        *   // [items] start
        *   // [items] end
        *   deptIds?: string[]
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // ID
        *   id: string
        * }
@@ -8693,15 +11476,15 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 角色名称
-       *   roleName?: string | null
+       *   roleName?: string
        *   // 角色标识
-       *   roleKey?: string | null
+       *   roleKey?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 开始时间
-       *   beginTime?: string | null
+       *   beginTime?: string
        *   // 结束时间
-       *   endTime?: string | null
+       *   endTime?: string
        * }
        * ```
        *
@@ -8827,9 +11610,9 @@ declare global {
        *   // 角色ID
        *   id: string
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        * }
        * ```
        *
@@ -8851,11 +11634,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -8863,15 +11646,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -8879,7 +11662,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 角色列表
        *     // [items] start
        *     // [items] end
@@ -8887,11 +11670,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 角色键值
@@ -8905,7 +11688,7 @@ declare global {
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -8937,9 +11720,9 @@ declare global {
        *   // 角色ID
        *   id: string
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        * }
        * ```
        *
@@ -8961,11 +11744,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -8973,15 +11756,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -8989,7 +11772,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 角色列表
        *     // [items] start
        *     // [items] end
@@ -8997,11 +11780,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 角色键值
@@ -9015,7 +11798,7 @@ declare global {
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -9149,18 +11932,16 @@ declare global {
        *   userName: string
        *   // 昵称
        *   nickName: string
-       *   // 密码
-       *   password: string
        *   // 性别
-       *   sex?: string | null
+       *   sex?: string
        *   // 手机号码
-       *   phone?: string | null
+       *   phone?: string
        *   // 邮箱
-       *   email?: string | null
+       *   email?: string
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 角色ID列表
        *   // [items] start
        *   // [items] end
@@ -9173,6 +11954,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   postIds?: string[]
+       *   // 密码
+       *   password: string
        * }
        * ```
        *
@@ -9207,17 +11990,17 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        *   // 手机号码
-       *   phone?: string | null
+       *   phone?: string
        *   // 邮箱
-       *   email?: string | null
+       *   email?: string
        *   // 性别
-       *   sex?: string | null
+       *   sex?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 部门ID
        *   deptId?: string
        * }
@@ -9241,11 +12024,11 @@ declare global {
        *     // 主键
        *     id: string
        *     // 创建人
-       *     createBy?: string | null
+       *     createBy: string | null
        *     // 创建时间
        *     createdAt: string
        *     // 更新人
-       *     updateBy?: string | null
+       *     updateBy: string | null
        *     // 更新时间
        *     updatedAt: string
        *     // 账号
@@ -9253,15 +12036,15 @@ declare global {
        *     // 昵称
        *     nickName: string
        *     // 密码更新时间
-       *     passwordUpdatedAt?: string | null
+       *     passwordUpdatedAt: string | null
        *     // 邮箱
-       *     email?: string | null
+       *     email: string | null
        *     // 手机号码
-       *     phone?: string | null
+       *     phone: string | null
        *     // 性别
-       *     sex?: string | null
+       *     sex: string | null
        *     // 头像
-       *     avatar?: string | null
+       *     avatar: string | null
        *     // 是否可用
        *     isAvailable: '0' | '1'
        *     // 邮箱是否已验证
@@ -9269,7 +12052,7 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *     // 备注
-       *     remark?: string | null
+       *     remark: string | null
        *     // 角色列表
        *     // [items] start
        *     // [items] end
@@ -9277,11 +12060,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 角色键值
@@ -9295,7 +12078,7 @@ declare global {
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *     // 部门列表
        *     // [items] start
@@ -9304,15 +12087,15 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 父部门ID
-       *       parentId?: string | null
+       *       parentId: string | null
        *       // 部门键值
        *       deptKey: string
        *       // 部门名称
@@ -9322,7 +12105,7 @@ declare global {
        *       // 是否删除
        *       isDelete: '0' | '1'
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *     // 岗位列表
        *     // [items] start
@@ -9331,11 +12114,11 @@ declare global {
        *       // 主键
        *       id: string
        *       // 创建人
-       *       createBy?: string | null
+       *       createBy: string | null
        *       // 创建时间
        *       createdAt: string
        *       // 更新人
-       *       updateBy?: string | null
+       *       updateBy: string | null
        *       // 更新时间
        *       updatedAt: string
        *       // 岗位键值
@@ -9343,11 +12126,11 @@ declare global {
        *       // 岗位名称
        *       postName: string
        *       // 是否可用
-       *       isAvailable: '0' | '1'
+       *       isAvailable: object
        *       // 是否删除
-       *       isDelete: '0' | '1'
+       *       isDelete: object
        *       // 备注
-       *       remark?: string | null
+       *       remark: string | null
        *     }>
        *   }>
        * }
@@ -9410,15 +12193,15 @@ declare global {
        *   // 昵称
        *   nickName: string
        *   // 性别
-       *   sex?: string | null
+       *   sex?: string
        *   // 手机号码
-       *   phone?: string | null
+       *   phone?: string
        *   // 邮箱
-       *   email?: string | null
+       *   email?: string
        *   // 备注
-       *   remark?: string | null
+       *   remark?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 角色ID列表
        *   // [items] start
        *   // [items] end
@@ -9533,17 +12316,17 @@ declare global {
        *   // 页长
        *   pageSize: number
        *   // 用户名
-       *   userName?: string | null
+       *   userName?: string
        *   // 昵称
-       *   nickName?: string | null
+       *   nickName?: string
        *   // 手机号码
-       *   phone?: string | null
+       *   phone?: string
        *   // 邮箱
-       *   email?: string | null
+       *   email?: string
        *   // 性别
-       *   sex?: string | null
+       *   sex?: string
        *   // 是否可用
-       *   isAvailable?: ('0' | '1') | null
+       *   isAvailable?: '0' | '1'
        *   // 部门ID
        *   deptId?: string
        * }

@@ -5,13 +5,25 @@
 
 ## 结论摘要
 
-模板已经覆盖后台管理系统的核心闭环：登录鉴权、用户 / 角色 / 菜单 / 部门 / 岗位、字典 / 参数、通知公告、邮件、文件存储、导入导出、日志审计、缓存与服务监控、定时任务、OpenAPI 文档与 OpenObserve 可观测性。
+模板已经覆盖后台管理系统的核心闭环：登录鉴权、用户 / 角色 / 菜单 / 部门 / 岗位、字典 / 参数、通知公告、邮件、文件存储、导入导出、日志审计、缓存与服务监控、定时任务、审批（工作流编排）、OpenAPI 文档与 OpenObserve 可观测性。
 
 剩余缺口按优先级分为三档：
 
-- **P0（上生产前必须补齐）**：自动化测试、提交守卫
+- **P0（上生产前必须补齐）**：业务模块自动化测试、提交守卫
 - **P1（能力补强）**：短信通道、数据备份与恢复
-- **P2（按需扩展）**：代码生成器、文件在线预览、MFA / SSO、第三方消息渠道、WebSocket、多租户、i18n、工作流、K8s 清单、第三方错误上报
+- **P2（按需扩展）**：代码生成器、MFA / SSO、第三方消息渠道、WebSocket、多租户、i18n、K8s 清单、第三方错误上报
+
+## 已补齐：审批管理（P0）
+
+审批已从缺口移出，P0 闭环落地并通过全链路验收，后续只余 P1 增强：
+
+- 数据与接口：`db/entities/sys-approval-*.entity.ts`、`server/apis/approval/`（模板 / 实例 / 任务三组接口，17 个路由）
+- 编排：`server/apis/approval/approval.workflow.ts`（`@nestjs/workflows`），执行器 `server/modules/workflow/mikro-orm.executor.ts` + 契约测试 `mikro-orm.executor.spec.ts`
+- 前端：`web/views/biz/approval/`（我的申请 / 待我审批 / 我审批的 / 审批模板）
+- 验收：发起 → 或签通过 → `APPROVED`/`completed`；驳回必填意见 → `REJECTED`；撤回 → `CANCELED`/`cancelled`；并发双击 409；重启恢复；事务联动（发起或同意的注入失败均不落库、无信号残留）；30s 提醒不推进节点；非参与人 403、停用模板不可发起
+- P1 已补：会签（`ALL`，全部同意才推进）、转交（任务原地改派，记录 `TRANSFER` 日志与 `fromTaskId`）、转交候选人接口、待办 SSE 推送与顶栏角标（`GET /api/approval/stream` + Redis Pub/Sub）、抄送（模板配置抄送人，发起展开到 `sys_approval_cc`，打开详情即已读）、邮件通知（待办 / 结果 / 超时提醒三个模板）、失败实例一键 retry（`WorkflowEvents` 同步 `workflow_status`）、就绪检查 `workflow` 指示器
+- 表单：模板表单改用 `@form-create/designer` 设计器产出规则存入 `form_schema`，发起时 `<form-create>` 按规则渲染；服务端 `validateFormData()` 按类型 / 校验规则兜底复核；上传控件接私有附件直传，表单值存文件记录
+- P1 已全部补齐，剩余为 P2：条件分支、自选审批人、加签、驳回后重新提交、审批效率统计等，见 [审批管理开发方案](approval-plan.md) §8.3
 
 ## 现状校正：定时任务已实现
 
@@ -69,7 +81,7 @@
 
 | 缺口 | 现状与依据 | 建议 |
 | --- | --- | --- |
-| 自动化测试 | 全仓无 `*.spec.ts` / `*.test.ts`，无 vitest / jest 配置，`package.json` 无 `test` 脚本 | 引入 Vitest；优先覆盖鉴权、数据权限、导入任务、存储签名等关键链路 |
+| 自动化测试 | 有 `pnpm test`（`node --test` + jiti）与工作流执行器契约测试（7 例），其余业务模块无单测 | 沿用现有 `node --test` 约定补齐；优先覆盖鉴权、数据权限、导入任务、存储签名等关键链路 |
 | 提交守卫 | 无 `.husky`、lint-staged、commitlint | 提交前 lint-staged，commit-msg 校验 emoji 提交规范 |
 
 ### P1：能力补强
@@ -89,7 +101,7 @@
 | 实时通信 | 无 `@nestjs/websockets` / Gateway，通知公告仅 SSE 推变更信号 | 需要双向通信时再引入 WebSocket |
 | 多租户 | 无 tenant 相关代码与数据隔离 | 涉及实体、数据权限、缓存键的全局改造，需单独立项 |
 | 国际化 | 无 vue-i18n / 服务端多语言 | 有出海需求时再引入 |
-| 工作流 | 无流程引擎与审批模块 | 是否需要取决于模板定位 |
+| 审批增强 | P1 已全部补齐（或签、会签、转交、抄送、SSE 待办、邮件通知、失败 retry、健康检查）；P2 待做条件分支、自选审批人、加签、驳回重提与效率统计 | 按 [审批管理开发方案](approval-plan.md) §8.3 排期 |
 | 部署清单 | 仅有 `Dockerfile` 与仅含基础设施的 `docker-compose.yml` | 需要 Kubernetes 时补充 Deployment / Service / Ingress / Helm |
 | 错误上报 | 仅写自建 OpenObserve，无 Sentry 等第三方通道与告警 | 按运维体系选择接入 |
 
@@ -102,6 +114,8 @@
 ## 证据索引
 
 - CI：`.github/workflows/ci.yml`
+- 审批实现：`server/apis/approval/`、`server/modules/workflow/`、`web/views/biz/approval/`
+- 审批方案与验收口径：`docs/approval-plan.md`（P1 / P2 见 §8.2、§8.3）
 - 健康检查：`server/apis/health/`
 - 配置变更监听：`nestjs-modules/nacos/nacos.config.service.ts`、`server/config/config-reloader.ts`
 - 文件预览：`web/components/FilePreview/`、`web/views/biz/system/storage/index.vue`

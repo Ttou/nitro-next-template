@@ -17,6 +17,7 @@ import ElementPlus from 'element-plus'
 import PlusProComponents from 'plus-pro-components'
 import { createApp } from 'vue'
 
+import formCreate from '@form-create/element-ui'
 import App from './App.vue'
 import { setupDirectives } from './directives'
 import { useIcons } from './hooks/useIcons'
@@ -35,6 +36,8 @@ const app = createApp(App)
 
 app.use(ElementPlus)
 app.use(PlusProComponents)
+// 审批表单由设计器产出 form-create 规则，运行时统一用 form-create 渲染
+app.use(formCreate)
 
 app.use(store)
 app.use(router)

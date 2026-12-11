@@ -2,7 +2,7 @@ import type { SysRoleEntity } from '~db/entities/sys-role.entity'
 import type { IDataScopeEnum, IYesOrNoEnum } from '~shared/enums'
 import type { EntityDtoInstance } from './entity-constraint'
 import { ApiProperty } from '@nestjs/swagger'
-import { YesOrNoEnumMap } from '~shared/enums'
+import { DataScopeEnumValues, YesOrNoEnumMap } from '~shared/enums'
 import { BaseEntityDto } from './base.dto'
 
 /**
@@ -15,7 +15,7 @@ export class SysRoleEntityExcludeRelationDto extends BaseEntityDto implements En
   @ApiProperty({ description: '角色名称' })
   roleName!: string
 
-  @ApiProperty({ description: '数据范围' })
+  @ApiProperty({ description: '数据范围', enum: DataScopeEnumValues })
   dataScope!: IDataScopeEnum
 
   @ApiProperty({ description: '是否可用', enum: YesOrNoEnumMap })

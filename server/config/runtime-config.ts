@@ -62,6 +62,11 @@ export interface IRuntimeMikroOrmConfig {
   password?: string
   dbName: string
   debug: boolean
+  /** 连接池上下限：工作流的轮询与事务会和业务查询共用这个池 */
+  pool: {
+    min: number
+    max: number
+  }
 }
 
 /** 运行时孤儿文件清理配置 */
@@ -87,6 +92,16 @@ export interface IRuntimeLogRetentionConfig {
   retentionDays: number
 }
 
+/** 工作流编排配置（审批等长期流程由 `@nestjs/workflows` 的 worker 驱动） */
+export interface IRuntimeWorkflowConfig {
+  /** 是否在本进程内运行 worker */
+  workerEnabled: boolean
+  /** 单进程并发执行的实例数 */
+  concurrency: number
+  /** 轮询间隔，如 `1s` */
+  pollInterval: string
+}
+
 /** 配置中心托管的应用运行时配置 */
 export interface IRuntimeConfig {
   'appName': string
@@ -99,6 +114,7 @@ export interface IRuntimeConfig {
   'storage-cleanup': IRuntimeStorageCleanupConfig
   'rate-limit': IRuntimeRateLimitConfig
   'log-retention': IRuntimeLogRetentionConfig
+  'workflow': IRuntimeWorkflowConfig
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -116,6 +132,7 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
   const cleanup = value['storage-cleanup']
   const rateLimit = value['rate-limit']
   const logRetention = value['log-retention']
+  const workflow = value.workflow
 
   if (!isNonEmptyString(value.appName)) {
     missing.push('appName')
@@ -141,6 +158,15 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
   }
   if (typeof db?.debug !== 'boolean') {
     missing.push('mikro-orm.debug')
+  }
+  if (!Number.isInteger(db?.pool?.min) || (db?.pool?.min ?? -1) < 0) {
+    missing.push('mikro-orm.pool.min')
+  }
+  if (!Number.isInteger(db?.pool?.max) || (db?.pool?.max ?? 0) <= 0) {
+    missing.push('mikro-orm.pool.max')
+  }
+  else if (Number.isInteger(db?.pool?.min) && (db?.pool?.max ?? 0) < (db?.pool?.min ?? 0)) {
+    missing.push('mikro-orm.pool.max（不能小于 min）')
   }
 
   for (const key of [
@@ -213,6 +239,16 @@ export function assertRuntimeConfig(raw: Record<string, unknown>): IRuntimeConfi
     || (logRetention?.retentionDays ?? 0) <= 0
   ) {
     missing.push('log-retention.retentionDays')
+  }
+
+  if (typeof workflow?.workerEnabled !== 'boolean') {
+    missing.push('workflow.workerEnabled')
+  }
+  if (!Number.isInteger(workflow?.concurrency) || (workflow?.concurrency ?? 0) <= 0) {
+    missing.push('workflow.concurrency')
+  }
+  if (!isNonEmptyString(workflow?.pollInterval)) {
+    missing.push('workflow.pollInterval')
   }
 
   if (missing.length > 0) {

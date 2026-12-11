@@ -1,4 +1,7 @@
 export * from './base.dto'
+export * from './sys-approval-cc.dto'
+export * from './sys-approval-instance.dto'
+export * from './sys-approval-template.dto'
 export * from './sys-config.dto'
 export * from './sys-dept.dto'
 export * from './sys-dict-data.dto'

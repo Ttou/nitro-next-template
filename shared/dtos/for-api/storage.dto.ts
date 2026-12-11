@@ -16,13 +16,18 @@ import { IsEnumValues } from '../validators'
 export class StorageUploadQueryDto {
   @ApiPropertyOptional({
     description: '可见性，公开文件直连访问，私密文件需换取签名地址',
+    enum: StorageVisibilityEnumValues,
     default: StorageVisibilityEnum.PRIVATE,
   })
   @IsOptional()
   @IsEnumValues(StorageVisibilityEnumValues, { message: '可见性参数不正确' })
   visibility: IStorageVisibilityEnum = StorageVisibilityEnum.PRIVATE
 
-  @ApiPropertyOptional({ description: '业务类型，作为对象键的二级前缀', default: StorageBizEnum.AVATAR })
+  @ApiPropertyOptional({
+    description: '业务类型，作为对象键的二级前缀',
+    enum: StorageBizEnumValues,
+    default: StorageBizEnum.AVATAR,
+  })
   @IsOptional()
   @IsEnumValues(StorageBizEnumValues, { message: '业务类型不正确' })
   biz: IStorageBizEnum = StorageBizEnum.AVATAR
@@ -44,7 +49,7 @@ export class StorageUploadResDto {
   @ApiProperty({ description: '文件在存储中的路径' })
   key!: string
 
-  @ApiProperty({ description: '可见性' })
+  @ApiProperty({ description: '可见性', enum: StorageVisibilityEnumValues })
   visibility!: IStorageVisibilityEnum
 
   @ApiProperty({ description: '公开文件的直连地址，私密文件为 null', type: String, nullable: true })
@@ -83,13 +88,18 @@ export class StorageDirectInitReqDto {
 
   @ApiPropertyOptional({
     description: '可见性，公开文件直连访问，私密文件需换取签名地址',
+    enum: StorageVisibilityEnumValues,
     default: StorageVisibilityEnum.PRIVATE,
   })
   @IsOptional()
   @IsEnumValues(StorageVisibilityEnumValues, { message: '可见性参数不正确' })
   visibility: IStorageVisibilityEnum = StorageVisibilityEnum.PRIVATE
 
-  @ApiPropertyOptional({ description: '业务类型，作为对象键的二级前缀', default: StorageBizEnum.ATTACHMENT })
+  @ApiPropertyOptional({
+    description: '业务类型，作为对象键的二级前缀',
+    enum: StorageBizEnumValues,
+    default: StorageBizEnum.ATTACHMENT,
+  })
   @IsOptional()
   @IsEnumValues(StorageBizEnumValues, { message: '业务类型不正确' })
   biz: IStorageBizEnum = StorageBizEnum.ATTACHMENT
@@ -112,7 +122,6 @@ export class StorageDirectSessionResDto {
   @ApiPropertyOptional({
     description: '秒传命中的文件',
     type: () => StorageUploadResDto,
-    nullable: true,
   })
   file?: StorageUploadResDto | null
 
@@ -188,12 +197,12 @@ export class FindStorageFilePageReqDto extends PageReqDto {
   @IsString()
   originalName?: string
 
-  @ApiPropertyOptional({ description: '业务类型' })
+  @ApiPropertyOptional({ description: '业务类型', enum: StorageBizEnumValues })
   @IsOptional()
   @IsEnumValues(StorageBizEnumValues, { message: '业务类型不正确' })
   biz?: IStorageBizEnum
 
-  @ApiPropertyOptional({ description: '可见性' })
+  @ApiPropertyOptional({ description: '可见性', enum: StorageVisibilityEnumValues })
   @IsOptional()
   @IsEnumValues(StorageVisibilityEnumValues, { message: '可见性参数不正确' })
   visibility?: IStorageVisibilityEnum
@@ -289,13 +298,18 @@ export class StorageChunkInitReqDto {
 
   @ApiPropertyOptional({
     description: '可见性，公开文件直连访问，私密文件需换取签名地址',
+    enum: StorageVisibilityEnumValues,
     default: StorageVisibilityEnum.PRIVATE,
   })
   @IsOptional()
   @IsEnumValues(StorageVisibilityEnumValues, { message: '可见性参数不正确' })
   visibility: IStorageVisibilityEnum = StorageVisibilityEnum.PRIVATE
 
-  @ApiPropertyOptional({ description: '业务类型，作为对象键的二级前缀', default: StorageBizEnum.ATTACHMENT })
+  @ApiPropertyOptional({
+    description: '业务类型，作为对象键的二级前缀',
+    enum: StorageBizEnumValues,
+    default: StorageBizEnum.ATTACHMENT,
+  })
   @IsOptional()
   @IsEnumValues(StorageBizEnumValues, { message: '业务类型不正确' })
   biz: IStorageBizEnum = StorageBizEnum.ATTACHMENT
@@ -329,7 +343,6 @@ export class StorageChunkSessionResDto {
   @ApiPropertyOptional({
     description: '秒传命中的文件',
     type: () => StorageUploadResDto,
-    nullable: true,
   })
   file?: StorageUploadResDto | null
 }

@@ -1,3 +1,6 @@
+export * from './approval-instance.dto'
+export * from './approval-task.dto'
+export * from './approval-template.dto'
 export * from './auth.dto'
 export * from './captcha.dto'
 export * from './current-user.dto'
