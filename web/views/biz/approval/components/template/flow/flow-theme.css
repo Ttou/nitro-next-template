@@ -37,9 +37,16 @@
   color: var(--el-text-color-primary);
 }
 
-.flow-palette__button {
+/* 按钮统一撑满并只由 gap 控制间距，避免 Element Plus 相邻按钮的 margin-left 造成左边缘不齐 */
+.flow-palette__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.flow-palette__actions > .el-button {
   width: 100%;
-  margin: 0 0 8px;
+  margin: 0;
 }
 
 .flow-palette__hint {
@@ -61,6 +68,20 @@
   border-radius: 8px;
 
   background: var(--el-bg-color);
+}
+
+/*
+ * Vue Flow 的默认颜色走 light-dark()，系统处于深色偏好时会取到 #141414，
+ * 与亮色页面冲突；这里统一改回 Element Plus 变量，随主题切换。
+ */
+.flow-canvas .vue-flow {
+  --xy-background-color: var(--el-bg-color);
+  --xy-background-pattern-dots-color: var(--el-border-color);
+  --xy-background-pattern-lines-color: var(--el-border-color-lighter);
+  --xy-background-pattern-cross-color: var(--el-border-color-lighter);
+  --xy-minimap-background-color: var(--el-bg-color-overlay);
+  --xy-minimap-mask-background-color: var(--el-mask-color);
+  --xy-minimap-node-background-color: var(--el-fill-color-dark);
 }
 
 .flow-config {
