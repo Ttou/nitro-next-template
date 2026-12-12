@@ -404,6 +404,7 @@ export class ApprovalInstanceQueryService {
         const nodeTasks = tasks.filter(task => task.nodeOrder === node.nodeOrder)
 
         return {
+          nodeId: node.nodeId ?? null,
           nodeOrder: node.nodeOrder,
           nodeName: node.nodeName,
           multiMode: node.multiMode,
@@ -557,6 +558,7 @@ export class ApprovalInstanceQueryService {
       title: instance.title,
       applicantId: instance.applicantId,
       status: instance.status,
+      currentNodeId: instance.currentNodeId ?? null,
       currentNodeOrder: instance.currentNodeOrder ?? null,
       submittedAt: instance.submittedAt,
       finishedAt: instance.finishedAt ?? null,

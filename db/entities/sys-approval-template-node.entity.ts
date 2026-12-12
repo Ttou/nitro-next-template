@@ -47,7 +47,7 @@ export class SysApprovalTemplateNodeEntity extends BaseEntity {
   })
   multiMode!: Opt<IApprovalMultiModeEnum>
 
-  /** 节点条件：满足才执行该节点，为空表示无条件；值在提交时按表单求值 */
+  /** 历史字段：节点条件已下沉到连线，新数据不再写入，仅保留兼容旧行 */
   @Property({ type: 'json', nullable: true })
   condition?: IApprovalNodeCondition | null
 

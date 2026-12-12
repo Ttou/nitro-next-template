@@ -1,11 +1,10 @@
 import type { IApprovalApproverTypeEnum, IApprovalMultiModeEnum } from '../enums/index.ts'
 import type { IApprovalNodeCondition } from './approval.ts'
-
 /** 流程图结构版本：后续结构升级时递增，服务端按版本校验 */
 export const APPROVAL_FLOW_GRAPH_VERSION = 1
 
-/** 阶段 A 只开放开始 / 审批 / 结束；抄送节点预留给阶段 B */
-export type IApprovalFlowNodeType = 'start' | 'approval' | 'end'
+/** 节点类型：开始 / 审批 / 抄送 / 结束 */
+export type IApprovalFlowNodeType = 'start' | 'approval' | 'cc' | 'end'
 
 /** 画布视口：只用于回显，不参与脏检查 */
 export interface IApprovalFlowViewport {
@@ -14,7 +13,7 @@ export interface IApprovalFlowViewport {
   zoom: number
 }
 
-/** 审批节点配置：与模板节点表的字段一一对应 */
+/** 节点配置：审批节点对应模板节点表字段，抄送节点只保存知会用户 */
 export interface IApprovalFlowNodeData {
   /** 节点名称，审批节点内唯一 */
   name: string
@@ -22,9 +21,7 @@ export interface IApprovalFlowNodeData {
   approverValues?: string[]
   multiMode?: IApprovalMultiModeEnum
   allowTransfer?: boolean
-  /** 阶段 A：节点条件仍挂在节点上；阶段 B 会下沉到边 */
-  condition?: IApprovalNodeCondition | null
-  /** 抄送节点（阶段 B）知会用户 */
+  /** 抄送节点知会用户，只知会不产生待办 */
   ccUserIds?: string[]
 }
 
@@ -40,13 +37,15 @@ export interface IApprovalFlowNode {
   data: IApprovalFlowNodeData
 }
 
-/** 边条件与优先级：阶段 A 不使用，预留给阶段 B */
+/** 出边条件与优先级：同源多条出边时按优先级匹配条件，无条件边为默认边 */
 export interface IApprovalFlowEdgeData {
+  /** 条件边的匹配顺序，越小越先匹配；未设置按 0 处理 */
   priority?: number
+  /** 边条件，为空表示默认边（兜底） */
   condition?: IApprovalNodeCondition | null
 }
 
-/** 流程图边：阶段 A 只表达线性顺序 */
+/** 流程图边：同源多条出边表示分支，条件为空的那条是默认边 */
 export interface IApprovalFlowEdge {
   id: string
   source: string

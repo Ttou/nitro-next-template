@@ -6,6 +6,8 @@
  */
 export interface IApprovalWorkflowState {
   instanceId: string
+  /** 当前节点在流程图中的 ID；旧实例为空，按 `nodeOrder` 顺延 */
+  nodeId?: string | null
   /** 当前等待处理的节点序号 */
   nodeOrder: number
   nodeName: string

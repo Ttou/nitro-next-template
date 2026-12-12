@@ -1,4 +1,4 @@
-import type { IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, Logger } from '@nestjs/common'
 import { WorkflowClient, WorkflowSchedules } from '@nestjs/workflows'
@@ -9,16 +9,16 @@ import {
   SysApprovalLogEntity,
   SysApprovalTaskEntity,
   SysApprovalTemplateEntity,
-  SysApprovalTemplateNodeEntity,
   SysUserEntity,
 } from '~db/entities'
 import {
   ApprovalApproverTypeEnum,
   ApprovalInstanceStatusEnum,
+  ApprovalMultiModeEnum,
   ApprovalTaskStatusEnum,
   YesOrNoEnum,
 } from '~shared/enums'
-import { evaluateApprovalNodeCondition, flattenApprovalRules, getApprovalDefaultFormData, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
+import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath, flattenApprovalRules, getApprovalDefaultFormData, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_PERIODIC_WORKFLOW_NAME, APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -158,17 +158,21 @@ export class ApprovalPeriodicService {
 
     const applicantDeptId = applicant.depts[0]?.id ?? null
 
-    const nodes = await em.find(SysApprovalTemplateNodeEntity, {
-      templateId: template.id,
-    }, {
-      orderBy: {
-        nodeOrder: 'asc',
-      },
-    })
+    const graph = template.flowGraph
 
-    if (nodes.length === 0) {
-      return await this.skipOccurrence(template.templateName, `模板 ${template.templateKey} 没有审批节点`)
+    if (!graph) {
+      return await this.skipOccurrence(template.templateName, `模板 ${template.templateKey} 未配置流程图`)
     }
+
+    const snapshotNodes: IApprovalNodeSnapshot[] = collectApprovalNodes(graph).map((node, index) => ({
+      nodeId: node.id,
+      nodeOrder: index + 1,
+      nodeName: node.data.name.trim(),
+      approverType: node.data.approverType ?? ApprovalApproverTypeEnum.USER,
+      approverValues: node.data.approverValues ?? [],
+      multiMode: node.data.multiMode ?? ApprovalMultiModeEnum.ANY,
+      allowTransfer: node.data.allowTransfer ?? true,
+    }))
 
     const snapshot: IApprovalTemplateSnapshot = {
       templateId: template.id,
@@ -177,15 +181,8 @@ export class ApprovalPeriodicService {
       version: template.version,
       formSchema: template.formSchema,
       ccUserIds: template.ccUserIds ?? [],
-      nodes: nodes.map(node => ({
-        nodeOrder: node.nodeOrder,
-        nodeName: node.nodeName,
-        approverType: node.approverType,
-        approverValues: node.approverValues,
-        multiMode: node.multiMode,
-        allowTransfer: node.allowTransfer === YesOrNoEnum.YES,
-        condition: node.condition ?? null,
-      })),
+      nodes: snapshotNodes,
+      flowGraph: graph,
     }
 
     // 周期发起使用设计器默认值；条件按默认值求值
@@ -201,13 +198,17 @@ export class ApprovalPeriodicService {
       )
     }
 
-    snapshot.nodes = snapshot.nodes.filter(node =>
-      evaluateApprovalNodeCondition(node.condition, formData))
+    // 默认值固定，提交时即可确定执行路径，走不到的分支不进入快照
+    const path = collectApprovalPath(graph, formData)
+    const pathNodeIds = new Set(path.approvalNodes.map(node => node.id))
+    const leadingCcNodes = advanceApprovalFlow(graph, null, formData).ccNodes
+
+    snapshot.nodes = snapshotNodes.filter(node => pathNodeIds.has(node.nodeId))
 
     if (snapshot.nodes.length === 0) {
       return await this.skipOccurrence(
         template.templateName,
-        `模板 ${template.templateKey} 的条件在当前表单值下没有任何节点`,
+        `模板 ${template.templateKey} 在当前表单值下没有任何审批节点`,
       )
     }
 
@@ -268,6 +269,13 @@ export class ApprovalPeriodicService {
     // 周期发起同样应用委托：新任务改派给代理人
     const assignees = await this.delegationService.resolveAssignees(firstApprovers)
     const notifyUserIds = assignees.map(assignee => assignee.approverId)
+    // 模板级抄送人 + 路径上第一个审批节点之前的抄送节点
+    const periodicCcUserIds = [
+      ...new Set([
+        ...snapshot.ccUserIds ?? [],
+        ...leadingCcNodes.flatMap(node => node.data.ccUserIds ?? []),
+      ]),
+    ].filter(userId => userId !== applicant.id)
 
     const id = await em.transactional(async (tx) => {
       const instance = tx.create(SysApprovalInstanceEntity, {
@@ -279,6 +287,7 @@ export class ApprovalPeriodicService {
         applicantDeptId,
         status: ApprovalInstanceStatusEnum.PENDING,
         currentNodeOrder: firstNode.nodeOrder,
+        currentNodeId: firstNode.nodeId ?? null,
         submittedAt: new Date(),
         workflowStatus: APPROVAL_WORKFLOW_STATUS.running,
       })
@@ -290,6 +299,7 @@ export class ApprovalPeriodicService {
       for (const assignee of assignees) {
         tx.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
+          nodeId: firstNode.nodeId ?? null,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
           approverId: assignee.approverId,
@@ -303,20 +313,32 @@ export class ApprovalPeriodicService {
         operatorId: applicant.id,
         action: 'SUBMIT',
         detail: {
+          nodeId: firstNode.nodeId ?? null,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
           periodic: true,
         },
       }))
 
-      for (const ccUserId of new Set(snapshot.ccUserIds ?? [])) {
-        if (ccUserId !== applicant.id) {
-          tx.persist(tx.create(SysApprovalCcEntity, {
-            instanceId: instance.id,
-            userId: ccUserId,
-            isRead: YesOrNoEnum.NO,
-          }))
-        }
+      for (const ccNode of leadingCcNodes) {
+        tx.persist(tx.create(SysApprovalLogEntity, {
+          instanceId: instance.id,
+          operatorId: applicant.id,
+          action: 'CC',
+          detail: {
+            nodeId: ccNode.id,
+            nodeName: ccNode.data.name.trim(),
+            ccUserIds: ccNode.data.ccUserIds ?? [],
+          },
+        }))
+      }
+
+      for (const ccUserId of periodicCcUserIds) {
+        tx.persist(tx.create(SysApprovalCcEntity, {
+          instanceId: instance.id,
+          userId: ccUserId,
+          isRead: YesOrNoEnum.NO,
+        }))
       }
 
       await tx.flush()
@@ -329,13 +351,9 @@ export class ApprovalPeriodicService {
       return instance.id
     })
 
-    const ccUserIds = [
-      ...new Set(snapshot.ccUserIds ?? []),
-    ].filter(userId => userId !== applicant.id)
-
     await this.stream.publishTodoChanged([
       ...notifyUserIds,
-      ...ccUserIds,
+      ...periodicCcUserIds,
     ])
     await this.notifier.notifyTodo(notifyUserIds, {
       instanceId: id,
@@ -343,8 +361,8 @@ export class ApprovalPeriodicService {
       nodeName: firstNode.nodeName,
     })
 
-    if (ccUserIds.length > 0) {
-      await this.notifier.notifyCc(ccUserIds, {
+    if (periodicCcUserIds.length > 0) {
+      await this.notifier.notifyCc(periodicCcUserIds, {
         instanceId: id,
         title,
         nodeName: firstNode.nodeName,

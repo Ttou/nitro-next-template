@@ -1,7 +1,7 @@
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
 import type { SubmitApprovalInstanceReqDto } from '~shared/dtos'
 import type { IApprovalInstanceStatusEnum } from '~shared/enums'
-import type { IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFlowNode, IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalDecisionPayload } from '../approval.signals'
 import type { IApprovalWorkflowState } from '../approval.types'
 import { EntityManager } from '@mikro-orm/mysql'
@@ -15,13 +15,12 @@ import {
   SysApprovalLogEntity,
   SysApprovalTaskEntity,
   SysApprovalTemplateEntity,
-  SysApprovalTemplateNodeEntity,
   SysConfigEntity,
 } from '~db/entities'
 import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/modules/context'
-import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
-import { evaluateApprovalNodeCondition } from '~shared/utils'
+import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalMultiModeEnum, ApprovalTaskStatusEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { advanceApprovalFlow, collectApprovalNodes, collectApprovalPath } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -152,19 +151,43 @@ export class ApprovalInstanceService {
       }
     }
 
-    const nodes = await em.find(SysApprovalTemplateNodeEntity, {
-      templateId: template.id,
-    }, {
-      orderBy: {
-        nodeOrder: 'asc',
-      },
-    })
+    validateApprovalFormData(template.formSchema, dto.formData)
 
-    if (nodes.length === 0) {
-      throw new BadRequestException('审批模板没有配置审批节点')
+    const graph = template.flowGraph
+
+    if (!graph) {
+      throw new BadRequestException('审批模板未配置流程图，请先在流程设计器中保存')
     }
 
-    validateApprovalFormData(template.formSchema, dto.formData)
+    // 快照按图节点生成，节点 ID 是运行态推进的唯一依据
+    const snapshotNodes: IApprovalNodeSnapshot[] = collectApprovalNodes(graph).map((node, index) => ({
+      nodeId: node.id,
+      nodeOrder: index + 1,
+      nodeName: node.data.name.trim(),
+      approverType: node.data.approverType ?? ApprovalApproverTypeEnum.USER,
+      approverValues: node.data.approverValues ?? [],
+      multiMode: node.data.multiMode ?? ApprovalMultiModeEnum.ANY,
+      allowTransfer: node.data.allowTransfer ?? true,
+    }))
+
+    // 条件只依赖冻结的表单值：提交时就能确定整条路径，走不到的分支直接从快照剔除
+    const path = collectApprovalPath(graph, dto.formData)
+    const pathNodeIds = new Set(path.approvalNodes.map(node => node.id))
+    const activeNodes = snapshotNodes.filter(node => pathNodeIds.has(node.nodeId))
+    const skippedNodes = snapshotNodes.filter(node => !pathNodeIds.has(node.nodeId))
+
+    if (activeNodes.length === 0) {
+      throw new BadRequestException('当前表单值没有匹配到需要审批的节点，请检查流程配置')
+    }
+
+    // 第一个审批节点之前的抄送节点在发起时直接写入
+    const initial = advanceApprovalFlow(graph, null, dto.formData)
+    const leadingCcNodes = initial.ccNodes
+    const firstNode = activeNodes.find(node => node.nodeId === initial.approvalNode?.id)
+
+    if (!firstNode) {
+      throw new BadRequestException('当前表单值没有匹配到需要审批的节点，请检查流程配置')
+    }
 
     const snapshot: IApprovalTemplateSnapshot = {
       templateId: template.id,
@@ -173,27 +196,9 @@ export class ApprovalInstanceService {
       version: template.version,
       formSchema: template.formSchema,
       ccUserIds: template.ccUserIds ?? [],
-      nodes: nodes.map(node => ({
-        nodeOrder: node.nodeOrder,
-        nodeName: node.nodeName,
-        approverType: node.approverType,
-        approverValues: node.approverValues,
-        multiMode: node.multiMode,
-        allowTransfer: node.allowTransfer === YesOrNoEnum.YES,
-        condition: node.condition ?? null,
-      })),
+      nodes: activeNodes,
+      flowGraph: graph,
     }
-
-    // 条件只在提交时求值一次：不满足的节点直接剔除，快照里只留本次要走的节点
-    const activeNodes = snapshot.nodes.filter(node =>
-      evaluateApprovalNodeCondition(node.condition, dto.formData))
-    const skippedNodes = snapshot.nodes.filter(node => !activeNodes.includes(node))
-
-    if (activeNodes.length === 0) {
-      throw new BadRequestException('当前表单值不满足任何审批节点的条件，请检查模板配置')
-    }
-
-    snapshot.nodes = activeNodes
 
     // 自选节点由申请人选择审批人，选择结果随快照冻结，后续推进按用户 ID 解析
     await this.fillSelfSelectedApprovers(snapshot.nodes, dto.nodeApprovers)
@@ -201,7 +206,6 @@ export class ApprovalInstanceService {
     // 部门主管节点按发起人部门逐级向上查找负责人，同样冻结进快照
     await this.fillDeptLeaderApprovers(snapshot.nodes, user.deptIds?.[0], user.id)
 
-    const firstNode = snapshot.nodes[0]
     const resolvedApprovers = new Map<number, string[]>()
 
     // 逐个节点解析并拦截自审：发起人不能成为本次审批的审批人
@@ -226,6 +230,13 @@ export class ApprovalInstanceService {
     // 生效中的委托把新任务改派给代理人，原审批人记在任务的 originApproverId 上
     const firstAssignees = await this.delegationService.resolveAssignees(firstApprovers)
     const firstNotifyUserIds = firstAssignees.map(assignee => assignee.approverId)
+    // 模板级抄送人 + 路径上第一个审批节点之前的抄送节点，统一在发起时展开
+    const submitCcUserIds = [
+      ...new Set([
+        ...snapshot.ccUserIds ?? [],
+        ...leadingCcNodes.flatMap(node => node.data.ccUserIds ?? []),
+      ]),
+    ].filter(ccUserId => ccUserId !== user.id)
 
     const title = (dto.title?.trim() || `${template.templateName} - ${user.userName} - ${dayjs().format('YYYY-MM-DD')}`).slice(0, 128)
 
@@ -241,6 +252,7 @@ export class ApprovalInstanceService {
         applicantDeptId: user.deptIds?.[0] ?? null,
         status: ApprovalInstanceStatusEnum.PENDING,
         currentNodeOrder: firstNode.nodeOrder,
+        currentNodeId: firstNode.nodeId ?? null,
         submittedAt: new Date(),
         workflowStatus: APPROVAL_WORKFLOW_STATUS.running,
       })
@@ -253,6 +265,7 @@ export class ApprovalInstanceService {
       for (const assignee of firstAssignees) {
         tx.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
+          nodeId: firstNode.nodeId ?? null,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
           approverId: assignee.approverId,
@@ -266,25 +279,38 @@ export class ApprovalInstanceService {
         operatorId: user.id,
         action: 'SUBMIT',
         detail: {
+          nodeId: firstNode.nodeId ?? null,
           nodeOrder: firstNode.nodeOrder,
           nodeName: firstNode.nodeName,
           // 条件不满足被跳过的节点，便于发起后核对走了哪条分支
           skippedNodes: skippedNodes.map(node => ({
+            nodeId: node.nodeId ?? null,
             nodeOrder: node.nodeOrder,
             nodeName: node.nodeName,
           })),
         },
       }))
 
-      // 抄送只知会：按快照展开，发起人自己被抄送没有意义
-      for (const ccUserId of new Set(snapshot.ccUserIds ?? [])) {
-        if (ccUserId !== user.id) {
-          tx.persist(tx.create(SysApprovalCcEntity, {
-            instanceId: instance.id,
-            userId: ccUserId,
-            isRead: YesOrNoEnum.NO,
-          }))
-        }
+      for (const ccNode of leadingCcNodes) {
+        tx.persist(tx.create(SysApprovalLogEntity, {
+          instanceId: instance.id,
+          operatorId: user.id,
+          action: 'CC',
+          detail: {
+            nodeId: ccNode.id,
+            nodeName: ccNode.data.name.trim(),
+            ccUserIds: ccNode.data.ccUserIds ?? [],
+          },
+        }))
+      }
+
+      // 抄送只知会：按快照与路径展开，发起人自己被抄送没有意义
+      for (const ccUserId of submitCcUserIds) {
+        tx.persist(tx.create(SysApprovalCcEntity, {
+          instanceId: instance.id,
+          userId: ccUserId,
+          isRead: YesOrNoEnum.NO,
+        }))
       }
 
       await tx.flush()
@@ -297,14 +323,10 @@ export class ApprovalInstanceService {
       return instance.id
     })
 
-    const ccUserIds = [
-      ...new Set(snapshot.ccUserIds ?? []),
-    ].filter(userId => userId !== user.id)
-
     // 审批人与抄送人的角标都变了，提交成功后再推送（事务已提交，推送失败不影响业务）
     await this.stream.publishTodoChanged([
       ...firstNotifyUserIds,
-      ...ccUserIds,
+      ...submitCcUserIds,
     ])
     await this.notifier.notifyTodo(firstNotifyUserIds, {
       instanceId: id,
@@ -312,8 +334,8 @@ export class ApprovalInstanceService {
       nodeName: firstNode.nodeName,
     })
 
-    if (ccUserIds.length > 0) {
-      await this.notifier.notifyCc(ccUserIds, {
+    if (submitCcUserIds.length > 0) {
+      await this.notifier.notifyCc(submitCcUserIds, {
         instanceId: id,
         title,
         nodeName: firstNode.nodeName,
@@ -438,6 +460,7 @@ export class ApprovalInstanceService {
 
       instance.status = ApprovalInstanceStatusEnum.CANCELED
       instance.currentNodeOrder = null
+      instance.currentNodeId = null
       instance.finishedAt = new Date()
 
       // 撤回前先捞出待处理任务，事务提交后据此推送待办变更
@@ -640,6 +663,8 @@ export class ApprovalInstanceService {
     current: IApprovalWorkflowState,
     decision: ApprovalDecisionPayload,
   ): Promise<IApprovalWorkflowState | null> {
+    /** 路径上抄送节点的知会通知：事务内确定，提交后再推送 */
+    const ccNotice: { value: { userIds: string[], title: string, nodeName: string } | null } = { value: null }
     const { next, notifyUserIds, todo, result, skipped } = await this.em.transactional(async (em): Promise<{
       next: IApprovalWorkflowState | null
       notifyUserIds: string[]
@@ -651,7 +676,7 @@ export class ApprovalInstanceService {
       skipped: { title: string, nodes: Array<{ nodeOrder: number, nodeName: string }> } | null
     }> => {
       const instance = await em.findOne(SysApprovalInstanceEntity, { id: current.instanceId })
-      const skippedNodes: Array<{ nodeOrder: number, nodeName: string }> = []
+      const skippedNodes: Array<{ nodeId?: string | null, nodeOrder: number, nodeName: string }> = []
 
       // 信号已被处理过（或实例被撤回 / 结束）：直接返回当前状态
       if (!instance
@@ -669,6 +694,7 @@ export class ApprovalInstanceService {
       if (decision.action === 'REJECTED') {
         instance.status = ApprovalInstanceStatusEnum.REJECTED
         instance.currentNodeOrder = null
+        instance.currentNodeId = null
         instance.finishedAt = new Date()
         instance.workflowStatus = APPROVAL_WORKFLOW_STATUS.completed
 
@@ -736,39 +762,114 @@ export class ApprovalInstanceService {
         })
       }
 
-      let nextNode = instance.templateSnapshot.nodes.find(item => item.nodeOrder > current.nodeOrder)
-      let nextAssignees: Array<{ approverId: string, originApproverId: string | null }> = []
+      const graph = instance.templateSnapshot.flowGraph
+      const currentNodeId = current.nodeId ?? instance.currentNodeId
 
-      // 逐节点解析：没有可用审批人的节点直接跳过并留痕，避免工作流卡死在无人可审的节点
-      while (nextNode) {
-        const approverIds = nextNode.resolvedApproverValues
-          ?? await this.approverService.resolve(nextNode)
+      if (!graph || !currentNodeId) {
+        throw new Error('审批实例缺少流程图快照，请执行数据迁移后再重试')
+      }
+
+      const graphNodes = new Map<string, IApprovalNodeSnapshot>()
+
+      for (const item of instance.templateSnapshot.nodes) {
+        graphNodes.set(item.nodeId, item)
+      }
+
+      let nextNode: IApprovalNodeSnapshot | undefined
+      let nextAssignees: Array<{ approverId: string, originApproverId: string | null }> = []
+      /** 本次推进途经的抄送节点 */
+      const passedCcNodes: IApprovalFlowNode[] = []
+      // 按图推进：条件边决定下一节点，抄送节点自动通过
+      let fromNodeId = currentNodeId
+      let advanced = advanceApprovalFlow(graph, fromNodeId, instance.formData)
+
+      passedCcNodes.push(...advanced.ccNodes)
+
+      while (advanced.approvalNode) {
+        const candidate = graphNodes.get(advanced.approvalNode.id)
+
+        if (!candidate) {
+          throw new Error(`审批快照与流程图不一致：找不到节点「${advanced.approvalNode.data.name}」`)
+        }
+
+        const approverIds = candidate.resolvedApproverValues
+          ?? await this.approverService.resolve(candidate)
         const assignees = approverIds.length > 0
           ? await this.delegationService.resolveAssignees(approverIds, em)
           : []
 
         if (assignees.length > 0) {
+          nextNode = candidate
           nextAssignees = assignees
           break
         }
 
         skippedNodes.push({
-          nodeOrder: nextNode.nodeOrder,
-          nodeName: nextNode.nodeName,
+          nodeId: candidate.nodeId,
+          nodeOrder: candidate.nodeOrder,
+          nodeName: candidate.nodeName,
         })
         em.persist(em.create(SysApprovalLogEntity, {
           instanceId: instance.id,
           operatorId: instance.applicantId,
           action: 'SKIP_NODE',
           detail: {
-            nodeOrder: nextNode.nodeOrder,
-            nodeName: nextNode.nodeName,
+            nodeId: candidate.nodeId,
+            nodeOrder: candidate.nodeOrder,
+            nodeName: candidate.nodeName,
             reason: 'NO_APPROVER',
           },
         }))
 
-        const skippedOrder = nextNode.nodeOrder
-        nextNode = instance.templateSnapshot.nodes.find(item => item.nodeOrder > skippedOrder)
+        fromNodeId = candidate.nodeId
+        advanced = advanceApprovalFlow(graph, fromNodeId, instance.formData)
+        passedCcNodes.push(...advanced.ccNodes)
+      }
+
+      // 抄送节点只知会：写抄送表 + 留痕，不产生待办
+      const passedCcUserIds = [
+        ...new Set(passedCcNodes.flatMap(item => item.data.ccUserIds ?? [])),
+      ].filter(userId => userId !== instance.applicantId)
+      const existingCcRows = passedCcUserIds.length > 0
+        ? await em.find(SysApprovalCcEntity, { instanceId: instance.id }, {
+            fields: [
+              'userId',
+            ],
+          })
+        : []
+      const existingCcUserIds = new Set(existingCcRows.map(row => row.userId))
+      // 同一个人可能在多个抄送节点被知会，已抄送过的不再重复写行
+      const newCcUserIds = passedCcUserIds.filter(userId => !existingCcUserIds.has(userId))
+
+      for (const ccNode of passedCcNodes) {
+        const ccUserIds = (ccNode.data.ccUserIds ?? []).filter(userId => userId !== instance.applicantId)
+
+        em.persist(em.create(SysApprovalLogEntity, {
+          instanceId: instance.id,
+          operatorId: instance.applicantId,
+          action: 'CC',
+          detail: {
+            nodeId: ccNode.id,
+            nodeName: ccNode.data.name.trim(),
+            ccUserIds,
+          },
+        }))
+      }
+
+      for (const ccUserId of newCcUserIds) {
+        em.persist(em.create(SysApprovalCcEntity, {
+          instanceId: instance.id,
+          userId: ccUserId,
+          isRead: YesOrNoEnum.NO,
+        }))
+      }
+
+      if (newCcUserIds.length > 0) {
+        ccNotice.value = {
+          userIds: newCcUserIds,
+          title: instance.title,
+          nodeName: passedCcNodes[passedCcNodes.length - 1]?.data.name.trim() || '抄送',
+        }
       }
 
       const skipComment = skippedNodes.length > 0
@@ -778,12 +879,16 @@ export class ApprovalInstanceService {
       if (!nextNode) {
         instance.status = ApprovalInstanceStatusEnum.APPROVED
         instance.currentNodeOrder = null
+        instance.currentNodeId = null
         instance.finishedAt = new Date()
         instance.workflowStatus = APPROVAL_WORKFLOW_STATUS.completed
 
         return {
           next: null,
-          notifyUserIds: skippedApproverIds,
+          notifyUserIds: [
+            ...skippedApproverIds,
+            ...newCcUserIds,
+          ],
           todo: null,
           result: {
             applicantId: instance.applicantId,
@@ -804,36 +909,43 @@ export class ApprovalInstanceService {
         }
       }
 
+      const currentNextNode = nextNode
+      const currentNextAssignees = nextAssignees
+
       // 生效中的委托同样作用于后续节点；委托后仍无人时按上面的逻辑继续跳过
-      for (const assignee of nextAssignees) {
+      for (const assignee of currentNextAssignees) {
         em.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
-          nodeOrder: nextNode.nodeOrder,
-          nodeName: nextNode.nodeName,
+          nodeId: currentNextNode.nodeId ?? null,
+          nodeOrder: currentNextNode.nodeOrder,
+          nodeName: currentNextNode.nodeName,
           approverId: assignee.approverId,
           originApproverId: assignee.originApproverId,
           status: ApprovalTaskStatusEnum.PENDING,
         })
       }
 
-      const nextNotifyUserIds = nextAssignees.map(assignee => assignee.approverId)
+      const nextNotifyUserIds = currentNextAssignees.map(assignee => assignee.approverId)
 
-      instance.currentNodeOrder = nextNode.nodeOrder
+      instance.currentNodeOrder = currentNextNode.nodeOrder
+      instance.currentNodeId = currentNextNode.nodeId ?? null
 
       return {
         next: {
           instanceId: instance.id,
-          nodeOrder: nextNode.nodeOrder,
-          nodeName: nextNode.nodeName,
+          nodeId: currentNextNode.nodeId ?? null,
+          nodeOrder: currentNextNode.nodeOrder,
+          nodeName: currentNextNode.nodeName,
         },
         notifyUserIds: [
           ...skippedApproverIds,
           ...nextNotifyUserIds,
+          ...newCcUserIds,
         ],
         todo: {
           userIds: nextNotifyUserIds,
           title: instance.title,
-          nodeName: nextNode.nodeName,
+          nodeName: currentNextNode.nodeName,
         },
         result: null,
         skipped: skippedNodes.length > 0
@@ -852,6 +964,14 @@ export class ApprovalInstanceService {
         instanceId: current.instanceId,
         title: todo.title,
         nodeName: todo.nodeName,
+      })
+    }
+
+    if (ccNotice.value) {
+      await this.notifier.notifyCc(ccNotice.value.userIds, {
+        instanceId: current.instanceId,
+        title: ccNotice.value.title,
+        nodeName: ccNotice.value.nodeName,
       })
     }
 
@@ -888,19 +1008,23 @@ export class ApprovalInstanceService {
 
   /** 实例 → 工作流状态：只有审批中的实例才有「当前节点」 */
   private toWorkflowState(instance?: SysApprovalInstanceEntity | null): IApprovalWorkflowState | null {
-    if (!instance
-      || instance.status !== ApprovalInstanceStatusEnum.PENDING
-      || instance.currentNodeOrder == null) {
+    if (!instance || instance.status !== ApprovalInstanceStatusEnum.PENDING) {
       return null
     }
 
-    const nodeOrder = instance.currentNodeOrder
-    const node = instance.templateSnapshot.nodes.find(item => item.nodeOrder === nodeOrder)
+    const nodeId = instance.currentNodeId
+
+    if (!nodeId) {
+      throw new Error('审批实例缺少当前节点 ID，请执行数据迁移后再重试')
+    }
+
+    const node = instance.templateSnapshot.nodes.find(item => item.nodeId === nodeId)
 
     return {
       instanceId: instance.id,
-      nodeOrder,
-      nodeName: node?.nodeName ?? `节点 ${nodeOrder}`,
+      nodeId,
+      nodeOrder: node?.nodeOrder ?? instance.currentNodeOrder ?? 0,
+      nodeName: node?.nodeName ?? '审批节点',
     }
   }
 }

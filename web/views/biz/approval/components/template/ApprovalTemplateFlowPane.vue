@@ -2,7 +2,7 @@
 /**
  * 流程设计标签页：懒加载画布，并把图数据同步给模板抽屉。
  *
- * 阶段 A 的画布只保证「开始 → 审批链 → 结束」，保存时服务端会归一化成节点表。
+ * 阶段 B 起流程图是运行时依据：支持条件分支与抄送节点，保存时由服务端校验并归一化。
  */
 import type { IApprovalFlowGraph } from '~shared/types'
 import type { ConditionFieldOption, SelectOption } from '../approval-template.shared'
@@ -35,7 +35,7 @@ defineExpose({
 
 <template>
   <div class="template-section__hint template-pane__hint">
-    画布按线性顺序执行：开始 → 审批节点 → 结束；拖线只能单入单出，保存后会同步到节点表
+    条件分支配置在连线上：同源多条出边时按优先级匹配条件，留一条默认边兜底；抄送节点只知会不产生待办
   </div>
   <Suspense>
     <ApprovalFlowCanvas

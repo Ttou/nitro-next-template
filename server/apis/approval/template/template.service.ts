@@ -1,23 +1,20 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
-import type { ApprovalNodeConditionReqDto, CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeCondition, IApprovalNodeSnapshot } from '~shared/types'
+import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
+import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeSnapshot } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { SysApprovalTemplateEntity, SysApprovalTemplateNodeEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
-import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
-import { flattenApprovalRules } from '~shared/utils'
+import { ApprovalApproverTypeEnum, YesOrNoEnum } from '~shared/enums'
 import { ApprovalApproverService } from '../approver.service'
 import { ApprovalPeriodicService } from '../periodic/periodic.service'
-import { normalizeFlowGraphToNodeInputs } from './flow-graph.validator'
+import { collectFlowGraphCcUserIds, normalizeFlowGraphToNodeInputs } from './flow-graph.validator'
 
 /** 表单规则最大序列化体积：防止超大设计器 JSON 写入数据库 */
 const MAX_FORM_SCHEMA_BYTES = 200_000
 /** 流程图最大序列化体积：与节点表同量级，防止脏数据撑大行记录 */
 const MAX_FLOW_GRAPH_BYTES = 200_000
-/** 单个节点条件最多比较值数量 */
-const MAX_CONDITION_VALUES = 50
 
 /**
  * 审批模板服务：模板与节点一起维护，修改即 version + 1。
@@ -126,10 +123,8 @@ export class ApprovalTemplateService {
   async create(dto: CreateApprovalTemplateReqDto) {
     this.assertFormSchemaSize(dto.formSchema)
     this.assertFlowGraphSize(dto.flowGraph)
-    const nodes = await this.prepareNodes({
-      ...dto,
-      nodes: this.resolveNodeInputs(dto),
-    })
+    await this.assertFlowGraphCcUsers(dto.flowGraph)
+    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto))
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -149,7 +144,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formSchema: dto.formSchema,
-        flowGraph: dto.flowGraph ?? null,
+        flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
         ...periodic,
@@ -173,7 +168,6 @@ export class ApprovalTemplateService {
           allowTransfer: node.allowTransfer === false
             ? YesOrNoEnum.NO
             : YesOrNoEnum.YES,
-          condition: node.condition ?? null,
         })
         this.contextService.bindCurrentUserToEntity(record, 'create')
         em.persist(record)
@@ -193,10 +187,8 @@ export class ApprovalTemplateService {
   async update(dto: UpdateApprovalTemplateReqDto) {
     this.assertFormSchemaSize(dto.formSchema)
     this.assertFlowGraphSize(dto.flowGraph)
-    const nodes = await this.prepareNodes({
-      ...dto,
-      nodes: this.resolveNodeInputs(dto),
-    })
+    await this.assertFlowGraphCcUsers(dto.flowGraph)
+    const nodes = await this.prepareNodes(this.resolveNodeInputs(dto))
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -226,7 +218,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formSchema: dto.formSchema,
-        flowGraph: dto.flowGraph ?? null,
+        flowGraph: dto.flowGraph,
         ccUserIds,
         remark: dto.remark ?? null,
         ...periodic,
@@ -250,7 +242,6 @@ export class ApprovalTemplateService {
           allowTransfer: node.allowTransfer === false
             ? YesOrNoEnum.NO
             : YesOrNoEnum.YES,
-          condition: node.condition ?? null,
         })
         this.contextService.bindCurrentUserToEntity(record, 'create')
         em.persist(record)
@@ -335,79 +326,61 @@ export class ApprovalTemplateService {
     }
   }
 
-  /**
-   * 取出本次要保存的节点：优先从流程图归一化，旧客户端仍可直接传 node 列表。
-   */
+  /** 流程图里的抄送节点同样要保证用户存在，否则发起到该节点才发现无人可抄送 */
+  private async assertFlowGraphCcUsers(graph?: IApprovalFlowGraph | null) {
+    const ids = collectFlowGraphCcUserIds(graph)
+
+    if (ids.length === 0) {
+      return
+    }
+
+    const users = await this.em.fork().find(SysUserEntity, {
+      id: { $in: ids },
+    }, {
+      fields: ['id'],
+    })
+
+    if (users.length !== ids.length) {
+      throw new BadRequestException('流程图中的抄送人不存在')
+    }
+  }
+
+  /** 从流程图归一化出本次要保存的节点；流程图是唯一配置来源 */
   private resolveNodeInputs(
     dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
-  ): NonNullable<CreateApprovalTemplateReqDto['nodes']> {
-    if (dto.flowGraph) {
-      return normalizeFlowGraphToNodeInputs(dto.flowGraph, dto.formSchema)
+  ): IApprovalNodeSnapshot[] {
+    if (!dto.flowGraph) {
+      throw new BadRequestException('请使用流程设计器配置审批流程')
     }
 
-    if (!dto.nodes || dto.nodes.length === 0) {
-      throw new BadRequestException('请至少配置一个审批节点')
-    }
-
-    return dto.nodes
+    return normalizeFlowGraphToNodeInputs(dto.flowGraph, dto.formSchema)
   }
 
   /**
-   * 校验并规范化节点：序号从 1 连续递增、审批人类型当前可用、且能解析到至少一个审批人。
+   * 校验并规范化节点：审批人类型当前可用，且能解析到至少一个审批人。
    *
    * 保存时就把「解析不到人」挡掉，避免生成无人可审的实例。
    */
-  private async prepareNodes(
-    dto: CreateApprovalTemplateReqDto & {
-      nodes: NonNullable<CreateApprovalTemplateReqDto['nodes']>
-    },
-  ): Promise<IApprovalNodeSnapshot[]> {
-    const sorted = [...dto.nodes].sort((a, b) => a.nodeOrder - b.nodeOrder)
-
-    sorted.forEach((node, index) => {
-      if (node.nodeOrder !== index + 1) {
-        throw new BadRequestException('节点序号必须从 1 开始连续递增')
-      }
-    })
-
-    // 条件只能引用模板表单里的字段
-    const formFields = new Map(flattenApprovalRules(dto.formSchema).map(rule => [rule.field!, rule]))
-    const nodes: IApprovalNodeSnapshot[] = []
-
-    for (const node of sorted) {
+  private async prepareNodes(nodes: IApprovalNodeSnapshot[]): Promise<IApprovalNodeSnapshot[]> {
+    for (const node of nodes) {
       // 发起人自选 / 部门主管都在提交时解析，模板上不存固定审批人
       const isAutoResolved = node.approverType === ApprovalApproverTypeEnum.SELF_SELECT
         || node.approverType === ApprovalApproverTypeEnum.DEPT_LEADER
-      const snapshot: IApprovalNodeSnapshot = {
-        nodeOrder: node.nodeOrder,
-        nodeName: node.nodeName,
-        approverType: node.approverType,
-        approverValues: isAutoResolved
-          ? []
-          : node.approverValues ?? [],
-        multiMode: node.multiMode ?? ApprovalMultiModeEnum.ANY,
-        allowTransfer: node.allowTransfer ?? true,
-        condition: node.condition
-          ? this.normalizeCondition(node.condition, node.nodeName, formFields)
-          : null,
-      }
 
       if (isAutoResolved) {
-        nodes.push(snapshot)
+        node.approverValues = []
         continue
       }
 
-      if (snapshot.approverValues.length === 0) {
+      if (node.approverValues.length === 0) {
         throw new BadRequestException(`节点「${node.nodeName}」需要选择审批人`)
       }
 
-      const approvers = await this.approverService.resolve(snapshot)
+      const approvers = await this.approverService.resolve(node)
 
       if (approvers.length === 0) {
         throw new BadRequestException(`节点「${node.nodeName}」没有可用的审批人`)
       }
-
-      nodes.push(snapshot)
     }
 
     return nodes
@@ -457,76 +430,6 @@ export class ApprovalTemplateService {
       periodicEnabled: YesOrNoEnum.YES,
       periodicCron: cron,
       periodicApplicantId: dto.periodicApplicantId,
-    }
-  }
-
-  /**
-   * 校验并规范化节点条件：字段必须存在于表单，值按运算符要求校验。
-   *
-   * 比较值统一存字符串；in / notIn 存数组；empty / notEmpty 不存值。
-   */
-  private normalizeCondition(
-    condition: ApprovalNodeConditionReqDto,
-    nodeName: string,
-    formFields: Map<string, IApprovalFormRule>,
-  ): IApprovalNodeCondition {
-    if (!formFields.has(condition.field)) {
-      throw new BadRequestException(`节点「${nodeName}」的条件字段「${condition.field}」不在表单中`)
-    }
-
-    const values = (Array.isArray(condition.value)
-      ? condition.value
-      : condition.value === undefined
-        ? []
-        : [condition.value])
-      .filter(item => item !== undefined && item !== null && item !== '')
-
-    if (values.length > MAX_CONDITION_VALUES) {
-      throw new BadRequestException(`节点「${nodeName}」的条件比较值不能超过 ${MAX_CONDITION_VALUES} 个`)
-    }
-
-    if (condition.operator === ApprovalConditionOperatorEnum.IN
-      || condition.operator === ApprovalConditionOperatorEnum.NOT_IN) {
-      if (values.length === 0) {
-        throw new BadRequestException(`节点「${nodeName}」的「属于 / 不属于」条件需要填写比较值`)
-      }
-
-      return {
-        field: condition.field,
-        operator: condition.operator,
-        value: values,
-      }
-    }
-
-    if (condition.operator === ApprovalConditionOperatorEnum.EMPTY
-      || condition.operator === ApprovalConditionOperatorEnum.NOT_EMPTY) {
-      return {
-        field: condition.field,
-        operator: condition.operator,
-      }
-    }
-
-    const value = values[0]
-
-    if (value === undefined) {
-      throw new BadRequestException(`节点「${nodeName}」的条件需要填写比较值`)
-    }
-
-    const numericOperators: string[] = [
-      ApprovalConditionOperatorEnum.GT,
-      ApprovalConditionOperatorEnum.GTE,
-      ApprovalConditionOperatorEnum.LT,
-      ApprovalConditionOperatorEnum.LTE,
-    ]
-
-    if (numericOperators.includes(condition.operator) && !Number.isFinite(Number(value))) {
-      throw new BadRequestException(`节点「${nodeName}」的条件比较值必须是数字`)
-    }
-
-    return {
-      field: condition.field,
-      operator: condition.operator,
-      value,
     }
   }
 

@@ -2,11 +2,11 @@
 /**
  * 流程图画布：Vue Flow 交互、节点增删、连线约束、撤销重做与自动布局。
  *
- * 父子数据通过 `change` 事件回传完整 `flowGraph`；阶段 A 只允许单链，
- * 因此连线约束比通用流程图更严格。
+ * 父子数据通过 `change` 事件回传完整 `flowGraph`；画布只做结构编辑，
+ * 条件是否完整、默认边是否唯一等规则由保存校验统一拦截。
  */
 import type { Connection, Edge, Node, VueFlowInstance } from '@xyflow/vue'
-import type { IApprovalFlowGraph, IApprovalFlowNodeData, IApprovalFlowViewport } from '~shared/types'
+import type { IApprovalFlowEdgeData, IApprovalFlowGraph, IApprovalFlowNodeData, IApprovalFlowNodeType, IApprovalFlowViewport } from '~shared/types'
 import type { ConditionFieldOption, SelectOption } from '../approval-template.shared'
 import { addEdge, Background, Controls, MiniMap, VueFlow } from '@xyflow/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -17,10 +17,12 @@ import ApprovalFlowToolbar from './ApprovalFlowToolbar.vue'
 import {
   autoLayoutFlowGraph,
   createApprovalNodeData,
+  createCcNodeData,
   flowGraphSignature,
   nextApprovalPosition,
 } from './flow-graph'
 import ApprovalNode from './nodes/ApprovalNode.vue'
+import CcNode from './nodes/CcNode.vue'
 import EndNode from './nodes/EndNode.vue'
 import StartNode from './nodes/StartNode.vue'
 import '@xyflow/vue/base.css'
@@ -50,11 +52,39 @@ const nodes = ref<FlowNode[]>([])
 const edges = ref<FlowEdge[]>([])
 const viewport = ref<IApprovalFlowViewport>()
 const selectedNodeId = ref<string>()
+const selectedEdgeId = ref<string>()
 const flowInstance = ref<VueFlowInstance>()
 const canUndo = ref(false)
 const canRedo = ref(false)
 
 const selectedNode = computed(() => nodes.value.find(node => node.id === selectedNodeId.value) ?? null)
+const selectedEdge = computed(() => edges.value.find(edge => edge.id === selectedEdgeId.value) ?? null)
+
+/** 出边多于一条的节点：卡片上显示「分支」角标 */
+const branchNodeIds = computed(() => {
+  const counter = new Map<string, number>()
+
+  for (const edge of edges.value) {
+    counter.set(edge.source, (counter.get(edge.source) ?? 0) + 1)
+  }
+
+  return new Set([...counter]
+    .filter(([, count]) => count > 1)
+    .map(([id]) => id))
+})
+
+const edgeDescription = computed(() => {
+  const edge = selectedEdge.value
+
+  if (!edge) {
+    return ''
+  }
+
+  const sourceName = nodes.value.find(node => node.id === edge.source)?.data.name || edge.source
+  const targetName = nodes.value.find(node => node.id === edge.target)?.data.name || edge.target
+
+  return `${sourceName} → ${targetName}`
+})
 
 interface FlowSnapshot {
   nodes: FlowNode[]
@@ -63,7 +93,7 @@ interface FlowSnapshot {
 
 const past = ref<FlowSnapshot[]>([])
 const future = ref<FlowSnapshot[]>([])
-/** 连续编辑同一节点时只记一次历史 */
+/** 连续编辑同一节点 / 连线时只记一次历史 */
 let configHistoryPushed = false
 let dragSnapshot: FlowSnapshot | null = null
 let lastEmitted = ''
@@ -71,22 +101,14 @@ let syncing = false
 let emitTimer: ReturnType<typeof setTimeout> | undefined
 
 function cloneNodeData(data: IApprovalFlowNodeData): IApprovalFlowNodeData {
-  const condition = data.condition
-    ? {
-        ...data.condition,
-      }
-    : null
-
-  if (condition && Array.isArray(condition.value)) {
-    condition.value = [...condition.value]
-  }
-
-  const approverValues = data.approverValues ?? []
-
   return {
     ...data,
-    approverValues: [...approverValues],
-    condition,
+    approverValues: [
+      ...(data.approverValues ?? []),
+    ],
+    ccUserIds: [
+      ...(data.ccUserIds ?? []),
+    ],
   }
 }
 
@@ -119,9 +141,7 @@ function buildGraph(): IApprovalFlowGraph {
     version: 1,
     nodes: nodes.value.map(node => ({
       id: node.id,
-      type: node.type === 'start' || node.type === 'end'
-        ? node.type
-        : 'approval',
+      type: (node.type ?? 'approval') as IApprovalFlowNodeType,
       position: {
         x: node.position.x,
         y: node.position.y,
@@ -134,7 +154,7 @@ function buildGraph(): IApprovalFlowGraph {
       target: edge.target,
       ...(edge.data
         ? {
-            data: edge.data as IApprovalFlowGraph['edges'][number]['data'],
+            data: edge.data as IApprovalFlowEdgeData,
           }
         : {}),
     })),
@@ -189,6 +209,7 @@ function loadGraph(graph: IApprovalFlowGraph) {
   }))
   viewport.value = graph.viewport
   selectedNodeId.value = undefined
+  selectedEdgeId.value = undefined
   lastEmitted = flowGraphSignature(graph)
 
   void nextTick(() => {
@@ -259,6 +280,7 @@ function applySnapshot(snapshot: FlowSnapshot) {
       : {}),
   }))
   selectedNodeId.value = undefined
+  selectedEdgeId.value = undefined
 
   void nextTick(() => {
     syncing = false
@@ -330,7 +352,7 @@ function canReach(from: string, to: string): boolean {
   return false
 }
 
-/** 阶段 A 连线约束：单入单出、开始只出、结束只入、禁止自环与成环 */
+/** 连线约束：开始只出、结束只入、禁止自环与成环；入边数量不限制（合并节点） */
 function isValidConnection(connection: Edge | Connection) {
   const { source, target } = connection
 
@@ -354,10 +376,6 @@ function isValidConnection(connection: Edge | Connection) {
     return true
   }
 
-  if (edges.value.some(edge => edge.source === source || edge.target === target)) {
-    return false
-  }
-
   return !canReach(target, source)
 }
 
@@ -371,11 +389,19 @@ function onConnect(connection: Connection) {
 
 function onNodeClick(event: { node: FlowNode }) {
   selectedNodeId.value = event.node.id
+  selectedEdgeId.value = undefined
+  configHistoryPushed = false
+}
+
+function onEdgeClick(event: { edge: FlowEdge }) {
+  selectedEdgeId.value = event.edge.id
+  selectedNodeId.value = undefined
   configHistoryPushed = false
 }
 
 function onPaneClick() {
   selectedNodeId.value = undefined
+  selectedEdgeId.value = undefined
   configHistoryPushed = false
 }
 
@@ -416,17 +442,19 @@ function onMoveEnd() {
   }
 }
 
-/** 在链路末尾插入审批节点：自动接到结束节点之前 */
-function addApprovalNode() {
+/** 在结束节点之前插入一个业务节点，并自动接好前后连线 */
+function addNode(type: 'approval' | 'cc') {
   pushHistory()
 
-  const count = nodes.value.filter(node => node.type === 'approval').length
+  const count = nodes.value.filter(node => node.type === type).length
   const id = generateId()
   const node: FlowNode = {
     id,
-    type: 'approval',
+    type,
     position: nextApprovalPosition(buildGraph()),
-    data: createApprovalNodeData(count + 1),
+    data: type === 'approval'
+      ? createApprovalNodeData(count + 1)
+      : createCcNodeData(),
   }
   const end = nodes.value.find(item => item.type === 'end')
   const endEdge = end
@@ -461,7 +489,16 @@ function addApprovalNode() {
   ]
   edges.value = nextEdges
   selectedNodeId.value = id
+  selectedEdgeId.value = undefined
   configHistoryPushed = false
+}
+
+function addApprovalNode() {
+  addNode('approval')
+}
+
+function addCcNode() {
+  addNode('cc')
 }
 
 function patchSelected(patch: Partial<IApprovalFlowNodeData>) {
@@ -487,31 +524,68 @@ function patchSelected(patch: Partial<IApprovalFlowNodeData>) {
     : node)
 }
 
+function patchSelectedEdge(patch: Partial<IApprovalFlowEdgeData>) {
+  const id = selectedEdgeId.value
+
+  if (!id) {
+    return
+  }
+
+  if (!configHistoryPushed) {
+    pushHistory()
+    configHistoryPushed = true
+  }
+
+  edges.value = edges.value.map(edge => edge.id === id
+    ? {
+        ...edge,
+        data: {
+          ...edge.data,
+          ...patch,
+        },
+      }
+    : edge)
+}
+
 function removeSelected() {
   const id = selectedNodeId.value
   const node = nodes.value.find(item => item.id === id)
 
-  if (!node || node.type !== 'approval') {
+  if (!node || (node.type !== 'approval' && node.type !== 'cc')) {
     return
   }
 
   pushHistory()
 
-  const incoming = edges.value.find(edge => edge.target === node.id)
-  const outgoing = edges.value.find(edge => edge.source === node.id)
+  const incoming = edges.value.filter(edge => edge.target === node.id)
+  const outgoing = edges.value.filter(edge => edge.source === node.id)
   const nextEdges = edges.value.filter(edge => edge.source !== node.id && edge.target !== node.id)
 
-  if (incoming && outgoing) {
+  // 单入单出时保持链路连通；分支 / 合并节点删除后由用户重新连线
+  if (incoming.length === 1 && outgoing.length === 1) {
     nextEdges.push({
-      id: `${incoming.source}->${outgoing.target}`,
-      source: incoming.source,
-      target: outgoing.target,
+      id: `${incoming[0]!.source}->${outgoing[0]!.target}`,
+      source: incoming[0]!.source,
+      target: outgoing[0]!.target,
     })
   }
 
   nodes.value = nodes.value.filter(item => item.id !== node.id)
   edges.value = nextEdges
   selectedNodeId.value = undefined
+  configHistoryPushed = false
+}
+
+function removeSelectedEdge() {
+  const id = selectedEdgeId.value
+
+  if (!id) {
+    return
+  }
+
+  pushHistory()
+  edges.value = edges.value.filter(edge => edge.id !== id)
+  selectedEdgeId.value = undefined
   configHistoryPushed = false
 }
 
@@ -573,7 +647,9 @@ function onKeydown(event: KeyboardEvent) {
 
   if (!modifier && (event.key === 'Delete' || event.key === 'Backspace')) {
     event.preventDefault()
-    removeSelected()
+    selectedEdgeId.value
+      ? removeSelectedEdge()
+      : removeSelected()
   }
 }
 
@@ -609,7 +685,7 @@ defineExpose({
       @zoom-out="zoomOut"
     />
     <div class="flow-canvas__body">
-      <ApprovalFlowPalette @add="addApprovalNode" />
+      <ApprovalFlowPalette @add-approval="addApprovalNode" @add-cc="addCcNode" />
       <div class="flow-canvas__stage">
         <VueFlow
           v-model:nodes="nodes"
@@ -623,6 +699,7 @@ defineExpose({
           @init="onInit"
           @connect="onConnect"
           @node-click="onNodeClick"
+          @edge-click="onEdgeClick"
           @pane-click="onPaneClick"
           @node-drag-start="onNodeDragStart"
           @node-drag-stop="onNodeDragStop"
@@ -634,8 +711,11 @@ defineExpose({
           <template #node-start="{ data }">
             <StartNode :data="data" />
           </template>
-          <template #node-approval="{ data, selected }">
-            <ApprovalNode :data="data" :selected="selected" />
+          <template #node-approval="{ id, data, selected }">
+            <ApprovalNode :data="data" :selected="selected" :branch="branchNodeIds.has(id)" />
+          </template>
+          <template #node-cc="{ id, data, selected }">
+            <CcNode :data="data" :selected="selected" :branch="branchNodeIds.has(id)" />
           </template>
           <template #node-end="{ data }">
             <EndNode :data="data" />
@@ -644,11 +724,15 @@ defineExpose({
       </div>
       <ApprovalFlowConfigPanel
         :node="selectedNode"
+        :edge="selectedEdge"
+        :edge-description="edgeDescription"
         :user-options="userOptions"
         :role-options="roleOptions"
         :condition-field-options="conditionFieldOptions"
         @update="patchSelected"
+        @update-edge="patchSelectedEdge"
         @remove="removeSelected"
+        @remove-edge="removeSelectedEdge"
       />
     </div>
   </div>

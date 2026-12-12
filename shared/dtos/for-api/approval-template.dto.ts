@@ -1,103 +1,19 @@
-import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '~shared/enums'
 import type { IApprovalFlowGraph, IApprovalFormRule } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
 import {
   ArrayMaxSize,
-  ArrayMinSize,
   IsArray,
   IsBoolean,
-  IsInt,
   IsNotEmpty,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
-  Min,
-  ValidateNested,
 } from 'class-validator'
 import { SysApprovalTemplateEntityDto, SysApprovalTemplateNodeEntityDto } from '~shared/dtos/for-db'
-import { ApprovalApproverTypeEnumValues, ApprovalConditionOperatorEnumValues, ApprovalMultiModeEnumValues, YesOrNoEnumMap } from '~shared/enums'
+import { YesOrNoEnumMap } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
-import { IsEnumValues } from '../validators'
-
-/**
- * 节点条件定义：按表单值决定该节点是否参与审批
- */
-export class ApprovalNodeConditionReqDto {
-  @ApiProperty({ description: '条件字段（表单规则的 field）' })
-  @IsString()
-  @IsNotEmpty({ message: '条件字段不能为空' })
-  @MaxLength(64, { message: '条件字段不能超过 64 个字符' })
-  field!: string
-
-  @ApiProperty({ description: '条件运算符', enum: ApprovalConditionOperatorEnumValues })
-  @IsEnumValues(ApprovalConditionOperatorEnumValues, { message: '条件运算符不正确' })
-  operator!: IApprovalConditionOperatorEnum
-
-  @ApiPropertyOptional({
-    description: '比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要',
-    oneOf: [
-      { type: 'string' },
-      {
-        type: 'array',
-        items: { type: 'string' },
-      },
-    ],
-  })
-  @IsOptional()
-  value?: string | string[]
-}
-
-/**
- * 模板节点定义
- */
-export class ApprovalTemplateNodeReqDto {
-  @ApiProperty({ description: '节点序号，从 1 递增' })
-  @IsInt({ message: '节点序号必须是整数' })
-  @Min(1, { message: '节点序号从 1 开始' })
-  nodeOrder!: number
-
-  @ApiProperty({ description: '节点名称' })
-  @IsString()
-  @IsNotEmpty({ message: '节点名称不能为空' })
-  @MaxLength(64, { message: '节点名称不能超过 64 个字符' })
-  nodeName!: string
-
-  @ApiProperty({ description: '审批人类型', enum: ApprovalApproverTypeEnumValues })
-  @IsEnumValues(ApprovalApproverTypeEnumValues, { message: '审批人类型不正确' })
-  approverType!: IApprovalApproverTypeEnum
-
-  @ApiPropertyOptional({
-    description: '审批人取值（用户 ID 或角色 ID）',
-    type: 'array',
-    items: { type: 'string' },
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50, { message: '单节点审批人不能超过 50 个' })
-  approverValues?: string[]
-
-  @ApiPropertyOptional({ description: '多人审批模式', enum: ApprovalMultiModeEnumValues })
-  @IsOptional()
-  @IsEnumValues(ApprovalMultiModeEnumValues, { message: '多人审批模式不正确' })
-  multiMode?: IApprovalMultiModeEnum
-
-  @ApiPropertyOptional({ description: '是否允许转交' })
-  @IsOptional()
-  @IsBoolean()
-  allowTransfer?: boolean
-
-  @ApiPropertyOptional({
-    description: '节点条件：满足才执行该节点，不传表示无条件',
-    type: () => ApprovalNodeConditionReqDto,
-  })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => ApprovalNodeConditionReqDto)
-  condition?: ApprovalNodeConditionReqDto
-}
 
 /**
  * 模板分页查询请求
@@ -200,12 +116,11 @@ export class CreateApprovalTemplateReqDto {
   formSchema!: IApprovalFormRule[]
 
   @ApiPropertyOptional({
-    description: '流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点',
+    description: '流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据',
     type: Object,
   })
-  @IsOptional()
   @IsObject({ message: '流程图必须是对象' })
-  flowGraph?: IApprovalFlowGraph
+  flowGraph!: IApprovalFlowGraph
 
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()
@@ -244,18 +159,6 @@ export class CreateApprovalTemplateReqDto {
   @IsOptional()
   @IsUUID('7', { message: '周期性发起人 ID 格式不正确' })
   periodicApplicantId?: string
-
-  @ApiPropertyOptional({
-    description: '审批节点；传入 flowGraph 时可省略，服务端从流程图归一化',
-    type: () => [ApprovalTemplateNodeReqDto],
-  })
-  @IsOptional()
-  @IsArray()
-  @ArrayMinSize(1, { message: '至少需要一个审批节点' })
-  @ArrayMaxSize(20, { message: '审批节点不能超过 20 个' })
-  @ValidateNested({ each: true })
-  @Type(() => ApprovalTemplateNodeReqDto)
-  nodes?: ApprovalTemplateNodeReqDto[]
 }
 
 /**

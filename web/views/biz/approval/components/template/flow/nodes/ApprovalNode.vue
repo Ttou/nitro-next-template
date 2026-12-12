@@ -7,6 +7,8 @@ import { computed } from 'vue'
 const props = defineProps<{
   data: IApprovalFlowNodeData
   selected?: boolean
+  /** 出边多于一条时标记为分支节点 */
+  branch?: boolean
 }>()
 
 const approverText = computed(() => {
@@ -37,13 +39,11 @@ const approverText = computed(() => {
     <Handle type="target" :position="Position.Left" />
     <div class="flow-node__header">
       <span class="flow-node__title">{{ data.name || '未命名节点' }}</span>
-      <span v-if="data.allowTransfer !== false" class="flow-node__tag">可转交</span>
+      <span v-if="branch" class="flow-node__branch">分支</span>
+      <span v-else-if="data.allowTransfer !== false" class="flow-node__tag">可转交</span>
     </div>
     <div class="flow-node__meta">
       {{ approverText }}
-    </div>
-    <div v-if="data.condition" class="flow-node__condition">
-      条件
     </div>
     <Handle type="source" :position="Position.Right" />
   </div>

@@ -1,26 +1,24 @@
 <script setup lang="ts">
 /**
- * 审批模板编辑抽屉：基本信息 + 周期性发起 + 表单设计 + 审批节点设计。
+ * 审批模板编辑抽屉：基本信息 + 周期性发起 + 表单设计 + 流程设计。
  *
- * 各分区拆到 `components/template/` 下，父组件只负责打开 / 加载 / 校验 / 保存与未保存提示。
+ * 审批流程只通过流程图配置：保存时提交 `flowGraph`，审批节点表由服务端按图派生。
  * 表单规则由 `@form-create/designer` 产出并原样存入 `form_schema`，发起时由
  * form-create 渲染；服务端只读取规则里的 field / title / type / validate 做二次校验。
  */
-import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum } from '~shared/enums'
-import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
-import type { BasicForm, ConditionFieldOption, NodeRow, PeriodicForm, SelectOption } from './template/approval-template.shared'
+import type { IApprovalFlowGraph, IApprovalFormRule } from '~shared/types'
+import type { BasicForm, ConditionFieldOption, PeriodicForm, SelectOption } from './template/approval-template.shared'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
-import { flattenApprovalRules, generateId, getLinearApprovalNodes } from '~shared/utils'
+import { computed, nextTick, reactive, ref } from 'vue'
+import { YesOrNoEnum } from '~shared/enums'
+import { collectApprovalNodes, flattenApprovalRules } from '~shared/utils'
 import { useDict } from '~web/hooks'
-import { createNodeRow, isNumericOperator, needsConditionValue, normalizeCronExpression, readConditionValues, toApprovalNodeCondition } from './template/approval-template.shared'
+import { normalizeCronExpression } from './template/approval-template.shared'
 import ApprovalTemplateBasicPane from './template/ApprovalTemplateBasicPane.vue'
 import ApprovalTemplateDesignerPane from './template/ApprovalTemplateDesignerPane.vue'
 import ApprovalTemplateFlowPane from './template/ApprovalTemplateFlowPane.vue'
-import ApprovalTemplateNodePane from './template/ApprovalTemplateNodePane.vue'
 import ApprovalTemplatePeriodicPane from './template/ApprovalTemplatePeriodicPane.vue'
-import { buildFlowGraphFromNodes, flowGraphSignature, normalizeFlowGraphToNodes, validateFlowGraph } from './template/flow/flow-graph'
+import { createEmptyFlowGraph, flowGraphSignature, validateFlowGraph } from './template/flow/flow-graph'
 
 defineOptions({
   name: 'ApprovalTemplateDrawer',
@@ -31,7 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const visible = ref(false)
-/** 抽屉内的分区标签：基本信息 / 周期性发起 / 表单设计 / 审批节点 */
+/** 抽屉内的分区标签：基本信息 / 周期性发起 / 表单设计 / 流程设计 */
 const activeTab = ref('basic')
 const loading = ref(false)
 const isEdit = ref(false)
@@ -51,19 +49,12 @@ const periodic = reactive<PeriodicForm>({
 })
 /** 抄送人只知会不参与审批，模板级配置，发起时展开 */
 const ccUserIds = ref<string[]>([])
-const nodes = ref<NodeRow[]>([])
-/** 流程图：阶段 A 与节点表双向同步，保存时一起提交 */
-const flowGraph = ref<IApprovalFlowGraph>({
-  version: 1,
-  nodes: [],
-  edges: [],
-})
+/** 流程图：模板与运行态推进的唯一配置来源 */
+const flowGraph = ref<IApprovalFlowGraph>(createEmptyFlowGraph())
 const userOptions = ref<SelectOption[]>([])
 const roleOptions = ref<SelectOption[]>([])
 const optionsLoaded = ref(false)
 const flowPaneRef = ref<{ flush: () => IApprovalFlowGraph }>()
-/** 打开 / 重置期间不响应标签切换同步，避免旧图覆盖新表单 */
-const viewSyncReady = ref(false)
 const designerRef = ref<{
   getRules: () => IApprovalFormRule[]
   setRules: (rules: IApprovalFormRule[]) => Promise<void>
@@ -97,10 +88,7 @@ function resetForm() {
     applicantId: '',
   })
   ccUserIds.value = []
-  nodes.value = [
-    createNodeRow(),
-  ]
-  flowGraph.value = buildFlowGraphFromNodes(nodes.value)
+  flowGraph.value = createEmptyFlowGraph()
 }
 
 async function loadApproverOptions() {
@@ -151,11 +139,6 @@ function refreshConditionFields() {
   }))
 }
 
-/** 当前字段的可选值：单选 / 多选 / 下拉控件才有 */
-function conditionValueOptions(field: string) {
-  return conditionFieldOptions.value.find(item => item.value === field)?.options ?? []
-}
-
 async function loadDetail(templateId: string) {
   try {
     loading.value = true
@@ -177,56 +160,11 @@ async function loadDetail(templateId: string) {
       applicantId: detail.periodicApplicantId ?? '',
     })
     ccUserIds.value = detail.ccUserIds ?? []
-    nodes.value = detail.nodes.map((node) => {
-      // 生成的接口类型把 json 列标成 object，这里按存储结构收窄
-      const condition = node.condition as IApprovalNodeCondition | null
 
-      return {
-        flowId: generateId(),
-        nodeName: node.nodeName,
-        approverType: node.approverType === 'ROLE'
-          ? 'ROLE'
-          : node.approverType === 'SELF_SELECT'
-            ? 'SELF_SELECT'
-            : node.approverType === 'DEPT_LEADER'
-              ? 'DEPT_LEADER'
-              : 'USER',
-        approverValues: [...node.approverValues],
-        multiMode: node.multiMode === 'ALL'
-          ? ApprovalMultiModeEnum.ALL
-          : ApprovalMultiModeEnum.ANY,
-        allowTransfer: node.allowTransfer === YesOrNoEnum.YES,
-        conditionField: condition?.field ?? '',
-        conditionOperator: (condition?.operator ?? '') as IApprovalConditionOperatorEnum | '',
-        conditionValue: Array.isArray(condition?.value)
-          ? condition.value.join(',')
-          : condition?.value ?? '',
-      }
-    })
-
-    // 历史模板没有 flow_graph 时按节点表生成线性图；有图时按拓扑顺序对齐节点 ID
+    // 生成的接口类型把 json 列标成 object，这里按存储结构收窄
     const storedGraph = detail.flowGraph as unknown as IApprovalFlowGraph | null
-    const orderedGraphNodes = storedGraph
-      ? getLinearApprovalNodes(storedGraph)
-      : []
 
-    if (storedGraph && orderedGraphNodes.length === nodes.value.length) {
-      nodes.value = nodes.value.map((row, index) => ({
-        ...row,
-        flowId: orderedGraphNodes[index]!.id,
-      }))
-      flowGraph.value = storedGraph
-    }
-    else {
-      if (storedGraph) {
-        nodes.value = nodes.value.map((row, index) => ({
-          ...row,
-          flowId: orderedGraphNodes[index]?.id ?? row.flowId,
-        }))
-      }
-
-      flowGraph.value = buildFlowGraphFromNodes(nodes.value, storedGraph)
-    }
+    flowGraph.value = storedGraph ?? createEmptyFlowGraph()
 
     await applyRules((detail.formSchema ?? []) as unknown as IApprovalFormRule[])
     refreshConditionFields()
@@ -242,7 +180,6 @@ async function loadDetail(templateId: string) {
 
 /** 打开抽屉：传 id 为编辑，否则新建 */
 async function open(templateId?: string) {
-  viewSyncReady.value = false
   visible.value = true
   activeTab.value = 'basic'
   isEdit.value = Boolean(templateId)
@@ -259,33 +196,7 @@ async function open(templateId?: string) {
   else {
     markInitial()
   }
-
-  viewSyncReady.value = true
 }
-
-/** 标签切换时同步节点表与流程图：同一时间只编辑一个视图 */
-watch(activeTab, (next, prev) => {
-  if (!viewSyncReady.value) {
-    return
-  }
-
-  if (next === 'flow') {
-    if (prev === 'nodes') {
-      flowGraph.value = buildFlowGraphFromNodes(nodes.value, flowGraph.value)
-    }
-
-    refreshConditionFields()
-
-    return
-  }
-
-  if (prev === 'flow') {
-    const graph = flowPaneRef.value?.flush() ?? flowGraph.value
-
-    flowGraph.value = graph
-    nodes.value = normalizeFlowGraphToNodes(graph, nodes.value)
-  }
-})
 
 /** 当前编辑内容的指纹：关闭前据此判断是否有未保存修改 */
 const initialSignature = ref('')
@@ -295,7 +206,6 @@ function currentSignature() {
     basicForm,
     periodic,
     ccUserIds: ccUserIds.value,
-    nodes: nodes.value,
     flowGraph: flowGraphSignature(flowGraph.value),
     formSchema: readDesignerRules(),
   })
@@ -374,10 +284,6 @@ function validateForm(): string | null {
     return `表单字段「${duplicated.field}」重复，请修改字段名`
   }
 
-  if (nodes.value.length === 0) {
-    return '请至少添加一个审批节点'
-  }
-
   if (periodic.enabled) {
     if (!periodic.cron.trim()) {
       return '启用周期性发起时必须填写 cron 表达式'
@@ -387,56 +293,11 @@ function validateForm(): string | null {
       return '启用周期性发起时必须选择发起人'
     }
 
-    if (nodes.value.some(node => node.approverType === 'SELF_SELECT')) {
+    const hasSelfSelect = collectApprovalNodes(flowGraph.value)
+      .some(node => node.data.approverType === 'SELF_SELECT')
+
+    if (hasSelfSelect) {
       return '含「发起人自选」节点的模板不支持周期性发起'
-    }
-  }
-
-  const nodeNames = new Set<string>()
-
-  for (const node of nodes.value) {
-    const nodeName = node.nodeName.trim()
-
-    if (!nodeName) {
-      return '节点名称不能为空'
-    }
-
-    if (nodeNames.has(nodeName)) {
-      return `节点名称「${nodeName}」重复，请修改后再保存`
-    }
-
-    nodeNames.add(nodeName)
-
-    if (node.approverType !== 'SELF_SELECT' && node.approverType !== 'DEPT_LEADER' && node.approverValues.length === 0) {
-      return `节点「${nodeName}」需要选择审批人`
-    }
-
-    if (!node.conditionField && node.conditionOperator) {
-      return `节点「${nodeName}」已选择条件运算符，请先选择条件字段`
-    }
-
-    if (node.conditionField && !node.conditionOperator) {
-      return `节点「${nodeName}」已选择条件字段，请选择条件运算符`
-    }
-
-    if (node.conditionField && !fields.some(field => field.field === node.conditionField)) {
-      return `节点「${nodeName}」的条件字段不在表单中，请重新选择`
-    }
-
-    if (needsConditionValue(node.conditionOperator) && !node.conditionValue.trim()) {
-      return `节点「${nodeName}」需要填写条件比较值`
-    }
-
-    if (isNumericOperator(node.conditionOperator) && Number.isNaN(Number(node.conditionValue.trim()))) {
-      return `节点「${nodeName}」的条件比较值必须是数字`
-    }
-
-    const valueOptions = conditionValueOptions(node.conditionField)
-
-    if (needsConditionValue(node.conditionOperator)
-      && valueOptions.length > 0
-      && readConditionValues(node.conditionValue).some(value => !valueOptions.some(option => option.value === value))) {
-      return `节点「${nodeName}」的条件比较值不在表单选项内`
     }
   }
 
@@ -444,16 +305,6 @@ function validateForm(): string | null {
 }
 
 function buildPayload() {
-  const payloadNodes = nodes.value.map((node, index) => ({
-    nodeOrder: index + 1,
-    nodeName: node.nodeName.trim(),
-    approverType: node.approverType as IApprovalApproverTypeEnum,
-    approverValues: node.approverValues,
-    multiMode: node.multiMode,
-    allowTransfer: node.allowTransfer,
-    condition: toApprovalNodeCondition(node) ?? undefined,
-  }))
-
   return {
     templateKey: basicForm.templateKey.trim(),
     templateName: basicForm.templateName.trim(),
@@ -469,27 +320,13 @@ function buildPayload() {
       : undefined,
     ccUserIds: ccUserIds.value,
     formSchema: readDesignerRules(),
-    flowGraph: flowGraph.value,
-    nodes: payloadNodes,
+    flowGraph: flowPaneRef.value?.flush() ?? flowGraph.value,
   }
-}
-
-/** 保存前把当前编辑视图同步到另一份数据，保证图与节点表一致 */
-function syncViewsBeforeSave() {
-  if (activeTab.value === 'flow') {
-    const graph = flowPaneRef.value?.flush() ?? flowGraph.value
-
-    flowGraph.value = graph
-    nodes.value = normalizeFlowGraphToNodes(graph, nodes.value)
-
-    return
-  }
-
-  flowGraph.value = buildFlowGraphFromNodes(nodes.value, flowGraph.value)
 }
 
 async function confirm() {
-  syncViewsBeforeSave()
+  // 画布可能还在防抖窗口内，保存前强制同步一次
+  flowGraph.value = flowPaneRef.value?.flush() ?? flowGraph.value
 
   const error = validateForm()
 
@@ -498,7 +335,7 @@ async function confirm() {
     return
   }
 
-  // 节点表校验通过后再校验图结构：连线、可达性与条件字段
+  // 结构校验：连线、分支默认边、可达性与条件字段
   const formFields = new Set(flattenApprovalRules(readDesignerRules())
     .map(rule => rule.field)
     .filter((field): field is string => Boolean(field)))
@@ -572,16 +409,6 @@ defineExpose({
 
         <el-tab-pane label="表单设计" name="designer">
           <ApprovalTemplateDesignerPane ref="designerRef" />
-        </el-tab-pane>
-
-        <el-tab-pane label="审批节点" name="nodes">
-          <ApprovalTemplateNodePane
-            v-model:nodes="nodes"
-            :user-options="userOptions"
-            :role-options="roleOptions"
-            :condition-field-options="conditionFieldOptions"
-            @refresh-condition-fields="refreshConditionFields"
-          />
         </el-tab-pane>
 
         <el-tab-pane label="流程设计" name="flow" lazy>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-/** 节点面板：阶段 A 只开放审批节点，开始 / 结束固定保留 */
+/** 节点面板：审批节点可多分支，抄送节点只知会 */
 const emit = defineEmits<{
-  add: []
+  addApproval: []
+  addCc: []
 }>()
 </script>
 
@@ -10,11 +11,14 @@ const emit = defineEmits<{
     <div class="flow-palette__title">
       节点
     </div>
-    <el-button type="primary" plain size="small" @click="emit('add')">
+    <el-button class="flow-palette__button" type="primary" plain size="small" @click="emit('addApproval')">
       添加审批节点
     </el-button>
+    <el-button class="flow-palette__button" type="warning" plain size="small" @click="emit('addCc')">
+      添加抄送节点
+    </el-button>
     <p class="flow-palette__hint">
-      开始与结束节点固定保留；新增节点会自动接在链路末尾，也可以从节点右侧拖线调整顺序。
+      一个节点可以连出多条线形成分支：条件边按优先级匹配，留一条不配条件的默认边兜底。
     </p>
   </div>
 </template>

@@ -6,6 +6,7 @@
  * 其余字段（样式、事件、扩展属性）原样保存与透传。
  */
 import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '../enums/approval.ts'
+import type { IApprovalFlowGraph } from './approval-flow.ts'
 
 /** form-create 规则中的校验项 */
 export interface IApprovalFormRuleValidate {
@@ -61,6 +62,9 @@ export interface IApprovalNodeCondition {
 
 /** 提交时冻结的节点快照，存于 `sys_approval_instance.template_snapshot` */
 export interface IApprovalNodeSnapshot {
+  /** 流程图节点 ID，运行态按它推进 */
+  nodeId: string
+  /** 展示与任务排序用的节点序号，同一实例内唯一 */
   nodeOrder: number
   nodeName: string
   approverType: IApprovalApproverTypeEnum
@@ -71,8 +75,6 @@ export interface IApprovalNodeSnapshot {
   allowTransfer?: boolean
   /** 提交时解析出的审批人，ROLE 节点冻结成员，避免角色变更影响在途单据 */
   resolvedApproverValues?: string[]
-  /** 节点条件，为空表示无条件执行 */
-  condition?: IApprovalNodeCondition | null
 }
 
 /** 提交时冻结的模板快照 */
@@ -85,4 +87,6 @@ export interface IApprovalTemplateSnapshot {
   /** 抄送人用户 ID，只知会不参与审批；早期快照可能没有该字段 */
   ccUserIds?: string[]
   nodes: IApprovalNodeSnapshot[]
+  /** 提交时冻结的流程图，运行态推进的唯一依据；旧实例为空时需先跑数据迁移 */
+  flowGraph?: IApprovalFlowGraph | null
 }

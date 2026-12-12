@@ -30,6 +30,10 @@ export class SysApprovalTaskEntity extends BaseEntity {
   @Property({ type: 'integer' })
   nodeOrder!: number
 
+  /** 节点在流程图中的 ID；旧任务为空，按 `nodeOrder` 定位节点 */
+  @Property({ type: 'string', nullable: true })
+  nodeId?: string | null
+
   /** 节点名快照，模板改名不影响已生成的任务 */
   @Property({ type: 'string', length: 64 })
   nodeName!: string

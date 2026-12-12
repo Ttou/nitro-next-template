@@ -1,21 +1,19 @@
 import type { CreateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFlowGraph } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalNodeSnapshot } from '~shared/types'
 import { BadRequestException } from '@nestjs/common'
-import { flattenApprovalRules, getLinearApprovalNodes, validateApprovalFlowGraph } from '~shared/utils'
-
-type ApprovalNodeInput = NonNullable<CreateApprovalTemplateReqDto['nodes']>[number]
+import { ApprovalApproverTypeEnum, ApprovalMultiModeEnum } from '~shared/enums'
+import { collectApprovalNodes, flattenApprovalRules, validateApprovalFlowGraph } from '~shared/utils'
 
 /**
- * 校验收到的流程图并转换成现有节点表结构。
+ * 校验流程图并归一化成节点表数据。
  *
- * 阶段 A 的运行时仍只认 `sys_approval_template_node`，因此流程图必须能归一化成
- * 「开始 → 审批节点链 → 结束」；结构问题在这里一次性拦掉，后续复用 `prepareNodes`
- * 校验审批人与节点条件。
+ * 流程图是模板配置与运行态推进的唯一来源；节点表只是派生数据，用于
+ * 发起时的自选审批人选择、详情展示与统计，不再接受外部直接写入。
  */
 export function normalizeFlowGraphToNodeInputs(
   graph: IApprovalFlowGraph,
   formSchema: CreateApprovalTemplateReqDto['formSchema'],
-): ApprovalNodeInput[] {
+): IApprovalNodeSnapshot[] {
   const formFields = new Set(flattenApprovalRules(formSchema)
     .map(rule => rule.field)
     .filter((field): field is string => Boolean(field)))
@@ -25,13 +23,27 @@ export function normalizeFlowGraphToNodeInputs(
     throw new BadRequestException(error)
   }
 
-  return getLinearApprovalNodes(graph).map((node, index) => ({
+  return collectApprovalNodes(graph).map((node, index) => ({
+    nodeId: node.id,
     nodeOrder: index + 1,
     nodeName: node.data.name.trim(),
-    approverType: node.data.approverType!,
+    approverType: node.data.approverType ?? ApprovalApproverTypeEnum.USER,
     approverValues: node.data.approverValues ?? [],
-    multiMode: node.data.multiMode,
+    multiMode: node.data.multiMode ?? ApprovalMultiModeEnum.ANY,
     allowTransfer: node.data.allowTransfer ?? true,
-    condition: node.data.condition ?? undefined,
   }))
+}
+
+/** 抽出图里所有抄送人：用于保存前校验用户是否存在 */
+export function collectFlowGraphCcUserIds(graph?: IApprovalFlowGraph | null): string[] {
+  if (!graph) {
+    return []
+  }
+
+  return [
+    ...new Set(graph.nodes
+      .filter(node => node.type === 'cc')
+      .flatMap(node => node.data.ccUserIds ?? [])
+      .filter(Boolean)),
+  ]
 }

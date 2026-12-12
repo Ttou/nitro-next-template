@@ -64,6 +64,10 @@ export class SysApprovalInstanceEntity extends BaseEntity {
   @Property({ type: 'integer', nullable: true })
   currentNodeOrder?: number | null
 
+  /** 当前节点在流程图中的 ID；旧实例为空，推进时回退按序号顺延 */
+  @Property({ type: 'string', nullable: true })
+  currentNodeId?: string | null
+
   @Property({ type: 'datetime' })
   submittedAt!: Date
 

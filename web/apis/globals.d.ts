@@ -89,50 +89,6 @@ type Alova2Method<
       >
     : never;
 
-export interface ApprovalNodeConditionReqDto {
-  /**
-   * 条件字段（表单规则的 field）
-   */
-  field: string;
-  /**
-   * 条件运算符
-   */
-  operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty';
-  /**
-   * 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
-   */
-  value?: string | string[];
-}
-export interface ApprovalTemplateNodeReqDto {
-  /**
-   * 节点序号，从 1 递增
-   */
-  nodeOrder: number;
-  /**
-   * 节点名称
-   */
-  nodeName: string;
-  /**
-   * 审批人类型
-   */
-  approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT';
-  /**
-   * 审批人取值（用户 ID 或角色 ID）
-   */
-  approverValues?: string[];
-  /**
-   * 多人审批模式
-   */
-  multiMode?: 'ANY' | 'ALL';
-  /**
-   * 是否允许转交
-   */
-  allowTransfer?: boolean;
-  /**
-   * 节点条件：满足才执行该节点，不传表示无条件
-   */
-  condition?: ApprovalNodeConditionReqDto;
-}
 export interface CreateApprovalTemplateReqDto {
   /**
    * 模板标识
@@ -155,7 +111,7 @@ export interface CreateApprovalTemplateReqDto {
    */
   formSchema: object[];
   /**
-   * 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+   * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
   flowGraph?: object;
   /**
@@ -182,10 +138,6 @@ export interface CreateApprovalTemplateReqDto {
    * 周期性发起人用户 ID
    */
   periodicApplicantId?: string;
-  /**
-   * 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
-   */
-  nodes?: ApprovalTemplateNodeReqDto[];
 }
 export interface FindApprovalTemplatePageReqDto {
   /**
@@ -237,7 +189,7 @@ export interface UpdateApprovalTemplateReqDto {
    */
   formSchema: object[];
   /**
-   * 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+   * 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
    */
   flowGraph?: object;
   /**
@@ -264,10 +216,6 @@ export interface UpdateApprovalTemplateReqDto {
    * 周期性发起人用户 ID
    */
   periodicApplicantId?: string;
-  /**
-   * 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
-   */
-  nodes?: ApprovalTemplateNodeReqDto[];
   /**
    * ID
    */
@@ -5600,7 +5548,7 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
-       *   // 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+       *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
        *   remark?: string
@@ -5616,38 +5564,6 @@ declare global {
        *   periodicCron?: string
        *   // 周期性发起人用户 ID
        *   periodicApplicantId?: string
-       *   // 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
-       *   // [items] start
-       *   // [items] end
-       *   nodes?: Array<{
-       *     // 节点序号，从 1 递增
-       *     nodeOrder: number
-       *     // 节点名称
-       *     nodeName: string
-       *     // 审批人类型
-       *     approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT'
-       *     // 审批人取值（用户 ID 或角色 ID）
-       *     // [items] start
-       *     // [items] end
-       *     approverValues?: string[]
-       *     // 多人审批模式
-       *     multiMode?: 'ANY' | 'ALL'
-       *     // 是否允许转交
-       *     allowTransfer?: boolean
-       *     // 节点条件：满足才执行该节点，不传表示无条件
-       *     condition?: {
-       *       // 条件字段（表单规则的 field）
-       *       field: string
-       *       // 条件运算符
-       *       operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty'
-       *       // 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
-       *       // [params2] start
-       *       // [items] start
-       *       // [items] end
-       *       // [params2] end
-       *       value?: string | string[]
-       *     }
-       *   }>
        * }
        * ```
        *
@@ -5969,7 +5885,7 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
-       *   // 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+       *   // 流程图（流程设计器产出），服务端据此归一化审批节点，是运行时推进的唯一依据
        *   flowGraph?: object
        *   // 备注
        *   remark?: string
@@ -5985,38 +5901,6 @@ declare global {
        *   periodicCron?: string
        *   // 周期性发起人用户 ID
        *   periodicApplicantId?: string
-       *   // 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
-       *   // [items] start
-       *   // [items] end
-       *   nodes?: Array<{
-       *     // 节点序号，从 1 递增
-       *     nodeOrder: number
-       *     // 节点名称
-       *     nodeName: string
-       *     // 审批人类型
-       *     approverType: 'USER' | 'ROLE' | 'DEPT_LEADER' | 'SELF_SELECT'
-       *     // 审批人取值（用户 ID 或角色 ID）
-       *     // [items] start
-       *     // [items] end
-       *     approverValues?: string[]
-       *     // 多人审批模式
-       *     multiMode?: 'ANY' | 'ALL'
-       *     // 是否允许转交
-       *     allowTransfer?: boolean
-       *     // 节点条件：满足才执行该节点，不传表示无条件
-       *     condition?: {
-       *       // 条件字段（表单规则的 field）
-       *       field: string
-       *       // 条件运算符
-       *       operator: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'notIn' | 'empty' | 'notEmpty'
-       *       // 比较值：in / notIn 传数组，其余传字符串；empty / notEmpty 不需要
-       *       // [params2] start
-       *       // [items] start
-       *       // [items] end
-       *       // [params2] end
-       *       value?: string | string[]
-       *     }
-       *   }>
        *   // ID
        *   id: string
        * }

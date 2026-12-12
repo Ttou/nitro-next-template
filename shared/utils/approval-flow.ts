@@ -1,11 +1,14 @@
-import type { IApprovalFlowGraph, IApprovalFlowNode } from '../types/index.ts'
+import type { IApprovalFlowEdge, IApprovalFlowGraph, IApprovalFlowNode, IApprovalFormValue, IApprovalNodeCondition } from '../types/index.ts'
 import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum } from '../enums/index.ts'
+import { evaluateApprovalNodeCondition } from './approval-condition.ts'
 
 /** 画布节点 / 边上限：超过说明模板拆分不合理，保存时直接拦截 */
 const MAX_FLOW_NODES = 201
 const MAX_FLOW_EDGES = 200
-/** 单个节点条件最多比较值数量，与节点表校验保持一致 */
+/** 单个条件最多比较值数量，与节点表校验保持一致 */
 const MAX_CONDITION_VALUES = 50
+/** 节点类型是否合法 */
+const NODE_TYPES: string[] = ['start', 'approval', 'cc', 'end']
 
 /** 流程图校验上下文：条件字段需要与表单设计器对齐 */
 export interface IApprovalFlowValidationOptions {
@@ -13,7 +16,34 @@ export interface IApprovalFlowValidationOptions {
   formFields?: Set<string>
 }
 
-/** 校验流程图结构，返回第一条错误信息；通过返回 null */
+/** 图索引：节点表 + 按源分组的出边 */
+interface IFlowIndex {
+  nodeMap: Map<string, IApprovalFlowNode>
+  outgoing: Map<string, IApprovalFlowEdge[]>
+}
+
+/** 从节点沿出边推进的结果 */
+export interface IApprovalFlowAdvance {
+  /** 途经的抄送节点，按执行顺序 */
+  ccNodes: IApprovalFlowNode[]
+  /** 下一个待审批节点；为空表示流程到达结束 */
+  approvalNode: IApprovalFlowNode | null
+}
+
+/** 冻结表单值下的完整执行路径 */
+export interface IApprovalFlowPath {
+  /** 按执行顺序排列的审批节点 */
+  approvalNodes: IApprovalFlowNode[]
+  /** 路径上的抄送节点 */
+  ccNodes: IApprovalFlowNode[]
+}
+
+/**
+ * 校验流程图结构，返回第一条错误信息；通过返回 null。
+ *
+ * 阶段 B 规则：开始单出、结束只入、审批 / 抄送节点可多入（任一入边到达即继续）；
+ * 审批节点可多出形成分支，多出边时必须恰好一条默认边（无条件）。
+ */
 export function validateApprovalFlowGraph(
   graph: IApprovalFlowGraph | null | undefined,
   options: IApprovalFlowValidationOptions = {},
@@ -40,7 +70,8 @@ export function validateApprovalFlowGraph(
 
   const nodeMap = new Map<string, IApprovalFlowNode>()
   const approvalNodes: IApprovalFlowNode[] = []
-  const nodeNames = new Set<string>()
+  const ccNodes: IApprovalFlowNode[] = []
+  const approvalNames = new Set<string>()
 
   for (const node of graph.nodes) {
     if (!node || typeof node.id !== 'string' || !node.id.trim()) {
@@ -51,7 +82,7 @@ export function validateApprovalFlowGraph(
       return `流程图节点 ID「${node.id}」重复`
     }
 
-    if (node.type !== 'start' && node.type !== 'end' && node.type !== 'approval') {
+    if (!NODE_TYPES.includes(node.type)) {
       return `流程图节点「${node.id}」类型不正确`
     }
 
@@ -76,11 +107,25 @@ export function validateApprovalFlowGraph(
         return '审批节点名称不能为空'
       }
 
-      if (nodeNames.has(name)) {
+      if (approvalNames.has(name)) {
         return `审批节点名称「${name}」重复`
       }
 
-      nodeNames.add(name)
+      approvalNames.add(name)
+    }
+
+    if (node.type === 'cc') {
+      ccNodes.push(node)
+
+      if (!node.data.name.trim()) {
+        return '抄送节点名称不能为空'
+      }
+
+      const ccUserIds = node.data.ccUserIds ?? []
+
+      if (!Array.isArray(ccUserIds) || !ccUserIds.some(Boolean)) {
+        return `抄送节点「${node.data.name.trim()}」需要选择抄送人`
+      }
     }
   }
 
@@ -91,15 +136,15 @@ export function validateApprovalFlowGraph(
     return '流程图必须且只能有一个开始节点'
   }
 
-  if (endNodes.length !== 1) {
-    return '流程图必须且只能有一个结束节点'
+  if (endNodes.length === 0) {
+    return '流程图至少需要一个结束节点'
   }
 
   if (approvalNodes.length === 0) {
     return '流程图至少需要一个审批节点'
   }
 
-  const outgoing = new Map<string, string[]>()
+  const outgoing = new Map<string, IApprovalFlowEdge[]>()
   const incoming = new Map<string, string[]>()
   const edgeKeys = new Set<string>()
 
@@ -125,7 +170,7 @@ export function validateApprovalFlowGraph(
     edgeKeys.add(edgeKey)
     outgoing.set(edge.source, [
       ...outgoing.get(edge.source) ?? [],
-      edge.target,
+      edge,
     ])
     incoming.set(edge.target, [
       ...incoming.get(edge.target) ?? [],
@@ -134,7 +179,7 @@ export function validateApprovalFlowGraph(
   }
 
   const start = startNodes[0]!
-  const end = endNodes[0]!
+  const endIds = new Set(endNodes.map(node => node.id))
 
   if ((incoming.get(start.id)?.length ?? 0) > 0) {
     return '开始节点不能有入边'
@@ -144,63 +189,128 @@ export function validateApprovalFlowGraph(
     return '开始节点必须有且只有一条出边'
   }
 
-  if ((outgoing.get(end.id)?.length ?? 0) > 0) {
-    return '结束节点不能有出边'
-  }
-
-  if ((incoming.get(end.id)?.length ?? 0) !== 1) {
-    return '结束节点必须有且只有一条入边'
-  }
-
-  for (const node of approvalNodes) {
-    if ((incoming.get(node.id)?.length ?? 0) !== 1) {
-      return `审批节点「${node.data.name}」必须有且只有一条入边`
+  for (const end of endNodes) {
+    if ((outgoing.get(end.id)?.length ?? 0) > 0) {
+      return '结束节点不能有出边'
     }
 
-    if ((outgoing.get(node.id)?.length ?? 0) !== 1) {
-      return `审批节点「${node.data.name}」必须有且只有一条出边`
+    if ((incoming.get(end.id)?.length ?? 0) === 0) {
+      return '结束节点必须至少有一条入边'
     }
   }
 
-  // 从开始节点沿唯一出边遍历：既能查环，也能查不可达节点
-  const visited = new Set<string>()
-  let currentId: string | undefined = start.id
-  let steps = 0
-
-  while (currentId && steps <= graph.nodes.length) {
-    if (visited.has(currentId)) {
-      return '流程图存在环，请检查连线'
+  for (const node of [
+    ...approvalNodes,
+    ...ccNodes,
+  ]) {
+    if ((incoming.get(node.id)?.length ?? 0) === 0) {
+      return `节点「${node.data.name.trim()}」没有入边`
     }
 
-    visited.add(currentId)
+    if ((outgoing.get(node.id)?.length ?? 0) === 0) {
+      return `节点「${node.data.name.trim()}」没有出边`
+    }
+  }
 
-    const node = nodeMap.get(currentId)!
-
+  // 出边：多出边必须恰好一条默认边；优先级只在条件边之间比较
+  for (const node of graph.nodes) {
     if (node.type === 'end') {
-      break
+      continue
     }
 
-    const nextId: string | undefined = outgoing.get(currentId)?.[0]
+    const edges = outgoing.get(node.id) ?? []
+    const conditionEdges = edges.filter(edge => edge.data?.condition)
+    const defaultEdges = edges.filter(edge => !edge.data?.condition)
+    const label = `节点「${node.data.name.trim() || node.id}」`
 
-    if (!nextId) {
-      return `节点「${node.data.name || currentId}」没有后续连线`
+    if (edges.length === 1 && conditionEdges.length === 1) {
+      return `${label}只有一条出边，请直接配置节点条件，或增加分支`
     }
 
-    currentId = nextId
-    steps += 1
+    if (edges.length > 1 && defaultEdges.length !== 1) {
+      return `${label}有多条出边，必须恰好保留一条默认边`
+    }
+
+    const priorities = new Set<number>()
+
+    for (const edge of conditionEdges) {
+      const priority = edge.data?.priority ?? 0
+
+      if (priorities.has(priority)) {
+        return `${label}的出边优先级「${priority}」重复`
+      }
+
+      priorities.add(priority)
+
+      const target = nodeMap.get(edge.target)
+      const edgeLabel = `连线「${node.data.name.trim() || node.id} → ${target?.data.name.trim() || edge.target}」`
+      const conditionError = validateCondition(edge.data?.condition, edgeLabel, options.formFields)
+
+      if (conditionError) {
+        return conditionError
+      }
+    }
   }
 
-  if (steps > graph.nodes.length) {
+  // 从开始节点遍历：既能查环，也能查不可达节点
+  const visited = new Set<string>()
+  const visiting = new Set<string>()
+
+  const hasCycle = (nodeId: string): boolean => {
+    if (visiting.has(nodeId)) {
+      return true
+    }
+
+    if (visited.has(nodeId)) {
+      return false
+    }
+
+    visiting.add(nodeId)
+
+    for (const edge of outgoing.get(nodeId) ?? []) {
+      if (hasCycle(edge.target)) {
+        return true
+      }
+    }
+
+    visiting.delete(nodeId)
+    visited.add(nodeId)
+
+    return false
+  }
+
+  if (hasCycle(start.id)) {
     return '流程图存在环，请检查连线'
   }
 
-  if (!visited.has(end.id)) {
-    return '流程图没有从开始节点走到结束节点'
+  const reachable = new Set<string>()
+  const queue = [
+    start.id,
+  ]
+
+  while (queue.length > 0) {
+    const currentId = queue.shift()!
+
+    if (reachable.has(currentId)) {
+      continue
+    }
+
+    reachable.add(currentId)
+
+    for (const edge of outgoing.get(currentId) ?? []) {
+      queue.push(edge.target)
+    }
   }
 
-  for (const node of approvalNodes) {
-    if (!visited.has(node.id)) {
-      return `审批节点「${node.data.name}」不可达，请检查连线`
+  for (const node of graph.nodes) {
+    const isEnd = endIds.has(node.id)
+
+    if (!reachable.has(node.id)) {
+      return `节点「${node.data.name.trim() || node.id}」不可达，请检查连线`
+    }
+
+    if (!isEnd && (outgoing.get(node.id)?.length ?? 0) === 0) {
+      return `节点「${node.data.name.trim() || node.id}」没有后续连线`
     }
   }
 
@@ -222,21 +332,15 @@ export function validateApprovalFlowGraph(
     if (node.data.multiMode && !ApprovalMultiModeEnum.values.includes(node.data.multiMode)) {
       return `节点「${name}」的多人审批模式不正确`
     }
-
-    const conditionError = validateCondition(node.data.condition, name, options.formFields)
-
-    if (conditionError) {
-      return conditionError
-    }
   }
 
   return null
 }
 
-/** 校验节点条件：字段、运算符、比较值三者必须完整且合法 */
+/** 校验条件：字段、运算符、比较值三者必须完整且合法 */
 function validateCondition(
-  condition: IApprovalFlowNode['data']['condition'],
-  nodeName: string,
+  condition: IApprovalNodeCondition | null | undefined,
+  label: string,
   formFields?: Set<string>,
 ): string | null {
   if (!condition) {
@@ -244,15 +348,15 @@ function validateCondition(
   }
 
   if (!condition.field) {
-    return `节点「${nodeName}」选择了条件但缺少字段`
+    return `${label}选择了条件但缺少字段`
   }
 
   if (formFields && !formFields.has(condition.field)) {
-    return `节点「${nodeName}」的条件字段不在表单中`
+    return `${label}的条件字段不在表单中`
   }
 
   if (!condition.operator || !ApprovalConditionOperatorEnum.values.includes(condition.operator)) {
-    return `节点「${nodeName}」的条件运算符不正确`
+    return `${label}的条件运算符不正确`
   }
 
   const values = (Array.isArray(condition.value)
@@ -263,14 +367,14 @@ function validateCondition(
     .filter(item => item !== undefined && item !== null && item !== '')
 
   if (values.length > MAX_CONDITION_VALUES) {
-    return `节点「${nodeName}」的条件比较值不能超过 ${MAX_CONDITION_VALUES} 个`
+    return `${label}的条件比较值不能超过 ${MAX_CONDITION_VALUES} 个`
   }
 
   if (condition.operator === ApprovalConditionOperatorEnum.IN
     || condition.operator === ApprovalConditionOperatorEnum.NOT_IN) {
     return values.length > 0
       ? null
-      : `节点「${nodeName}」的「属于 / 不属于」条件需要填写比较值`
+      : `${label}的「属于 / 不属于」条件需要填写比较值`
   }
 
   if (condition.operator === ApprovalConditionOperatorEnum.EMPTY
@@ -281,7 +385,7 @@ function validateCondition(
   const value = values[0]
 
   if (value === undefined) {
-    return `节点「${nodeName}」的条件需要填写比较值`
+    return `${label}的条件需要填写比较值`
   }
 
   const numericOperators: string[] = [
@@ -292,46 +396,173 @@ function validateCondition(
   ]
 
   if (numericOperators.includes(condition.operator) && !Number.isFinite(Number(value))) {
-    return `节点「${nodeName}」的条件比较值必须是数字`
+    return `${label}的条件比较值必须是数字`
   }
 
   return null
 }
 
-/**
- * 按线性顺序取出审批节点：用于阶段 A 的「图 → 节点表」归一化。
- *
- * 调用前应先通过 `validateApprovalFlowGraph`；这里仍做基本防护，避免脏图导致死循环。
- */
-export function getLinearApprovalNodes(graph: IApprovalFlowGraph): IApprovalFlowNode[] {
-  const nodeMap = new Map(graph.nodes.map(node => [node.id, node]))
-  const outgoing = new Map<string, string>()
+/** 建图索引：按优先级与边 ID 排序，保证遍历结果稳定 */
+function buildFlowIndex(graph: IApprovalFlowGraph): IFlowIndex {
+  const nodeMap = new Map<string, IApprovalFlowNode>()
+  const outgoing = new Map<string, IApprovalFlowEdge[]>()
 
-  for (const edge of graph.edges) {
-    if (!outgoing.has(edge.source)) {
-      outgoing.set(edge.source, edge.target)
+  for (const node of graph.nodes) {
+    nodeMap.set(node.id, node)
+  }
+
+  const sortedEdges = [...graph.edges].sort((a, b) =>
+    (a.data?.priority ?? 0) - (b.data?.priority ?? 0) || a.id.localeCompare(b.id))
+
+  for (const edge of sortedEdges) {
+    outgoing.set(edge.source, [
+      ...outgoing.get(edge.source) ?? [],
+      edge,
+    ])
+  }
+
+  return { nodeMap, outgoing }
+}
+
+/**
+ * 选择一条出边：先按优先级匹配条件边，都命中不了时走默认边。
+ *
+ * 条件只读冻结的表单值，纯函数；校验保证多出边时一定存在默认边。
+ */
+function pickFlowEdge(
+  edges: IApprovalFlowEdge[],
+  formData: IApprovalFormValue,
+): IApprovalFlowEdge | null {
+  for (const edge of edges) {
+    const condition = edge.data?.condition
+
+    if (condition && evaluateApprovalNodeCondition(condition, formData)) {
+      return edge
     }
   }
 
-  const start = graph.nodes.find(node => node.type === 'start')
-  const result: IApprovalFlowNode[] = []
-  const visited = new Set<string>()
-  let currentId = start?.id
+  return edges.find(edge => !edge.data?.condition) ?? null
+}
 
-  while (currentId && !visited.has(currentId)) {
+/**
+ * 从某个节点沿出边推进到下一个审批节点，中途的抄送节点自动通过。
+ *
+ * `fromNodeId` 为空表示从开始节点出发；返回 `approvalNode` 为空表示到达结束。
+ */
+export function advanceApprovalFlow(
+  graph: IApprovalFlowGraph,
+  fromNodeId: string | null,
+  formData: IApprovalFormValue,
+): IApprovalFlowAdvance {
+  const { nodeMap, outgoing } = buildFlowIndex(graph)
+  const start = graph.nodes.find(node => node.type === 'start')
+  const sourceId = fromNodeId ?? start?.id
+  const firstEdge = sourceId
+    ? pickFlowEdge(outgoing.get(sourceId) ?? [], formData)
+    : null
+  const ccNodes: IApprovalFlowNode[] = []
+  const visited = new Set<string>()
+  let currentId: string | undefined = firstEdge?.target
+
+  while (currentId) {
+    if (visited.has(currentId)) {
+      break
+    }
+
     visited.add(currentId)
 
     const node = nodeMap.get(currentId)
 
-    if (!node || node.type === 'end') {
+    if (!node || node.type === 'start') {
       break
+    }
+
+    if (node.type === 'end') {
+      return { ccNodes, approvalNode: null }
+    }
+
+    if (node.type === 'cc') {
+      ccNodes.push(node)
+      currentId = pickFlowEdge(outgoing.get(node.id) ?? [], formData)?.target
+      continue
+    }
+
+    return { ccNodes, approvalNode: node }
+  }
+
+  return { ccNodes, approvalNode: null }
+}
+
+/**
+ * 按冻结的表单值推导完整执行路径：条件只依赖表单值，提交后路径不再变化。
+ *
+ * 提交时用它剔除走不到的分支，运行时按节点 ID 依次推进。
+ */
+export function collectApprovalPath(
+  graph: IApprovalFlowGraph,
+  formData: IApprovalFormValue,
+): IApprovalFlowPath {
+  const approvalNodes: IApprovalFlowNode[] = []
+  const ccNodes: IApprovalFlowNode[] = []
+  const limit = graph.nodes.length + 1
+  let fromNodeId: string | null = null
+
+  for (let step = 0; step < limit; step += 1) {
+    const advanced = advanceApprovalFlow(graph, fromNodeId, formData)
+
+    ccNodes.push(...advanced.ccNodes)
+
+    if (!advanced.approvalNode) {
+      break
+    }
+
+    approvalNodes.push(advanced.approvalNode)
+    fromNodeId = advanced.approvalNode.id
+  }
+
+  return { approvalNodes, ccNodes }
+}
+
+/**
+ * 收集全部审批节点：从开始节点按优先级广度优先遍历。
+ *
+ * 线性图的结果与链路顺序一致；分支图按层次展开，用于「图 → 节点表」归一化。
+ */
+export function collectApprovalNodes(graph: IApprovalFlowGraph): IApprovalFlowNode[] {
+  const { nodeMap, outgoing } = buildFlowIndex(graph)
+  const start = graph.nodes.find(node => node.type === 'start')
+  const visited = new Set<string>()
+  const result: IApprovalFlowNode[] = []
+  const queue: string[] = start
+    ? [
+        start.id,
+      ]
+    : []
+
+  while (queue.length > 0) {
+    const nodeId = queue.shift()!
+
+    if (visited.has(nodeId)) {
+      continue
+    }
+
+    visited.add(nodeId)
+
+    const node = nodeMap.get(nodeId)
+
+    if (!node) {
+      continue
     }
 
     if (node.type === 'approval') {
       result.push(node)
     }
 
-    currentId = outgoing.get(currentId)
+    for (const edge of outgoing.get(nodeId) ?? []) {
+      if (!visited.has(edge.target)) {
+        queue.push(edge.target)
+      }
+    }
   }
 
   return result

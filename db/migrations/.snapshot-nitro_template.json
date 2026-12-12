@@ -2534,6 +2534,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "current_node_id": {
+          "name": "current_node_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "current_node_order": {
           "name": "current_node_order",
           "type": "int",
@@ -3235,6 +3252,23 @@
             "NO"
           ],
           "mappedType": "enum"
+        },
+        "node_id": {
+          "name": "node_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "node_name": {
           "name": "node_name",

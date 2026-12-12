@@ -244,23 +244,21 @@ alter table `sys_approval_template`
 ```text
 web/views/biz/approval/components/template/
 ├── ApprovalTemplateFlowPane.vue          # 画布标签页，聚合工具栏 / 画布 / 配置面板
-├── ApprovalTemplateNodePane.vue          # 保留：表格视图（可切换 / 无障碍兜底）
 └── flow/
     ├── ApprovalFlowCanvas.vue            # VueFlow 容器与插槽
     ├── ApprovalFlowPalette.vue           # 左侧节点面板
     ├── ApprovalFlowToolbar.vue           # 撤销 / 重做 / 自动布局 / 适应画布
     ├── ApprovalFlowConfigPanel.vue       # 右侧节点 / 边配置
+    ├── FlowConditionEditor.vue           # 边条件编辑
     ├── nodes/ApprovalNode.vue
     ├── nodes/StartNode.vue
     ├── nodes/EndNode.vue
     ├── nodes/CcNode.vue
-    ├── flow-graph.ts                     # 类型、图 ↔ 线性节点、校验、自动布局
-    ├── useFlowHistory.ts                 # 快照式撤销重做
+    ├── flow-graph.ts                     # 初始图、校验、自动布局
     └── flow-theme.css                    # 节点 / 边 / 暗色适配
 ```
 
-模板抽屉只增加一个「流程设计」标签，默认仍展示现有节点表格；用户可切换到画布，避免一次性改变
-所有人的使用习惯，也方便出问题时回退。
+模板抽屉只保留「流程设计」作为审批流程配置入口；节点表视图已移除，避免双视图同步带来的歧义。
 
 ### 7.2 Vue Flow 接入
 
@@ -499,12 +497,10 @@ const matched = outgoing
 
 ## 9. 兼容与迁移
 
-1. **旧模板**：`flow_graph` 为空时，前端用现有 `nodes` 生成线性图，自动布局后回显；首次保存写入
-   `flow_graph`，不触发 `version` 变化（仅新增编辑态数据）；
-2. **在途实例**：只认提交时快照，阶段 B 上线后旧快照没有 `flowGraph`，继续走线性分支；
-3. **回滚**：阶段 A 只要不读 `flow_graph` 即可回到节点表格；`nodes` 始终是运行时事实来源；
-4. **API 兼容**：`nodes` 字段保留，允许旧前端 / 脚本继续写入；
-5. **迁移顺序**：先加 `flow_graph` 列（可空），再上线前端与保存逻辑，最后按需回填历史模板。
+1. **旧模板**：`Migration20261212220000` 按节点表生成线性图写入 `flow_graph`，并把节点条件转成入边条件 + 默认旁路；
+2. **在途实例**：同一迁移为快照补齐 `flowGraph`、节点 `nodeId`、实例 `current_node_id` 与任务 `node_id`，推进逻辑只按图执行；
+3. **API**：模板保存必须传 `flowGraph`，`nodes` 入参已移除；节点表由服务端按图派生，仅用于展示与自选审批人；
+4. **不再回退**：运行时没有「按 nodeOrder 顺延」的线性分支，缺少流程图的历史数据需先执行迁移。
 
 ## 10. 性能与可访问性
 

@@ -31,7 +31,7 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   @Property({ type: 'json' })
   formSchema!: IApprovalFormRule[]
 
-  /** 流程图（Vue Flow 设计器产出）：阶段 A 仅用于编辑回显，运行时仍以节点表为准 */
+  /** 流程图（流程设计器产出）：模板配置与运行态推进的唯一依据 */
   @Property({ type: 'json', nullable: true })
   flowGraph?: IApprovalFlowGraph | null
 
