@@ -17,13 +17,14 @@
 
 审批已从缺口移出，P0 闭环落地并通过全链路验收，后续只余 P1 增强：
 
-- 数据与接口：`db/entities/sys-approval-*.entity.ts`、`server/apis/approval/`（模板 / 实例 / 任务三组接口，17 个路由）
+- 数据与接口：`db/entities/sys-approval-*.entity.ts`、`server/apis/approval/`（模板 / 实例 / 任务 / 委托 / 统计五组接口，38 个路由）
 - 编排：`server/apis/approval/approval.workflow.ts`（`@nestjs/workflows`），执行器 `server/modules/workflow/mikro-orm.executor.ts` + 契约测试 `mikro-orm.executor.spec.ts`
-- 前端：`web/views/biz/approval/`（我的申请 / 待我审批 / 我审批的 / 审批模板）
+- 前端：`web/views/biz/approval/`（我的申请 / 待我审批 / 我审批的 / 抄送我的 / 审批模板 / 效率统计 / 审批委托）
 - 验收：发起 → 或签通过 → `APPROVED`/`completed`；驳回必填意见 → `REJECTED`；撤回 → `CANCELED`/`cancelled`；并发双击 409；重启恢复；事务联动（发起或同意的注入失败均不落库、无信号残留）；30s 提醒不推进节点；非参与人 403、停用模板不可发起
-- P1 已补：会签（`ALL`，全部同意才推进）、转交（任务原地改派，记录 `TRANSFER` 日志与 `fromTaskId`）、转交候选人接口、待办 SSE 推送与顶栏角标（`GET /api/approval/stream` + Redis Pub/Sub）、抄送（模板配置抄送人，发起展开到 `sys_approval_cc`，打开详情即已读）、邮件通知（待办 / 结果 / 超时提醒三个模板）、失败实例一键 retry（`WorkflowEvents` 同步 `workflow_status`）、就绪检查 `workflow` 指示器
+- P1 已补：会签（`ALL`，全部同意才推进）、转交（任务原地改派，记录 `TRANSFER` 日志与 `fromTaskId`）、转交候选人接口、待办 SSE 推送与顶栏角标（`GET /api/approval/stream` + Redis Pub/Sub）、抄送（模板与流程图抄送节点，打开详情即已读）、邮件通知（待办 / 结果 / 超时提醒三个模板）、失败实例一键 retry（`WorkflowEvents` 同步 `workflow_status`）、就绪检查 `workflow` 指示器
 - 表单：模板表单改用 `@form-create/designer` 设计器产出规则存入 `form_schema`，发起时 `<form-create>` 按规则渲染；服务端 `validateFormData()` 按类型 / 校验规则兜底复核；上传控件接私有附件直传，表单值存文件记录
-- P1 已全部补齐；P2 六项增强（条件分支、发起人自选、驳回后重新提交、加签、审批效率统计、周期性审批）、部门主管审批与审批委托（生效期内待办自动改派）均已落地，详见 [审批管理开发方案](approval-plan.md) §8.3
+- 流程：审批流程由流程图统一配置（条件挂连线、抄送作为节点、多分支汇合），节点表由服务端按图派生；运行态按 `current_node_id` 推进
+- P1 已全部补齐；P2 六项增强（条件分支、发起人自选、驳回后重新提交、加签、审批效率统计、周期性审批）、部门主管审批与审批委托（生效期内待办自动改派）均已落地，详见 [审批管理](approval.md)
 
 ## 现状校正：定时任务已实现
 
@@ -115,7 +116,7 @@
 
 - CI：`.github/workflows/ci.yml`
 - 审批实现：`server/apis/approval/`、`server/modules/workflow/`、`web/views/biz/approval/`
-- 审批方案与验收口径：`docs/approval-plan.md`（P1 / P2 见 §8.2、§8.3）
+- 审批说明与验收口径：`docs/approval.md`
 - 健康检查：`server/apis/health/`
 - 配置变更监听：`nestjs-modules/nacos/nacos.config.service.ts`、`server/config/config-reloader.ts`
 - 文件预览：`web/components/FilePreview/`、`web/views/biz/system/storage/index.vue`
