@@ -5,8 +5,13 @@ import { ApprovalWorkflowStatusListener } from './approval-workflow-status.liste
 import { ApprovalNotifier } from './approval.notifier'
 import { ApprovalInstanceWorkflow } from './approval.workflow'
 import { ApprovalApproverService } from './approver.service'
+import { ApprovalArchiveProcessor } from './archive/approval-archive.processor'
+import { ApprovalArchiveScheduler } from './archive/approval-archive.scheduler'
+import { ApprovalArchiveService } from './archive/approval-archive.service'
+import { ApprovalCandidateService } from './candidate.service'
 import { ApprovalDelegationController } from './delegation/delegation.controller'
 import { ApprovalDelegationService } from './delegation/delegation.service'
+import { ApprovalInstanceQueryService } from './instance/instance-query.service'
 import { ApprovalInstanceController } from './instance/instance.controller'
 import { ApprovalInstanceService } from './instance/instance.service'
 import { ApprovalPeriodicService } from './periodic/periodic.service'
@@ -36,8 +41,13 @@ import { ApprovalTemplateService } from './template/template.service'
   providers: [
     ApprovalInstanceWorkflow,
     ApprovalPeriodicWorkflow,
+    ApprovalArchiveProcessor,
+    ApprovalArchiveScheduler,
+    ApprovalArchiveService,
     ApprovalInstanceService,
+    ApprovalInstanceQueryService,
     ApprovalApproverService,
+    ApprovalCandidateService,
     ApprovalDelegationService,
     ApprovalPeriodicService,
     ApprovalTemplateService,

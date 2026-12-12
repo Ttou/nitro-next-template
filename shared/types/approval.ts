@@ -67,6 +67,10 @@ export interface IApprovalNodeSnapshot {
   /** USER 存用户 ID，ROLE 存角色 ID；DEPT_LEADER / SELF_SELECT 为空 */
   approverValues: string[]
   multiMode: IApprovalMultiModeEnum
+  /** 是否允许转交；旧快照没有该字段时按允许处理 */
+  allowTransfer?: boolean
+  /** 提交时解析出的审批人，ROLE 节点冻结成员，避免角色变更影响在途单据 */
+  resolvedApproverValues?: string[]
   /** 节点条件，为空表示无条件执行 */
   condition?: IApprovalNodeCondition | null
 }

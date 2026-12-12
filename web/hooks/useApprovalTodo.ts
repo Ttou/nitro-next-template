@@ -11,12 +11,14 @@ import { useSseStream } from './useSseStream'
  */
 export function useApprovalTodo() {
   const count = ref(0)
+  const ccUnreadCount = ref(0)
 
   async function refresh() {
     try {
       const result = await Apis.ApprovalInstance.todoCount()
 
       count.value = result.count
+      ccUnreadCount.value = result.ccUnreadCount
     }
     catch {
       // 错误提示由请求拦截器统一处理
@@ -31,5 +33,5 @@ export function useApprovalTodo() {
 
   onMounted(refresh)
 
-  return { count, refresh }
+  return { count, ccUnreadCount, refresh }
 }

@@ -24,6 +24,9 @@ export interface IApprovalResultNotice {
 /** 审批专用的邮件类型 */
 type ApprovalMailType = 'approvalTodo' | 'approvalResult' | 'approvalReminder'
 
+/** 系统管理员角色标识：节点自动跳过等异常通知发给管理员 */
+const ADMIN_ROLE_KEY = 'sys.role.admin'
+
 /**
  * 审批通知：待办提醒、结果通知与节点超时提醒走邮件队列。
  *
@@ -45,7 +48,7 @@ export class ApprovalNotifier {
       userName: user.nickName,
       title: notice.title,
       nodeName: notice.nodeName,
-      todoUrl: `${this.mail.getPublicUrl()}/approval/todo`,
+      todoUrl: `${this.mail.getPublicUrl()}/approval/todo?instanceId=${notice.instanceId}`,
     }))
   }
 
@@ -56,7 +59,89 @@ export class ApprovalNotifier {
       title: notice.title,
       statusLabel: ApprovalInstanceStatusEnum.label(notice.status),
       comment: notice.comment,
-      resultUrl: `${this.mail.getPublicUrl()}/approval/instance`,
+      resultUrl: `${this.mail.getPublicUrl()}/approval/instance?instanceId=${notice.instanceId}`,
+    }))
+  }
+
+  /**
+   * 节点自动跳过：通知管理员某个节点因没有可用审批人已被跳过。
+   *
+   * 复用结果通知模板，状态文案固定为「节点已自动跳过」，便于管理员从邮件日志里检索。
+   */
+  async notifySkippedNodes(notice: {
+    instanceId: string
+    title: string
+    nodeNames: string[]
+  }): Promise<void> {
+    await this.notifyAdmins(notice.instanceId, notice.title, '节点已自动跳过', `节点「${notice.nodeNames.join('、')}」没有可用的审批人，已自动跳过`)
+  }
+
+  /** 超时升级：提醒次数用尽后通知管理员关注当前节点 */
+  async escalatePending(state: IApprovalWorkflowState): Promise<void> {
+    const instance = await this.em.fork().findOne(SysApprovalInstanceEntity, { id: state.instanceId })
+
+    if (!instance) {
+      return
+    }
+
+    await this.notifyAdmins(
+      state.instanceId,
+      instance.title,
+      '审批超时升级',
+      `节点「${state.nodeName}」长时间未处理，已超过配置的提醒次数`,
+    )
+  }
+
+  /** 抄送知会：复用结果模板，跳转到「抄送我的」 */
+  async notifyCc(userIds: string[], notice: IApprovalTodoNotice): Promise<void> {
+    await this.sendMails('approvalResult', userIds, notice.instanceId, user => ({
+      userName: user.nickName,
+      title: notice.title,
+      statusLabel: '抄送通知',
+      comment: `您被抄送节点「${notice.nodeName}」`,
+      resultUrl: `${this.mail.getPublicUrl()}/approval/cc?instanceId=${notice.instanceId}`,
+    }))
+  }
+
+  /** 抄送结果：实例结束时同步知会抄送人 */
+  async notifyCcResult(userIds: string[], notice: IApprovalResultNotice): Promise<void> {
+    await this.sendMails('approvalResult', userIds, notice.instanceId, user => ({
+      userName: user.nickName,
+      title: notice.title,
+      statusLabel: ApprovalInstanceStatusEnum.label(notice.status),
+      comment: notice.comment,
+      resultUrl: `${this.mail.getPublicUrl()}/approval/cc?instanceId=${notice.instanceId}`,
+    }))
+  }
+
+  /** 周期发起跳过：没有实例可跳转，通知管理员检查模板配置 */
+  async notifyPeriodicSkip(title: string, reason: string): Promise<void> {
+    await this.notifyAdmins(null, title, '周期审批跳过', reason)
+  }
+
+  /** 管理员通知：所有异常类邮件统一走这里 */
+  private async notifyAdmins(instanceId: string | null, title: string, statusLabel: string, comment: string) {
+    const admins = await this.em.fork().find(SysUserEntity, {
+      roles: {
+        roleKey: ADMIN_ROLE_KEY,
+      },
+      isAvailable: YesOrNoEnum.YES,
+      isDelete: YesOrNoEnum.NO,
+      email: { $ne: null },
+    }, {
+      fields: ['id'],
+    })
+
+    const resultUrl = instanceId
+      ? `${this.mail.getPublicUrl()}/approval/instance?instanceId=${instanceId}`
+      : `${this.mail.getPublicUrl()}/approval/template`
+
+    await this.sendMails('approvalResult', admins.map(admin => admin.id), instanceId ?? '', user => ({
+      userName: user.nickName,
+      title,
+      statusLabel,
+      comment,
+      resultUrl,
     }))
   }
 

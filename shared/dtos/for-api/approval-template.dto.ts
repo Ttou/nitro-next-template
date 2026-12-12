@@ -3,6 +3,7 @@ import type { IApprovalFormRule } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
   ArrayMinSize,
   IsArray,
   IsBoolean,
@@ -16,7 +17,7 @@ import {
   ValidateNested,
 } from 'class-validator'
 import { SysApprovalTemplateEntityDto, SysApprovalTemplateNodeEntityDto } from '~shared/dtos/for-db'
-import { ApprovalApproverTypeEnumValues, ApprovalConditionOperatorEnumValues, ApprovalMultiModeEnumValues } from '~shared/enums'
+import { ApprovalApproverTypeEnumValues, ApprovalConditionOperatorEnumValues, ApprovalMultiModeEnumValues, YesOrNoEnumMap } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
 import { IsEnumValues } from '../validators'
 
@@ -27,6 +28,7 @@ export class ApprovalNodeConditionReqDto {
   @ApiProperty({ description: '条件字段（表单规则的 field）' })
   @IsString()
   @IsNotEmpty({ message: '条件字段不能为空' })
+  @MaxLength(64, { message: '条件字段不能超过 64 个字符' })
   field!: string
 
   @ApiProperty({ description: '条件运算符', enum: ApprovalConditionOperatorEnumValues })
@@ -59,6 +61,7 @@ export class ApprovalTemplateNodeReqDto {
   @ApiProperty({ description: '节点名称' })
   @IsString()
   @IsNotEmpty({ message: '节点名称不能为空' })
+  @MaxLength(64, { message: '节点名称不能超过 64 个字符' })
   nodeName!: string
 
   @ApiProperty({ description: '审批人类型', enum: ApprovalApproverTypeEnumValues })
@@ -72,6 +75,7 @@ export class ApprovalTemplateNodeReqDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50, { message: '单节点审批人不能超过 50 个' })
   approverValues?: string[]
 
   @ApiPropertyOptional({ description: '多人审批模式', enum: ApprovalMultiModeEnumValues })
@@ -114,12 +118,47 @@ export class FindApprovalTemplatePageReqDto extends PageReqDto {
   category?: string
 }
 
-export class FindApprovalTemplatePageResDto extends PageResDto<SysApprovalTemplateEntityDto> {
+/**
+ * 模板列表摘要：不返回 formSchema / ccUserIds / 周期配置，详情接口再取全量
+ */
+export class ApprovalTemplateSummaryDto {
+  @ApiProperty({ description: '模板 ID' })
+  id!: string
+
+  @ApiProperty({ description: '模板标识' })
+  templateKey!: string
+
+  @ApiProperty({ description: '模板名称' })
+  templateName!: string
+
+  @ApiProperty({ description: '分类' })
+  category!: string
+
+  @ApiProperty({ description: '图标', type: String, nullable: true })
+  icon!: string | null
+
+  @ApiProperty({ description: '版本号' })
+  version!: number
+
+  @ApiProperty({ description: '是否启用', enum: YesOrNoEnumMap })
+  isAvailable!: string
+
+  @ApiProperty({ description: '备注', type: String, nullable: true })
+  remark!: string | null
+
+  @ApiProperty({ description: '创建时间', type: Date })
+  createdAt!: Date
+
+  @ApiProperty({ description: '更新时间', type: Date })
+  updatedAt!: Date
+}
+
+export class FindApprovalTemplatePageResDto extends PageResDto<ApprovalTemplateSummaryDto> {
   @ApiProperty({
     description: '分页数据',
-    type: () => [SysApprovalTemplateEntityDto],
+    type: () => [ApprovalTemplateSummaryDto],
   })
-  override data: SysApprovalTemplateEntityDto[] = []
+  override data: ApprovalTemplateSummaryDto[] = []
 }
 
 /**
@@ -129,21 +168,25 @@ export class CreateApprovalTemplateReqDto {
   @ApiProperty({ description: '模板标识' })
   @IsString()
   @IsNotEmpty({ message: '模板标识不能为空' })
+  @MaxLength(64, { message: '模板标识不能超过 64 个字符' })
   templateKey!: string
 
   @ApiProperty({ description: '模板名称' })
   @IsString()
   @IsNotEmpty({ message: '模板名称不能为空' })
+  @MaxLength(64, { message: '模板名称不能超过 64 个字符' })
   templateName!: string
 
   @ApiProperty({ description: '分类' })
   @IsString()
   @IsNotEmpty({ message: '分类不能为空' })
+  @MaxLength(32, { message: '分类不能超过 32 个字符' })
   category!: string
 
   @ApiPropertyOptional({ description: '图标' })
   @IsOptional()
   @IsString()
+  @MaxLength(64, { message: '图标不能超过 64 个字符' })
   icon?: string
 
   @ApiProperty({
@@ -152,11 +195,13 @@ export class CreateApprovalTemplateReqDto {
     items: { type: 'object' },
   })
   @IsArray({ message: '表单规则必须是数组' })
+  @ArrayMaxSize(200, { message: '表单规则不能超过 200 项' })
   formSchema!: IApprovalFormRule[]
 
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()
   @IsString()
+  @MaxLength(255, { message: '备注不能超过 255 字' })
   remark?: string
 
   @ApiPropertyOptional({
@@ -166,6 +211,7 @@ export class CreateApprovalTemplateReqDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(50, { message: '抄送人不能超过 50 个' })
   @IsString({ each: true })
   ccUserIds?: string[]
 
@@ -196,6 +242,7 @@ export class CreateApprovalTemplateReqDto {
   })
   @IsArray()
   @ArrayMinSize(1, { message: '至少需要一个审批节点' })
+  @ArrayMaxSize(20, { message: '审批节点不能超过 20 个' })
   @ValidateNested({ each: true })
   @Type(() => ApprovalTemplateNodeReqDto)
   nodes!: ApprovalTemplateNodeReqDto[]

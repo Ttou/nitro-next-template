@@ -24,10 +24,25 @@ const targetUserId = ref('')
 const comment = ref('')
 const candidates = ref<{ id: string, nickName: string }[]>([])
 
-async function loadCandidates() {
+async function loadCandidates(keyword = '') {
   try {
     candidateLoading.value = true
-    candidates.value = await Apis.ApprovalTask.transferCandidates()
+    const list = await Apis.ApprovalTask.transferCandidates({
+      params: {
+        keyword: keyword || undefined,
+      },
+    })
+    const selected = candidates.value.find(candidate => candidate.id === targetUserId.value)
+    const retained = selected && !list.some(item => item.id === selected.id)
+      ? [
+          selected,
+        ]
+      : []
+
+    candidates.value = [
+      ...retained,
+      ...list,
+    ]
   }
   catch {
     candidates.value = []
@@ -92,7 +107,9 @@ defineExpose({
         <el-select
           v-model="targetUserId"
           filterable
+          remote
           clearable
+          :remote-method="loadCandidates"
           :loading="candidateLoading"
           placeholder="请选择转交对象"
           style="width: 100%"

@@ -93,6 +93,7 @@ export const ApprovalLogActionEnum = Enum({
   TRANSFER: { label: '转交', value: 'TRANSFER' },
   CC: { label: '抄送', value: 'CC' },
   ADD_SIGNER: { label: '加签', value: 'ADD_SIGNER' },
+  SKIP_NODE: { label: '跳过节点', value: 'SKIP_NODE' },
 } as const)
 
 export const ApprovalLogActionEnumValues = ApprovalLogActionEnum.values

@@ -7,8 +7,9 @@
  */
 import type { IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, SysApprovalInstanceEntityDto } from '~web/apis/globals'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
 import { computed, ref } from 'vue'
+import { generateId } from '~shared/utils'
 import { withApprovalUploadRules } from '../upload'
 
 defineOptions({
@@ -24,6 +25,7 @@ const loading = ref(false)
 const templateLoading = ref(false)
 const templates = ref<ApprovalAvailableTemplateDto[]>([])
 const approverCandidates = ref<ApprovalApproverCandidateDto[]>([])
+const candidateLoading = ref(false)
 const selectedTemplateId = ref('')
 const title = ref('')
 const rules = ref<IApprovalFormRule[]>([])
@@ -31,6 +33,10 @@ const rules = ref<IApprovalFormRule[]>([])
 const nodeApproverMap = ref<Record<number, string[]>>({})
 /** 驳回后重新提交时的来源实例 */
 const resubmitFromId = ref('')
+/** 本次提交的幂等键：重复点击或网络重试只会生成一张单 */
+const requestId = ref('')
+/** 原模板已更新时，用户确认后才允许重新提交 */
+const confirmResubmitVersionChange = ref(false)
 const fapi = ref<{ validate: () => Promise<unknown>, formData: () => Record<string, unknown> }>()
 
 /** 只保留表单控件，隐藏 form-create 自带的提交 / 重置按钮 */
@@ -64,12 +70,34 @@ async function loadTemplates() {
   }
 }
 
-async function loadApproverCandidates() {
+/** 已选审批人必须保留在候选列表里，避免远端搜索后标签丢失 */
+function mergeSelectedCandidates(list: ApprovalApproverCandidateDto[]) {
+  const selectedIds = new Set(Object.values(nodeApproverMap.value).flat())
+  const retained = approverCandidates.value.filter(candidate =>
+    selectedIds.has(candidate.id) && !list.some(item => item.id === candidate.id))
+
+  return [
+    ...retained,
+    ...list,
+  ]
+}
+
+async function loadApproverCandidates(keyword = '') {
   try {
-    approverCandidates.value = await Apis.ApprovalInstance.approverCandidates()
+    candidateLoading.value = true
+    const list = await Apis.ApprovalInstance.approverCandidates({
+      params: {
+        keyword: keyword || undefined,
+      },
+    })
+
+    approverCandidates.value = mergeSelectedCandidates(list)
   }
   catch {
     approverCandidates.value = []
+  }
+  finally {
+    candidateLoading.value = false
   }
 }
 
@@ -111,6 +139,8 @@ async function open() {
   visible.value = true
   title.value = ''
   resubmitFromId.value = ''
+  confirmResubmitVersionChange.value = false
+  requestId.value = generateId()
   templates.value = []
   approverCandidates.value = []
   selectedTemplateId.value = ''
@@ -127,6 +157,8 @@ async function openResubmit(instance: SysApprovalInstanceEntityDto) {
   visible.value = true
   title.value = instance.title ?? ''
   resubmitFromId.value = instance.id
+  confirmResubmitVersionChange.value = false
+  requestId.value = generateId()
   templates.value = []
   approverCandidates.value = []
   selectedTemplateId.value = ''
@@ -142,10 +174,28 @@ async function openResubmit(instance: SysApprovalInstanceEntityDto) {
     return
   }
 
+  const snapshot = instance.templateSnapshot as unknown as IApprovalTemplateSnapshot
+  const currentTemplate = templates.value.find(item => item.id === instance.templateId)
+
+  if (currentTemplate && currentTemplate.version !== snapshot?.version) {
+    try {
+      await ElMessageBox.confirm(
+        `原审批使用模板 v${snapshot?.version ?? '-'}，当前模板已更新到 v${currentTemplate.version}，部分字段可能已变化。确定继续重新提交吗？`,
+        '模板已更新',
+        {
+          type: 'warning',
+        },
+      )
+      confirmResubmitVersionChange.value = true
+    }
+    catch {
+      visible.value = false
+      return
+    }
+  }
+
   selectedTemplateId.value = instance.templateId
   applyTemplateRules(instance.formData as IApprovalFormValue)
-
-  const snapshot = instance.templateSnapshot as unknown as IApprovalTemplateSnapshot
 
   for (const node of snapshot?.nodes ?? []) {
     if (node.approverType === 'SELF_SELECT' && nodeApproverMap.value[node.nodeOrder]) {
@@ -194,6 +244,8 @@ async function confirm() {
           approverIds: nodeApproverMap.value[node.nodeOrder] ?? [],
         })),
         resubmitFromId: resubmitFromId.value || undefined,
+        confirmResubmitVersionChange: confirmResubmitVersionChange.value,
+        requestId: requestId.value || undefined,
       },
     })
 
@@ -264,7 +316,10 @@ defineExpose({
               v-model="nodeApproverMap[node.nodeOrder]"
               multiple
               filterable
+              remote
               collapse-tags
+              :remote-method="loadApproverCandidates"
+              :loading="candidateLoading"
               placeholder="请选择审批人"
               style="width: 100%"
             >

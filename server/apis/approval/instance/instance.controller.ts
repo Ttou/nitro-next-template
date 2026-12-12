@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common'
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, ApprovalIdParamDto, ApprovalInstanceDetailResDto, ApprovalTodoCountResDto, CancelApprovalInstanceReqDto, FindApprovalTaskPageReqDto, FindApprovalTaskPageResDto, FindMyApprovalCcPageReqDto, FindMyApprovalCcPageResDto, FindMyApprovalInstancePageReqDto, FindMyApprovalInstancePageResDto, SubmitApprovalInstanceReqDto } from '~shared/dtos'
+import { ApprovalApproverCandidateDto, ApprovalAvailableTemplateDto, ApprovalCandidateQueryReqDto, ApprovalIdParamDto, ApprovalInstanceDetailResDto, ApprovalTodoCountResDto, CancelApprovalInstanceReqDto, FindAllApprovalInstancePageReqDto, FindAllApprovalInstancePageResDto, FindApprovalTaskPageReqDto, FindApprovalTaskPageResDto, FindMyApprovalCcPageReqDto, FindMyApprovalCcPageResDto, FindMyApprovalInstancePageReqDto, FindMyApprovalInstancePageResDto, SubmitApprovalInstanceReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
+import { ApprovalInstanceQueryService } from './instance-query.service'
 import { ApprovalInstanceService } from './instance.service'
 
 /**
@@ -15,6 +16,7 @@ import { ApprovalInstanceService } from './instance.service'
 export class ApprovalInstanceController {
   constructor(
     private readonly instanceService: ApprovalInstanceService,
+    private readonly queryService: ApprovalInstanceQueryService,
   ) {}
 
   @ApiOperation({ summary: '发起页可选模板' })
@@ -25,7 +27,7 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_SUBMIT)
   @Get('availableTemplate')
   async availableTemplate() {
-    return await this.instanceService.findAvailableTemplateList()
+    return await this.queryService.findAvailableTemplateList()
   }
 
   @ApiOperation({ summary: '自选审批人候选人' })
@@ -35,8 +37,8 @@ export class ApprovalInstanceController {
   })
   @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_SUBMIT)
   @Get('approverCandidates')
-  async approverCandidates() {
-    return await this.instanceService.findApproverCandidates()
+  async approverCandidates(@Query() query: ApprovalCandidateQueryReqDto) {
+    return await this.queryService.findApproverCandidates(query)
   }
 
   @ApiOperation({ summary: '发起审批' })
@@ -53,7 +55,7 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_FIND_PAGE)
   @Post('mine/findPage')
   async findMinePage(@Body() dto: FindMyApprovalInstancePageReqDto) {
-    return await this.instanceService.findMinePage(dto)
+    return await this.queryService.findMinePage(dto)
   }
 
   @ApiOperation({ summary: '待我审批分页列表' })
@@ -61,7 +63,7 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_TODO_FIND_PAGE)
   @Post('todo/findPage')
   async findTodoPage(@Body() dto: FindApprovalTaskPageReqDto) {
-    return await this.instanceService.findTodoPage(dto)
+    return await this.queryService.findTodoPage(dto)
   }
 
   @ApiOperation({ summary: '待办数量' })
@@ -69,7 +71,7 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_TODO_FIND_PAGE)
   @Get('todo/count')
   async todoCount() {
-    return await this.instanceService.todoCount()
+    return await this.queryService.todoCount()
   }
 
   @ApiOperation({ summary: '我审批的分页列表' })
@@ -77,7 +79,7 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_DONE_FIND_PAGE)
   @Post('done/findPage')
   async findDonePage(@Body() dto: FindApprovalTaskPageReqDto) {
-    return await this.instanceService.findDonePage(dto)
+    return await this.queryService.findDonePage(dto)
   }
 
   @ApiOperation({ summary: '抄送我的分页列表' })
@@ -85,15 +87,22 @@ export class ApprovalInstanceController {
   @XltCheckPermission(PermissionEnum.APPROVAL_CC_FIND_PAGE)
   @Post('cc/findPage')
   async findCcPage(@Body() dto: FindMyApprovalCcPageReqDto) {
-    return await this.instanceService.findCcPage(dto)
+    return await this.queryService.findCcPage(dto)
+  }
+
+  @ApiOperation({ summary: '管理员全部审批分页列表' })
+  @ApiOkResponse({ description: '请求成功', type: FindAllApprovalInstancePageResDto })
+  @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_FIND_ALL)
+  @Post('all/findPage')
+  async findAllPage(@Body() dto: FindAllApprovalInstancePageReqDto) {
+    return await this.queryService.findAllPage(dto)
   }
 
   @ApiOperation({ summary: '审批详情' })
   @ApiOkResponse({ description: '请求成功', type: ApprovalInstanceDetailResDto })
-  @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_DETAIL)
   @Get(':id')
   async findDetail(@Param() param: ApprovalIdParamDto) {
-    return await this.instanceService.findDetail(param.id)
+    return await this.queryService.findDetail(param.id)
   }
 
   @ApiOperation({ summary: '撤回审批' })
@@ -103,6 +112,15 @@ export class ApprovalInstanceController {
   @Post(':id/cancel')
   async cancel(@Param() param: ApprovalIdParamDto, @Body() dto: CancelApprovalInstanceReqDto) {
     return await this.instanceService.cancel(param.id, dto.reason)
+  }
+
+  @ApiOperation({ summary: '手动催办当前审批节点' })
+  @ApiOkResponse({ description: '请求成功' })
+  @OperLog({ title: '审批实例', businessType: OperLogBusinessTypeEnum.UPDATE })
+  @XltCheckPermission(PermissionEnum.APPROVAL_INSTANCE_REMIND)
+  @Post(':id/remind')
+  async remind(@Param() param: ApprovalIdParamDto) {
+    return await this.instanceService.remind(param.id)
   }
 
   @ApiOperation({ summary: '重试失败的工作流实例' })

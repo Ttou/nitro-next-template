@@ -6,11 +6,11 @@
  * 审批动作不在这里做，由列表页的审批弹窗负责。
  */
 import type { IApprovalMultiModeEnum } from '~shared/enums'
-import type { IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
+import type { IApprovalFormFile, IApprovalFormRule, IApprovalFormValue, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalInstanceDetailResDto } from '~web/apis/globals'
 import { computed, ref } from 'vue'
 import { ApprovalMultiModeEnum } from '~shared/enums'
-import { formatApprovalFormValues } from '~shared/utils'
+import { flattenApprovalRules, formatApprovalRuleValue } from '~shared/utils'
 import {
   formatTime,
   instanceStatusLabel,
@@ -37,11 +37,99 @@ const detail = ref<ApprovalInstanceDetailResDto>()
 const snapshot = computed(() => detail.value?.instance.templateSnapshot as unknown as IApprovalTemplateSnapshot | undefined)
 const formSchema = computed<IApprovalFormRule[]>(() => snapshot.value?.formSchema ?? [])
 const formData = computed(() => (detail.value?.instance.formData ?? {}) as IApprovalFormValue)
-const formEntries = computed(() => formatApprovalFormValues(formSchema.value, formData.value))
+
+/** 附件控件的文件记录，供详情页生成可下载链接 */
+function readFiles(value: unknown): IApprovalFormFile[] {
+  const list = Array.isArray(value)
+    ? value
+    : [
+        value,
+      ]
+
+  return list.filter((item): item is IApprovalFormFile =>
+    Boolean(item)
+    && typeof item === 'object'
+    && typeof (item as IApprovalFormFile).id === 'string')
+}
+
+const formEntries = computed(() => flattenApprovalRules(formSchema.value).map(rule => ({
+  title: rule.title ?? rule.field ?? '-',
+  text: formatApprovalRuleValue(rule, formData.value[rule.field!]),
+  files: rule.type === 'upload'
+    ? readFiles(formData.value[rule.field!])
+    : [],
+})))
+
 const currentNode = computed(() => detail.value?.instance.currentNodeOrder ?? null)
+
+/** 私有附件先换取下载地址，再打开新窗口 */
+async function downloadFile(file: IApprovalFormFile) {
+  const result = await Apis.Storage.getFileUrl({
+    pathParams: {
+      id: file.id,
+    },
+    params: {
+      download: true,
+    },
+  })
+
+  if (result?.url) {
+    window.open(result.url, '_blank')
+  }
+}
 
 function multiModeLabel(mode: unknown) {
   return ApprovalMultiModeEnum.label(mode as IApprovalMultiModeEnum)
+}
+
+/** 日志补充说明：转交 / 加签 / 跳过节点等动作的对象与原因 */
+function logActionDetail(log: { action: string, detail: unknown }): string {
+  const detail = readLogDetail(log.detail)
+
+  switch (log.action) {
+    case 'TRANSFER': {
+      const target = typeof detail.toUserName === 'string'
+        ? detail.toUserName
+        : '-'
+
+      return detail.byAdmin === true
+        ? `管理员改派给 ${target}`
+        : `转交给 ${target}`
+    }
+    case 'ADD_SIGNER': {
+      const names = Array.isArray(detail.approverNames)
+        ? detail.approverNames.join('、')
+        : '-'
+
+      return `加签审批人：${names}`
+    }
+    case 'SKIP_NODE':
+      return '原因：该节点没有可用审批人，已自动跳过'
+    case 'SUBMIT':
+      return detail.periodic === true
+        ? '周期任务自动发起'
+        : ''
+    default:
+      return ''
+  }
+}
+
+/** 日志关联的节点名称 */
+function logNodeName(detail: unknown): string {
+  const value = readLogDetail(detail).nodeName
+
+  return typeof value === 'string'
+    ? value
+    : ''
+}
+
+/** 日志里的审批意见 */
+function logComment(detail: unknown): string {
+  const value = readLogDetail(detail).comment
+
+  return typeof value === 'string'
+    ? value
+    : ''
 }
 
 async function load(instanceId: string) {
@@ -93,8 +181,20 @@ defineExpose({
           <el-descriptions-item label="结束时间">
             {{ formatTime(detail.instance.finishedAt) }}
           </el-descriptions-item>
-          <el-descriptions-item label="当前节点" :span="2">
+          <el-descriptions-item label="发起人">
+            {{ detail.applicantName || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="发起部门">
+            {{ detail.applicantDeptName || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="当前节点">
             {{ currentNode === null ? '已结束' : `第 ${currentNode} 节点` }}
+          </el-descriptions-item>
+          <el-descriptions-item label="抄送人">
+            {{ detail.ccUsers.length > 0 ? detail.ccUsers.map(user => user.nickName).join('、') : '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="detail.resubmitFromTitle" label="重新提交来源" :span="2">
+            {{ detail.resubmitFromTitle }}
           </el-descriptions-item>
         </el-descriptions>
 
@@ -107,7 +207,20 @@ defineExpose({
             :key="index"
             :label="entry.title"
           >
-            {{ entry.text }}
+            <template v-if="entry.files.length > 0">
+              <el-link
+                v-for="file in entry.files"
+                :key="file.id"
+                type="primary"
+                :underline="false"
+                @click="downloadFile(file)"
+              >
+                {{ file.name || '附件' }}
+              </el-link>
+            </template>
+            <template v-else>
+              {{ entry.text }}
+            </template>
           </el-descriptions-item>
         </el-descriptions>
 
@@ -125,6 +238,12 @@ defineExpose({
             <span class="approval-node__approver">{{ node.approverNames[index] ?? '-' }}</span>
             <el-tag v-if="node.originApproverNames?.[index]" size="small" type="info">
               受 {{ node.originApproverNames[index] }} 委托
+            </el-tag>
+            <el-tag v-if="task.isAddedSigner === '1'" size="small" type="warning">
+              加签
+            </el-tag>
+            <el-tag v-if="node.transferFromNames?.[index]" size="small" type="info">
+              由 {{ node.transferFromNames[index] }} 转交
             </el-tag>
             <el-tag size="small" :type="taskStatusTagType(String(task.status))">
               {{ taskStatusLabel(String(task.status)) }}
@@ -145,13 +264,16 @@ defineExpose({
             placement="top"
           >
             <div class="approval-log__action">
-              {{ logActionLabel(String(log.action)) }}
-              <span v-if="readLogDetail(log.detail).nodeName" class="approval-log__node">
-                （{{ readLogDetail(log.detail).nodeName }}）
+              {{ log.operatorName || '-' }} {{ logActionLabel(String(log.action)) }}
+              <span v-if="logNodeName(log.detail)" class="approval-log__node">
+                （{{ logNodeName(log.detail) }}）
+              </span>
+              <span v-if="logActionDetail(log)" class="approval-log__node">
+                {{ logActionDetail(log) }}
               </span>
             </div>
-            <div v-if="readLogDetail(log.detail).comment" class="approval-log__comment">
-              {{ readLogDetail(log.detail).comment }}
+            <div v-if="logComment(log.detail)" class="approval-log__comment">
+              {{ logComment(log.detail) }}
             </div>
           </el-timeline-item>
         </el-timeline>

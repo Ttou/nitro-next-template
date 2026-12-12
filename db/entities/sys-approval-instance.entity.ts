@@ -17,6 +17,16 @@ import { BaseEntity } from './base.entity.ts'
 @Index({
   properties: ['status', 'currentNodeOrder'],
 })
+@Index({
+  properties: ['applicantId', 'createdAt'],
+})
+@Index({
+  properties: ['status', 'submittedAt'],
+})
+@Index({
+  // 归档清理按「已结束 + 更新时间」扫描
+  properties: ['status', 'updatedAt'],
+})
 export class SysApprovalInstanceEntity extends BaseEntity {
   @Property({ type: 'string', index: true })
   templateId!: string

@@ -6,14 +6,16 @@
  */
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { ElTag } from 'element-plus'
-import { cloneDeep } from 'es-toolkit/compat'
-import { computed, h, unref, useTemplateRef } from 'vue'
+import { computed, h, onMounted, unref, useTemplateRef } from 'vue'
+import { useRoute } from 'vue-router'
 import { ApprovalInstanceStatusEnum, YesOrNoEnum } from '~shared/enums'
 import { usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
 import { ApprovalDetailDrawer } from '../components'
+import { normalizeApprovalListQuery } from '../query'
 import { formatTime, renderInstanceStatus } from '../utils'
 
+const route = useRoute()
 const pageInstance = usePageInstance()
 const detailDrawerRef = useTemplateRef<{ open: (id: string) => void }>('detailDrawerRef')
 
@@ -35,13 +37,15 @@ const columns = computed<PlusColumn[]>(() => [
   },
   {
     label: '模板',
-    prop: 'templateSnapshot',
+    prop: 'templateName',
     hideInSearch: true,
     tableColumnProps: {
       align: 'center',
       minWidth: 120,
     },
-    render: value => h('span', (value as { templateName?: string } | null)?.templateName ?? '-'),
+    render: value => h('span', value
+      ? String(value)
+      : '-'),
   },
   {
     label: '审批状态',
@@ -119,15 +123,7 @@ const pageProps = computed<PlusPageProps>(() => {
       },
     },
     request: async (params) => {
-      const _params = cloneDeep(params)
-
-      // 后端按实例创建时间过滤，日期区间拆成 beginTime/endTime
-      if (_params.createdAt) {
-        Reflect.set(_params, 'beginTime', _params.createdAt[0])
-        Reflect.set(_params, 'endTime', _params.createdAt[1])
-      }
-
-      Reflect.deleteProperty(_params, 'createdAt')
+      const _params = normalizeApprovalListQuery(params)
 
       return await Apis.ApprovalInstance.findCcPage({
         data: toPayload(_params),
@@ -145,6 +141,15 @@ const pageProps = computed<PlusPageProps>(() => {
 function refresh() {
   pageInstance.value.getList()
 }
+
+// 邮件深链：携带 instanceId 时直接打开详情
+onMounted(() => {
+  const instanceId = route.query.instanceId
+
+  if (typeof instanceId === 'string' && instanceId) {
+    detailDrawerRef.value?.open(instanceId)
+  }
+})
 </script>
 
 <template>

@@ -38,6 +38,29 @@ export class CacheService {
     }
   }
 
+  /**
+   * 仅当键不存在时写入，返回是否由本次请求写入。
+   *
+   * Redis 异常时放行（返回 true），避免幂等能力故障阻断主流程；
+   * 需要强一致的场景应在业务层再做一次数据库兜底。
+   */
+  async setIfAbsent(key: string, value: number | string, expire?: number | StringValue) {
+    try {
+      const parsedKey = this.getKey(key)
+      const parsedTTL = typeof expire === 'number'
+        ? expire
+        : parseMs('milliseconds', expire ?? this.options.expire!)
+      const parsedValue = JSON.stringify(value)
+      const result = await this.redisClient.set(parsedKey, parsedValue, 'PX', parsedTTL, 'NX')
+
+      return result === 'OK'
+    }
+    catch (error) {
+      this.logger.error(`缓存占位失败: ${error}`)
+      return true
+    }
+  }
+
   /** 读取并反序列化缓存，未命中或读取失败时返回 null */
   async get<T>(key: string) {
     try {

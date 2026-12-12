@@ -85,6 +85,15 @@ export class SysApprovalTaskEntityDto extends BaseEntityDto implements EntityDto
 
   @ApiProperty({ description: '委托来源审批人 ID（被委托改派前的审批人）', type: String, nullable: true })
   originApproverId!: string | null
+
+  @ApiProperty({ description: '转交 / 改派来源审批人 ID', type: String, nullable: true })
+  transferFromId!: string | null
+
+  @ApiProperty({ description: '是否加签任务', enum: YesOrNoEnumMap })
+  isAddedSigner!: IYesOrNoEnum
+
+  @ApiProperty({ description: '加签操作人 ID', type: String, nullable: true })
+  addedByUserId!: string | null
 }
 
 /**

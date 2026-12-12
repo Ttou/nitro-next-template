@@ -17,8 +17,9 @@ defineOptions({
 })
 
 const router = useRouter()
-const { count } = useApprovalTodo()
+const { count, ccUnreadCount } = useApprovalTodo()
 const visible = computed(() => hasPermission(PermissionEnum.APPROVAL_TODO_FIND_PAGE))
+const ccVisible = computed(() => hasPermission(PermissionEnum.APPROVAL_CC_FIND_PAGE))
 </script>
 
 <template>
@@ -31,6 +32,18 @@ const visible = computed(() => hasPermission(PermissionEnum.APPROVAL_TODO_FIND_P
     >
       <el-button text circle @click="router.push('/approval/todo')">
         <Icon icon="ep:document-checked" />
+      </el-button>
+    </el-badge>
+  </el-tooltip>
+  <el-tooltip v-if="ccVisible" content="抄送我的" placement="bottom">
+    <el-badge
+      :value="ccUnreadCount"
+      :max="99"
+      :hidden="ccUnreadCount === 0"
+      class="approval-todo-badge"
+    >
+      <el-button text circle @click="router.push('/approval/cc')">
+        <Icon icon="ep:message" />
       </el-button>
     </el-badge>
   </el-tooltip>

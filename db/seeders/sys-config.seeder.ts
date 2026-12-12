@@ -61,5 +61,29 @@ export class SysConfigSeeder extends Seeder {
       isAvailable: YesOrNoEnum.YES,
       remark: '超过该天数需修改密码，0-永不过期',
     })
+    em.create(SysConfigEntity, {
+      configName: '审批超时提醒间隔（小时）',
+      configKey: 'sys.approval.reminderIntervalHours',
+      configValue: '24',
+      isBuiltin: YesOrNoEnum.YES,
+      isAvailable: YesOrNoEnum.YES,
+      remark: '审批节点等待超过该小时数后提醒一次',
+    })
+    em.create(SysConfigEntity, {
+      configName: '审批超时提醒次数',
+      configKey: 'sys.approval.reminderMaxCount',
+      configValue: '3',
+      isBuiltin: YesOrNoEnum.YES,
+      isAvailable: YesOrNoEnum.YES,
+      remark: '超过该次数后升级通知管理员，0-不提醒',
+    })
+    em.create(SysConfigEntity, {
+      configName: '审批数据保留天数',
+      configKey: 'sys.approval.archiveRetentionDays',
+      configValue: '0',
+      isBuiltin: YesOrNoEnum.YES,
+      isAvailable: YesOrNoEnum.YES,
+      remark: '已结束审批数据的保留天数，超期后每天自动清理，0-不清理',
+    })
   }
 }

@@ -25,10 +25,22 @@ const approverIds = ref<string[]>([])
 const comment = ref('')
 const candidates = ref<ApprovalTransferCandidateDto[]>([])
 
-async function loadCandidates() {
+async function loadCandidates(keyword = '') {
   try {
     candidateLoading.value = true
-    candidates.value = await Apis.ApprovalTask.signerCandidates()
+    const list = await Apis.ApprovalTask.signerCandidates({
+      params: {
+        keyword: keyword || undefined,
+      },
+    })
+    const selectedIds = new Set(approverIds.value)
+    const retained = candidates.value.filter(candidate =>
+      selectedIds.has(candidate.id) && !list.some(item => item.id === candidate.id))
+
+    candidates.value = [
+      ...retained,
+      ...list,
+    ]
   }
   catch {
     candidates.value = []
@@ -94,7 +106,9 @@ defineExpose({
           v-model="approverIds"
           multiple
           filterable
+          remote
           collapse-tags
+          :remote-method="loadCandidates"
           :loading="candidateLoading"
           placeholder="请选择加签审批人"
           style="width: 100%"

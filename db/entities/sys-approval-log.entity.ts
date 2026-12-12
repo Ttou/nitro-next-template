@@ -13,6 +13,9 @@ import { generateId } from '../../shared/utils/index.ts'
 @Index({
   properties: ['instanceId', 'createdAt'],
 })
+@Index({
+  properties: ['taskId'],
+})
 export class SysApprovalLogEntity {
   @PrimaryKey({
     type: 'string',

@@ -2,8 +2,8 @@ import type { IApprovalInstanceStatusEnum, IYesOrNoEnum } from '~shared/enums'
 import type { IApprovalFormValue } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { ArrayMinSize, IsArray, IsDateString, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateNested } from 'class-validator'
-import { SysApprovalInstanceEntityDto, SysApprovalLogEntityDto, SysApprovalTaskEntityDto, SysApprovalTemplateEntityDto } from '~shared/dtos/for-db'
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsDateString, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateNested } from 'class-validator'
+import { SysApprovalInstanceEntityDto, SysApprovalTaskEntityDto, SysApprovalTemplateEntityDto } from '~shared/dtos/for-db'
 import { ApprovalInstanceStatusEnumValues, YesOrNoEnumMap, YesOrNoEnumValues } from '~shared/enums'
 import { PageReqDto, PageResDto } from '../page.dto'
 import { IsEnumValues } from '../validators'
@@ -26,6 +26,7 @@ export class ApprovalNodeApproverReqDto {
   })
   @IsArray({ message: '审批人必须是数组' })
   @ArrayMinSize(1, { message: '自选节点至少选择一位审批人' })
+  @ArrayMaxSize(50, { message: '单节点审批人不能超过 50 个' })
   @IsUUID('7', { each: true, message: '审批人 ID 格式不正确' })
   approverIds!: string[]
 }
@@ -54,6 +55,7 @@ export class SubmitApprovalInstanceReqDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(20, { message: '自选审批节点不能超过 20 个' })
   @ValidateNested({ each: true })
   @Type(() => ApprovalNodeApproverReqDto)
   nodeApprovers?: ApprovalNodeApproverReqDto[]
@@ -62,6 +64,16 @@ export class SubmitApprovalInstanceReqDto {
   @IsOptional()
   @IsUUID('7', { message: '来源实例 ID 格式不正确' })
   resubmitFromId?: string
+
+  @ApiPropertyOptional({ description: '幂等请求 ID，用于防止重复提交' })
+  @IsOptional()
+  @IsUUID('7', { message: '幂等请求 ID 格式不正确' })
+  requestId?: string
+
+  @ApiPropertyOptional({ description: '模板已更新时是否确认继续重新提交' })
+  @IsOptional()
+  @IsBoolean()
+  confirmResubmitVersionChange?: boolean
 }
 
 /**
@@ -145,12 +157,74 @@ export class FindApprovalTaskPageReqDto extends PageReqDto {
   endTime?: string
 }
 
-export class FindMyApprovalInstancePageResDto extends PageResDto<SysApprovalInstanceEntityDto> {
+/**
+ * 审批实例列表摘要：不返回 templateSnapshot 与 formData，减少列表响应体积
+ */
+export class ApprovalInstanceSummaryDto {
+  @ApiProperty({ description: '实例 ID' })
+  id!: string
+
+  @ApiProperty({ description: '模板 ID' })
+  templateId!: string
+
+  @ApiProperty({ description: '模板名称' })
+  templateName!: string
+
+  @ApiProperty({ description: '标题' })
+  title!: string
+
+  @ApiProperty({ description: '发起人 ID' })
+  applicantId!: string
+
+  @ApiProperty({ description: '实例状态' })
+  status!: string
+
+  @ApiProperty({ description: '当前节点序号', nullable: true })
+  currentNodeOrder!: number | null
+
+  @ApiProperty({ description: '提交时间', type: Date })
+  submittedAt!: Date
+
+  @ApiProperty({ description: '结束时间', type: Date, nullable: true })
+  finishedAt!: Date | null
+
+  @ApiProperty({ description: '工作流状态', nullable: true })
+  workflowStatus!: string | null
+
+  @ApiProperty({ description: '创建时间', type: Date })
+  createdAt!: Date
+
+  @ApiProperty({ description: '更新时间', type: Date })
+  updatedAt!: Date
+}
+
+export class FindMyApprovalInstancePageResDto extends PageResDto<ApprovalInstanceSummaryDto> {
   @ApiProperty({
     description: '分页数据',
-    type: () => [SysApprovalInstanceEntityDto],
+    type: () => [ApprovalInstanceSummaryDto],
   })
-  override data: SysApprovalInstanceEntityDto[] = []
+  override data: ApprovalInstanceSummaryDto[] = []
+}
+
+/**
+ * 管理员全量审批分页查询：复用我的申请的筛选条件
+ */
+export class FindAllApprovalInstancePageReqDto extends FindMyApprovalInstancePageReqDto {}
+
+/**
+ * 管理员全量审批列表项：实例信息 + 发起人名称
+ */
+export class ApprovalAdminInstanceItemDto extends ApprovalInstanceSummaryDto {
+  @ApiProperty({ description: '发起人名称' })
+  applicantName!: string
+}
+
+export class FindAllApprovalInstancePageResDto extends PageResDto<ApprovalAdminInstanceItemDto> {
+  @ApiProperty({
+    description: '分页数据',
+    type: () => [ApprovalAdminInstanceItemDto],
+  })
+  override data: ApprovalAdminInstanceItemDto[] = []
 }
 
 /**
@@ -166,7 +240,7 @@ export class FindMyApprovalCcPageReqDto extends FindMyApprovalInstancePageReqDto
 /**
  * 抄送我的列表项：实例信息 + 抄送记录
  */
-export class ApprovalCcItemDto extends SysApprovalInstanceEntityDto {
+export class ApprovalCcItemDto extends ApprovalInstanceSummaryDto {
   @ApiProperty({ description: '抄送记录 ID' })
   ccId!: string
 
@@ -185,9 +259,12 @@ export class FindMyApprovalCcPageResDto extends PageResDto<ApprovalCcItemDto> {
 /**
  * 待办 / 已办列表项：实例信息 + 我的任务
  */
-export class ApprovalTaskItemDto extends SysApprovalInstanceEntityDto {
+export class ApprovalTaskItemDto extends ApprovalInstanceSummaryDto {
   @ApiProperty({ description: '我的任务 ID' })
   taskId!: string
+
+  @ApiProperty({ description: '待办生成时间', type: Date })
+  taskCreatedAt!: Date
 
   @ApiProperty({ description: '任务状态' })
   taskStatus!: string
@@ -216,6 +293,34 @@ export class FindApprovalTaskPageResDto extends PageResDto<ApprovalTaskItemDto> 
 /**
  * 节点进度：节点定义 + 该节点下的任务
  */
+export class ApprovalCcUserDto {
+  @ApiProperty({ description: '用户 ID' })
+  id!: string
+
+  @ApiProperty({ description: '用户昵称' })
+  nickName!: string
+}
+
+export class ApprovalLogItemDto {
+  @ApiProperty({ description: '日志 ID' })
+  id!: string
+
+  @ApiProperty({ description: '操作人 ID' })
+  operatorId!: string
+
+  @ApiProperty({ description: '操作人名称' })
+  operatorName!: string
+
+  @ApiProperty({ description: '动作' })
+  action!: string
+
+  @ApiProperty({ description: '动作详情', type: Object, nullable: true })
+  detail!: Record<string, unknown> | null
+
+  @ApiProperty({ description: '发生时间', type: Date })
+  createdAt!: Date
+}
+
 export class ApprovalNodeProgressDto {
   @ApiProperty({ description: '节点序号' })
   nodeOrder!: number
@@ -245,6 +350,13 @@ export class ApprovalNodeProgressDto {
     items: { type: 'string' },
   })
   originApproverNames!: string[]
+
+  @ApiProperty({
+    description: '转交来源审批人名称（与任务顺序一致，非转交任务为空字符串）',
+    type: 'array',
+    items: { type: 'string' },
+  })
+  transferFromNames!: string[]
 }
 
 /**
@@ -257,6 +369,21 @@ export class ApprovalInstanceDetailResDto {
   })
   instance!: SysApprovalInstanceEntityDto
 
+  @ApiProperty({ description: '发起人名称' })
+  applicantName!: string
+
+  @ApiProperty({ description: '发起人部门名称', nullable: true })
+  applicantDeptName!: string | null
+
+  @ApiProperty({
+    description: '抄送人',
+    type: () => [ApprovalCcUserDto],
+  })
+  ccUsers!: ApprovalCcUserDto[]
+
+  @ApiProperty({ description: '重新提交来源标题', nullable: true })
+  resubmitFromTitle!: string | null
+
   @ApiProperty({
     description: '节点进度',
     type: () => [ApprovalNodeProgressDto],
@@ -265,9 +392,9 @@ export class ApprovalInstanceDetailResDto {
 
   @ApiProperty({
     description: '流转日志',
-    type: () => [SysApprovalLogEntityDto],
+    type: () => [ApprovalLogItemDto],
   })
-  logs!: SysApprovalLogEntityDto[]
+  logs!: ApprovalLogItemDto[]
 
   @ApiProperty({
     description: '当前用户在该实例上的待办任务',
@@ -283,6 +410,9 @@ export class ApprovalInstanceDetailResDto {
 export class ApprovalTodoCountResDto {
   @ApiProperty({ description: '待办数量' })
   count!: number
+
+  @ApiProperty({ description: '抄送未读数量' })
+  ccUnreadCount!: number
 }
 
 /**

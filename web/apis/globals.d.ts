@@ -296,6 +296,14 @@ export interface SubmitApprovalInstanceReqDto {
    * 驳回后重新提交的来源实例 ID
    */
   resubmitFromId?: string;
+  /**
+   * 幂等请求 ID，用于防止重复提交
+   */
+  requestId?: string;
+  /**
+   * 模板已更新时是否确认继续重新提交
+   */
+  confirmResubmitVersionChange?: boolean;
 }
 export interface FindMyApprovalInstancePageReqDto {
   /**
@@ -374,6 +382,60 @@ export interface FindMyApprovalCcPageReqDto {
    * 是否已读
    */
   isRead?: '0' | '1';
+}
+export interface FindAllApprovalInstancePageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 标题
+   */
+  title?: string;
+  /**
+   * 实例状态
+   */
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
+  /**
+   * 开始时间
+   */
+  beginTime?: string;
+  /**
+   * 结束时间
+   */
+  endTime?: string;
+}
+export interface BatchApproveApprovalTaskReqDto {
+  /**
+   * 任务 ID 列表
+   */
+  taskIds: string[];
+  /**
+   * 审批意见
+   */
+  comment?: string;
+}
+export interface FindApprovalPendingPageReqDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 审批标题
+   */
+  title?: string;
+  /**
+   * 是否只看审批人不可用的待办
+   */
+  onlyUnavailable?: boolean;
 }
 export interface FindApprovalStatisticsReqDto {
   /**
@@ -2067,41 +2129,15 @@ export interface ApprovalAvailableTemplateDto {
    */
   selfSelectNodes: ApprovalSelfSelectNodeDto[];
 }
-export interface ApprovalApproverCandidateDto {
-  /**
-   * 用户 ID
-   */
-  id: string;
-  /**
-   * 昵称
-   */
-  nickName: string;
-}
 export interface ApprovalTodoCountResDto {
   /**
    * 待办数量
    */
   count: number;
-}
-export interface ApprovalTransferCandidateDto {
   /**
-   * 用户 ID
+   * 抄送未读数量
    */
-  id: string;
-  /**
-   * 昵称
-   */
-  nickName: string;
-}
-export interface ApprovalDelegationCandidateDto {
-  /**
-   * 用户 ID
-   */
-  id: string;
-  /**
-   * 昵称
-   */
-  nickName: string;
+  ccUnreadCount: number;
 }
 export interface AuthOptionsResDto {
   /**
@@ -2843,6 +2879,48 @@ export interface StorageImageCropReqDto {
    */
   height: number;
 }
+export interface ApprovalTemplateSummaryDto {
+  /**
+   * 模板 ID
+   */
+  id: string;
+  /**
+   * 模板标识
+   */
+  templateKey: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 分类
+   */
+  category: string;
+  /**
+   * 图标
+   */
+  icon: string | null;
+  /**
+   * 版本号
+   */
+  version: number;
+  /**
+   * 是否启用
+   */
+  isAvailable: '0' | '1';
+  /**
+   * 备注
+   */
+  remark: string | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+}
 export interface FindApprovalTemplatePageResDto {
   /**
    * 页码
@@ -2859,7 +2937,7 @@ export interface FindApprovalTemplatePageResDto {
   /**
    * 分页数据
    */
-  data: SysApprovalTemplateEntityDto[];
+  data: ApprovalTemplateSummaryDto[];
 }
 export interface SysApprovalTemplateNodeEntityDto {
   /**
@@ -2993,6 +3071,328 @@ export interface ApprovalTemplateDetailResDto {
    */
   nodes: SysApprovalTemplateNodeEntityDto[];
 }
+export interface ApprovalApproverCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
+}
+export interface ApprovalInstanceSummaryDto {
+  /**
+   * 实例 ID
+   */
+  id: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 实例状态
+   */
+  status: string;
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: object | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: object | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+}
+export interface FindMyApprovalInstancePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalInstanceSummaryDto[];
+}
+export interface ApprovalTaskItemDto {
+  /**
+   * 实例 ID
+   */
+  id: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 实例状态
+   */
+  status: string;
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: object | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: object | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 我的任务 ID
+   */
+  taskId: string;
+  /**
+   * 待办生成时间
+   */
+  taskCreatedAt: string;
+  /**
+   * 任务状态
+   */
+  taskStatus: string;
+  /**
+   * 节点序号
+   */
+  taskNodeOrder: number;
+  /**
+   * 节点名称
+   */
+  taskNodeName: string;
+  /**
+   * 处理时间
+   */
+  taskActedAt: string | null;
+  /**
+   * 委托来源审批人名称，非委托任务为空
+   */
+  taskOriginApproverName: string | null;
+}
+export interface FindApprovalTaskPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalTaskItemDto[];
+}
+export interface ApprovalCcItemDto {
+  /**
+   * 实例 ID
+   */
+  id: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 实例状态
+   */
+  status: string;
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: object | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: object | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 抄送记录 ID
+   */
+  ccId: string;
+  /**
+   * 是否已读
+   */
+  isRead: '0' | '1';
+}
+export interface FindMyApprovalCcPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalCcItemDto[];
+}
+export interface ApprovalAdminInstanceItemDto {
+  /**
+   * 实例 ID
+   */
+  id: string;
+  /**
+   * 模板 ID
+   */
+  templateId: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 标题
+   */
+  title: string;
+  /**
+   * 发起人 ID
+   */
+  applicantId: string;
+  /**
+   * 实例状态
+   */
+  status: string;
+  /**
+   * 当前节点序号
+   */
+  currentNodeOrder: object | null;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 结束时间
+   */
+  finishedAt: string | null;
+  /**
+   * 工作流状态
+   */
+  workflowStatus: object | null;
+  /**
+   * 创建时间
+   */
+  createdAt: string;
+  /**
+   * 更新时间
+   */
+  updatedAt: string;
+  /**
+   * 发起人名称
+   */
+  applicantName: string;
+}
+export interface FindAllApprovalInstancePageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalAdminInstanceItemDto[];
+}
 export interface SysApprovalInstanceEntityDto {
   /**
    * 主键
@@ -3071,247 +3471,15 @@ export interface SysApprovalInstanceEntityDto {
    */
   isDelete: '0' | '1';
 }
-export interface FindMyApprovalInstancePageResDto {
+export interface ApprovalCcUserDto {
   /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: SysApprovalInstanceEntityDto[];
-}
-export interface ApprovalTaskItemDto {
-  /**
-   * 主键
+   * 用户 ID
    */
   id: string;
   /**
-   * 创建人
+   * 用户昵称
    */
-  createBy: string | null;
-  /**
-   * 创建时间
-   */
-  createdAt: string;
-  /**
-   * 更新人
-   */
-  updateBy: string | null;
-  /**
-   * 更新时间
-   */
-  updatedAt: string;
-  /**
-   * 模板 ID
-   */
-  templateId: string;
-  /**
-   * 模板与节点快照
-   */
-  templateSnapshot: object;
-  /**
-   * 标题
-   */
-  title: string;
-  /**
-   * 表单值
-   */
-  formData: object;
-  /**
-   * 驳回后重新提交的来源实例 ID
-   */
-  resubmitFromId: string | null;
-  /**
-   * 发起人 ID
-   */
-  applicantId: string;
-  /**
-   * 发起人部门 ID
-   */
-  applicantDeptId: string | null;
-  /**
-   * 实例状态
-   */
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
-  /**
-   * 当前节点序号
-   */
-  currentNodeOrder: number | null;
-  /**
-   * 提交时间
-   */
-  submittedAt: string;
-  /**
-   * 结束时间
-   */
-  finishedAt: string | null;
-  /**
-   * 工作流实例 ID
-   */
-  workflowId: string | null;
-  /**
-   * 工作流状态
-   */
-  workflowStatus: string | null;
-  /**
-   * 是否删除
-   */
-  isDelete: '0' | '1';
-  /**
-   * 我的任务 ID
-   */
-  taskId: string;
-  /**
-   * 任务状态
-   */
-  taskStatus: string;
-  /**
-   * 节点序号
-   */
-  taskNodeOrder: number;
-  /**
-   * 节点名称
-   */
-  taskNodeName: string;
-  /**
-   * 处理时间
-   */
-  taskActedAt: string | null;
-  /**
-   * 委托来源审批人名称，非委托任务为空
-   */
-  taskOriginApproverName: string | null;
-}
-export interface FindApprovalTaskPageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: ApprovalTaskItemDto[];
-}
-export interface ApprovalCcItemDto {
-  /**
-   * 主键
-   */
-  id: string;
-  /**
-   * 创建人
-   */
-  createBy: string | null;
-  /**
-   * 创建时间
-   */
-  createdAt: string;
-  /**
-   * 更新人
-   */
-  updateBy: string | null;
-  /**
-   * 更新时间
-   */
-  updatedAt: string;
-  /**
-   * 模板 ID
-   */
-  templateId: string;
-  /**
-   * 模板与节点快照
-   */
-  templateSnapshot: object;
-  /**
-   * 标题
-   */
-  title: string;
-  /**
-   * 表单值
-   */
-  formData: object;
-  /**
-   * 驳回后重新提交的来源实例 ID
-   */
-  resubmitFromId: string | null;
-  /**
-   * 发起人 ID
-   */
-  applicantId: string;
-  /**
-   * 发起人部门 ID
-   */
-  applicantDeptId: string | null;
-  /**
-   * 实例状态
-   */
-  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED';
-  /**
-   * 当前节点序号
-   */
-  currentNodeOrder: number | null;
-  /**
-   * 提交时间
-   */
-  submittedAt: string;
-  /**
-   * 结束时间
-   */
-  finishedAt: string | null;
-  /**
-   * 工作流实例 ID
-   */
-  workflowId: string | null;
-  /**
-   * 工作流状态
-   */
-  workflowStatus: string | null;
-  /**
-   * 是否删除
-   */
-  isDelete: '0' | '1';
-  /**
-   * 抄送记录 ID
-   */
-  ccId: string;
-  /**
-   * 是否已读
-   */
-  isRead: '0' | '1';
-}
-export interface FindMyApprovalCcPageResDto {
-  /**
-   * 页码
-   */
-  page: number;
-  /**
-   * 页长
-   */
-  pageSize: number;
-  /**
-   * 总数
-   */
-  total: number;
-  /**
-   * 分页数据
-   */
-  data: ApprovalCcItemDto[];
+  nickName: string;
 }
 export interface SysApprovalTaskEntityDto {
   /**
@@ -3370,6 +3538,18 @@ export interface SysApprovalTaskEntityDto {
    * 委托来源审批人 ID（被委托改派前的审批人）
    */
   originApproverId: string | null;
+  /**
+   * 转交 / 改派来源审批人 ID
+   */
+  transferFromId: string | null;
+  /**
+   * 是否加签任务
+   */
+  isAddedSigner: '0' | '1';
+  /**
+   * 加签操作人 ID
+   */
+  addedByUserId: string | null;
 }
 export interface ApprovalNodeProgressDto {
   /**
@@ -3396,34 +3576,34 @@ export interface ApprovalNodeProgressDto {
    * 委托来源审批人名称（与任务顺序一致，非委托任务为空字符串）
    */
   originApproverNames: string[];
-}
-export interface SysApprovalLogEntityDto {
   /**
-   * 主键
+   * 转交来源审批人名称（与任务顺序一致，非转交任务为空字符串）
+   */
+  transferFromNames: string[];
+}
+export interface ApprovalLogItemDto {
+  /**
+   * 日志 ID
    */
   id: string;
-  /**
-   * 实例 ID
-   */
-  instanceId: string;
-  /**
-   * 任务 ID
-   */
-  taskId: string | null;
   /**
    * 操作人 ID
    */
   operatorId: string;
   /**
+   * 操作人名称
+   */
+  operatorName: string;
+  /**
    * 动作
    */
-  action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC' | 'ADD_SIGNER';
+  action: string;
   /**
-   * 详情
+   * 动作详情
    */
   detail: object | null;
   /**
-   * 创建时间
+   * 发生时间
    */
   createdAt: string;
 }
@@ -3433,17 +3613,135 @@ export interface ApprovalInstanceDetailResDto {
    */
   instance: SysApprovalInstanceEntityDto;
   /**
+   * 发起人名称
+   */
+  applicantName: string;
+  /**
+   * 发起人部门名称
+   */
+  applicantDeptName: object | null;
+  /**
+   * 抄送人
+   */
+  ccUsers: ApprovalCcUserDto[];
+  /**
+   * 重新提交来源标题
+   */
+  resubmitFromTitle: object | null;
+  /**
    * 节点进度
    */
   nodes: ApprovalNodeProgressDto[];
   /**
    * 流转日志
    */
-  logs: SysApprovalLogEntityDto[];
+  logs: ApprovalLogItemDto[];
   /**
    * 当前用户在该实例上的待办任务
    */
   myTask: object | null;
+}
+export interface BatchApproveApprovalTaskItemDto {
+  /**
+   * 任务 ID
+   */
+  taskId: string;
+  /**
+   * 是否成功
+   */
+  success: boolean;
+  /**
+   * 失败原因
+   */
+  message?: string;
+}
+export interface BatchApproveApprovalTaskResDto {
+  /**
+   * 成功数量
+   */
+  success: number;
+  /**
+   * 失败数量
+   */
+  fail: number;
+  /**
+   * 处理明细
+   */
+  items: BatchApproveApprovalTaskItemDto[];
+}
+export interface ApprovalTransferCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
+}
+export interface ApprovalPendingTaskItemDto {
+  /**
+   * 任务 ID
+   */
+  taskId: string;
+  /**
+   * 实例 ID
+   */
+  instanceId: string;
+  /**
+   * 审批标题
+   */
+  title: string;
+  /**
+   * 模板名称
+   */
+  templateName: string;
+  /**
+   * 节点序号
+   */
+  nodeOrder: number;
+  /**
+   * 节点名称
+   */
+  nodeName: string;
+  /**
+   * 审批人 ID
+   */
+  approverId: string;
+  /**
+   * 审批人名称
+   */
+  approverName: string;
+  /**
+   * 审批人是否可用
+   */
+  approverAvailable: boolean;
+  /**
+   * 提交时间
+   */
+  submittedAt: string;
+  /**
+   * 待办生成时间
+   */
+  taskCreatedAt: string;
+}
+export interface FindApprovalPendingPageResDto {
+  /**
+   * 页码
+   */
+  page: number;
+  /**
+   * 页长
+   */
+  pageSize: number;
+  /**
+   * 总数
+   */
+  total: number;
+  /**
+   * 分页数据
+   */
+  data: ApprovalPendingTaskItemDto[];
 }
 export interface ApprovalStatisticsSummaryDto {
   /**
@@ -3535,6 +3833,54 @@ export interface ApprovalStatisticsNodeDto {
    */
   avgHandleHours: number;
 }
+export interface ApprovalStatisticsApproverDto {
+  /**
+   * 审批人 ID
+   */
+  approverId: string;
+  /**
+   * 审批人名称
+   */
+  approverName: string;
+  /**
+   * 已处理任务数
+   */
+  handledCount: number;
+  /**
+   * 同意数量
+   */
+  approvedCount: number;
+  /**
+   * 驳回数量
+   */
+  rejectedCount: number;
+  /**
+   * 平均处理时长（小时）
+   */
+  avgHandleHours: number;
+}
+export interface ApprovalStatisticsTrendDto {
+  /**
+   * 日期 YYYY-MM-DD
+   */
+  date: string;
+  /**
+   * 提交数量
+   */
+  total: number;
+  /**
+   * 通过数量
+   */
+  approved: number;
+  /**
+   * 驳回数量
+   */
+  rejected: number;
+  /**
+   * 撤回数量
+   */
+  canceled: number;
+}
 export interface FindApprovalStatisticsResDto {
   /**
    * 总览
@@ -3548,6 +3894,14 @@ export interface FindApprovalStatisticsResDto {
    * 按节点统计
    */
   byNode: ApprovalStatisticsNodeDto[];
+  /**
+   * 按审批人统计
+   */
+  byApprover: ApprovalStatisticsApproverDto[];
+  /**
+   * 按提交日期趋势
+   */
+  byDate: ApprovalStatisticsTrendDto[];
 }
 export interface ApprovalDelegationItemDto {
   /**
@@ -3620,6 +3974,16 @@ export interface FindApprovalDelegationPageResDto {
    * 分页数据
    */
   data: ApprovalDelegationItemDto[];
+}
+export interface ApprovalDelegationCandidateDto {
+  /**
+   * 用户 ID
+   */
+  id: string;
+  /**
+   * 昵称
+   */
+  nickName: string;
 }
 export interface RegisterResDto {
   /**
@@ -5319,16 +5683,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   data: Array<{
-       *     // 主键
+       *     // 模板 ID
        *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
        *     // 模板标识
        *     templateKey: string
        *     // 模板名称
@@ -5337,30 +5693,16 @@ declare global {
        *     category: string
        *     // 图标
        *     icon: string | null
-       *     // 表单规则（form-create 设计器产出）
-       *     // [items] start
-       *     // [items] end
-       *     formSchema: object[]
-       *     // 抄送人用户 ID
-       *     // [params1] start
-       *     // [items] start
-       *     // [items] end
-       *     // [params1] end
-       *     ccUserIds: string[] | null
        *     // 版本号
        *     version: number
-       *     // 是否启用周期性发起
-       *     periodicEnabled: '0' | '1'
-       *     // 周期性发起 cron
-       *     periodicCron: string | null
-       *     // 周期性发起人用户 ID
-       *     periodicApplicantId: string | null
        *     // 是否启用
        *     isAvailable: '0' | '1'
-       *     // 是否删除
-       *     isDelete: '0' | '1'
        *     // 备注
        *     remark: string | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
        *   }>
        * }
        * ```
@@ -5784,6 +6126,16 @@ declare global {
        *
        * ---
        *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 账号或昵称关键字
+       *   keyword?: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
        * type Response = Array<{
@@ -5794,8 +6146,17 @@ declare global {
        * }>
        * ```
        */
-      approverCandidates<Config extends Alova2MethodConfig<ApprovalApproverCandidateDto[]>>(
-        config?: Config
+      approverCandidates<
+        Config extends Alova2MethodConfig<ApprovalApproverCandidateDto[]> & {
+          params: {
+            /**
+             * 账号或昵称关键字
+             */
+            keyword?: string;
+          };
+        }
+      >(
+        config: Config
       ): Alova2Method<ApprovalApproverCandidateDto[], 'ApprovalInstance.approverCandidates', Config>;
       /**
        * ---
@@ -5828,6 +6189,10 @@ declare global {
        *   }>
        *   // 驳回后重新提交的来源实例 ID
        *   resubmitFromId?: string
+       *   // 幂等请求 ID，用于防止重复提交
+       *   requestId?: string
+       *   // 模板已更新时是否确认继续重新提交
+       *   confirmResubmitVersionChange?: boolean
        * }
        * ```
        *
@@ -5887,44 +6252,30 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   data: Array<{
-       *     // 主键
+       *     // 实例 ID
        *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
        *     // 模板 ID
        *     templateId: string
-       *     // 模板与节点快照
-       *     templateSnapshot: object
+       *     // 模板名称
+       *     templateName: string
        *     // 标题
        *     title: string
-       *     // 表单值
-       *     formData: object
-       *     // 驳回后重新提交的来源实例 ID
-       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
-       *     // 发起人部门 ID
-       *     applicantDeptId: string | null
        *     // 实例状态
-       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     status: string
        *     // 当前节点序号
-       *     currentNodeOrder: number | null
+       *     currentNodeOrder: object | null
        *     // 提交时间
        *     submittedAt: string
        *     // 结束时间
        *     finishedAt: string | null
-       *     // 工作流实例 ID
-       *     workflowId: string | null
        *     // 工作流状态
-       *     workflowStatus: string | null
-       *     // 是否删除
-       *     isDelete: '0' | '1'
+       *     workflowStatus: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
        *   }>
        * }
        * ```
@@ -5976,46 +6327,34 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   data: Array<{
-       *     // 主键
+       *     // 实例 ID
        *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
        *     // 模板 ID
        *     templateId: string
-       *     // 模板与节点快照
-       *     templateSnapshot: object
+       *     // 模板名称
+       *     templateName: string
        *     // 标题
        *     title: string
-       *     // 表单值
-       *     formData: object
-       *     // 驳回后重新提交的来源实例 ID
-       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
-       *     // 发起人部门 ID
-       *     applicantDeptId: string | null
        *     // 实例状态
-       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     status: string
        *     // 当前节点序号
-       *     currentNodeOrder: number | null
+       *     currentNodeOrder: object | null
        *     // 提交时间
        *     submittedAt: string
        *     // 结束时间
        *     finishedAt: string | null
-       *     // 工作流实例 ID
-       *     workflowId: string | null
        *     // 工作流状态
-       *     workflowStatus: string | null
-       *     // 是否删除
-       *     isDelete: '0' | '1'
+       *     workflowStatus: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
        *     // 我的任务 ID
        *     taskId: string
+       *     // 待办生成时间
+       *     taskCreatedAt: string
        *     // 任务状态
        *     taskStatus: string
        *     // 节点序号
@@ -6051,6 +6390,8 @@ declare global {
        * type Response = {
        *   // 待办数量
        *   count: number
+       *   // 抄送未读数量
+       *   ccUnreadCount: number
        * }
        * ```
        */
@@ -6097,46 +6438,34 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   data: Array<{
-       *     // 主键
+       *     // 实例 ID
        *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
        *     // 模板 ID
        *     templateId: string
-       *     // 模板与节点快照
-       *     templateSnapshot: object
+       *     // 模板名称
+       *     templateName: string
        *     // 标题
        *     title: string
-       *     // 表单值
-       *     formData: object
-       *     // 驳回后重新提交的来源实例 ID
-       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
-       *     // 发起人部门 ID
-       *     applicantDeptId: string | null
        *     // 实例状态
-       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     status: string
        *     // 当前节点序号
-       *     currentNodeOrder: number | null
+       *     currentNodeOrder: object | null
        *     // 提交时间
        *     submittedAt: string
        *     // 结束时间
        *     finishedAt: string | null
-       *     // 工作流实例 ID
-       *     workflowId: string | null
        *     // 工作流状态
-       *     workflowStatus: string | null
-       *     // 是否删除
-       *     isDelete: '0' | '1'
+       *     workflowStatus: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
        *     // 我的任务 ID
        *     taskId: string
+       *     // 待办生成时间
+       *     taskCreatedAt: string
        *     // 任务状态
        *     taskStatus: string
        *     // 节点序号
@@ -6202,44 +6531,30 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   data: Array<{
-       *     // 主键
+       *     // 实例 ID
        *     id: string
-       *     // 创建人
-       *     createBy: string | null
-       *     // 创建时间
-       *     createdAt: string
-       *     // 更新人
-       *     updateBy: string | null
-       *     // 更新时间
-       *     updatedAt: string
        *     // 模板 ID
        *     templateId: string
-       *     // 模板与节点快照
-       *     templateSnapshot: object
+       *     // 模板名称
+       *     templateName: string
        *     // 标题
        *     title: string
-       *     // 表单值
-       *     formData: object
-       *     // 驳回后重新提交的来源实例 ID
-       *     resubmitFromId: string | null
        *     // 发起人 ID
        *     applicantId: string
-       *     // 发起人部门 ID
-       *     applicantDeptId: string | null
        *     // 实例状态
-       *     status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *     status: string
        *     // 当前节点序号
-       *     currentNodeOrder: number | null
+       *     currentNodeOrder: object | null
        *     // 提交时间
        *     submittedAt: string
        *     // 结束时间
        *     finishedAt: string | null
-       *     // 工作流实例 ID
-       *     workflowId: string | null
        *     // 工作流状态
-       *     workflowStatus: string | null
-       *     // 是否删除
-       *     isDelete: '0' | '1'
+       *     workflowStatus: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
        *     // 抄送记录 ID
        *     ccId: string
        *     // 是否已读
@@ -6255,6 +6570,85 @@ declare global {
       >(
         config: Config
       ): Alova2Method<FindMyApprovalCcPageResDto, 'ApprovalInstance.findCcPage', Config>;
+      /**
+       * ---
+       *
+       * [POST] 管理员全部审批分页列表
+       *
+       * **path:** /api/approval/instance/all/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 标题
+       *   title?: string
+       *   // 实例状态
+       *   status?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELED'
+       *   // 开始时间
+       *   beginTime?: string
+       *   // 结束时间
+       *   endTime?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 实例 ID
+       *     id: string
+       *     // 模板 ID
+       *     templateId: string
+       *     // 模板名称
+       *     templateName: string
+       *     // 标题
+       *     title: string
+       *     // 发起人 ID
+       *     applicantId: string
+       *     // 实例状态
+       *     status: string
+       *     // 当前节点序号
+       *     currentNodeOrder: object | null
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 结束时间
+       *     finishedAt: string | null
+       *     // 工作流状态
+       *     workflowStatus: object | null
+       *     // 创建时间
+       *     createdAt: string
+       *     // 更新时间
+       *     updatedAt: string
+       *     // 发起人名称
+       *     applicantName: string
+       *   }>
+       * }
+       * ```
+       */
+      findAllPage<
+        Config extends Alova2MethodConfig<FindAllApprovalInstancePageResDto> & {
+          data: FindAllApprovalInstancePageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindAllApprovalInstancePageResDto, 'ApprovalInstance.findAllPage', Config>;
       /**
        * ---
        *
@@ -6318,6 +6712,21 @@ declare global {
        *     // 是否删除
        *     isDelete: '0' | '1'
        *   }
+       *   // 发起人名称
+       *   applicantName: string
+       *   // 发起人部门名称
+       *   applicantDeptName: object | null
+       *   // 抄送人
+       *   // [items] start
+       *   // [items] end
+       *   ccUsers: Array<{
+       *     // 用户 ID
+       *     id: string
+       *     // 用户昵称
+       *     nickName: string
+       *   }>
+       *   // 重新提交来源标题
+       *   resubmitFromTitle: object | null
        *   // 节点进度
        *   // [items] start
        *   // [items] end
@@ -6360,6 +6769,12 @@ declare global {
        *       fromTaskId: string | null
        *       // 委托来源审批人 ID（被委托改派前的审批人）
        *       originApproverId: string | null
+       *       // 转交 / 改派来源审批人 ID
+       *       transferFromId: string | null
+       *       // 是否加签任务
+       *       isAddedSigner: '0' | '1'
+       *       // 加签操作人 ID
+       *       addedByUserId: string | null
        *     }>
        *     // 审批人名称（与任务顺序一致）
        *     // [items] start
@@ -6369,24 +6784,26 @@ declare global {
        *     // [items] start
        *     // [items] end
        *     originApproverNames: string[]
+       *     // 转交来源审批人名称（与任务顺序一致，非转交任务为空字符串）
+       *     // [items] start
+       *     // [items] end
+       *     transferFromNames: string[]
        *   }>
        *   // 流转日志
        *   // [items] start
        *   // [items] end
        *   logs: Array<{
-       *     // 主键
+       *     // 日志 ID
        *     id: string
-       *     // 实例 ID
-       *     instanceId: string
-       *     // 任务 ID
-       *     taskId: string | null
        *     // 操作人 ID
        *     operatorId: string
+       *     // 操作人名称
+       *     operatorName: string
        *     // 动作
-       *     action: 'SUBMIT' | 'APPROVE' | 'REJECT' | 'CANCEL' | 'TRANSFER' | 'CC' | 'ADD_SIGNER'
-       *     // 详情
+       *     action: string
+       *     // 动作详情
        *     detail: object | null
-       *     // 创建时间
+       *     // 发生时间
        *     createdAt: string
        *   }>
        *   // 当前用户在该实例上的待办任务
@@ -6453,6 +6870,42 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'ApprovalInstance.cancel', Config>;
+      /**
+       * ---
+       *
+       * [POST] 手动催办当前审批节点
+       *
+       * **path:** /api/approval/instance/{id}/remind
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      remind<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalInstance.remind', Config>;
       /**
        * ---
        *
@@ -6538,6 +6991,57 @@ declare global {
       >(
         config: Config
       ): Alova2Method<null, 'ApprovalTask.approve', Config>;
+      /**
+       * ---
+       *
+       * [POST] 批量同意审批
+       *
+       * **path:** /api/approval/task/batchApprove
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 任务 ID 列表
+       *   // [items] start
+       *   // [items] end
+       *   taskIds: string[]
+       *   // 审批意见
+       *   comment?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 成功数量
+       *   success: number
+       *   // 失败数量
+       *   fail: number
+       *   // 处理明细
+       *   // [items] start
+       *   // [items] end
+       *   items: Array<{
+       *     // 任务 ID
+       *     taskId: string
+       *     // 是否成功
+       *     success: boolean
+       *     // 失败原因
+       *     message?: string
+       *   }>
+       * }
+       * ```
+       */
+      batchApprove<
+        Config extends Alova2MethodConfig<BatchApproveApprovalTaskResDto> & {
+          data: BatchApproveApprovalTaskReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<BatchApproveApprovalTaskResDto, 'ApprovalTask.batchApprove', Config>;
       /**
        * ---
        *
@@ -6643,6 +7147,16 @@ declare global {
        *
        * ---
        *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 账号或昵称关键字
+       *   keyword?: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
        * type Response = Array<{
@@ -6653,9 +7167,179 @@ declare global {
        * }>
        * ```
        */
-      transferCandidates<Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]>>(
-        config?: Config
+      transferCandidates<
+        Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]> & {
+          params: {
+            /**
+             * 账号或昵称关键字
+             */
+            keyword?: string;
+          };
+        }
+      >(
+        config: Config
       ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.transferCandidates', Config>;
+      /**
+       * ---
+       *
+       * [POST] 管理员待办分页
+       *
+       * **path:** /api/approval/task/pending/findPage
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 审批标题
+       *   title?: string
+       *   // 是否只看审批人不可用的待办
+       *   onlyUnavailable?: boolean
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = {
+       *   // 页码
+       *   page: number
+       *   // 页长
+       *   pageSize: number
+       *   // 总数
+       *   total: number
+       *   // 分页数据
+       *   // [items] start
+       *   // [items] end
+       *   data: Array<{
+       *     // 任务 ID
+       *     taskId: string
+       *     // 实例 ID
+       *     instanceId: string
+       *     // 审批标题
+       *     title: string
+       *     // 模板名称
+       *     templateName: string
+       *     // 节点序号
+       *     nodeOrder: number
+       *     // 节点名称
+       *     nodeName: string
+       *     // 审批人 ID
+       *     approverId: string
+       *     // 审批人名称
+       *     approverName: string
+       *     // 审批人是否可用
+       *     approverAvailable: boolean
+       *     // 提交时间
+       *     submittedAt: string
+       *     // 待办生成时间
+       *     taskCreatedAt: string
+       *   }>
+       * }
+       * ```
+       */
+      findPendingPage<
+        Config extends Alova2MethodConfig<FindApprovalPendingPageResDto> & {
+          data: FindApprovalPendingPageReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<FindApprovalPendingPageResDto, 'ApprovalTask.findPendingPage', Config>;
+      /**
+       * ---
+       *
+       * [GET] 改派候选人
+       *
+       * **path:** /api/approval/task/reassignCandidates
+       *
+       * ---
+       *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 账号或昵称关键字
+       *   keyword?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = Array<{
+       *   // 用户 ID
+       *   id: string
+       *   // 昵称
+       *   nickName: string
+       * }>
+       * ```
+       */
+      reassignCandidates<
+        Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]> & {
+          params: {
+            /**
+             * 账号或昵称关键字
+             */
+            keyword?: string;
+          };
+        }
+      >(
+        config: Config
+      ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.reassignCandidates', Config>;
+      /**
+       * ---
+       *
+       * [POST] 管理员改派审批
+       *
+       * **path:** /api/approval/task/{id}/reassign
+       *
+       * ---
+       *
+       * **Path Parameters**
+       * ```ts
+       * type PathParameters = {
+       *   // ID
+       *   id: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **RequestBody**
+       * ```ts
+       * type RequestBody = {
+       *   // 转交对象用户 ID
+       *   targetUserId: string
+       *   // 转交说明
+       *   comment?: string
+       * }
+       * ```
+       *
+       * ---
+       *
+       * **Response**
+       * ```ts
+       * type Response = null
+       * ```
+       */
+      reassign<
+        Config extends Alova2MethodConfig<null> & {
+          pathParams: {
+            /**
+             * ID
+             */
+            id: string;
+          };
+          data: TransferApprovalTaskReqDto;
+        }
+      >(
+        config: Config
+      ): Alova2Method<null, 'ApprovalTask.reassign', Config>;
       /**
        * ---
        *
@@ -6716,6 +7400,16 @@ declare global {
        *
        * ---
        *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 账号或昵称关键字
+       *   keyword?: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
        * type Response = Array<{
@@ -6726,8 +7420,17 @@ declare global {
        * }>
        * ```
        */
-      signerCandidates<Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]>>(
-        config?: Config
+      signerCandidates<
+        Config extends Alova2MethodConfig<ApprovalTransferCandidateDto[]> & {
+          params: {
+            /**
+             * 账号或昵称关键字
+             */
+            keyword?: string;
+          };
+        }
+      >(
+        config: Config
       ): Alova2Method<ApprovalTransferCandidateDto[], 'ApprovalTask.signerCandidates', Config>;
     };
     ApprovalStatistics: {
@@ -6809,6 +7512,38 @@ declare global {
        *     handledCount: number
        *     // 平均处理时长（小时）
        *     avgHandleHours: number
+       *   }>
+       *   // 按审批人统计
+       *   // [items] start
+       *   // [items] end
+       *   byApprover: Array<{
+       *     // 审批人 ID
+       *     approverId: string
+       *     // 审批人名称
+       *     approverName: string
+       *     // 已处理任务数
+       *     handledCount: number
+       *     // 同意数量
+       *     approvedCount: number
+       *     // 驳回数量
+       *     rejectedCount: number
+       *     // 平均处理时长（小时）
+       *     avgHandleHours: number
+       *   }>
+       *   // 按提交日期趋势
+       *   // [items] start
+       *   // [items] end
+       *   byDate: Array<{
+       *     // 日期 YYYY-MM-DD
+       *     date: string
+       *     // 提交数量
+       *     total: number
+       *     // 通过数量
+       *     approved: number
+       *     // 驳回数量
+       *     rejected: number
+       *     // 撤回数量
+       *     canceled: number
        *   }>
        * }
        * ```
@@ -7053,6 +7788,16 @@ declare global {
        *
        * ---
        *
+       * **Query Parameters**
+       * ```ts
+       * type QueryParameters = {
+       *   // 账号或昵称关键字
+       *   keyword?: string
+       * }
+       * ```
+       *
+       * ---
+       *
        * **Response**
        * ```ts
        * type Response = Array<{
@@ -7063,8 +7808,17 @@ declare global {
        * }>
        * ```
        */
-      candidates<Config extends Alova2MethodConfig<ApprovalDelegationCandidateDto[]>>(
-        config?: Config
+      candidates<
+        Config extends Alova2MethodConfig<ApprovalDelegationCandidateDto[]> & {
+          params: {
+            /**
+             * 账号或昵称关键字
+             */
+            keyword?: string;
+          };
+        }
+      >(
+        config: Config
       ): Alova2Method<ApprovalDelegationCandidateDto[], 'ApprovalDelegation.candidates', Config>;
     };
     Auth: {

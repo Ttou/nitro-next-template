@@ -16,6 +16,9 @@ import { BaseEntity } from './base.entity.ts'
 @Index({
   properties: ['instanceId'],
 })
+@Index({
+  properties: ['instanceId', 'userId'],
+})
 export class SysApprovalCcEntity extends BaseEntity {
   @Property({ type: 'string' })
   instanceId!: string

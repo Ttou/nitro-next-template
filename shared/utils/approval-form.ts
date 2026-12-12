@@ -97,6 +97,21 @@ export function formatApprovalRuleValue(rule: IApprovalFormRule, value?: unknown
   return readOptionLabel(rule, value) ?? String(value)
 }
 
+/**
+ * 取表单规则里的默认值：周期发起没有申请人填写，使用设计器配置的初始值。
+ */
+export function getApprovalDefaultFormData(rules: IApprovalFormRule[]): IApprovalFormValue {
+  const values: IApprovalFormValue = {}
+
+  for (const rule of flattenApprovalRules(rules)) {
+    if (rule.field && rule.value !== undefined && rule.value !== null) {
+      values[rule.field] = rule.value as IApprovalFormValue[string]
+    }
+  }
+
+  return values
+}
+
 /** 把整份表单值按规则顺序整理为展示条目 */
 export function formatApprovalFormValues(
   rules: IApprovalFormRule[],

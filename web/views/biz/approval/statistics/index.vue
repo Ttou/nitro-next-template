@@ -5,6 +5,7 @@
 import type { FindApprovalStatisticsResDto } from '~web/apis/globals'
 import dayjs from 'dayjs'
 import { computed, onMounted, ref } from 'vue'
+import { download } from '~web/utils'
 
 const loading = ref(false)
 const range = ref<[string, string] | null>(null)
@@ -50,6 +51,107 @@ function reset() {
   load()
 }
 
+/** 导出当前统计结果为 CSV：总览、模板、节点、审批人与提交趋势各一段 */
+function exportCsv() {
+  const data = statistics.value
+
+  if (!data) {
+    return
+  }
+
+  const lines: string[][] = []
+
+  const pushSection = (header: string[], rows: string[][]) => {
+    lines.push(header, ...rows, [])
+  }
+
+  pushSection(
+    [
+      '总览',
+      '数值',
+    ],
+    summaryCards.value.map(card => [
+      card.label,
+      String(card.value),
+    ]),
+  )
+  pushSection(
+    [
+      '模板',
+      '审批单',
+      '已通过',
+      '已驳回',
+      '审批中',
+      '已撤回',
+      '平均办结时长(小时)',
+    ],
+    data.byTemplate.map(row => [
+      row.templateName,
+      String(row.total),
+      String(row.approved),
+      String(row.rejected),
+      String(row.pending),
+      String(row.canceled),
+      String(row.avgDurationHours),
+    ]),
+  )
+  pushSection(
+    [
+      '模板',
+      '节点',
+      '已处理任务',
+      '平均处理时长(小时)',
+    ],
+    data.byNode.map(row => [
+      row.templateName,
+      `${row.nodeOrder}. ${row.nodeName}`,
+      String(row.handledCount),
+      String(row.avgHandleHours),
+    ]),
+  )
+  pushSection(
+    [
+      '审批人',
+      '已处理任务',
+      '同意',
+      '驳回',
+      '平均处理时长(小时)',
+    ],
+    data.byApprover.map(row => [
+      row.approverName,
+      String(row.handledCount),
+      String(row.approvedCount),
+      String(row.rejectedCount),
+      String(row.avgHandleHours),
+    ]),
+  )
+  pushSection(
+    [
+      '日期',
+      '提交数量',
+      '通过数量',
+      '驳回数量',
+      '撤回数量',
+    ],
+    data.byDate.map(row => [
+      row.date,
+      String(row.total),
+      String(row.approved),
+      String(row.rejected),
+      String(row.canceled),
+    ]),
+  )
+
+  const csv = lines
+    .map(cols => cols.map(value => `"${value.replace(/"/g, '""')}"`).join(','))
+    .join('\n')
+
+  download(
+    new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' }),
+    `审批统计-${dayjs().format('YYYYMMDD-HHmm')}.csv`,
+  )
+}
+
 onMounted(load)
 </script>
 
@@ -71,6 +173,9 @@ onMounted(load)
         </el-button>
         <el-button @click="reset">
           重置
+        </el-button>
+        <el-button :disabled="!statistics" @click="exportCsv">
+          导出 CSV
         </el-button>
       </div>
     </el-card>
@@ -124,6 +229,36 @@ onMounted(load)
             {{ row.avgHandleHours }} 小时
           </template>
         </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header>
+        <span>审批人维度</span>
+      </template>
+      <el-table :data="statistics?.byApprover ?? []" size="small">
+        <el-table-column prop="approverName" label="审批人" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="handledCount" label="已处理任务" width="120" align="center" />
+        <el-table-column prop="approvedCount" label="同意" width="100" align="center" />
+        <el-table-column prop="rejectedCount" label="驳回" width="100" align="center" />
+        <el-table-column label="平均处理时长" width="140" align="center">
+          <template #default="{ row }">
+            {{ row.avgHandleHours }} 小时
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-card shadow="never">
+      <template #header>
+        <span>提交趋势</span>
+      </template>
+      <el-table :data="statistics?.byDate ?? []" size="small">
+        <el-table-column prop="date" label="日期" min-width="140" />
+        <el-table-column prop="total" label="提交数量" width="110" align="center" />
+        <el-table-column prop="approved" label="通过数量" width="110" align="center" />
+        <el-table-column prop="rejected" label="驳回数量" width="110" align="center" />
+        <el-table-column prop="canceled" label="撤回数量" width="110" align="center" />
       </el-table>
     </el-card>
   </div>

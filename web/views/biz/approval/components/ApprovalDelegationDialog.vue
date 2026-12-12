@@ -39,10 +39,25 @@ const remark = ref('')
 const isAvailable = ref(true)
 const candidates = ref<ApprovalDelegationCandidateDto[]>([])
 
-async function loadCandidates() {
+async function loadCandidates(keyword = '') {
   try {
     candidateLoading.value = true
-    candidates.value = await Apis.ApprovalDelegation.candidates()
+    const list = await Apis.ApprovalDelegation.candidates({
+      params: {
+        keyword: keyword || undefined,
+      },
+    })
+    const selected = candidates.value.find(candidate => candidate.id === delegateId.value)
+    const retained = selected && !list.some(item => item.id === selected.id)
+      ? [
+          selected,
+        ]
+      : []
+
+    candidates.value = [
+      ...retained,
+      ...list,
+    ]
   }
   catch {
     candidates.value = []
@@ -140,6 +155,8 @@ defineExpose({
         <el-select
           v-model="delegateId"
           filterable
+          remote
+          :remote-method="loadCandidates"
           :loading="candidateLoading"
           placeholder="请选择代理人"
           style="width: 100%"

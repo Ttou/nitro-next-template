@@ -1,14 +1,12 @@
-import type { FilterQuery } from '@mikro-orm/mysql'
 import type { TransactionalAdapterMikroOrm } from '~server/customs'
-import type { FindApprovalTaskPageReqDto, FindMyApprovalCcPageReqDto, FindMyApprovalInstancePageReqDto, SubmitApprovalInstanceReqDto } from '~shared/dtos'
-import type { IApprovalInstanceStatusEnum, IApprovalTaskStatusEnum } from '~shared/enums'
-import type { IApprovalFormRule, IApprovalFormValue, IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
+import type { SubmitApprovalInstanceReqDto } from '~shared/dtos'
+import type { IApprovalInstanceStatusEnum } from '~shared/enums'
+import type { IApprovalNodeSnapshot, IApprovalTemplateSnapshot } from '~shared/types'
 import type { ApprovalDecisionPayload } from '../approval.signals'
 import type { IApprovalWorkflowState } from '../approval.types'
-import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { TransactionHost } from '@nestjs-cls/transactional'
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { WorkflowClient } from '@nestjs/workflows'
 import dayjs from 'dayjs'
 import {
@@ -18,39 +16,29 @@ import {
   SysApprovalTaskEntity,
   SysApprovalTemplateEntity,
   SysApprovalTemplateNodeEntity,
-  SysUserEntity,
+  SysConfigEntity,
 } from '~db/entities'
+import { CacheService } from '~nestjs-modules/cache'
 import { ContextService } from '~server/modules/context'
-import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
-import { evaluateApprovalNodeCondition, flattenApprovalRules, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
+import { ApprovalApproverTypeEnum, ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, PermissionEnum, YesOrNoEnum } from '~shared/enums'
+import { evaluateApprovalNodeCondition } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
 import { ApprovalApproverService } from '../approver.service'
 import { ApprovalDelegationService } from '../delegation/delegation.service'
-import { ApprovalTemplateService } from '../template/template.service'
+import { validateApprovalFormData } from './instance-form.validator'
 
-/** 数值类控件：form-create 的 inputNumber / number 都按数字校验 */
-const NUMBER_RULE_TYPES = new Set(['inputNumber', 'number'])
-/** 多值控件：校验数组且元素必须在 options 内 */
-const ARRAY_RULE_TYPES = new Set(['checkbox', 'multiSelect'])
-/** 单值选择控件：取值必须在 options 内 */
-const SINGLE_SELECT_RULE_TYPES = new Set(['select', 'radio'])
-
-/** 读取规则 props 里的数值配置（如 maxlength / limit / min / max） */
-function readNumberProp(rule: IApprovalFormRule, key: string): number | undefined {
-  const value = rule.props?.[key]
-
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : undefined
-}
+/** 发起幂等键有效期：10 分钟内重复提交返回首次生成的实例 */
+const SUBMIT_IDEMPOTENCY_TTL = 10 * 60 * 1000
+/** 表单值最大序列化体积：防止超大 JSON 写入数据库 */
+const MAX_FORM_DATA_BYTES = 200_000
 
 /**
- * 审批实例服务：HTTP 端点的发起 / 查询 / 撤回，以及工作流步骤需要的状态读写。
+ * 审批实例服务：发起 / 撤回 / 催办与工作流推进。
  *
- * 分工（见 docs/approval-plan.md §2.2）：HTTP 端点写业务表并发信号 / 启动工作流，
- * 节点推进只由工作流的 `apply-decision` 步骤调 `applyDecision()` 完成。
+ * 列表、详情与候选查询已拆到 `ApprovalInstanceQueryService`，表单二次校验拆到
+ * `instance-form.validator`，这里只保留写操作与工作流步骤。
  */
 @Injectable()
 export class ApprovalInstanceService {
@@ -58,78 +46,73 @@ export class ApprovalInstanceService {
 
   constructor(
     private readonly em: EntityManager,
+    private readonly cacheService: CacheService,
     private readonly contextService: ContextService,
     private readonly approverService: ApprovalApproverService,
     private readonly delegationService: ApprovalDelegationService,
-    private readonly templateService: ApprovalTemplateService,
     private readonly transactionHost: TransactionHost<TransactionalAdapterMikroOrm>,
     private readonly client: WorkflowClient,
     private readonly stream: ApprovalStreamService,
     private readonly notifier: ApprovalNotifier,
   ) {}
 
-  /** 发起页可选模板：只返回启用中的，并附上需要申请人自选审批人的节点 */
-  async findAvailableTemplateList() {
-    const templates = await this.templateService.findAvailableList()
-
-    if (templates.length === 0) {
-      return []
-    }
-
-    const nodes = await this.em.fork().find(SysApprovalTemplateNodeEntity, {
-      templateId: {
-        $in: templates.map(template => template.id),
-      },
-      approverType: ApprovalApproverTypeEnum.SELF_SELECT,
-    }, {
-      orderBy: {
-        nodeOrder: 'asc',
-      },
-    })
-    const nodeMap = new Map<string, SysApprovalTemplateNodeEntity[]>()
-
-    for (const node of nodes) {
-      nodeMap.set(node.templateId, [
-        ...nodeMap.get(node.templateId) ?? [],
-        node,
-      ])
-    }
-
-    return templates.map(template => ({
-      ...wrap(template).toObject(),
-      selfSelectNodes: (nodeMap.get(template.id) ?? []).map(node => ({
-        nodeOrder: node.nodeOrder,
-        nodeName: node.nodeName,
-        multiMode: node.multiMode,
-      })),
-    }))
-  }
-
-  /** 自选审批人候选人：申请人没有用户管理权限，只暴露 ID 与昵称 */
-  async findApproverCandidates() {
-    const candidates = await this.em.fork().find(SysUserEntity, {
-      isAvailable: YesOrNoEnum.YES,
-      isDelete: YesOrNoEnum.NO,
-    }, {
-      fields: ['id', 'nickName'],
-      orderBy: {
-        userName: 'asc',
-      },
-    })
-
-    return candidates.map(candidate => ({
-      id: candidate.id,
-      nickName: candidate.nickName,
-    }))
-  }
-
   /**
-   * 发起审批：实例 + 首个节点任务 + 日志 + 工作流启动在同一事务里。
+   * 发起审批：先按 `requestId` 做幂等占位，成功后缓存实例 ID。
    *
-   * 模板与节点在这里冻进快照；首个节点解析不到审批人时直接拒绝，不产生空单。
+   * 双击或客户端重试带同一个 `requestId` 时只会创建一张单；占位失败且首次请求已完成时直接返回原实例。
    */
   async submit(dto: SubmitApprovalInstanceReqDto) {
     const user = this.contextService.getCurrentUser()
+    const idempotencyKey = dto.requestId
+      ? `approval-submit:${user.id}:${dto.requestId}`
+      : null
+
+    if (idempotencyKey) {
+      const acquired = await this.cacheService.setIfAbsent(idempotencyKey, 'pending', SUBMIT_IDEMPOTENCY_TTL)
+
+      if (!acquired) {
+        const existingId = await this.cacheService.get<string>(idempotencyKey)
+
+        if (existingId && existingId !== 'pending') {
+          return { id: existingId }
+        }
+
+        throw new ConflictException('审批正在提交，请勿重复操作')
+      }
+    }
+
+    try {
+      const id = await this.submitInstance(dto, user)
+
+      if (idempotencyKey) {
+        await this.cacheService.set(idempotencyKey, id, SUBMIT_IDEMPOTENCY_TTL)
+      }
+
+      return { id }
+    }
+    catch (error) {
+      // 发起失败释放占位，允许用户修正后重试
+      if (idempotencyKey) {
+        await this.cacheService.delete(idempotencyKey)
+      }
+
+      throw error
+    }
+  }
+
+  /**
+   * 实际的发起逻辑：实例 + 首个节点任务 + 日志 + 工作流启动在同一事务里。
+   *
+   * 模板与节点在这里冻进快照；首个节点解析不到审批人时直接拒绝，不产生空单。
+   */
+  private async submitInstance(
+    dto: SubmitApprovalInstanceReqDto,
+    user: ReturnType<ContextService['getCurrentUser']>,
+  ): Promise<string> {
+    if (JSON.stringify(dto.formData).length > MAX_FORM_DATA_BYTES) {
+      throw new BadRequestException('表单内容过大，请精简后重试')
+    }
+
     const em = this.em.fork()
     const template = await em.findOne(SysApprovalTemplateEntity, {
       id: dto.templateId,
@@ -163,6 +146,10 @@ export class ApprovalInstanceService {
       if (origin.templateId !== template.id) {
         throw new BadRequestException('重新提交必须使用原审批模板')
       }
+
+      if (origin.templateSnapshot.version !== template.version && !dto.confirmResubmitVersionChange) {
+        throw new ConflictException('原审批使用的模板已更新，请确认表单字段变化后再重新提交')
+      }
     }
 
     const nodes = await em.find(SysApprovalTemplateNodeEntity, {
@@ -177,7 +164,7 @@ export class ApprovalInstanceService {
       throw new BadRequestException('审批模板没有配置审批节点')
     }
 
-    this.validateFormData(template.formSchema, dto.formData)
+    validateApprovalFormData(template.formSchema, dto.formData)
 
     const snapshot: IApprovalTemplateSnapshot = {
       templateId: template.id,
@@ -192,6 +179,7 @@ export class ApprovalInstanceService {
         approverType: node.approverType,
         approverValues: node.approverValues,
         multiMode: node.multiMode,
+        allowTransfer: node.allowTransfer === YesOrNoEnum.YES,
         condition: node.condition ?? null,
       })),
     }
@@ -211,10 +199,25 @@ export class ApprovalInstanceService {
     await this.fillSelfSelectedApprovers(snapshot.nodes, dto.nodeApprovers)
 
     // 部门主管节点按发起人部门逐级向上查找负责人，同样冻结进快照
-    await this.fillDeptLeaderApprovers(snapshot.nodes, user.deptIds?.[0])
+    await this.fillDeptLeaderApprovers(snapshot.nodes, user.deptIds?.[0], user.id)
 
     const firstNode = snapshot.nodes[0]
-    const firstApprovers = await this.approverService.resolve(firstNode)
+    const resolvedApprovers = new Map<number, string[]>()
+
+    // 逐个节点解析并拦截自审：发起人不能成为本次审批的审批人
+    for (const node of snapshot.nodes) {
+      const approvers = await this.approverService.resolve(node)
+
+      if (approvers.includes(user.id)) {
+        throw new BadRequestException(`节点「${node.nodeName}」的审批人是发起人本人，请调整模板或由他人发起`)
+      }
+
+      // 冻结解析结果：ROLE 节点后续不再随角色成员变化
+      node.resolvedApproverValues = approvers
+      resolvedApprovers.set(node.nodeOrder, approvers)
+    }
+
+    const firstApprovers = resolvedApprovers.get(firstNode.nodeOrder) ?? []
 
     if (firstApprovers.length === 0) {
       throw new BadRequestException(`节点「${firstNode.nodeName}」没有可用的审批人`)
@@ -224,7 +227,7 @@ export class ApprovalInstanceService {
     const firstAssignees = await this.delegationService.resolveAssignees(firstApprovers)
     const firstNotifyUserIds = firstAssignees.map(assignee => assignee.approverId)
 
-    const title = dto.title?.trim() || `${template.templateName} - ${user.userName} - ${dayjs().format('YYYY-MM-DD')}`
+    const title = (dto.title?.trim() || `${template.templateName} - ${user.userName} - ${dayjs().format('YYYY-MM-DD')}`).slice(0, 128)
 
     const id = await this.transactionHost.withTransaction(async () => {
       const tx = this.transactionHost.tx
@@ -294,15 +297,30 @@ export class ApprovalInstanceService {
       return instance.id
     })
 
-    // 首个节点审批人的待办变了，提交成功后再推送（事务已提交，推送失败不影响业务）
-    await this.stream.publishTodoChanged(firstNotifyUserIds)
+    const ccUserIds = [
+      ...new Set(snapshot.ccUserIds ?? []),
+    ].filter(userId => userId !== user.id)
+
+    // 审批人与抄送人的角标都变了，提交成功后再推送（事务已提交，推送失败不影响业务）
+    await this.stream.publishTodoChanged([
+      ...firstNotifyUserIds,
+      ...ccUserIds,
+    ])
     await this.notifier.notifyTodo(firstNotifyUserIds, {
       instanceId: id,
       title,
       nodeName: firstNode.nodeName,
     })
 
-    return { id }
+    if (ccUserIds.length > 0) {
+      await this.notifier.notifyCc(ccUserIds, {
+        instanceId: id,
+        title,
+        nodeName: firstNode.nodeName,
+      })
+    }
+
+    return id
   }
 
   /**
@@ -348,225 +366,31 @@ export class ApprovalInstanceService {
    *
    * 任何生效的部门主管节点找不到负责人都拒绝发起，避免生成无人可审的实例。
    */
-  private async fillDeptLeaderApprovers(nodes: IApprovalNodeSnapshot[], deptId?: string | null) {
+  private async fillDeptLeaderApprovers(
+    nodes: IApprovalNodeSnapshot[],
+    deptId?: string | null,
+    applicantId?: string | null,
+  ) {
+    const cache = new Map<string, string[]>()
+
     for (const node of nodes) {
       if (node.approverType !== ApprovalApproverTypeEnum.DEPT_LEADER) {
         continue
       }
 
-      const leaders = await this.approverService.resolveDeptLeader(deptId)
+      const cacheKey = deptId ?? ''
+      let leaders = cache.get(cacheKey)
+
+      if (!leaders) {
+        leaders = await this.approverService.resolveDeptLeader(deptId, applicantId)
+        cache.set(cacheKey, leaders)
+      }
 
       if (leaders.length === 0) {
         throw new BadRequestException(`节点「${node.nodeName}」找不到发起人部门的负责人，请先在部门设置中配置负责人`)
       }
 
       node.approverValues = leaders
-    }
-  }
-
-  /** 我的申请：按发起人过滤 */
-  async findMinePage(dto: FindMyApprovalInstancePageReqDto) {
-    const { page, pageSize, ...rest } = dto
-    const user = this.contextService.getCurrentUser()
-    const where: FilterQuery<SysApprovalInstanceEntity> = {
-      applicantId: user.id,
-      isDelete: YesOrNoEnum.NO,
-      ...(rest.status
-        ? {
-            status: rest.status,
-          }
-        : {}),
-      ...this.titleAndTimeFilter(rest),
-    }
-
-    const [data, total] = await this.em.fork().findAndCount(SysApprovalInstanceEntity, where, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
-
-    return { page, pageSize, data, total }
-  }
-
-  /** 待我审批：按「我的待处理任务」分页，附带实例信息 */
-  async findTodoPage(dto: FindApprovalTaskPageReqDto) {
-    return await this.findTaskPage(dto, [ApprovalTaskStatusEnum.PENDING])
-  }
-
-  /** 我审批的：我处理过的任务（含被跳过） */
-  async findDonePage(dto: FindApprovalTaskPageReqDto) {
-    return await this.findTaskPage(dto, [
-      ApprovalTaskStatusEnum.APPROVED,
-      ApprovalTaskStatusEnum.REJECTED,
-      ApprovalTaskStatusEnum.SKIPPED,
-    ])
-  }
-
-  /** 待办数量：顶栏角标 */
-  async todoCount() {
-    const user = this.contextService.getCurrentUser()
-    const count = await this.em.fork().count(SysApprovalTaskEntity, {
-      approverId: user.id,
-      status: ApprovalTaskStatusEnum.PENDING,
-    })
-
-    return { count }
-  }
-
-  /**
-   * 抄送我的：以抄送记录为入口分页，附上实例信息。
-   *
-   * 先取本人的抄送记录（数量有限），再按实例条件分页，保证排序与筛选都落在实例上。
-   */
-  async findCcPage(dto: FindMyApprovalCcPageReqDto) {
-    const { page, pageSize, ...rest } = dto
-    const em = this.em.fork()
-    const user = this.contextService.getCurrentUser()
-    const ccRows = await em.find(SysApprovalCcEntity, {
-      userId: user.id,
-      ...(rest.isRead
-        ? {
-            isRead: rest.isRead,
-          }
-        : {}),
-    })
-
-    if (ccRows.length === 0) {
-      return { page, pageSize, data: [], total: 0 }
-    }
-
-    const ccMap = new Map(ccRows.map(row => [row.instanceId, row]))
-    const where: FilterQuery<SysApprovalInstanceEntity> = {
-      id: {
-        $in: [
-          ...ccMap.keys(),
-        ],
-      },
-      isDelete: YesOrNoEnum.NO,
-      ...(rest.status
-        ? {
-            status: rest.status,
-          }
-        : {}),
-      ...this.titleAndTimeFilter(rest),
-    }
-    const [instances, total] = await em.findAndCount(SysApprovalInstanceEntity, where, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
-    const data = instances.flatMap((instance) => {
-      const cc = ccMap.get(instance.id)
-
-      return cc
-        ? [
-            {
-              ...wrap(instance).toObject(),
-              ccId: cc.id,
-              isRead: cc.isRead,
-            },
-          ]
-        : []
-    })
-
-    return { page, pageSize, data, total }
-  }
-
-  /** 实例详情：实例 + 节点进度（含任务与审批人姓名）+ 日志 + 我的待办 */
-  async findDetail(id: string) {
-    const em = this.em.fork()
-    const instance = await em.findOne(SysApprovalInstanceEntity, {
-      id,
-      isDelete: YesOrNoEnum.NO,
-    })
-
-    if (!instance) {
-      throw new NotFoundException('审批实例不存在')
-    }
-
-    const tasks = await em.find(SysApprovalTaskEntity, { instanceId: id }, {
-      orderBy: {
-        nodeOrder: 'asc',
-        createdAt: 'asc',
-      },
-    })
-    const user = this.contextService.getCurrentUser()
-    const cc = await em.findOne(SysApprovalCcEntity, {
-      instanceId: id,
-      userId: user.id,
-    })
-    const isParticipant = instance.applicantId === user.id
-      || Boolean(cc)
-      || tasks.some(task => task.approverId === user.id)
-
-    if (!isParticipant) {
-      throw new ForbiddenException('无权查看该审批')
-    }
-
-    // 抄送人打开详情即视为已读，列表未读标记随之消失
-    if (cc && cc.isRead !== YesOrNoEnum.YES) {
-      cc.isRead = YesOrNoEnum.YES
-      await em.flush()
-    }
-
-    const approverIds = [
-      ...new Set(tasks.map(task => task.approverId)),
-    ]
-    const originApproverIds = [
-      ...new Set(tasks.flatMap(task => task.originApproverId
-        ? [
-            task.originApproverId,
-          ]
-        : [])),
-    ]
-    const userIds = [
-      ...new Set([
-        ...approverIds,
-        ...originApproverIds,
-      ]),
-    ]
-    const approvers = userIds.length > 0
-      ? await em.find(SysUserEntity, {
-          id: { $in: userIds },
-        }, {
-          fields: ['id', 'nickName'],
-        })
-      : []
-    const nameMap = new Map(approvers.map(approver => [approver.id, approver.nickName]))
-    const logs = await em.find(SysApprovalLogEntity, { instanceId: id }, {
-      orderBy: {
-        createdAt: 'asc',
-      },
-    })
-    const myTask = tasks.find(task =>
-      task.approverId === user.id
-      && task.status === ApprovalTaskStatusEnum.PENDING
-      && task.nodeOrder === instance.currentNodeOrder) ?? null
-
-    return {
-      instance: wrap(instance).toObject(),
-      nodes: instance.templateSnapshot.nodes.map((node) => {
-        const nodeTasks = tasks.filter(task => task.nodeOrder === node.nodeOrder)
-
-        return {
-          nodeOrder: node.nodeOrder,
-          nodeName: node.nodeName,
-          multiMode: node.multiMode,
-          tasks: nodeTasks.map(task => wrap(task).toObject()),
-          approverNames: nodeTasks.map(task => nameMap.get(task.approverId) ?? task.approverId),
-          originApproverNames: nodeTasks.map(task => task.originApproverId
-            ? nameMap.get(task.originApproverId) ?? task.originApproverId
-            : ''),
-        }
-      }),
-      logs: logs.map(log => wrap(log).toObject()),
-      myTask: myTask
-        ? wrap(myTask).toObject()
-        : null,
     }
   }
 
@@ -578,7 +402,7 @@ export class ApprovalInstanceService {
   async cancel(id: string, reason?: string) {
     const user = this.contextService.getCurrentUser()
 
-    const { canceledApprovers, title } = await this.transactionHost.withTransaction(async () => {
+    const { canceledApprovers, title, ccUserIds } = await this.transactionHost.withTransaction(async () => {
       const tx = this.transactionHost.tx
       const instance = await tx.findOne(SysApprovalInstanceEntity, {
         id,
@@ -641,10 +465,14 @@ export class ApprovalInstanceService {
       return {
         canceledApprovers: pendingTasks.map(task => task.approverId),
         title: instance.title,
+        ccUserIds: instance.templateSnapshot.ccUserIds ?? [],
       }
     })
 
-    await this.stream.publishTodoChanged(canceledApprovers)
+    await this.stream.publishTodoChanged([
+      ...canceledApprovers,
+      ...ccUserIds,
+    ])
     // 待办已作废，知会当前节点的审批人
     await this.notifier.notifyResult(canceledApprovers, {
       instanceId: id,
@@ -652,6 +480,15 @@ export class ApprovalInstanceService {
       status: ApprovalInstanceStatusEnum.CANCELED,
       comment: reason,
     })
+
+    if (ccUserIds.length > 0) {
+      await this.notifier.notifyCcResult(ccUserIds, {
+        instanceId: id,
+        title,
+        status: ApprovalInstanceStatusEnum.CANCELED,
+        comment: reason,
+      })
+    }
 
     try {
       await this.client.cancel(id, reason ?? '发起人撤回')
@@ -666,6 +503,42 @@ export class ApprovalInstanceService {
 
     await this.em.fork().nativeUpdate(SysApprovalInstanceEntity, { id }, {
       workflowStatus: APPROVAL_WORKFLOW_STATUS.cancelled,
+    })
+
+    return { id }
+  }
+
+  /** 手动催办：发起人或管理员对当前节点待处理审批人发一次提醒 */
+  async remind(id: string) {
+    const user = this.contextService.getCurrentUser()
+    const em = this.em.fork()
+    const instance = await em.findOne(SysApprovalInstanceEntity, {
+      id,
+      isDelete: YesOrNoEnum.NO,
+    })
+
+    if (!instance) {
+      throw new NotFoundException('审批实例不存在')
+    }
+
+    if (instance.status !== ApprovalInstanceStatusEnum.PENDING || instance.currentNodeOrder == null) {
+      throw new BadRequestException('只有审批中的实例可以催办')
+    }
+
+    const canRemind = instance.applicantId === user.id
+      || user.permissions?.includes(PermissionEnum.APPROVAL_INSTANCE_FIND_ALL)
+
+    if (!canRemind) {
+      throw new ForbiddenException('只有发起人或管理员可以催办')
+    }
+
+    const node = instance.templateSnapshot.nodes.find(item => item.nodeOrder === instance.currentNodeOrder)
+    const nodeName = node?.nodeName ?? `节点 ${instance.currentNodeOrder}`
+
+    await this.notifier.remindPending({
+      instanceId: instance.id,
+      nodeOrder: instance.currentNodeOrder,
+      nodeName,
     })
 
     return { id }
@@ -718,6 +591,36 @@ export class ApprovalInstanceService {
     return { id, workflowStatus: instance.workflowStatus }
   }
 
+  /** 工作流步骤：读取审批超时提醒配置，缺省 24 小时 / 3 次 */
+  async loadReminderSettings(): Promise<{ intervalHours: number, maxCount: number }> {
+    const configs = await this.em.fork().find(SysConfigEntity, {
+      configKey: {
+        $in: [
+          'sys.approval.reminderIntervalHours',
+          'sys.approval.reminderMaxCount',
+        ],
+      },
+      isDelete: YesOrNoEnum.NO,
+    }, {
+      fields: [
+        'configKey',
+        'configValue',
+      ],
+    })
+    const configMap = new Map(configs.map(config => [config.configKey, config.configValue]))
+    const interval = Number(configMap.get('sys.approval.reminderIntervalHours'))
+    const maxCount = Number(configMap.get('sys.approval.reminderMaxCount'))
+
+    return {
+      intervalHours: Number.isFinite(interval) && interval >= 1
+        ? Math.floor(interval)
+        : 24,
+      maxCount: Number.isFinite(maxCount) && maxCount >= 0
+        ? Math.floor(maxCount)
+        : 3,
+    }
+  }
+
   /** 工作流步骤：读实例当前待处理的节点；已结束（或不存在）返回 null */
   async loadWorkflowState(instanceId: string): Promise<IApprovalWorkflowState | null> {
     const instance = await this.em.fork().findOne(SysApprovalInstanceEntity, { id: instanceId })
@@ -737,15 +640,18 @@ export class ApprovalInstanceService {
     current: IApprovalWorkflowState,
     decision: ApprovalDecisionPayload,
   ): Promise<IApprovalWorkflowState | null> {
-    const { next, notifyUserIds, todo, result } = await this.em.transactional(async (em): Promise<{
+    const { next, notifyUserIds, todo, result, skipped } = await this.em.transactional(async (em): Promise<{
       next: IApprovalWorkflowState | null
       notifyUserIds: string[]
       /** 推进到下一节点时的待办通知 */
       todo: { userIds: string[], title: string, nodeName: string } | null
       /** 实例结束时的结果通知（收件人是发起人） */
-      result: { applicantId: string, title: string, status: IApprovalInstanceStatusEnum, comment?: string } | null
+      result: { applicantId: string, title: string, status: IApprovalInstanceStatusEnum, comment?: string, ccUserIds?: string[] } | null
+      /** 因无人可审被自动跳过的节点，用于通知管理员 */
+      skipped: { title: string, nodes: Array<{ nodeOrder: number, nodeName: string }> } | null
     }> => {
       const instance = await em.findOne(SysApprovalInstanceEntity, { id: current.instanceId })
+      const skippedNodes: Array<{ nodeOrder: number, nodeName: string }> = []
 
       // 信号已被处理过（或实例被撤回 / 结束）：直接返回当前状态
       if (!instance
@@ -756,6 +662,7 @@ export class ApprovalInstanceService {
           notifyUserIds: [],
           todo: null,
           result: null,
+          skipped: null,
         }
       }
 
@@ -786,7 +693,9 @@ export class ApprovalInstanceService {
             title: instance.title,
             status: ApprovalInstanceStatusEnum.REJECTED,
             comment: decision.comment,
+            ccUserIds: instance.templateSnapshot.ccUserIds ?? [],
           },
+          skipped: null,
         }
       }
 
@@ -808,6 +717,7 @@ export class ApprovalInstanceService {
           notifyUserIds: [],
           todo: null,
           result: null,
+          skipped: null,
         }
       }
 
@@ -826,7 +736,44 @@ export class ApprovalInstanceService {
         })
       }
 
-      const nextNode = instance.templateSnapshot.nodes.find(item => item.nodeOrder > current.nodeOrder)
+      let nextNode = instance.templateSnapshot.nodes.find(item => item.nodeOrder > current.nodeOrder)
+      let nextAssignees: Array<{ approverId: string, originApproverId: string | null }> = []
+
+      // 逐节点解析：没有可用审批人的节点直接跳过并留痕，避免工作流卡死在无人可审的节点
+      while (nextNode) {
+        const approverIds = nextNode.resolvedApproverValues
+          ?? await this.approverService.resolve(nextNode)
+        const assignees = approverIds.length > 0
+          ? await this.delegationService.resolveAssignees(approverIds, em)
+          : []
+
+        if (assignees.length > 0) {
+          nextAssignees = assignees
+          break
+        }
+
+        skippedNodes.push({
+          nodeOrder: nextNode.nodeOrder,
+          nodeName: nextNode.nodeName,
+        })
+        em.persist(em.create(SysApprovalLogEntity, {
+          instanceId: instance.id,
+          operatorId: instance.applicantId,
+          action: 'SKIP_NODE',
+          detail: {
+            nodeOrder: nextNode.nodeOrder,
+            nodeName: nextNode.nodeName,
+            reason: 'NO_APPROVER',
+          },
+        }))
+
+        const skippedOrder = nextNode.nodeOrder
+        nextNode = instance.templateSnapshot.nodes.find(item => item.nodeOrder > skippedOrder)
+      }
+
+      const skipComment = skippedNodes.length > 0
+        ? `节点「${skippedNodes.map(node => node.nodeName).join('、')}」没有可用的审批人，已自动跳过`
+        : undefined
 
       if (!nextNode) {
         instance.status = ApprovalInstanceStatusEnum.APPROVED
@@ -842,21 +789,23 @@ export class ApprovalInstanceService {
             applicantId: instance.applicantId,
             title: instance.title,
             status: ApprovalInstanceStatusEnum.APPROVED,
-            comment: decision.comment,
+            comment: [
+              decision.comment,
+              skipComment,
+            ].filter(Boolean).join('；') || undefined,
+            ccUserIds: instance.templateSnapshot.ccUserIds ?? [],
           },
+          skipped: skippedNodes.length > 0
+            ? {
+                title: instance.title,
+                nodes: skippedNodes,
+              }
+            : null,
         }
       }
 
-      const approverIds = await this.approverService.resolve(nextNode)
-
-      if (approverIds.length === 0) {
-        throw new Error(`审批节点「${nextNode.nodeName}」没有可用的审批人，请检查模板配置`)
-      }
-
-      // 生效中的委托同样作用于后续节点
-      const assignees = await this.delegationService.resolveAssignees(approverIds, em)
-
-      for (const assignee of assignees) {
+      // 生效中的委托同样作用于后续节点；委托后仍无人时按上面的逻辑继续跳过
+      for (const assignee of nextAssignees) {
         em.create(SysApprovalTaskEntity, {
           instanceId: instance.id,
           nodeOrder: nextNode.nodeOrder,
@@ -867,7 +816,7 @@ export class ApprovalInstanceService {
         })
       }
 
-      const nextNotifyUserIds = assignees.map(assignee => assignee.approverId)
+      const nextNotifyUserIds = nextAssignees.map(assignee => assignee.approverId)
 
       instance.currentNodeOrder = nextNode.nodeOrder
 
@@ -887,6 +836,12 @@ export class ApprovalInstanceService {
           nodeName: nextNode.nodeName,
         },
         result: null,
+        skipped: skippedNodes.length > 0
+          ? {
+              title: instance.title,
+              nodes: skippedNodes,
+            }
+          : null,
       }
     })
 
@@ -907,220 +862,28 @@ export class ApprovalInstanceService {
         status: result.status,
         comment: result.comment,
       })
+
+      const ccUserIds = (result.ccUserIds ?? []).filter(userId => userId !== result.applicantId)
+
+      if (ccUserIds.length > 0) {
+        await this.notifier.notifyCcResult(ccUserIds, {
+          instanceId: current.instanceId,
+          title: result.title,
+          status: result.status,
+          comment: result.comment,
+        })
+      }
+    }
+
+    if (skipped) {
+      await this.notifier.notifySkippedNodes({
+        instanceId: current.instanceId,
+        title: skipped.title,
+        nodeNames: skipped.nodes.map(node => node.nodeName),
+      })
     }
 
     return next
-  }
-
-  /** 待办 / 已办共用的任务分页：任务过滤 + 实例信息拼装 */
-  private async findTaskPage(dto: FindApprovalTaskPageReqDto, statuses: IApprovalTaskStatusEnum[]) {
-    const { page, pageSize, ...rest } = dto
-    const user = this.contextService.getCurrentUser()
-    const em = this.em.fork()
-    const where: FilterQuery<SysApprovalTaskEntity> = {
-      approverId: user.id,
-      status: {
-        $in: statuses,
-      },
-    }
-
-    if (rest.title || rest.beginTime || rest.endTime) {
-      const instances = await em.find(SysApprovalInstanceEntity, {
-        isDelete: YesOrNoEnum.NO,
-        ...this.titleAndTimeFilter(rest),
-      }, {
-        fields: ['id'],
-      })
-      const instanceIds = instances.map(instance => instance.id)
-
-      if (instanceIds.length === 0) {
-        return { page, pageSize, total: 0, data: [] }
-      }
-
-      where.instanceId = {
-        $in: instanceIds,
-      }
-    }
-
-    const [tasks, total] = await em.findAndCount(SysApprovalTaskEntity, where, {
-      limit: pageSize,
-      offset: (page - 1) * pageSize,
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
-    const instances = tasks.length > 0
-      ? await em.find(SysApprovalInstanceEntity, {
-          id: {
-            $in: [
-              ...new Set(tasks.map(task => task.instanceId)),
-            ],
-          },
-        })
-      : []
-    const instanceMap = new Map(instances.map(instance => [instance.id, instance]))
-    const originApproverIds = [
-      ...new Set(tasks.flatMap(task => task.originApproverId
-        ? [
-            task.originApproverId,
-          ]
-        : [])),
-    ]
-    const originApprovers = originApproverIds.length > 0
-      ? await em.find(SysUserEntity, {
-          id: { $in: originApproverIds },
-        }, {
-          fields: ['id', 'nickName'],
-        })
-      : []
-    const originNameMap = new Map(originApprovers.map(user => [user.id, user.nickName]))
-    const data = tasks.flatMap((task) => {
-      const instance = instanceMap.get(task.instanceId)
-
-      if (!instance) {
-        return []
-      }
-
-      return [
-        {
-          ...wrap(instance).toObject(),
-          taskId: task.id,
-          taskStatus: task.status,
-          taskNodeOrder: task.nodeOrder,
-          taskNodeName: task.nodeName,
-          taskActedAt: task.actedAt,
-          taskOriginApproverName: task.originApproverId
-            ? originNameMap.get(task.originApproverId) ?? task.originApproverId
-            : null,
-        },
-      ]
-    })
-
-    return { page, pageSize, total, data }
-  }
-
-  /** 标题模糊 + 创建时间范围过滤，实例与任务列表共用 */
-  private titleAndTimeFilter(rest: { title?: string, beginTime?: string, endTime?: string }) {
-    return {
-      ...(rest.title
-        ? {
-            title: {
-              $like: `%${rest.title}%`,
-            },
-          }
-        : {}),
-      ...(rest.beginTime
-        ? {
-            createdAt: {
-              $gte: dayjs(rest.beginTime).toDate(),
-              ...(rest.endTime
-                ? {
-                    $lte: dayjs(rest.endTime).toDate(),
-                  }
-                : {}),
-            },
-          }
-        : {}),
-    }
-  }
-
-  /**
-   * 表单值与模板规则的二次校验。
-   *
-   * 前端由 form-create 做一次校验，这里按规则的 `field` / `title` / `type` / `validate` / `props`
-   * 兜底，防止绕过前端提交非法数据；未识别的控件类型只校验必填，保持向后兼容。
-   */
-  private validateFormData(rules: IApprovalFormRule[], formData: IApprovalFormValue): void {
-    const errors: string[] = []
-
-    for (const rule of flattenApprovalRules(rules)) {
-      const label = rule.title ?? rule.field ?? '字段'
-      const value = formData[rule.field!]
-
-      if (isApprovalValueEmpty(value)) {
-        if (isApprovalRuleRequired(rule)) {
-          errors.push(`${label}不能为空`)
-        }
-
-        continue
-      }
-
-      const type = rule.type ?? 'input'
-      const options = rule.options ?? []
-
-      if (NUMBER_RULE_TYPES.has(type)) {
-        if (typeof value !== 'number' || !Number.isFinite(value)) {
-          errors.push(`${label}必须是数字`)
-          continue
-        }
-
-        const min = readNumberProp(rule, 'min')
-        const max = readNumberProp(rule, 'max')
-
-        if (min !== undefined && value < min) {
-          errors.push(`${label}不能小于 ${min}`)
-        }
-        else if (max !== undefined && value > max) {
-          errors.push(`${label}不能大于 ${max}`)
-        }
-      }
-      else if (type === 'upload') {
-        // 附件值是文件记录数组；`limit` 为 1 时 form-create 会退回单个记录，这里统一成数组再校验
-        const files: unknown[] = Array.isArray(value)
-          ? value
-          : [value]
-        const valid = files.every(item => Boolean(item)
-          && typeof item === 'object'
-          && typeof (item as { id?: unknown }).id === 'string')
-
-        if (!valid) {
-          errors.push(`${label}格式不正确`)
-          continue
-        }
-
-        const limit = readNumberProp(rule, 'limit')
-
-        if (limit !== undefined && files.length > limit) {
-          errors.push(`${label}最多上传 ${limit} 个`)
-        }
-      }
-      else if (ARRAY_RULE_TYPES.has(type)) {
-        if (!Array.isArray(value)) {
-          errors.push(`${label}格式不正确`)
-          continue
-        }
-
-        if (options.length > 0 && value.some(item => !options.some(option => String(option.value) === String(item)))) {
-          errors.push(`${label}取值不正确`)
-        }
-      }
-      else if (SINGLE_SELECT_RULE_TYPES.has(type)) {
-        if (options.length > 0 && !options.some(option => String(option.value) === String(value))) {
-          errors.push(`${label}取值不正确`)
-        }
-      }
-      else if (type === 'switch') {
-        if (typeof value !== 'boolean') {
-          errors.push(`${label}格式不正确`)
-        }
-      }
-      else if (type === 'input' || type === 'textarea' || type === 'password') {
-        if (typeof value !== 'string') {
-          errors.push(`${label}格式不正确`)
-          continue
-        }
-
-        const maxlength = readNumberProp(rule, 'maxlength')
-
-        if (maxlength !== undefined && value.length > maxlength) {
-          errors.push(`${label}不能超过 ${maxlength} 字`)
-        }
-      }
-    }
-
-    if (errors.length > 0) {
-      throw new BadRequestException(errors.join('；'))
-    }
   }
 
   /** 实例 → 工作流状态：只有审批中的实例才有「当前节点」 */

@@ -28,5 +28,19 @@ export class SysDictDataSeeder extends Seeder {
       dictType: context.sexDictType.dictType,
       isAvailable: YesOrNoEnum.YES,
     })
+
+    for (const item of [
+      { dictLabel: '人事', dictValue: 'hr' },
+      { dictLabel: '财务', dictValue: 'finance' },
+      { dictLabel: 'IT', dictValue: 'it' },
+      { dictLabel: '行政', dictValue: 'admin' },
+      { dictLabel: '其他', dictValue: 'other' },
+    ]) {
+      em.create(SysDictDataEntity, {
+        ...item,
+        dictType: context.approvalCategoryDictType.dictType,
+        isAvailable: YesOrNoEnum.YES,
+      })
+    }
   }
 }

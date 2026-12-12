@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common'
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { XltCheckPermission } from '@xlt-token/nestjs'
 import { OperLog } from '~server/interceptors'
-import { ApprovalDelegationCandidateDto, ApprovalIdParamDto, CreateApprovalDelegationReqDto, FindApprovalDelegationPageReqDto, FindApprovalDelegationPageResDto, RemoveReqDto, UpdateApprovalDelegationReqDto } from '~shared/dtos'
+import { ApprovalCandidateQueryReqDto, ApprovalDelegationCandidateDto, ApprovalIdParamDto, CreateApprovalDelegationReqDto, FindApprovalDelegationPageReqDto, FindApprovalDelegationPageResDto, RemoveReqDto, UpdateApprovalDelegationReqDto } from '~shared/dtos'
 import { OperLogBusinessTypeEnum, PermissionEnum } from '~shared/enums'
 import { ApprovalDelegationService } from './delegation.service'
 
@@ -68,7 +68,7 @@ export class ApprovalDelegationController {
   })
   @XltCheckPermission(PermissionEnum.APPROVAL_DELEGATION_FIND_PAGE)
   @Get('candidates')
-  async candidates() {
-    return await this.delegationService.findCandidates()
+  async candidates(@Query() query: ApprovalCandidateQueryReqDto) {
+    return await this.delegationService.findCandidates(query)
   }
 }

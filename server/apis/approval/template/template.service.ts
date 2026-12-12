@@ -11,6 +11,11 @@ import { flattenApprovalRules } from '~shared/utils'
 import { ApprovalApproverService } from '../approver.service'
 import { ApprovalPeriodicService } from '../periodic/periodic.service'
 
+/** 表单规则最大序列化体积：防止超大设计器 JSON 写入数据库 */
+const MAX_FORM_SCHEMA_BYTES = 200_000
+/** 单个节点条件最多比较值数量 */
+const MAX_CONDITION_VALUES = 50
+
 /**
  * 审批模板服务：模板与节点一起维护，修改即 version + 1。
  *
@@ -59,7 +64,23 @@ export class ApprovalTemplateService {
       },
     })
 
-    return { page, pageSize, data, total }
+    return {
+      page,
+      pageSize,
+      total,
+      data: data.map(template => ({
+        id: template.id,
+        templateKey: template.templateKey,
+        templateName: template.templateName,
+        category: template.category,
+        icon: template.icon ?? null,
+        version: template.version,
+        isAvailable: template.isAvailable,
+        remark: template.remark ?? null,
+        createdAt: template.createdAt,
+        updatedAt: template.updatedAt,
+      })),
+    }
   }
 
   /** 发起点可选模板：只返回启用中的 */
@@ -100,12 +121,16 @@ export class ApprovalTemplateService {
 
   /** 新建模板：模板与节点同一事务写入 */
   async create(dto: CreateApprovalTemplateReqDto) {
+    this.assertFormSchemaSize(dto.formSchema)
     const nodes = await this.prepareNodes(dto)
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
     const result = await this.em.transactional(async (em) => {
-      const oldRecord = await em.findOne(SysApprovalTemplateEntity, { templateKey: dto.templateKey })
+      const oldRecord = await em.findOne(SysApprovalTemplateEntity, {
+        templateKey: dto.templateKey,
+        isDelete: YesOrNoEnum.NO,
+      })
 
       if (oldRecord) {
         throw new BadRequestException('模板标识已存在')
@@ -132,7 +157,15 @@ export class ApprovalTemplateService {
       for (const node of nodes) {
         const record = em.create(SysApprovalTemplateNodeEntity, {
           templateId: template.id,
-          ...node,
+          nodeOrder: node.nodeOrder,
+          nodeName: node.nodeName,
+          approverType: node.approverType,
+          approverValues: node.approverValues,
+          multiMode: node.multiMode,
+          allowTransfer: node.allowTransfer === false
+            ? YesOrNoEnum.NO
+            : YesOrNoEnum.YES,
+          condition: node.condition ?? null,
         })
         this.contextService.bindCurrentUserToEntity(record, 'create')
         em.persist(record)
@@ -150,6 +183,7 @@ export class ApprovalTemplateService {
 
   /** 修改模板：字段更新、version + 1、节点整组替换 */
   async update(dto: UpdateApprovalTemplateReqDto) {
+    this.assertFormSchemaSize(dto.formSchema)
     const nodes = await this.prepareNodes(dto)
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
@@ -167,6 +201,7 @@ export class ApprovalTemplateService {
       const duplicate = await em.findOne(SysApprovalTemplateEntity, {
         templateKey: dto.templateKey,
         id: { $ne: dto.id },
+        isDelete: YesOrNoEnum.NO,
       })
 
       if (duplicate) {
@@ -194,7 +229,15 @@ export class ApprovalTemplateService {
       for (const node of nodes) {
         const record = em.create(SysApprovalTemplateNodeEntity, {
           templateId: template.id,
-          ...node,
+          nodeOrder: node.nodeOrder,
+          nodeName: node.nodeName,
+          approverType: node.approverType,
+          approverValues: node.approverValues,
+          multiMode: node.multiMode,
+          allowTransfer: node.allowTransfer === false
+            ? YesOrNoEnum.NO
+            : YesOrNoEnum.YES,
+          condition: node.condition ?? null,
         })
         this.contextService.bindCurrentUserToEntity(record, 'create')
         em.persist(record)
@@ -210,21 +253,31 @@ export class ApprovalTemplateService {
     return result
   }
 
-  /** 删除模板：软删除模板与节点，在途实例使用快照不受影响 */
+  /**
+   * 删除模板：软删除前把 templateKey 改名，释放原标识给后续新建模板复用。
+   *
+   * 在途实例使用提交时的快照，不受模板删除影响。
+   */
   async remove(dto: RemoveReqDto) {
     const result = await this.em.transactional(async (em) => {
-      const count = await em.nativeUpdate(SysApprovalTemplateEntity, {
+      const templates = await em.find(SysApprovalTemplateEntity, {
         id: { $in: dto.ids },
         isDelete: YesOrNoEnum.NO,
-      }, {
-        isDelete: YesOrNoEnum.YES,
       })
 
-      if (count === 0) {
+      if (templates.length === 0) {
         throw new NotFoundException('审批模板不存在')
       }
 
-      return { count }
+      for (const template of templates) {
+        template.templateKey = `del:${template.id}`.slice(0, 64)
+        template.isDelete = YesOrNoEnum.YES
+        this.contextService.bindCurrentUserToEntity(template, 'update')
+      }
+
+      await em.flush()
+
+      return { count: templates.length }
     })
 
     await Promise.all(dto.ids.map(id => this.periodicService.removeSchedule(id)))
@@ -253,6 +306,13 @@ export class ApprovalTemplateService {
     await this.periodicService.syncSchedule(id)
 
     return { id, isAvailable: template.isAvailable }
+  }
+
+  /** 表单规则序列化体积校验，避免超大 JSON 写入数据库 */
+  private assertFormSchemaSize(schema: IApprovalFormRule[]) {
+    if (JSON.stringify(schema).length > MAX_FORM_SCHEMA_BYTES) {
+      throw new BadRequestException('表单规则过大，请精简后再保存')
+    }
   }
 
   /**
@@ -285,6 +345,7 @@ export class ApprovalTemplateService {
           ? []
           : node.approverValues ?? [],
         multiMode: node.multiMode ?? ApprovalMultiModeEnum.ANY,
+        allowTransfer: node.allowTransfer ?? true,
         condition: node.condition
           ? this.normalizeCondition(node.condition, node.nodeName, formFields)
           : null,
@@ -378,6 +439,10 @@ export class ApprovalTemplateService {
         ? []
         : [condition.value])
       .filter(item => item !== undefined && item !== null && item !== '')
+
+    if (values.length > MAX_CONDITION_VALUES) {
+      throw new BadRequestException(`节点「${nodeName}」的条件比较值不能超过 ${MAX_CONDITION_VALUES} 个`)
+    }
 
     if (condition.operator === ApprovalConditionOperatorEnum.IN
       || condition.operator === ApprovalConditionOperatorEnum.NOT_IN) {

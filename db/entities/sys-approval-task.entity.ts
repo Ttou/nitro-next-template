@@ -1,7 +1,7 @@
 import type { Opt } from '@mikro-orm/core'
-import type { IApprovalTaskStatusEnum } from '../../shared/enums/index.ts'
-import { Entity, Enum, Index, Property } from '@mikro-orm/decorators/legacy'
-import { ApprovalTaskStatusEnum, ApprovalTaskStatusEnumValues } from '../../shared/enums/index.ts'
+import type { IApprovalTaskStatusEnum, IYesOrNoEnum } from '../../shared/enums/index.ts'
+import { Entity, Enum, Index, Property, Unique } from '@mikro-orm/decorators/legacy'
+import { ApprovalTaskStatusEnum, ApprovalTaskStatusEnumValues, YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
 
 /**
@@ -14,7 +14,14 @@ import { BaseEntity } from './base.entity.ts'
   properties: ['approverId', 'status'],
 })
 @Index({
+  properties: ['approverId', 'status', 'createdAt'],
+})
+@Index({
   properties: ['instanceId', 'nodeOrder'],
+})
+@Unique({
+  // 同一节点同一审批人只能有一条任务，并发加签 / 改派由数据库兜底
+  properties: ['instanceId', 'nodeOrder', 'approverId'],
 })
 export class SysApprovalTaskEntity extends BaseEntity {
   @Property({ type: 'string' })
@@ -50,4 +57,19 @@ export class SysApprovalTaskEntity extends BaseEntity {
   /** 委托来源：任务被委托改派前的审批人，为空表示按模板规则直接分配 */
   @Property({ type: 'string', nullable: true })
   originApproverId?: string | null
+
+  /** 最近一次转交 / 改派前的审批人，用于详情审计 */
+  @Property({ type: 'string', nullable: true })
+  transferFromId?: string | null
+
+  /** 是否为加签产生的任务 */
+  @Enum({
+    items: () => YesOrNoEnumValues,
+    default: YesOrNoEnum.NO,
+  })
+  isAddedSigner!: Opt<IYesOrNoEnum>
+
+  /** 加签操作人 */
+  @Property({ type: 'string', nullable: true })
+  addedByUserId?: string | null
 }

@@ -18,7 +18,7 @@ import {
   ApprovalTaskStatusEnum,
   YesOrNoEnum,
 } from '~shared/enums'
-import { evaluateApprovalNodeCondition } from '~shared/utils'
+import { evaluateApprovalNodeCondition, flattenApprovalRules, getApprovalDefaultFormData, isApprovalRuleRequired, isApprovalValueEmpty } from '~shared/utils'
 import { ApprovalStreamService } from '../approval-stream.service'
 import { ApprovalNotifier } from '../approval.notifier'
 import { APPROVAL_PERIODIC_WORKFLOW_NAME, APPROVAL_WORKFLOW_NAME, APPROVAL_WORKFLOW_STATUS } from '../approval.steps'
@@ -117,6 +117,15 @@ export class ApprovalPeriodicService {
     }
   }
 
+  /** 周期跳过：记录错误日志并通知管理员，返回 null 让调度工作流正常结束 */
+  private async skipOccurrence(title: string, reason: string): Promise<null> {
+    this.logger.error(`周期性审批跳过：${reason}`)
+
+    await this.notifier.notifyPeriodicSkip(title, reason)
+
+    return null
+  }
+
   /**
    * 工作流步骤：按模板与发起人生成一张审批实例。
    *
@@ -132,8 +141,7 @@ export class ApprovalPeriodicService {
     })
 
     if (!template || template.periodicEnabled !== YesOrNoEnum.YES) {
-      this.logger.warn(`周期性审批跳过：模板 ${input.templateId} 不存在、已停用或未开启周期性发起`)
-      return null
+      return await this.skipOccurrence(input.templateId, '模板不存在、已停用或未开启周期性发起')
     }
 
     const applicant = await em.findOne(SysUserEntity, {
@@ -145,8 +153,7 @@ export class ApprovalPeriodicService {
     })
 
     if (!applicant) {
-      this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的发起人不可用`)
-      return null
+      return await this.skipOccurrence(template.templateName, `模板 ${template.templateKey} 的发起人不可用`)
     }
 
     const applicantDeptId = applicant.depts[0]?.id ?? null
@@ -160,8 +167,7 @@ export class ApprovalPeriodicService {
     })
 
     if (nodes.length === 0) {
-      this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 没有审批节点`)
-      return null
+      return await this.skipOccurrence(template.templateName, `模板 ${template.templateKey} 没有审批节点`)
     }
 
     const snapshot: IApprovalTemplateSnapshot = {
@@ -177,46 +183,84 @@ export class ApprovalPeriodicService {
         approverType: node.approverType,
         approverValues: node.approverValues,
         multiMode: node.multiMode,
+        allowTransfer: node.allowTransfer === YesOrNoEnum.YES,
         condition: node.condition ?? null,
       })),
     }
 
-    // 自动生成没有表单值：条件按空表单求值，全部不满足就不生成空单
+    // 周期发起使用设计器默认值；条件按默认值求值
+    const formData = getApprovalDefaultFormData(template.formSchema)
+    const missingFields = flattenApprovalRules(template.formSchema)
+      .filter(rule => isApprovalRuleRequired(rule) && isApprovalValueEmpty(formData[rule.field!]))
+      .map(rule => rule.title ?? rule.field)
+
+    if (missingFields.length > 0) {
+      return await this.skipOccurrence(
+        template.templateName,
+        `必填字段未配置默认值：${missingFields.join('、')}`,
+      )
+    }
+
     snapshot.nodes = snapshot.nodes.filter(node =>
-      evaluateApprovalNodeCondition(node.condition, {}))
+      evaluateApprovalNodeCondition(node.condition, formData))
 
     if (snapshot.nodes.length === 0) {
-      this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的条件在当前表单值下没有任何节点`)
-      return null
+      return await this.skipOccurrence(
+        template.templateName,
+        `模板 ${template.templateKey} 的条件在当前表单值下没有任何节点`,
+      )
     }
 
     if (snapshot.nodes.some(node => node.approverType === ApprovalApproverTypeEnum.SELF_SELECT)) {
-      this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 含发起人自选节点`)
-      return null
+      return await this.skipOccurrence(template.templateName, `模板 ${template.templateKey} 含发起人自选节点`)
     }
 
-    // 部门主管节点按发起人部门解析负责人；找不到就跳过本次
+    // 部门主管节点按发起人部门解析负责人；同一申请人只查一次部门链
+    let deptLeaders: string[] | null = null
+
     for (const node of snapshot.nodes) {
       if (node.approverType !== ApprovalApproverTypeEnum.DEPT_LEADER) {
         continue
       }
 
-      const leaders = await this.approverService.resolveDeptLeader(applicantDeptId)
+      deptLeaders ??= await this.approverService.resolveDeptLeader(applicantDeptId, applicant.id)
 
-      if (leaders.length === 0) {
-        this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的节点「${node.nodeName}」找不到部门负责人`)
-        return null
+      if (deptLeaders.length === 0) {
+        return await this.skipOccurrence(
+          template.templateName,
+          `模板 ${template.templateKey} 的节点「${node.nodeName}」找不到部门负责人`,
+        )
       }
 
-      node.approverValues = leaders
+      node.approverValues = deptLeaders
     }
 
     const firstNode = snapshot.nodes[0]
-    const firstApprovers = await this.approverService.resolve(firstNode)
+    const resolvedApprovers = new Map<number, string[]>()
+
+    // 周期发起的申请人固定，出现自审节点时直接跳过本次，避免生成无法处理的单据
+    for (const node of snapshot.nodes) {
+      const approvers = await this.approverService.resolve(node)
+
+      if (approvers.includes(applicant.id)) {
+        return await this.skipOccurrence(
+          template.templateName,
+          `模板 ${template.templateKey} 的节点「${node.nodeName}」会由发起人本人审批`,
+        )
+      }
+
+      // 周期实例同样冻结审批人解析结果
+      node.resolvedApproverValues = approvers
+      resolvedApprovers.set(node.nodeOrder, approvers)
+    }
+
+    const firstApprovers = resolvedApprovers.get(firstNode.nodeOrder) ?? []
 
     if (firstApprovers.length === 0) {
-      this.logger.warn(`周期性审批跳过：模板 ${template.templateKey} 的首节点没有可用审批人`)
-      return null
+      return await this.skipOccurrence(
+        template.templateName,
+        `模板 ${template.templateKey} 的首节点没有可用审批人`,
+      )
     }
 
     const title = `${template.templateName} - ${applicant.userName} - ${dayjs().format('YYYY-MM-DD')}`
@@ -230,7 +274,7 @@ export class ApprovalPeriodicService {
         templateId: template.id,
         templateSnapshot: snapshot,
         title,
-        formData: {},
+        formData,
         applicantId: applicant.id,
         applicantDeptId,
         status: ApprovalInstanceStatusEnum.PENDING,
@@ -285,12 +329,27 @@ export class ApprovalPeriodicService {
       return instance.id
     })
 
-    await this.stream.publishTodoChanged(notifyUserIds)
+    const ccUserIds = [
+      ...new Set(snapshot.ccUserIds ?? []),
+    ].filter(userId => userId !== applicant.id)
+
+    await this.stream.publishTodoChanged([
+      ...notifyUserIds,
+      ...ccUserIds,
+    ])
     await this.notifier.notifyTodo(notifyUserIds, {
       instanceId: id,
       title,
       nodeName: firstNode.nodeName,
     })
+
+    if (ccUserIds.length > 0) {
+      await this.notifier.notifyCc(ccUserIds, {
+        instanceId: id,
+        title,
+        nodeName: firstNode.nodeName,
+      })
+    }
 
     return id
   }

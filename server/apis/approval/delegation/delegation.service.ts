@@ -1,12 +1,13 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
-import type { CreateApprovalDelegationReqDto, FindApprovalDelegationPageReqDto, UpdateApprovalDelegationReqDto } from '~shared/dtos'
+import type { ApprovalCandidateQueryReqDto, CreateApprovalDelegationReqDto, FindApprovalDelegationPageReqDto, UpdateApprovalDelegationReqDto } from '~shared/dtos'
 import type { IApprovalDelegationStatusEnum } from '~shared/enums'
-import { wrap } from '@mikro-orm/core'
+import { LockMode, wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { SysApprovalDelegationEntity, SysUserEntity } from '~db/entities'
 import { ContextService } from '~server/modules/context'
 import { ApprovalDelegationStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { ApprovalCandidateService } from '../candidate.service'
 
 /** 委托改派后的任务归属：originApproverId 为空表示按模板规则直接分配 */
 export interface IApprovalTaskAssignee {
@@ -25,6 +26,7 @@ export class ApprovalDelegationService {
   constructor(
     private readonly em: EntityManager,
     private readonly contextService: ContextService,
+    private readonly candidateService: ApprovalCandidateService,
   ) {}
 
   /** 我的委托规则分页：委托人固定为当前用户 */
@@ -58,74 +60,71 @@ export class ApprovalDelegationService {
     return { page, pageSize, data, total }
   }
 
-  /** 代理人候选人：启用中的其他用户 */
-  async findCandidates() {
-    const user = this.contextService.getCurrentUser()
-    const candidates = await this.em.fork().find(SysUserEntity, {
-      isAvailable: YesOrNoEnum.YES,
-      isDelete: YesOrNoEnum.NO,
-      id: { $ne: user.id },
-    }, {
-      fields: ['id', 'nickName'],
-      orderBy: {
-        userName: 'asc',
-      },
-    })
-
-    return candidates.map(candidate => ({
-      id: candidate.id,
-      nickName: candidate.nickName,
-    }))
+  /** 代理人候选人：统一候选服务，已排除当前用户 */
+  async findCandidates(query?: ApprovalCandidateQueryReqDto) {
+    return await this.candidateService.findCandidates(query)
   }
 
   async create(dto: CreateApprovalDelegationReqDto) {
     const user = this.contextService.getCurrentUser()
     const { beginTime, endTime } = this.parseTimeRange(dto)
 
-    await this.assertDelegate(dto.delegateId, user.id)
-    await this.assertNoOverlap(user.id, beginTime, endTime)
+    const id = await this.em.transactional(async (em) => {
+      // 锁住委托人这一行，串行化同一用户的委托创建，避免并发请求同时通过重叠校验
+      await this.lockDelegator(em, user.id)
+      await this.assertDelegate(dto.delegateId, user.id, em)
+      await this.assertNoOverlap(user.id, beginTime, endTime, undefined, em)
 
-    const record = this.em.create(SysApprovalDelegationEntity, {
-      delegatorId: user.id,
-      delegateId: dto.delegateId,
-      beginTime,
-      endTime,
-      isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
-      remark: dto.remark ?? null,
+      const record = em.create(SysApprovalDelegationEntity, {
+        delegatorId: user.id,
+        delegateId: dto.delegateId,
+        beginTime,
+        endTime,
+        isAvailable: dto.isAvailable ?? YesOrNoEnum.YES,
+        remark: dto.remark ?? null,
+      })
+      this.contextService.bindCurrentUserToEntity(record, 'create')
+
+      await em.persist(record).flush()
+
+      return record.id
     })
-    this.contextService.bindCurrentUserToEntity(record, 'create')
 
-    await this.em.persist(record).flush()
-
-    return { id: record.id }
+    return { id }
   }
 
   async update(dto: UpdateApprovalDelegationReqDto) {
     const user = this.contextService.getCurrentUser()
-    const em = this.em.fork()
-    const record = await em.findOne(SysApprovalDelegationEntity, {
-      id: dto.id,
-      delegatorId: user.id,
+
+    const id = await this.em.transactional(async (em) => {
+      await this.lockDelegator(em, user.id)
+
+      const record = await em.findOne(SysApprovalDelegationEntity, {
+        id: dto.id,
+        delegatorId: user.id,
+      })
+
+      if (!record) {
+        throw new NotFoundException('委托规则不存在')
+      }
+
+      const { beginTime, endTime } = this.parseTimeRange(dto)
+      await this.assertDelegate(dto.delegateId, user.id, em)
+      await this.assertNoOverlap(user.id, beginTime, endTime, record.id, em)
+
+      record.delegateId = dto.delegateId
+      record.beginTime = beginTime
+      record.endTime = endTime
+      record.isAvailable = dto.isAvailable ?? record.isAvailable
+      record.remark = dto.remark ?? null
+      this.contextService.bindCurrentUserToEntity(record, 'update')
+
+      await em.flush()
+
+      return record.id
     })
 
-    if (!record) {
-      throw new NotFoundException('委托规则不存在')
-    }
-
-    const { beginTime, endTime } = this.parseTimeRange(dto)
-    await this.assertDelegate(dto.delegateId, user.id)
-    await this.assertNoOverlap(user.id, beginTime, endTime, record.id)
-
-    record.delegateId = dto.delegateId
-    record.beginTime = beginTime
-    record.endTime = endTime
-    record.isAvailable = dto.isAvailable ?? record.isAvailable
-    record.remark = dto.remark ?? null
-    this.contextService.bindCurrentUserToEntity(record, 'update')
-
-    await em.flush()
-
-    return { id: record.id }
+    return { id }
   }
 
   /** 删除自己的委托规则：直接物理删除，任务上只留 `origin_approver_id` 快照 */
@@ -143,30 +142,36 @@ export class ApprovalDelegationService {
   /** 启停用：启用前重新校验时间段，避免与已有生效规则重叠 */
   async toggleAvailable(id: string) {
     const user = this.contextService.getCurrentUser()
-    const em = this.em.fork()
-    const record = await em.findOne(SysApprovalDelegationEntity, {
-      id,
-      delegatorId: user.id,
+
+    const result = await this.em.transactional(async (em) => {
+      await this.lockDelegator(em, user.id)
+
+      const record = await em.findOne(SysApprovalDelegationEntity, {
+        id,
+        delegatorId: user.id,
+      })
+
+      if (!record) {
+        throw new NotFoundException('委托规则不存在')
+      }
+
+      const enabled = record.isAvailable !== YesOrNoEnum.YES
+
+      if (enabled) {
+        await this.assertNoOverlap(user.id, record.beginTime, record.endTime, record.id, em)
+      }
+
+      record.isAvailable = enabled
+        ? YesOrNoEnum.YES
+        : YesOrNoEnum.NO
+      this.contextService.bindCurrentUserToEntity(record, 'update')
+
+      await em.flush()
+
+      return { id, isAvailable: record.isAvailable }
     })
 
-    if (!record) {
-      throw new NotFoundException('委托规则不存在')
-    }
-
-    const enabled = record.isAvailable !== YesOrNoEnum.YES
-
-    if (enabled) {
-      await this.assertNoOverlap(user.id, record.beginTime, record.endTime, record.id)
-    }
-
-    record.isAvailable = enabled
-      ? YesOrNoEnum.YES
-      : YesOrNoEnum.NO
-    this.contextService.bindCurrentUserToEntity(record, 'update')
-
-    await em.flush()
-
-    return { id, isAvailable: record.isAvailable }
+    return result
   }
 
   /**
@@ -270,13 +275,23 @@ export class ApprovalDelegationService {
     return { beginTime, endTime }
   }
 
+  /** 锁住委托人行：同一用户的委托创建 / 编辑 / 启停用串行执行，消除重叠校验的并发窗口 */
+  private async lockDelegator(em: EntityManager, userId: string) {
+    await em.findOne(SysUserEntity, {
+      id: userId,
+    }, {
+      fields: ['id'],
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    })
+  }
+
   /** 代理人必须存在、可用，且不能委托给自己 */
-  private async assertDelegate(delegateId: string, delegatorId: string) {
+  private async assertDelegate(delegateId: string, delegatorId: string, em: EntityManager) {
     if (delegateId === delegatorId) {
       throw new BadRequestException('不能委托给自己')
     }
 
-    const delegate = await this.em.fork().findOne(SysUserEntity, {
+    const delegate = await em.findOne(SysUserEntity, {
       id: delegateId,
       isAvailable: YesOrNoEnum.YES,
       isDelete: YesOrNoEnum.NO,
@@ -292,9 +307,10 @@ export class ApprovalDelegationService {
     delegatorId: string,
     beginTime: Date,
     endTime: Date,
-    excludeId?: string,
+    excludeId: string | undefined,
+    em: EntityManager,
   ) {
-    const count = await this.em.fork().count(SysApprovalDelegationEntity, {
+    const count = await em.count(SysApprovalDelegationEntity, {
       delegatorId,
       isAvailable: YesOrNoEnum.YES,
       beginTime: { $lt: endTime },

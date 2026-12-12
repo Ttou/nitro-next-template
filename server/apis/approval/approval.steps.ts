@@ -14,9 +14,11 @@ export const APPROVAL_PERIODIC_WORKFLOW_NAME = 'approval-periodic'
  */
 export const APPROVAL_STEPS = {
   loadInstance: 'load-instance',
+  loadReminderSettings: 'load-reminder-settings',
   waitDecision: 'wait-decision',
   applyDecision: 'apply-decision',
   notifyReminder: 'notify-reminder',
+  escalateReminder: 'escalate-reminder',
 } as const
 
 /** 循环里的步骤 / 等待名：轮次不同名字不同，重放时按顺序对上 */

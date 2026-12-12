@@ -7,13 +7,13 @@
 import type { PlusColumn, PlusPageProps } from 'plus-pro-components'
 import { Icon } from '@iconify/vue'
 import { ElMessage, ElMessageBox, ElNotification, ElSwitch } from 'element-plus'
-import { cloneDeep } from 'es-toolkit/compat'
 import { computed, h, ref, unref, useTemplateRef } from 'vue'
 import { PermissionEnum, YesOrNoEnum } from '~shared/enums'
 import { hasPermission } from '~web/directives'
 import { usePageInstance } from '~web/hooks'
 import { toPayload } from '~web/utils'
 import { ApprovalTemplateDrawer } from '../components'
+import { normalizeApprovalListQuery } from '../query'
 import { formatTime } from '../utils'
 
 const pageInstance = usePageInstance()
@@ -146,15 +146,7 @@ const pageProps = computed<PlusPageProps>(() => {
       },
     },
     request: async (params) => {
-      const _params = cloneDeep(params)
-
-      // 后端按创建时间过滤，日期区间拆成 beginTime/endTime
-      if (_params.createdAt) {
-        Reflect.set(_params, 'beginTime', _params.createdAt[0])
-        Reflect.set(_params, 'endTime', _params.createdAt[1])
-      }
-
-      Reflect.deleteProperty(_params, 'createdAt')
+      const _params = normalizeApprovalListQuery(params)
 
       return await Apis.ApprovalTemplate.findPage({
         data: toPayload(_params),

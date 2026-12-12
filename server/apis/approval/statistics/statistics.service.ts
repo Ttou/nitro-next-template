@@ -1,38 +1,26 @@
-import type { FilterQuery } from '@mikro-orm/mysql'
 import type { FindApprovalStatisticsReqDto } from '~shared/dtos'
 import { EntityManager } from '@mikro-orm/mysql'
-import { Injectable } from '@nestjs/common'
-import { SysApprovalInstanceEntity, SysApprovalTaskEntity } from '~db/entities'
-import { ApprovalInstanceStatusEnum, ApprovalTaskStatusEnum, YesOrNoEnum } from '~shared/enums'
+import { BadRequestException, Injectable } from '@nestjs/common'
+import dayjs from 'dayjs'
 
-/** 统计只需要实例上的这几个字段，用 Pick 收口，避免把整行实体传给辅助方法 */
-type StatisticsInstance = Pick<SysApprovalInstanceEntity, 'id' | 'templateId' | 'status' | 'submittedAt' | 'finishedAt' | 'templateSnapshot'>
-type StatisticsTask = Pick<SysApprovalTaskEntity, 'instanceId' | 'nodeOrder' | 'nodeName' | 'createdAt' | 'actedAt'>
+/** 默认统计最近 90 天，避免无时间条件时全表扫描 */
+const DEFAULT_RANGE_DAYS = 90
+/** 单次统计最大范围 */
+const MAX_RANGE_DAYS = 366
 
-/** 两个时间点相差的小时数，保留一位小数 */
-function roundHours(start: Date, end: Date) {
-  return Math.round((end.getTime() - start.getTime()) / 3_600_000 * 10) / 10
-}
+/** 平均值保留一位小数 */
+function roundOne(value: unknown) {
+  const number = Number(value)
 
-/** 平均值，保留一位小数 */
-function average(values: number[]) {
-  if (values.length === 0) {
-    return 0
-  }
-
-  return Math.round(values.reduce((sum, value) => sum + value, 0) / values.length * 10) / 10
-}
-
-/** 已结束的实例：通过 / 驳回的办结时长才有参考意义 */
-function isFinished(status: string) {
-  return status === ApprovalInstanceStatusEnum.APPROVED
-    || status === ApprovalInstanceStatusEnum.REJECTED
+  return Number.isFinite(number)
+    ? Math.round(number * 10) / 10
+    : 0
 }
 
 /**
- * 审批效率统计：按提交时间范围汇总实例与任务的处理量、通过率与平均耗时。
+ * 审批效率统计：所有聚合都在 SQL 内完成，不再把实例与任务全量加载到内存。
  *
- * 统计直接读业务表（`sys_approval_instance` / `sys_approval_task`），不读工作流 journal：
+ * 统计直接读业务表（`sys_approval_instance` / `sys_approval_task`），
  * 业务表才是审批状态与处理时间的事实来源。
  */
 @Injectable()
@@ -40,229 +28,165 @@ export class ApprovalStatisticsService {
   constructor(private readonly em: EntityManager) {}
 
   async summary(dto: FindApprovalStatisticsReqDto) {
+    const end = dto.endTime
+      ? dayjs(dto.endTime)
+      : dayjs()
+    const begin = dto.beginTime
+      ? dayjs(dto.beginTime)
+      : end.subtract(DEFAULT_RANGE_DAYS, 'day')
+
+    if (!begin.isValid() || !end.isValid() || begin.isAfter(end)) {
+      throw new BadRequestException('统计时间范围不正确')
+    }
+
+    if (end.diff(begin, 'day') > MAX_RANGE_DAYS) {
+      throw new BadRequestException(`统计时间范围不能超过 ${MAX_RANGE_DAYS} 天`)
+    }
+
     const em = this.em.fork()
-    const where: FilterQuery<SysApprovalInstanceEntity> = {
-      isDelete: YesOrNoEnum.NO,
-    }
+    // 统一按本地时间字符串比较，避免 mysql2 把 Date 按 UTC 序列化后与 datetime 列错位
+    const params = [
+      begin.format('YYYY-MM-DD HH:mm:ss'),
+      end.format('YYYY-MM-DD HH:mm:ss'),
+    ]
+    const [summaryRows, templateRows, nodeRows, approverRows, dateRows] = await Promise.all([
+      em.getConnection().execute(`
+        select
+          count(*) as total,
+          coalesce(sum(status = 'APPROVED'), 0) as approved,
+          coalesce(sum(status = 'REJECTED'), 0) as rejected,
+          coalesce(sum(status = 'PENDING'), 0) as pending,
+          coalesce(sum(status = 'CANCELED'), 0) as canceled,
+          avg(
+            case
+              when status in ('APPROVED', 'REJECTED') and finished_at is not null
+                then timestampdiff(second, submitted_at, finished_at) / 3600
+            end
+          ) as avg_hours
+        from sys_approval_instance
+        where is_delete = '0' and submitted_at between ? and ?
+      `, params) as Promise<Array<Record<string, unknown>>>,
+      em.getConnection().execute(`
+        select
+          template_id,
+          coalesce(json_unquote(json_extract(template_snapshot, '$.templateName')), template_id) as template_name,
+          count(*) as total,
+          coalesce(sum(status = 'APPROVED'), 0) as approved,
+          coalesce(sum(status = 'REJECTED'), 0) as rejected,
+          coalesce(sum(status = 'PENDING'), 0) as pending,
+          coalesce(sum(status = 'CANCELED'), 0) as canceled,
+          avg(
+            case
+              when status in ('APPROVED', 'REJECTED') and finished_at is not null
+                then timestampdiff(second, submitted_at, finished_at) / 3600
+            end
+          ) as avg_hours
+        from sys_approval_instance
+        where is_delete = '0' and submitted_at between ? and ?
+        group by template_id, template_name
+        order by total desc
+      `, params) as Promise<Array<Record<string, unknown>>>,
+      em.getConnection().execute(`
+        select
+          i.template_id,
+          coalesce(json_unquote(json_extract(i.template_snapshot, '$.templateName')), i.template_id) as template_name,
+          t.node_order,
+          t.node_name,
+          count(*) as handled_count,
+          avg(timestampdiff(second, t.created_at, t.acted_at) / 3600) as avg_handle_hours
+        from sys_approval_task t
+        inner join sys_approval_instance i on i.id = t.instance_id
+        where i.is_delete = '0'
+          and i.submitted_at between ? and ?
+          and t.status in ('APPROVED', 'REJECTED')
+          and t.acted_at is not null
+        group by i.template_id, template_name, t.node_order, t.node_name
+        order by handled_count desc
+      `, params) as Promise<Array<Record<string, unknown>>>,
+      em.getConnection().execute(`
+        select
+          t.approver_id,
+          coalesce(u.nick_name, t.approver_id) as approver_name,
+          count(*) as handled_count,
+          coalesce(sum(t.status = 'APPROVED'), 0) as approved_count,
+          coalesce(sum(t.status = 'REJECTED'), 0) as rejected_count,
+          avg(timestampdiff(second, t.created_at, t.acted_at) / 3600) as avg_handle_hours
+        from sys_approval_task t
+        inner join sys_approval_instance i on i.id = t.instance_id
+        left join sys_user u on u.id = t.approver_id
+        where i.is_delete = '0'
+          and i.submitted_at between ? and ?
+          and t.status in ('APPROVED', 'REJECTED')
+          and t.acted_at is not null
+        group by t.approver_id, approver_name
+        order by handled_count desc
+      `, params) as Promise<Array<Record<string, unknown>>>,
+      em.getConnection().execute(`
+        select
+          date(submitted_at) as date,
+          count(*) as total,
+          coalesce(sum(status = 'APPROVED'), 0) as approved,
+          coalesce(sum(status = 'REJECTED'), 0) as rejected,
+          coalesce(sum(status = 'CANCELED'), 0) as canceled
+        from sys_approval_instance
+        where is_delete = '0' and submitted_at between ? and ?
+        group by date(submitted_at)
+        order by date asc
+      `, params) as Promise<Array<Record<string, unknown>>>,
+    ])
 
-    if (dto.beginTime || dto.endTime) {
-      where.submittedAt = {
-        ...(dto.beginTime
-          ? {
-              $gte: new Date(dto.beginTime),
-            }
-          : {}),
-        ...(dto.endTime
-          ? {
-              $lte: new Date(dto.endTime),
-            }
-          : {}),
-      }
-    }
-
-    const instances = await em.find(SysApprovalInstanceEntity, where, {
-      fields: [
-        'id',
-        'templateId',
-        'status',
-        'submittedAt',
-        'finishedAt',
-        'templateSnapshot',
-      ],
-    })
-    const summary = this.buildSummary(instances)
-    const byTemplate = this.buildByTemplate(instances)
-
-    if (instances.length === 0) {
-      return {
-        summary,
-        byTemplate,
-        byNode: [],
-      }
-    }
-
-    const tasks = await em.find(SysApprovalTaskEntity, {
-      instanceId: {
-        $in: instances.map(instance => instance.id),
-      },
-      status: {
-        $in: [
-          ApprovalTaskStatusEnum.APPROVED,
-          ApprovalTaskStatusEnum.REJECTED,
-        ],
-      },
-      actedAt: {
-        $ne: null,
-      },
-    })
-
-    return {
-      summary,
-      byTemplate,
-      byNode: this.buildByNode(instances, tasks),
-    }
-  }
-
-  private buildSummary(instances: StatisticsInstance[]) {
-    let approved = 0
-    let rejected = 0
-    let pending = 0
-    let canceled = 0
-    const durations: number[] = []
-
-    for (const instance of instances) {
-      switch (instance.status) {
-        case ApprovalInstanceStatusEnum.APPROVED:
-          approved += 1
-          break
-        case ApprovalInstanceStatusEnum.REJECTED:
-          rejected += 1
-          break
-        case ApprovalInstanceStatusEnum.PENDING:
-          pending += 1
-          break
-        default:
-          canceled += 1
-      }
-
-      if (isFinished(instance.status) && instance.finishedAt) {
-        durations.push(roundHours(instance.submittedAt, instance.finishedAt))
-      }
-    }
-
+    const summaryRow = summaryRows[0] ?? {}
+    const approved = Number(summaryRow.approved ?? 0)
+    const rejected = Number(summaryRow.rejected ?? 0)
     const resolved = approved + rejected
 
     return {
-      total: instances.length,
-      approved,
-      rejected,
-      pending,
-      canceled,
-      approvalRate: resolved === 0
-        ? 0
-        : Math.round(approved / resolved * 1000) / 10,
-      avgDurationHours: average(durations),
+      summary: {
+        total: Number(summaryRow.total ?? 0),
+        approved,
+        rejected,
+        pending: Number(summaryRow.pending ?? 0),
+        canceled: Number(summaryRow.canceled ?? 0),
+        approvalRate: resolved === 0
+          ? 0
+          : Math.round(approved / resolved * 1000) / 10,
+        avgDurationHours: roundOne(summaryRow.avg_hours),
+      },
+      byTemplate: templateRows.map(row => ({
+        templateId: String(row.template_id),
+        templateName: String(row.template_name),
+        total: Number(row.total ?? 0),
+        approved: Number(row.approved ?? 0),
+        rejected: Number(row.rejected ?? 0),
+        pending: Number(row.pending ?? 0),
+        canceled: Number(row.canceled ?? 0),
+        avgDurationHours: roundOne(row.avg_hours),
+      })),
+      byNode: nodeRows.map(row => ({
+        templateId: String(row.template_id),
+        templateName: String(row.template_name),
+        nodeOrder: Number(row.node_order),
+        nodeName: String(row.node_name),
+        handledCount: Number(row.handled_count ?? 0),
+        avgHandleHours: roundOne(row.avg_handle_hours),
+      })),
+      byApprover: approverRows.map(row => ({
+        approverId: String(row.approver_id),
+        approverName: String(row.approver_name),
+        handledCount: Number(row.handled_count ?? 0),
+        approvedCount: Number(row.approved_count ?? 0),
+        rejectedCount: Number(row.rejected_count ?? 0),
+        avgHandleHours: roundOne(row.avg_handle_hours),
+      })),
+      byDate: dateRows.map(row => ({
+        date: typeof row.date === 'string'
+          ? row.date.slice(0, 10)
+          : dayjs(row.date as Date).format('YYYY-MM-DD'),
+        total: Number(row.total ?? 0),
+        approved: Number(row.approved ?? 0),
+        rejected: Number(row.rejected ?? 0),
+        canceled: Number(row.canceled ?? 0),
+      })),
     }
-  }
-
-  private buildByTemplate(instances: StatisticsInstance[]) {
-    interface TemplateBucket {
-      templateId: string
-      templateName: string
-      total: number
-      approved: number
-      rejected: number
-      pending: number
-      canceled: number
-      durations: number[]
-    }
-
-    const buckets = new Map<string, TemplateBucket>()
-
-    for (const instance of instances) {
-      let bucket = buckets.get(instance.templateId)
-
-      if (!bucket) {
-        bucket = {
-          templateId: instance.templateId,
-          templateName: instance.templateSnapshot.templateName,
-          total: 0,
-          approved: 0,
-          rejected: 0,
-          pending: 0,
-          canceled: 0,
-          durations: [],
-        }
-        buckets.set(instance.templateId, bucket)
-      }
-
-      bucket.total += 1
-
-      switch (instance.status) {
-        case ApprovalInstanceStatusEnum.APPROVED:
-          bucket.approved += 1
-          break
-        case ApprovalInstanceStatusEnum.REJECTED:
-          bucket.rejected += 1
-          break
-        case ApprovalInstanceStatusEnum.PENDING:
-          bucket.pending += 1
-          break
-        default:
-          bucket.canceled += 1
-      }
-
-      if (isFinished(instance.status) && instance.finishedAt) {
-        bucket.durations.push(roundHours(instance.submittedAt, instance.finishedAt))
-      }
-    }
-
-    return [
-      ...buckets.values(),
-    ]
-      .map(bucket => ({
-        templateId: bucket.templateId,
-        templateName: bucket.templateName,
-        total: bucket.total,
-        approved: bucket.approved,
-        rejected: bucket.rejected,
-        pending: bucket.pending,
-        canceled: bucket.canceled,
-        avgDurationHours: average(bucket.durations),
-      }))
-      .sort((left, right) => right.total - left.total)
-  }
-
-  private buildByNode(instances: StatisticsInstance[], tasks: StatisticsTask[]) {
-    interface NodeBucket {
-      templateId: string
-      templateName: string
-      nodeOrder: number
-      nodeName: string
-      handledCount: number
-      durations: number[]
-    }
-
-    const instanceMap = new Map(instances.map(instance => [instance.id, instance]))
-    const buckets = new Map<string, NodeBucket>()
-
-    for (const task of tasks) {
-      const instance = instanceMap.get(task.instanceId)
-
-      if (!instance || !task.actedAt) {
-        continue
-      }
-
-      const key = `${instance.templateId}:${task.nodeOrder}`
-      let bucket = buckets.get(key)
-
-      if (!bucket) {
-        bucket = {
-          templateId: instance.templateId,
-          templateName: instance.templateSnapshot.templateName,
-          nodeOrder: task.nodeOrder,
-          nodeName: task.nodeName,
-          handledCount: 0,
-          durations: [],
-        }
-        buckets.set(key, bucket)
-      }
-
-      bucket.handledCount += 1
-      bucket.durations.push(roundHours(task.createdAt, task.actedAt))
-    }
-
-    return [
-      ...buckets.values(),
-    ]
-      .map(bucket => ({
-        templateId: bucket.templateId,
-        templateName: bucket.templateName,
-        nodeOrder: bucket.nodeOrder,
-        nodeName: bucket.nodeName,
-        handledCount: bucket.handledCount,
-        avgHandleHours: average(bucket.durations),
-      }))
-      .sort((left, right) => right.handledCount - left.handledCount)
   }
 }

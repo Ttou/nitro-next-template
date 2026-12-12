@@ -95,6 +95,49 @@ export class ApprovalStatisticsNodeDto {
 }
 
 /**
+ * 按审批人统计
+ */
+export class ApprovalStatisticsApproverDto {
+  @ApiProperty({ description: '审批人 ID' })
+  approverId!: string
+
+  @ApiProperty({ description: '审批人名称' })
+  approverName!: string
+
+  @ApiProperty({ description: '已处理任务数' })
+  handledCount!: number
+
+  @ApiProperty({ description: '同意数量' })
+  approvedCount!: number
+
+  @ApiProperty({ description: '驳回数量' })
+  rejectedCount!: number
+
+  @ApiProperty({ description: '平均处理时长（小时）' })
+  avgHandleHours!: number
+}
+
+/**
+ * 按提交日期趋势
+ */
+export class ApprovalStatisticsTrendDto {
+  @ApiProperty({ description: '日期 YYYY-MM-DD' })
+  date!: string
+
+  @ApiProperty({ description: '提交数量' })
+  total!: number
+
+  @ApiProperty({ description: '通过数量' })
+  approved!: number
+
+  @ApiProperty({ description: '驳回数量' })
+  rejected!: number
+
+  @ApiProperty({ description: '撤回数量' })
+  canceled!: number
+}
+
+/**
  * 审批效率统计结果
  */
 export class FindApprovalStatisticsResDto {
@@ -115,4 +158,16 @@ export class FindApprovalStatisticsResDto {
     type: () => [ApprovalStatisticsNodeDto],
   })
   byNode!: ApprovalStatisticsNodeDto[]
+
+  @ApiProperty({
+    description: '按审批人统计',
+    type: () => [ApprovalStatisticsApproverDto],
+  })
+  byApprover!: ApprovalStatisticsApproverDto[]
+
+  @ApiProperty({
+    description: '按提交日期趋势',
+    type: () => [ApprovalStatisticsTrendDto],
+  })
+  byDate!: ApprovalStatisticsTrendDto[]
 }

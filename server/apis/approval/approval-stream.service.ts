@@ -1,8 +1,8 @@
 import type { MessageEvent, OnModuleDestroy, OnModuleInit } from '@nestjs/common'
 import type { Redis } from 'ioredis'
 import type { Observable } from 'rxjs'
-import { Injectable, Logger } from '@nestjs/common'
-import { filter, interval, map, merge, Subject } from 'rxjs'
+import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common'
+import { filter, finalize, interval, map, merge, Subject } from 'rxjs'
 import { InjectRedis } from '~nestjs-modules/redis'
 
 /** 待办变更信号：只带受影响的用户，客户端收到后自行重新拉取数量 */
@@ -15,6 +15,8 @@ const APPROVAL_STREAM_CHANNEL = 'nitro_template:approval:todo'
 
 /** SSE 心跳间隔，避免代理或负载均衡断开空闲连接 */
 const HEARTBEAT_INTERVAL = 25_000
+/** 单进程审批待办 SSE 连接上限，超限返回 429 */
+const MAX_CONNECTIONS = 500
 
 /**
  * 审批待办变更推送。
@@ -27,6 +29,7 @@ export class ApprovalStreamService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ApprovalStreamService.name)
   private readonly subject = new Subject<ApprovalTodoEvent>()
   private subscriber?: Redis
+  private activeConnections = 0
 
   constructor(
     @InjectRedis() private readonly redis: Redis,
@@ -57,8 +60,14 @@ export class ApprovalStreamService implements OnModuleInit, OnModuleDestroy {
     await this.subscriber?.quit()
   }
 
-  /** 指定用户的待办变更流，附带定时心跳以维持长连接 */
+  /** 指定用户的待办变更流，附带定时心跳以维持长连接；超过单进程上限直接拒绝 */
   streamFor(userId: string): Observable<MessageEvent> {
+    if (this.activeConnections >= MAX_CONNECTIONS) {
+      throw new HttpException('审批待办连接数已达上限，请稍后重试', HttpStatus.TOO_MANY_REQUESTS)
+    }
+
+    this.activeConnections += 1
+
     return merge(
       this.subject.asObservable().pipe(
         filter(event => event.userIds.includes(userId)),
@@ -67,7 +76,9 @@ export class ApprovalStreamService implements OnModuleInit, OnModuleDestroy {
         })),
       ),
       interval(HEARTBEAT_INTERVAL).pipe(map(() => ({ comment: 'keep-alive' }))),
-    )
+    ).pipe(finalize(() => {
+      this.activeConnections = Math.max(0, this.activeConnections - 1)
+    }))
   }
 
   /** 广播待办变更；失败仅记录日志，不影响业务写入 */

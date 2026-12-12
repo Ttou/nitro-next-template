@@ -7,9 +7,6 @@ import { approvalDecision, approvalDecisionKey } from './approval.signals'
 import { APPROVAL_STEPS, APPROVAL_WORKFLOW_NAME, roundStepName } from './approval.steps'
 import { ApprovalInstanceService } from './instance/instance.service'
 
-/** 超时提醒间隔：等待审批超过该时长即提醒一次，然后继续等待同一节点 */
-const REMINDER_INTERVAL: Duration = '24h'
-
 /**
  * 审批实例工作流：读状态 → 等人工决策（或超时提醒）→ 推进，循环到实例结束。
  *
@@ -27,10 +24,17 @@ export class ApprovalInstanceWorkflow {
   ) {}
 
   async run(ctx: WorkflowContext, input: { instanceId: string }): Promise<void> {
+    const settings = await ctx.step(APPROVAL_STEPS.loadReminderSettings, () =>
+      this.instanceService.loadReminderSettings())
+    // 提醒次数为 0 时用一个极长间隔，等价于关闭提醒
+    const reminderInterval: Duration = settings.maxCount === 0
+      ? '876000h'
+      : `${settings.intervalHours}h`
     let current = await ctx.step(APPROVAL_STEPS.loadInstance, () =>
       this.instanceService.loadWorkflowState(input.instanceId))
 
     let round = 0
+    let reminderCount = 0
 
     while (current) {
       // 用 const 固定本轮状态：闭包里的 let 不会被收窄，且下面会重新赋值
@@ -45,15 +49,25 @@ export class ApprovalInstanceWorkflow {
         decision: ctx.signalWait(approvalDecision, {
           key: approvalDecisionKey(state.instanceId, state.nodeOrder),
         }),
-        reminder: ctx.timer(REMINDER_INTERVAL),
+        reminder: ctx.timer(reminderInterval),
       })
 
       if (outcome.key === 'reminder') {
-        // 只提醒，不改状态；下一轮继续等待同一节点
-        await ctx.step(roundStepName(APPROVAL_STEPS.notifyReminder, round), () =>
-          this.notifier.remindPending(state), { retry: 2 })
+        reminderCount += 1
+
+        if (reminderCount <= settings.maxCount) {
+          // 只提醒，不改状态；下一轮继续等待同一节点
+          await ctx.step(roundStepName(APPROVAL_STEPS.notifyReminder, round), () =>
+            this.notifier.remindPending(state), { retry: 2 })
+        }
+        else if (reminderCount === settings.maxCount + 1) {
+          // 提醒次数用尽后升级通知管理员一次
+          await ctx.step(roundStepName(APPROVAL_STEPS.escalateReminder, round), () =>
+            this.notifier.escalatePending(state), { retry: 2 })
+        }
       }
       else {
+        reminderCount = 0
         current = await ctx.step(roundStepName(APPROVAL_STEPS.applyDecision, round), () =>
           this.instanceService.applyDecision(state, outcome.value))
       }

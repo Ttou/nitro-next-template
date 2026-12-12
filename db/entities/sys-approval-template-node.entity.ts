@@ -51,10 +51,10 @@ export class SysApprovalTemplateNodeEntity extends BaseEntity {
   @Property({ type: 'json', nullable: true })
   condition?: IApprovalNodeCondition | null
 
-  /** 是否允许转交（P1） */
+  /** 是否允许转交；历史上该配置未生效，默认放开以保持兼容 */
   @Enum({
     items: () => YesOrNoEnumValues,
-    default: YesOrNoEnum.NO,
+    default: YesOrNoEnum.YES,
   })
   allowTransfer!: Opt<IYesOrNoEnum>
 }

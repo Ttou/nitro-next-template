@@ -31,9 +31,10 @@ export class ApprovalApproverService {
   /**
    * 查找发起人部门的负责人：本部门没有负责人时沿 parentId 逐级向上。
    *
-   * 只用于提交 / 周期发起时冻结进快照；模板节点本身不存具体用户。
+   * `excludeUserId` 用于跳过发起人本人，避免发起人成为自己的审批人；
+   * 只用于提交 / 周期发起时冻结进快照，模板节点本身不存具体用户。
    */
-  async resolveDeptLeader(deptId?: string | null): Promise<string[]> {
+  async resolveDeptLeader(deptId?: string | null, excludeUserId?: string | null): Promise<string[]> {
     if (!deptId) {
       return []
     }
@@ -51,7 +52,7 @@ export class ApprovalApproverService {
         return []
       }
 
-      if (dept.leaderUserId) {
+      if (dept.leaderUserId && dept.leaderUserId !== excludeUserId) {
         const leaders = await this.resolveByUsers([
           dept.leaderUserId,
         ])

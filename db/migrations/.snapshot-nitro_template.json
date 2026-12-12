@@ -2215,6 +2215,17 @@
         },
         {
           "columnNames": [
+            "instance_id",
+            "user_id"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "sys_approval_cc_instance_id_user_id_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
             "user_id",
             "is_read"
           ],
@@ -2233,22 +2244,22 @@
     {
       "name": "sys_approval_delegation",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(36)",
+        "begin_time": {
+          "name": "begin_time",
+          "type": "datetime",
           "unsigned": false,
           "autoincrement": false,
-          "primary": true,
+          "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 36,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "collation": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "datetime"
         },
         "create_by": {
           "name": "create_by",
@@ -2284,13 +2295,13 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
-        "update_by": {
-          "name": "update_by",
+        "delegate_id": {
+          "name": "delegate_id",
           "type": "varchar(255)",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
-          "nullable": true,
+          "nullable": false,
           "unique": false,
           "length": 255,
           "precision": null,
@@ -2300,23 +2311,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "datetime",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
         },
         "delegator_id": {
           "name": "delegator_id",
@@ -2335,40 +2329,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "delegate_id": {
-          "name": "delegate_id",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "begin_time": {
-          "name": "begin_time",
-          "type": "datetime",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": false,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "datetime"
-        },
         "end_time": {
           "name": "end_time",
           "type": "datetime",
@@ -2385,6 +2345,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar(36)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": true,
+          "nullable": false,
+          "unique": false,
+          "length": 36,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "is_available": {
           "name": "is_available",
@@ -2422,6 +2399,40 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "update_by": {
+          "name": "update_by",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "datetime",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
         }
       },
       "indexes": [
@@ -2801,6 +2812,17 @@
         {
           "columnNames": [
             "applicant_id",
+            "created_at"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "sys_approval_instance_applicant_id_created_at_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "applicant_id",
             "status"
           ],
           "composite": true,
@@ -2817,6 +2839,28 @@
           "composite": true,
           "constraint": false,
           "keyName": "sys_approval_instance_status_current_node_order_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "status",
+            "submitted_at"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "sys_approval_instance_status_submitted_at_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "status",
+            "updated_at"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "sys_approval_instance_status_updated_at_index",
           "primary": false,
           "unique": false
         },
@@ -2851,7 +2895,7 @@
       "columns": {
         "action": {
           "name": "action",
-          "type": "enum('submit','approve','reject','cancel','transfer','cc','add_signer')",
+          "type": "enum('submit','approve','reject','cancel','transfer','cc','add_signer','skip_node')",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -2870,7 +2914,8 @@
             "CANCEL",
             "TRANSFER",
             "CC",
-            "ADD_SIGNER"
+            "ADD_SIGNER",
+            "SKIP_NODE"
           ],
           "mappedType": "enum"
         },
@@ -2998,6 +3043,16 @@
           "keyName": "sys_approval_log_instance_id_created_at_index",
           "primary": false,
           "unique": false
+        },
+        {
+          "columnNames": [
+            "task_id"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "sys_approval_log_task_id_index",
+          "primary": false,
+          "unique": false
         }
       ],
       "checks": [],
@@ -3024,6 +3079,23 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
+        },
+        "added_by_user_id": {
+          "name": "added_by_user_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "approver_id": {
           "name": "approver_id",
@@ -3134,7 +3206,7 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
-          "unique": false,
+          "unique": true,
           "length": 255,
           "precision": null,
           "scale": null,
@@ -3143,6 +3215,26 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "string"
+        },
+        "is_added_signer": {
+          "name": "is_added_signer",
+          "type": "enum('yes','no')",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'NO'",
+          "comment": null,
+          "collation": null,
+          "enumItems": [
+            "YES",
+            "NO"
+          ],
+          "mappedType": "enum"
         },
         "node_name": {
           "name": "node_name",
@@ -3178,6 +3270,23 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "origin_approver_id": {
+          "name": "origin_approver_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "status": {
           "name": "status",
           "type": "enum('pending','approved','rejected','skipped','canceled')",
@@ -3200,6 +3309,23 @@
             "CANCELED"
           ],
           "mappedType": "enum"
+        },
+        "transfer_from_id": {
+          "name": "transfer_from_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "update_by": {
           "name": "update_by",
@@ -3234,23 +3360,6 @@
           "collation": null,
           "enumItems": [],
           "mappedType": "datetime"
-        },
-        "origin_approver_id": {
-          "name": "origin_approver_id",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
         }
       },
       "indexes": [
@@ -3267,6 +3376,18 @@
         {
           "columnNames": [
             "approver_id",
+            "status",
+            "created_at"
+          ],
+          "composite": true,
+          "constraint": false,
+          "keyName": "sys_approval_task_approver_id_status_created_at_index",
+          "primary": false,
+          "unique": false
+        },
+        {
+          "columnNames": [
+            "approver_id",
             "status"
           ],
           "composite": true,
@@ -3274,6 +3395,18 @@
           "keyName": "sys_approval_task_approver_id_status_index",
           "primary": false,
           "unique": false
+        },
+        {
+          "columnNames": [
+            "instance_id",
+            "node_order",
+            "approver_id"
+          ],
+          "composite": true,
+          "constraint": true,
+          "keyName": "sys_approval_task_instance_id_node_order_approver_id_unique",
+          "primary": false,
+          "unique": true
         },
         {
           "columnNames": [
@@ -3454,6 +3587,40 @@
           ],
           "mappedType": "enum"
         },
+        "periodic_applicant_id": {
+          "name": "periodic_applicant_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
+        "periodic_cron": {
+          "name": "periodic_cron",
+          "type": "varchar(64)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 64,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
+        },
         "periodic_enabled": {
           "name": "periodic_enabled",
           "type": "enum('0','1')",
@@ -3473,40 +3640,6 @@
             "1"
           ],
           "mappedType": "enum"
-        },
-        "periodic_cron": {
-          "name": "periodic_cron",
-          "type": "varchar(64)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 64,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
-        "periodic_applicant_id": {
-          "name": "periodic_applicant_id",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
         },
         "remark": {
           "name": "remark",
@@ -3652,7 +3785,7 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "'0'",
+          "default": "'1'",
           "comment": null,
           "collation": null,
           "enumItems": [
@@ -4244,23 +4377,6 @@
           "enumItems": [],
           "mappedType": "string"
         },
-        "leader_user_id": {
-          "name": "leader_user_id",
-          "type": "varchar(255)",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": 255,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "collation": null,
-          "enumItems": [],
-          "mappedType": "string"
-        },
         "is_available": {
           "name": "is_available",
           "type": "enum('0','1')",
@@ -4300,6 +4416,23 @@
             "1"
           ],
           "mappedType": "enum"
+        },
+        "leader_user_id": {
+          "name": "leader_user_id",
+          "type": "varchar(255)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 255,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "string"
         },
         "parent_id": {
           "name": "parent_id",
