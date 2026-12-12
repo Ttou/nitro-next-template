@@ -609,20 +609,6 @@ function layout() {
   })
 }
 
-function fitView() {
-  void flowInstance.value?.fitView({
-    padding: 0.2,
-  })
-}
-
-function zoomIn() {
-  void flowInstance.value?.zoomIn()
-}
-
-function zoomOut() {
-  void flowInstance.value?.zoomOut()
-}
-
 function onKeydown(event: KeyboardEvent) {
   const target = event.target as HTMLElement | null
 
@@ -680,9 +666,6 @@ defineExpose({
       @undo="undo"
       @redo="redo"
       @layout="layout"
-      @fit="fitView"
-      @zoom-in="zoomIn"
-      @zoom-out="zoomOut"
     />
     <div class="flow-canvas__body">
       <ApprovalFlowPalette @add-approval="addApprovalNode" @add-cc="addCcNode" />
