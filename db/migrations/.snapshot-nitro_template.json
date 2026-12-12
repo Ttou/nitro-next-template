@@ -3496,6 +3496,23 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "flow_graph": {
+          "name": "flow_graph",
+          "type": "json",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "form_schema": {
           "name": "form_schema",
           "type": "json",

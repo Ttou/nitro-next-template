@@ -1,6 +1,6 @@
 import type { FilterQuery } from '@mikro-orm/mysql'
-import type { CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
-import type { IApprovalFormRule, IApprovalNodeCondition, IApprovalNodeSnapshot } from '~shared/types'
+import type { ApprovalNodeConditionReqDto, CreateApprovalTemplateReqDto, FindApprovalTemplatePageReqDto, RemoveReqDto, UpdateApprovalTemplateReqDto } from '~shared/dtos'
+import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeCondition, IApprovalNodeSnapshot } from '~shared/types'
 import { wrap } from '@mikro-orm/core'
 import { EntityManager } from '@mikro-orm/mysql'
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
@@ -10,9 +10,12 @@ import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiM
 import { flattenApprovalRules } from '~shared/utils'
 import { ApprovalApproverService } from '../approver.service'
 import { ApprovalPeriodicService } from '../periodic/periodic.service'
+import { normalizeFlowGraphToNodeInputs } from './flow-graph.validator'
 
 /** 表单规则最大序列化体积：防止超大设计器 JSON 写入数据库 */
 const MAX_FORM_SCHEMA_BYTES = 200_000
+/** 流程图最大序列化体积：与节点表同量级，防止脏数据撑大行记录 */
+const MAX_FLOW_GRAPH_BYTES = 200_000
 /** 单个节点条件最多比较值数量 */
 const MAX_CONDITION_VALUES = 50
 
@@ -122,7 +125,11 @@ export class ApprovalTemplateService {
   /** 新建模板：模板与节点同一事务写入 */
   async create(dto: CreateApprovalTemplateReqDto) {
     this.assertFormSchemaSize(dto.formSchema)
-    const nodes = await this.prepareNodes(dto)
+    this.assertFlowGraphSize(dto.flowGraph)
+    const nodes = await this.prepareNodes({
+      ...dto,
+      nodes: this.resolveNodeInputs(dto),
+    })
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -142,6 +149,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formSchema: dto.formSchema,
+        flowGraph: dto.flowGraph ?? null,
         ccUserIds,
         remark: dto.remark ?? null,
         ...periodic,
@@ -184,7 +192,11 @@ export class ApprovalTemplateService {
   /** 修改模板：字段更新、version + 1、节点整组替换 */
   async update(dto: UpdateApprovalTemplateReqDto) {
     this.assertFormSchemaSize(dto.formSchema)
-    const nodes = await this.prepareNodes(dto)
+    this.assertFlowGraphSize(dto.flowGraph)
+    const nodes = await this.prepareNodes({
+      ...dto,
+      nodes: this.resolveNodeInputs(dto),
+    })
     const ccUserIds = await this.prepareCcUserIds(dto.ccUserIds)
     const periodic = await this.preparePeriodic(dto, nodes)
 
@@ -214,6 +226,7 @@ export class ApprovalTemplateService {
         category: dto.category,
         icon: dto.icon ?? null,
         formSchema: dto.formSchema,
+        flowGraph: dto.flowGraph ?? null,
         ccUserIds,
         remark: dto.remark ?? null,
         ...periodic,
@@ -315,12 +328,40 @@ export class ApprovalTemplateService {
     }
   }
 
+  /** 流程图序列化体积校验：节点位置与配置都会写入 JSON */
+  private assertFlowGraphSize(graph?: IApprovalFlowGraph) {
+    if (graph && JSON.stringify(graph).length > MAX_FLOW_GRAPH_BYTES) {
+      throw new BadRequestException('流程图过大，请精简节点后再保存')
+    }
+  }
+
+  /**
+   * 取出本次要保存的节点：优先从流程图归一化，旧客户端仍可直接传 node 列表。
+   */
+  private resolveNodeInputs(
+    dto: CreateApprovalTemplateReqDto | UpdateApprovalTemplateReqDto,
+  ): NonNullable<CreateApprovalTemplateReqDto['nodes']> {
+    if (dto.flowGraph) {
+      return normalizeFlowGraphToNodeInputs(dto.flowGraph, dto.formSchema)
+    }
+
+    if (!dto.nodes || dto.nodes.length === 0) {
+      throw new BadRequestException('请至少配置一个审批节点')
+    }
+
+    return dto.nodes
+  }
+
   /**
    * 校验并规范化节点：序号从 1 连续递增、审批人类型当前可用、且能解析到至少一个审批人。
    *
    * 保存时就把「解析不到人」挡掉，避免生成无人可审的实例。
    */
-  private async prepareNodes(dto: CreateApprovalTemplateReqDto): Promise<IApprovalNodeSnapshot[]> {
+  private async prepareNodes(
+    dto: CreateApprovalTemplateReqDto & {
+      nodes: NonNullable<CreateApprovalTemplateReqDto['nodes']>
+    },
+  ): Promise<IApprovalNodeSnapshot[]> {
     const sorted = [...dto.nodes].sort((a, b) => a.nodeOrder - b.nodeOrder)
 
     sorted.forEach((node, index) => {
@@ -425,7 +466,7 @@ export class ApprovalTemplateService {
    * 比较值统一存字符串；in / notIn 存数组；empty / notEmpty 不存值。
    */
   private normalizeCondition(
-    condition: NonNullable<CreateApprovalTemplateReqDto['nodes'][number]['condition']>,
+    condition: ApprovalNodeConditionReqDto,
     nodeName: string,
     formFields: Map<string, IApprovalFormRule>,
   ): IApprovalNodeCondition {

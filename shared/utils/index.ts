@@ -1,4 +1,5 @@
 export * from './approval-condition.ts'
+export * from './approval-flow.ts'
 export * from './approval-form.ts'
 export * from './enum.ts'
 export * from './id.ts'

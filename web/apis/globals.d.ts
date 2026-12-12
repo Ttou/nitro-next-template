@@ -155,6 +155,10 @@ export interface CreateApprovalTemplateReqDto {
    */
   formSchema: object[];
   /**
+   * 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+   */
+  flowGraph?: object;
+  /**
    * 备注
    */
   remark?: string;
@@ -179,9 +183,9 @@ export interface CreateApprovalTemplateReqDto {
    */
   periodicApplicantId?: string;
   /**
-   * 审批节点
+   * 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
    */
-  nodes: ApprovalTemplateNodeReqDto[];
+  nodes?: ApprovalTemplateNodeReqDto[];
 }
 export interface FindApprovalTemplatePageReqDto {
   /**
@@ -233,6 +237,10 @@ export interface UpdateApprovalTemplateReqDto {
    */
   formSchema: object[];
   /**
+   * 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+   */
+  flowGraph?: object;
+  /**
    * 备注
    */
   remark?: string;
@@ -257,9 +265,9 @@ export interface UpdateApprovalTemplateReqDto {
    */
   periodicApplicantId?: string;
   /**
-   * 审批节点
+   * 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
    */
-  nodes: ApprovalTemplateNodeReqDto[];
+  nodes?: ApprovalTemplateNodeReqDto[];
   /**
    * ID
    */
@@ -2005,6 +2013,10 @@ export interface SysApprovalTemplateEntityDto {
    */
   formSchema: object[];
   /**
+   * 流程图（Vue Flow 设计器产出），为空时使用节点表
+   */
+  flowGraph: object | null;
+  /**
    * 抄送人用户 ID
    */
   ccUserIds: string[] | null;
@@ -2092,6 +2104,10 @@ export interface ApprovalAvailableTemplateDto {
    * 表单规则（form-create 设计器产出）
    */
   formSchema: object[];
+  /**
+   * 流程图（Vue Flow 设计器产出），为空时使用节点表
+   */
+  flowGraph: object | null;
   /**
    * 抄送人用户 ID
    */
@@ -3034,6 +3050,10 @@ export interface ApprovalTemplateDetailResDto {
    * 表单规则（form-create 设计器产出）
    */
   formSchema: object[];
+  /**
+   * 流程图（Vue Flow 设计器产出），为空时使用节点表
+   */
+  flowGraph: object | null;
   /**
    * 抄送人用户 ID
    */
@@ -5580,6 +5600,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
+       *   // 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+       *   flowGraph?: object
        *   // 备注
        *   remark?: string
        *   // 抄送人用户 ID（只知会，不参与审批）
@@ -5594,10 +5616,10 @@ declare global {
        *   periodicCron?: string
        *   // 周期性发起人用户 ID
        *   periodicApplicantId?: string
-       *   // 审批节点
+       *   // 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
        *   // [items] start
        *   // [items] end
-       *   nodes: Array<{
+       *   nodes?: Array<{
        *     // 节点序号，从 1 递增
        *     nodeOrder: number
        *     // 节点名称
@@ -5748,6 +5770,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
+       *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
+       *   flowGraph: object | null
        *   // 抄送人用户 ID
        *   // [params1] start
        *   // [items] start
@@ -5818,6 +5842,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
+       *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
+       *   flowGraph: object | null
        *   // 抄送人用户 ID
        *   // [params1] start
        *   // [items] start
@@ -5943,6 +5969,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
+       *   // 流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点
+       *   flowGraph?: object
        *   // 备注
        *   remark?: string
        *   // 抄送人用户 ID（只知会，不参与审批）
@@ -5957,10 +5985,10 @@ declare global {
        *   periodicCron?: string
        *   // 周期性发起人用户 ID
        *   periodicApplicantId?: string
-       *   // 审批节点
+       *   // 审批节点；传入 flowGraph 时可省略，服务端从流程图归一化
        *   // [items] start
        *   // [items] end
-       *   nodes: Array<{
+       *   nodes?: Array<{
        *     // 节点序号，从 1 递增
        *     nodeOrder: number
        *     // 节点名称
@@ -6080,6 +6108,8 @@ declare global {
        *   // [items] start
        *   // [items] end
        *   formSchema: object[]
+       *   // 流程图（Vue Flow 设计器产出），为空时使用节点表
+       *   flowGraph: object | null
        *   // 抄送人用户 ID
        *   // [params1] start
        *   // [items] start

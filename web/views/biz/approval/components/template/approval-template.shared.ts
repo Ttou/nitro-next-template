@@ -1,5 +1,7 @@
 import type { IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '~shared/enums'
+import type { IApprovalNodeCondition } from '~shared/types'
 import { ApprovalApproverTypeEnum, ApprovalConditionOperatorEnum, ApprovalMultiModeEnum } from '~shared/enums'
+import { generateId } from '~shared/utils'
 
 /** 模板基本信息表单 */
 export interface BasicForm {
@@ -19,6 +21,8 @@ export interface PeriodicForm {
 
 /** 审批节点编辑行 */
 export interface NodeRow {
+  /** 与流程图节点对应的稳定 ID，切换视图时用于保留位置 */
+  flowId: string
   nodeName: string
   approverType: 'USER' | 'ROLE' | 'SELF_SELECT' | 'DEPT_LEADER'
   approverValues: string[]
@@ -53,6 +57,7 @@ export const DEFAULT_CRON_EXPRESSION = '0 0 3 * * *'
 /** 新建节点行的默认值 */
 export function createNodeRow(): NodeRow {
   return {
+    flowId: generateId(),
     nodeName: '',
     approverType: 'USER',
     approverValues: [],
@@ -110,4 +115,36 @@ export function writeConditionValues(value: unknown) {
     .filter(item => item !== undefined && item !== null && item !== '')
     .map(item => String(item))
     .join(',')
+}
+
+/** 节点行 → 接口条件结构：节点表与流程图共用 */
+export function toApprovalNodeCondition(row: NodeRow): IApprovalNodeCondition | null {
+  if (!row.conditionField || !row.conditionOperator) {
+    return null
+  }
+
+  return {
+    field: row.conditionField,
+    operator: row.conditionOperator,
+    ...(needsConditionValue(row.conditionOperator)
+      ? {
+          value: isMultiValueOperator(row.conditionOperator)
+            ? readConditionValues(row.conditionValue)
+            : row.conditionValue.trim(),
+        }
+      : {}),
+  }
+}
+
+/** 接口条件结构 → 节点行条件字段：用于流程图回填节点表 */
+export function fromApprovalNodeCondition(condition?: IApprovalNodeCondition | null) {
+  return {
+    conditionField: condition?.field ?? '',
+    conditionOperator: (condition?.operator ?? '') as IApprovalConditionOperatorEnum | '',
+    conditionValue: condition
+      ? Array.isArray(condition.value)
+        ? condition.value.join(',')
+        : condition.value ?? ''
+      : '',
+  }
 }

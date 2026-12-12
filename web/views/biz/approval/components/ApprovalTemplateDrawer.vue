@@ -7,18 +7,20 @@
  * form-create 渲染；服务端只读取规则里的 field / title / type / validate 做二次校验。
  */
 import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum } from '~shared/enums'
-import type { IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormRule, IApprovalNodeCondition } from '~shared/types'
 import type { BasicForm, ConditionFieldOption, NodeRow, PeriodicForm, SelectOption } from './template/approval-template.shared'
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus'
-import { computed, nextTick, reactive, ref } from 'vue'
-import { ApprovalConditionOperatorEnum, ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
-import { flattenApprovalRules } from '~shared/utils'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { ApprovalMultiModeEnum, YesOrNoEnum } from '~shared/enums'
+import { flattenApprovalRules, generateId, getLinearApprovalNodes } from '~shared/utils'
 import { useDict } from '~web/hooks'
-import { createNodeRow, isNumericOperator, needsConditionValue, normalizeCronExpression, readConditionValues } from './template/approval-template.shared'
+import { createNodeRow, isNumericOperator, needsConditionValue, normalizeCronExpression, readConditionValues, toApprovalNodeCondition } from './template/approval-template.shared'
 import ApprovalTemplateBasicPane from './template/ApprovalTemplateBasicPane.vue'
 import ApprovalTemplateDesignerPane from './template/ApprovalTemplateDesignerPane.vue'
+import ApprovalTemplateFlowPane from './template/ApprovalTemplateFlowPane.vue'
 import ApprovalTemplateNodePane from './template/ApprovalTemplateNodePane.vue'
 import ApprovalTemplatePeriodicPane from './template/ApprovalTemplatePeriodicPane.vue'
+import { buildFlowGraphFromNodes, flowGraphSignature, normalizeFlowGraphToNodes, validateFlowGraph } from './template/flow/flow-graph'
 
 defineOptions({
   name: 'ApprovalTemplateDrawer',
@@ -50,9 +52,18 @@ const periodic = reactive<PeriodicForm>({
 /** 抄送人只知会不参与审批，模板级配置，发起时展开 */
 const ccUserIds = ref<string[]>([])
 const nodes = ref<NodeRow[]>([])
+/** 流程图：阶段 A 与节点表双向同步，保存时一起提交 */
+const flowGraph = ref<IApprovalFlowGraph>({
+  version: 1,
+  nodes: [],
+  edges: [],
+})
 const userOptions = ref<SelectOption[]>([])
 const roleOptions = ref<SelectOption[]>([])
 const optionsLoaded = ref(false)
+const flowPaneRef = ref<{ flush: () => IApprovalFlowGraph }>()
+/** 打开 / 重置期间不响应标签切换同步，避免旧图覆盖新表单 */
+const viewSyncReady = ref(false)
 const designerRef = ref<{
   getRules: () => IApprovalFormRule[]
   setRules: (rules: IApprovalFormRule[]) => Promise<void>
@@ -89,6 +100,7 @@ function resetForm() {
   nodes.value = [
     createNodeRow(),
   ]
+  flowGraph.value = buildFlowGraphFromNodes(nodes.value)
 }
 
 async function loadApproverOptions() {
@@ -170,6 +182,7 @@ async function loadDetail(templateId: string) {
       const condition = node.condition as IApprovalNodeCondition | null
 
       return {
+        flowId: generateId(),
         nodeName: node.nodeName,
         approverType: node.approverType === 'ROLE'
           ? 'ROLE'
@@ -190,6 +203,31 @@ async function loadDetail(templateId: string) {
           : condition?.value ?? '',
       }
     })
+
+    // 历史模板没有 flow_graph 时按节点表生成线性图；有图时按拓扑顺序对齐节点 ID
+    const storedGraph = detail.flowGraph as unknown as IApprovalFlowGraph | null
+    const orderedGraphNodes = storedGraph
+      ? getLinearApprovalNodes(storedGraph)
+      : []
+
+    if (storedGraph && orderedGraphNodes.length === nodes.value.length) {
+      nodes.value = nodes.value.map((row, index) => ({
+        ...row,
+        flowId: orderedGraphNodes[index]!.id,
+      }))
+      flowGraph.value = storedGraph
+    }
+    else {
+      if (storedGraph) {
+        nodes.value = nodes.value.map((row, index) => ({
+          ...row,
+          flowId: orderedGraphNodes[index]?.id ?? row.flowId,
+        }))
+      }
+
+      flowGraph.value = buildFlowGraphFromNodes(nodes.value, storedGraph)
+    }
+
     await applyRules((detail.formSchema ?? []) as unknown as IApprovalFormRule[])
     refreshConditionFields()
     markInitial()
@@ -204,6 +242,7 @@ async function loadDetail(templateId: string) {
 
 /** 打开抽屉：传 id 为编辑，否则新建 */
 async function open(templateId?: string) {
+  viewSyncReady.value = false
   visible.value = true
   activeTab.value = 'basic'
   isEdit.value = Boolean(templateId)
@@ -220,7 +259,33 @@ async function open(templateId?: string) {
   else {
     markInitial()
   }
+
+  viewSyncReady.value = true
 }
+
+/** 标签切换时同步节点表与流程图：同一时间只编辑一个视图 */
+watch(activeTab, (next, prev) => {
+  if (!viewSyncReady.value) {
+    return
+  }
+
+  if (next === 'flow') {
+    if (prev === 'nodes') {
+      flowGraph.value = buildFlowGraphFromNodes(nodes.value, flowGraph.value)
+    }
+
+    refreshConditionFields()
+
+    return
+  }
+
+  if (prev === 'flow') {
+    const graph = flowPaneRef.value?.flush() ?? flowGraph.value
+
+    flowGraph.value = graph
+    nodes.value = normalizeFlowGraphToNodes(graph, nodes.value)
+  }
+})
 
 /** 当前编辑内容的指纹：关闭前据此判断是否有未保存修改 */
 const initialSignature = ref('')
@@ -231,6 +296,7 @@ function currentSignature() {
     periodic,
     ccUserIds: ccUserIds.value,
     nodes: nodes.value,
+    flowGraph: flowGraphSignature(flowGraph.value),
     formSchema: readDesignerRules(),
   })
 }
@@ -385,20 +451,7 @@ function buildPayload() {
     approverValues: node.approverValues,
     multiMode: node.multiMode,
     allowTransfer: node.allowTransfer,
-    condition: node.conditionField && node.conditionOperator
-      ? {
-          field: node.conditionField,
-          operator: node.conditionOperator,
-          ...(needsConditionValue(node.conditionOperator)
-            ? {
-                value: node.conditionOperator === ApprovalConditionOperatorEnum.IN
-                  || node.conditionOperator === ApprovalConditionOperatorEnum.NOT_IN
-                  ? node.conditionValue.split(/[,，]/).map(item => item.trim()).filter(Boolean)
-                  : node.conditionValue.trim(),
-              }
-            : {}),
-        }
-      : undefined,
+    condition: toApprovalNodeCondition(node) ?? undefined,
   }))
 
   return {
@@ -416,15 +469,43 @@ function buildPayload() {
       : undefined,
     ccUserIds: ccUserIds.value,
     formSchema: readDesignerRules(),
+    flowGraph: flowGraph.value,
     nodes: payloadNodes,
   }
 }
 
+/** 保存前把当前编辑视图同步到另一份数据，保证图与节点表一致 */
+function syncViewsBeforeSave() {
+  if (activeTab.value === 'flow') {
+    const graph = flowPaneRef.value?.flush() ?? flowGraph.value
+
+    flowGraph.value = graph
+    nodes.value = normalizeFlowGraphToNodes(graph, nodes.value)
+
+    return
+  }
+
+  flowGraph.value = buildFlowGraphFromNodes(nodes.value, flowGraph.value)
+}
+
 async function confirm() {
+  syncViewsBeforeSave()
+
   const error = validateForm()
 
   if (error) {
     ElMessage.warning(error)
+    return
+  }
+
+  // 节点表校验通过后再校验图结构：连线、可达性与条件字段
+  const formFields = new Set(flattenApprovalRules(readDesignerRules())
+    .map(rule => rule.field)
+    .filter((field): field is string => Boolean(field)))
+  const graphError = validateFlowGraph(flowGraph.value, formFields)
+
+  if (graphError) {
+    ElMessage.warning(graphError)
     return
   }
 
@@ -500,6 +581,16 @@ defineExpose({
             :role-options="roleOptions"
             :condition-field-options="conditionFieldOptions"
             @refresh-condition-fields="refreshConditionFields"
+          />
+        </el-tab-pane>
+
+        <el-tab-pane label="流程设计" name="flow" lazy>
+          <ApprovalTemplateFlowPane
+            ref="flowPaneRef"
+            v-model:flow-graph="flowGraph"
+            :user-options="userOptions"
+            :role-options="roleOptions"
+            :condition-field-options="conditionFieldOptions"
           />
         </el-tab-pane>
       </el-tabs>

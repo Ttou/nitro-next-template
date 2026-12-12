@@ -1,6 +1,6 @@
 import type { Opt } from '@mikro-orm/core'
 import type { IYesOrNoEnum } from '../../shared/enums/index.ts'
-import type { IApprovalFormRule } from '../../shared/types/index.ts'
+import type { IApprovalFlowGraph, IApprovalFormRule } from '../../shared/types/index.ts'
 import { Entity, Enum, Property } from '@mikro-orm/decorators/legacy'
 import { YesOrNoEnum, YesOrNoEnumValues } from '../../shared/enums/index.ts'
 import { BaseEntity } from './base.entity.ts'
@@ -30,6 +30,10 @@ export class SysApprovalTemplateEntity extends BaseEntity {
   /** 表单规则（form-create 设计器产出）：前端据此渲染，服务端据此二次校验 */
   @Property({ type: 'json' })
   formSchema!: IApprovalFormRule[]
+
+  /** 流程图（Vue Flow 设计器产出）：阶段 A 仅用于编辑回显，运行时仍以节点表为准 */
+  @Property({ type: 'json', nullable: true })
+  flowGraph?: IApprovalFlowGraph | null
 
   /** 抄送人用户 ID，发起时展开写入 sys_approval_cc，只知会不参与审批 */
   @Property({ type: 'json', nullable: true })

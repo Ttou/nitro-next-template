@@ -1,5 +1,5 @@
 import type { IApprovalApproverTypeEnum, IApprovalConditionOperatorEnum, IApprovalMultiModeEnum } from '~shared/enums'
-import type { IApprovalFormRule } from '~shared/types'
+import type { IApprovalFlowGraph, IApprovalFormRule } from '~shared/types'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
@@ -9,6 +9,7 @@ import {
   IsBoolean,
   IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -198,6 +199,14 @@ export class CreateApprovalTemplateReqDto {
   @ArrayMaxSize(200, { message: '表单规则不能超过 200 项' })
   formSchema!: IApprovalFormRule[]
 
+  @ApiPropertyOptional({
+    description: '流程图（Vue Flow 设计器产出）；传入时以流程图为准，服务端归一化出审批节点',
+    type: Object,
+  })
+  @IsOptional()
+  @IsObject({ message: '流程图必须是对象' })
+  flowGraph?: IApprovalFlowGraph
+
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()
   @IsString()
@@ -236,16 +245,17 @@ export class CreateApprovalTemplateReqDto {
   @IsUUID('7', { message: '周期性发起人 ID 格式不正确' })
   periodicApplicantId?: string
 
-  @ApiProperty({
-    description: '审批节点',
+  @ApiPropertyOptional({
+    description: '审批节点；传入 flowGraph 时可省略，服务端从流程图归一化',
     type: () => [ApprovalTemplateNodeReqDto],
   })
+  @IsOptional()
   @IsArray()
   @ArrayMinSize(1, { message: '至少需要一个审批节点' })
   @ArrayMaxSize(20, { message: '审批节点不能超过 20 个' })
   @ValidateNested({ each: true })
   @Type(() => ApprovalTemplateNodeReqDto)
-  nodes!: ApprovalTemplateNodeReqDto[]
+  nodes?: ApprovalTemplateNodeReqDto[]
 }
 
 /**
