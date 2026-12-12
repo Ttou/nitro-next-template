@@ -436,13 +436,34 @@ defineExpose({
 <style src="./template/approval-template.css"></style>
 
 <style scoped>
+/* 抽屉内固定一屏：内容区吃掉剩余高度，流程画布按可用空间自适应，避免整页被撑出滚动条 */
 .template-drawer {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  height: 100%;
+}
+
+.template-tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .template-tabs :deep(.el-tabs__content) {
+  overflow: auto;
+  display: flex;
+  flex: 1;
+
+  min-height: 0;
   padding-top: 4px;
+}
+
+.template-tabs :deep(.el-tab-pane) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 </style>

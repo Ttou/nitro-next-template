@@ -2,8 +2,11 @@
 
 .flow-canvas {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 12px;
+
+  min-height: 0;
 }
 
 .flow-toolbar {
@@ -13,10 +16,14 @@
   align-items: center;
 }
 
+/* 画布吃掉标签页剩余高度，由外层剩余空间决定尺寸，不再写死像素 */
 .flow-canvas__body {
   display: flex;
+  flex: 1;
   gap: 12px;
   align-items: stretch;
+
+  min-height: 0;
 }
 
 .flow-palette {
@@ -63,7 +70,7 @@
   flex: 1;
 
   min-width: 0;
-  height: 620px;
+  min-height: 320px;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 8px;
 
@@ -84,7 +91,9 @@
   --xy-minimap-node-background-color: var(--el-fill-color-dark);
 }
 
+/* 高度跟随画布：节点属性多时在面板内滚动，不撑高抽屉 */
 .flow-config {
+  overflow-y: auto;
   flex: none;
 
   width: 268px;
@@ -237,4 +246,31 @@
   overflow: hidden;
   border: 1px solid var(--el-border-color-lighter);
   border-radius: 6px;
+  background: var(--el-bg-color-overlay);
+}
+
+/*
+ * Controls 的按钮是原生 <button>，只有浏览器默认样式；`.vue-flow` 上的
+ * `color-scheme: light dark` 会让系统深色偏好时按钮画成黑底白图标，与亮色页面冲突。
+ * 这里用 Element Plus 变量显式绘制，两种主题下都跟随页面。
+ */
+.flow-canvas .vue-flow__controls-button {
+  border: none;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  color: var(--el-text-color-primary);
+  background: var(--el-bg-color-overlay);
+}
+
+.flow-canvas .vue-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.flow-canvas .vue-flow__controls-button:hover {
+  color: var(--el-color-primary);
+  background: var(--el-fill-color-light);
+}
+
+.flow-canvas .vue-flow__controls-button:disabled {
+  color: var(--el-text-color-disabled);
+  background: var(--el-bg-color-overlay);
 }

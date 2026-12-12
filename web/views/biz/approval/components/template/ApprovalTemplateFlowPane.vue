@@ -57,10 +57,11 @@ defineExpose({
 <style scoped>
 .flow-loading {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
 
-  height: 660px;
+  min-height: 320px;
   border: 1px dashed var(--el-border-color-lighter);
   border-radius: 8px;
 
