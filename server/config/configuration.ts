@@ -310,6 +310,8 @@ const LOG_REDACT_OPTIONS = {
 function sharedPinoHttpOptions() {
   return {
     messageKey: 'msg',
+    // 默认 info：ORM 查询等调试日志只在 LOG_LEVEL=debug 时输出
+    level: env.LOG_LEVEL ?? 'info',
     // pino-http 没有关闭请求 id 的开关，返回空串避免默认生成自增 id
     genReqId: () => '',
     timestamp: pino.stdTimeFunctions.epochTime,
